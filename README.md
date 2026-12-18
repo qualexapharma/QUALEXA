@@ -57,3 +57,4 @@ Ne jamais connecter cette version à la branche `production` sans demande explic
 - `node --check api/index.js` : réussi.
 - Aucun déploiement, aucun bootstrap et aucune donnée métier créée.
 - Aucun test réel de connexion à Neon n'a été effectué dans cette itération.
+Development environment – E-Logbook GMP V7.8
