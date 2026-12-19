@@ -445,3 +445,15 @@ button{touch-action:manipulation}
 .module-card h2{font-size:19px;margin:0 0 10px}.module-card p{font-size:12px;line-height:1.65;color:#667b89;min-height:58px}.module-card button{margin-top:auto;width:100%}.module-availability{font-size:10px;color:#668090;margin-top:12px}.module-card-disabled{opacity:.72;background:#f8fafb}.module-card-disabled .module-card-icon{background:#edf0f2;color:#7b8b95}
 .module-local-warning{margin-top:28px;padding:13px 16px;border-left:3px solid #d1a35b;background:#fff8ed;color:#755a31;font-size:11px;line-height:1.6}
 @media(max-width:760px){.module-grid{grid-template-columns:1fr}.module-card{min-height:250px}.module-hub-header{align-items:flex-start;flex-wrap:wrap}.module-user{width:100%;justify-content:space-between}.module-card p{min-height:0}}
+
+
+/* Version 9.29 – repli automatique de la barre latérale après navigation */
+@media (min-width:651px){
+  .sidebar.is-collapsed{width:76px!important;box-shadow:none!important}
+  .sidebar.is-collapsed:hover,.sidebar.is-collapsed:focus-within{width:76px!important;box-shadow:none!important}
+  .sidebar.is-collapsed .brand>div{opacity:0!important;max-width:0!important}
+  .sidebar.is-collapsed .nav-label,.sidebar.is-collapsed .sidebar-register-nav .register-nav-btn .nav-label{opacity:0!important}
+  .sidebar.is-collapsed .sidebar-section-label{opacity:0!important}
+  .sidebar.is-collapsed #connectionLabel,.sidebar.is-collapsed .logout{opacity:0!important;max-height:0!important}
+  .sidebar:not(.is-collapsed){transition:width .22s ease,box-shadow .22s ease}
+}
