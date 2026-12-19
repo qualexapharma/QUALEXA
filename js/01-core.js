@@ -1,7 +1,4 @@
-/* ============================================================
- * E-Logbook GMP — Socle commun : données locales, références, audit et navigation.
- * Version 9.4 — organisation du code sans changement fonctionnel.
- * ============================================================ */
+/* Socle commun : données locales, références, audit et navigation. */
 
 
   const $ = id => document.getElementById(id);
@@ -10,13 +7,13 @@
   const USER_DEPARTMENTS = [...DEPARTMENTS, "Assurance qualité"];
   const OPERATION_DOMAINS = [
     {name:"Production",types:[{name:"Pesée",structures:["Production"]},{name:"Fabrication",structures:["Production"]},{name:"Conditionnement",structures:["Production"]},{name:"Suivi des vracs",structures:["Production"]}]},
-    {name:"Nettoyage et vide de ligne",types:[{name:"Nettoyage équipement",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilités"]},{name:"Vide de ligne",structures:["Production"]},{name:"Nettoyage local",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilités"]}]},
+    {name:"Nettoyage et vide de ligne",types:[{name:"Nettoyage équipement",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilité]},{name:"Vide de ligne",structures:["Production"]},{name:"Nettoyage local",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilité]}]},
     {name:"Contrôle qualité et IPC",types:[{name:"Contrôle en cours de production (IPC)",structures:["Production","Contrôle qualité"]},{name:"Contrôle qualité",structures:["Contrôle qualité"]},{name:"Contrôle inopiné",structures:["Production","Contrôle qualité"]},{name:"Analyse / Essai",structures:["Contrôle qualité"]},{name:"Préparation des réactifs",structures:["Contrôle qualité"]},{name:"Gestion des réactifs",structures:["Contrôle qualité"]},{name:"Utilisation instrument CQ",structures:["Contrôle qualité"]},{name:"Étalonnage",structures:["Contrôle qualité","Métrologie"]},{name:"Vérification métrologique",structures:["Contrôle qualité","Métrologie"]}]},
-    {name:"Prélèvements et investigations AQ",types:[{name:"Prélèvement",structures:["Production","Contrôle qualité","Utilités"]},{name:"Prélèvement pour investigation AQ",structures:["Production","Contrôle qualité"]},{name:"Intervention qualité",structures:["Contrôle qualité"]}]},
-    {name:"Interventions et maintenance",types:[{name:"Maintenance préventive",structures:["Maintenance","Métrologie","Utilités"]},{name:"Maintenance corrective",structures:["Maintenance","Métrologie","Utilités"]},{name:"Intervention technique",structures:["Maintenance","Métrologie","Utilités"]},{name:"Intervention d’opérateur",structures:["Production","Maintenance","Utilités"]},{name:"Intervention maintenance",structures:["Maintenance","Métrologie","Utilités"]},{name:"Remplacement de pièces",structures:["Maintenance","Utilités"]},{name:"Suivi des pièces de rechange",structures:["Maintenance","Utilités"]},{name:"Contrôle des alarmes",structures:["Maintenance","Utilités"]},{name:"Intervention de prestataire",structures:["Maintenance","Métrologie","Utilités"]}]},
-    {name:"Métrologie et qualification",types:[{name:"Calibrage",structures:["Contrôle qualité","Métrologie"]},{name:"Qualification équipement",structures:["Maintenance","Métrologie","Utilités"]}]},
-    {name:"Utilités",types:[{name:"Surveillance des paramètres",structures:["Utilités"]},{name:"Relevé des compteurs",structures:["Utilités"]},{name:"Utilités – relevé",structures:["Utilités"]}]},
-    {name:"Autres opérations historiques",types:[{name:"Utilisation équipement",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilités"]},{name:"Line Clearance",structures:["Production"]},{name:"Autre",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilités"]}]}
+    {name:"Prélèvements et investigations AQ",types:[{name:"Prélèvement",structures:["Production","Contrôle qualité","Utilité]},{name:"Prélèvement pour investigation AQ",structures:["Production","Contrôle qualité"]},{name:"Intervention qualité",structures:["Contrôle qualité"]}]},
+    {name:"Interventions et maintenance",types:[{name:"Maintenance préventive",structures:["Maintenance","Métrologie","Utilité]},{name:"Maintenance corrective",structures:["Maintenance","Métrologie","Utilité]},{name:"Intervention technique",structures:["Maintenance","Métrologie","Utilité]},{name:"Intervention d’opérateur",structures:["Production","Maintenance","Utilité]},{name:"Intervention maintenance",structures:["Maintenance","Métrologie","Utilité]},{name:"Remplacement de pièces",structures:["Maintenance","Utilité]},{name:"Suivi des pièces de rechange",structures:["Maintenance","Utilité]},{name:"Contrôle des alarmes",structures:["Maintenance","Utilité]},{name:"Intervention de prestataire",structures:["Maintenance","Métrologie","Utilité]}]},
+    {name:"Métrologie et qualification",types:[{name:"Calibrage",structures:["Contrôle qualité","Métrologie"]},{name:"Qualification équipement",structures:["Maintenance","Métrologie","Utilité]}]},
+    {name:"Utilités",types:[{name:"Surveillance des paramètres",structures:["Utilité"]},{name:"Relevé des compteurs",structures:["Utilité"]},{name:"Utilités – relevé",structures:["Utilité"]}]},
+    {name:"Autres opérations historiques",types:[{name:"Utilisation équipement",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilité]},{name:"Line Clearance",structures:["Production"]},{name:"Autre",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilité]}]}
   ];
   const TYPES = [...new Set(OPERATION_DOMAINS.flatMap(domain=>domain.types.map(type=>type.name)))];
   function operationDomainsForStructure(structureName){
@@ -43,7 +40,7 @@
     db.users=db.users.filter(u=>u.username!=="admin" && u.id!=="local-admin");
     db.users.unshift({...adminSeed});
     // Migrate older local records without changing their content.
-    const normalizeDepartment = d => ({"Production LCQ":"Production","Laboratoire CQ":"Contrôle qualité","Contrôle Qualité":"Contrôle qualité","Utilités":"Utilité","Assurance Qualité":"Assurance qualité"}[d]||d||"Production");
+    const normalizeDepartment = d => ({"Production LCQ":"Production","Laboratoire CQ":"Contrôle qualité","Contrôle Qualité":"Contrôle qualité","Utilité:"Utilité","Assurance Qualité":"Assurance qualité"}[d]||d||"Production");
     db.equipment.forEach(e=>{e.department=normalizeDepartment(e.department);if(!e.equipment_type)e.equipment_type="process";});
     db.users.forEach(u=>{if(u.role!=="global_admin")u.department=normalizeDepartment(u.department);});
     db.entries.forEach(e=>{
