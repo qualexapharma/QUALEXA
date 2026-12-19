@@ -29,6 +29,15 @@ n'est pas accordée. Aucun changement Neon, Vercel ou déploiement n'est inclus.
 sur l'application active. Les fonctions historiques `openEquipmentDialog` et `saveEquipment`
 restent la référence d'exécution.
 
+## Étape complémentaire : archives et restauration
+
+- [x] Création d’un service d’archive versionné (`archive_schema_version: 2`).
+- [x] Inclusion de toutes les collections : utilisateurs, entreprises, structures, équipements, opérations, audit, registres et événements complémentaires.
+- [x] Conservation des compteurs opérationnels et de références ainsi que des paramètres.
+- [x] Normalisation de restauration compatible avec les archives historiques où certains champs sont absents.
+- [x] Tests ciblés sur l’intégrité des collections et la compatibilité ascendante.
+- [ ] Comparaison et raccordement contrôlé aux fonctions historiques `getArchive` et `applyArchive`.
+
 ## Contrôle de cohérence découvert
 
 Le premier extrait du domaine Équipements utilisait un nom de rôle (`qa_moderator`) différent du rôle historique (`structure_moderator`). Ce décalage a été corrigé et un test de non-régression ciblé a été ajouté. Cela confirme pourquoi le raccordement global doit attendre les tests de parité.
@@ -44,6 +53,10 @@ Le premier extrait du domaine Équipements utilisait un nom de rôle (`qa_modera
 5. Intégrations : contrats et événements inter-solutions.
 6. Tests : unitaires, intégration, sécurité, migration de données, navigateur et non-régression.
 7. Cutover : uniquement après comparaison documentée, validation complète et autorisation explicite.
+
+## Résultats CI
+
+Le premier workflow `QUALEXA automated tests` a été exécuté par GitHub Actions et a échoué sur `npm test`. Le détail de l’échec doit être diagnostiqué avant de considérer les tests comme validés. Le workflow est conservé pour rendre les prochaines corrections vérifiables.
 
 ## État de sécurité
 
