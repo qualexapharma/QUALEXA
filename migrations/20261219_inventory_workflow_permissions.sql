@@ -51,18 +51,21 @@ CREATE POLICY inventory_movements_select_scope
     public.app_is_admin() OR public.app_is_qa() OR public.app_same_department('Gestion de stock')
     OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=inventory_movements.source_structure_id AND public.app_same_department(s.name))
     OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=inventory_movements.destination_structure_id AND public.app_same_department(s.name))
+    OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=inventory_movements.source_structure_id AND public.app_same_department(s.name))
   ));
 CREATE POLICY inventory_movements_insert_scope
   ON public.inventory_movements FOR INSERT
   WITH CHECK (public.app_same_company(company_id) AND (
     public.app_is_admin() OR public.app_is_qa() OR public.app_same_department('Gestion de stock')
     OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=inventory_movements.destination_structure_id AND public.app_same_department(s.name))
+    OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=inventory_movements.source_structure_id AND public.app_same_department(s.name))
   ));
 CREATE POLICY inventory_movements_update_scope
   ON public.inventory_movements FOR UPDATE
   USING (public.app_same_company(company_id) AND (
     public.app_is_admin() OR public.app_is_qa() OR public.app_same_department('Gestion de stock')
     OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=inventory_movements.destination_structure_id AND public.app_same_department(s.name))
+    OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=inventory_movements.source_structure_id AND public.app_same_department(s.name))
   ))
   WITH CHECK (public.app_same_company(company_id) AND (
     public.app_is_admin() OR public.app_is_qa() OR public.app_same_department('Gestion de stock')
