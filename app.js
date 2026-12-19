@@ -127,7 +127,7 @@
     }
   }
   function init(){
-    document.body.classList.add("cloud-readonly");
+    // Mode cloud : les actions autorisées sont pilotées par les rôles et l’API.
     setInterval(()=>{if(currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}},60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}});
     $("loginForm").addEventListener("submit",login);$("logoutBtn").onclick=logout;
