@@ -95,7 +95,7 @@
 .language-switch button{padding:6px 9px;border-radius:20px;background:transparent;color:#9db5bb;font-size:10px;font-weight:800}
 .language-switch button.active{background:#35c9be;color:#06232b}
 .theme-toggle{width:34px;height:34px;border:1px solid #ffffff2a;border-radius:50%;background:#ffffff0c;color:#e9ffff;font-size:17px}
-.landing-brand .q-mark{display:none}
+.landing-brand .q-mark{display:grid}
 .hero-kicker{color:#69d9cf}
 .hero-art{isolation:isolate}
 .hero-emblem{position:relative}
@@ -139,10 +139,10 @@
 @media(max-width:560px){.landing-tools{gap:5px}.language-switch button{padding:5px 7px}.theme-toggle{width:30px;height:30px}.landing-login{font-size:0;padding:11px}.consulting-services{padding:8px 18px}}
 @media(prefers-reduced-motion:reduce){.landing *, .landing *:before,.landing *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-.brand-wordmark{display:block;font:800 clamp(27px,4vw,42px)/1 Manrope,sans-serif;letter-spacing:5px;color:#e7fffc;text-shadow:0 0 28px #4ce0d355}
-.brand-orbit-subtitle{font:700 8px Manrope,sans-serif;letter-spacing:3px;color:#78cfc8}
-.landing[data-theme="light"] .brand-wordmark{color:#17454c;text-shadow:none}
-.landing[data-theme="light"] .brand-orbit-subtitle{color:#43878a}
+.brand-monogram{font:300 142px/1 Manrope,sans-serif;color:#dff9f5;letter-spacing:-12px;text-shadow:0 0 35px #4ce0d355}
+.brand-orbit-label{font:700 11px Manrope,sans-serif;letter-spacing:5px;color:#70dcd2}
+.landing[data-theme="light"] .brand-monogram{color:#17454c;text-shadow:none}
+.landing[data-theme="light"] .brand-orbit-label{color:#43878a}
 
 
 /* Higher contrast in light mode: readable body copy, labels and secondary text */
