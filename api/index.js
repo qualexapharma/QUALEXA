@@ -2738,6 +2738,14 @@ app.post('/api/inventory/movements',authenticate,async(req,res,next)=>{
         if(d.movement_type==='return'&&(d.source_structure_id!==own.id||d.destination_structure_id!==stock.id)) throw httpError('Un retour doit partir de votre structure vers Gestion de stock.',403);
       }
       if(d.movement_type==='adjustment'&&!isGlobalAdmin(req.auth)&&req.auth.department!=='Gestion de stock') throw httpError('Ajustement réservé à l’administrateur ou à la Gestion de stock.',403);
+      if(!isGlobalAdmin(req.auth)&&req.auth.department==='Gestion de stock'){
+        const stock=(await client.query("SELECT id FROM public.structures WHERE company_id=$1 AND name='Gestion de stock' AND active=true",[item.company_id])).rows[0];
+        if(!stock) throw httpError('Structure Gestion de stock introuvable.',409);
+        if(d.movement_type==='reception'&&d.destination_structure_id!==stock.id) throw httpError('Une réception doit être affectée à la structure Gestion de stock.',400);
+        if(d.movement_type==='issue'&&(d.source_structure_id!==stock.id||!d.destination_structure_id||d.destination_structure_id===stock.id)) throw httpError('Une sortie doit partir du stock central vers une autre structure.',400);
+        if(d.movement_type==='return'&&(d.destination_structure_id!==stock.id||!d.source_structure_id||d.source_structure_id===stock.id)) throw httpError('Un retour doit provenir d’une autre structure vers le stock central.',400);
+        if(d.movement_type==='adjustment'&&(d.source_structure_id||d.destination_structure_id)) throw httpError('Un ajustement de stock ne doit pas être affecté à une structure destinataire.',400);
+      }
       const id=randomUUID();
       const result=await client.query(
        `INSERT INTO public.inventory_movements(id,company_id,item_id,movement_type,quantity,unit,source_structure_id,destination_structure_id,reference,reason,declared_by_id,declared_by_name,status,movement_data)
