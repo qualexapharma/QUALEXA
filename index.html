@@ -71,19 +71,12 @@
     </section>
 
     <section id="usersPage" class="page hidden"><div class="section-head"><div><h3>Comptes & habilitations</h3><p>L’administrateur gère toutes les entreprises et les rôles. Le modérateur gère uniquement les comptes de son entreprise et de sa structure.</p></div><button id="addUserBtn" class="primary">+ Créer un compte</button></div><div class="panel"><div id="usersTable" class="table-wrap"></div></div><div class="panel admin-only"><div class="panel-head"><div><h3>Entreprises</h3><p>Référentiel multi-entreprises. Chaque entreprise possède ses propres structures et paramètres.</p></div></div><div class="inline-actions"><input id="newCompanyName" placeholder="Nom de la nouvelle entreprise"><button id="addCompanyBtn" type="button" class="secondary">Ajouter une entreprise</button></div><div id="companiesTable" class="table-wrap"></div></div><div class="panel"><div class="panel-head"><div><h3>Paramètres des registres par entreprise et structure</h3><p>La durée de validité du nettoyage majeur est indépendante pour chaque couple entreprise / structure.</p></div></div><div class="form-grid"><label>Entreprise<select id="settingsCompany"></select></label><label>Structure<select id="settingsDepartment"></select></label><label>Durée de validité après nettoyage majeur (jours)<input id="cleaningValidityDays" type="number" min="0" max="365" step="1" value="7"></label></div><div class="inline-actions"><button id="saveCleaningValidityBtn" type="button" class="primary">Enregistrer le paramètre</button></div><p class="tiny muted">L’administrateur peut modifier les paramètres de chaque entreprise et de chaque structure. Le modérateur peut uniquement modifier les paramètres de son entreprise et de sa structure.</p></div>
-      <div class="panel" id="businessRegisterSettings">
-        <div class="panel-head"><div><h3>Registres métier configurables</h3><p>Créer des registres adaptés à chaque structure, avec leurs champs et leur mode d’enregistrement.</p></div></div>
-        <form id="businessRegisterForm" class="form-grid">
-          <input type="hidden" id="registerEditingId">
-          <label>Entreprise *<select id="registerCompany" required></select></label>
-          <label>Structure *<select id="registerStructure" required></select></label>
-          <label>Nom du registre *<input id="registerName" maxlength="120" required placeholder="Ex. : Suivi des produits vrac"></label>
-          <label>Mode d’enregistrement *<select id="registerMode"><option value="B">Mode B – une ligne par opération, fin différée</option><option value="A">Mode A – une ligne par événement</option></select></label>
-          <label class="span-2">Description<input id="registerDescription" maxlength="1000" placeholder="Objet et périmètre du registre"></label>
-          <label class="inline-check"><input id="registerRequiresEquipment" type="checkbox"> Ce registre exige un équipement</label><label class="inline-check"><input id="registerActive" type="checkbox" checked> Registre actif</label>
-          <div class="span-2"><div class="panel-head"><b>Champs du registre</b><button type="button" class="secondary" id="addRegisterField">+ Ajouter un champ</button></div><div id="registerFieldsEditor"></div></div>
-          <div class="span-2 inline-actions"><button type="submit" class="primary">Créer le registre</button><button type="reset" class="secondary">Réinitialiser</button></div>
-        </form>
+      <div class="panel admin-only hidden" id="businessRegisterSettings">
+        <div class="panel-head"><div><h3>Gestion des registres supplémentaires</h3><p>L’administrateur choisit les registres à afficher pour chaque entreprise et chaque structure. Les champs et les règles restent prédéfinis dans l’application.</p></div></div>
+        <div id="predefinedRegisterAdmin" class="table-wrap"></div>
+      </div>
+      <div class="panel" id="businessRegisterList">
+        <div class="panel-head"><div><h3>Registres supplémentaires disponibles</h3><p>Registres activés par l’administrateur pour ton entreprise et ta structure.</p></div></div>
         <div id="businessRegisterTable" class="table-wrap"></div>
       </div>
       <div class="panel danger-zone admin-only hidden"><div class="panel-head"><div><h3>Zone de danger</h3><p>Opérations destructives réservées à l’administrateur. Elles ne peuvent pas être annulées.</p></div><span class="badge red">Action irréversible</span></div>
