@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  OPERATION_STATUSES as S, WORKFLOW_STAGES as W,
+  canSignRealization, canVerifyStructure, canVerifyQA,
+  canRejectOperation, canCorrectOperation, canCancelOperation,
+  canLogicallyDeleteOperation, getOperationActionEligibility
+} from "../../src/solutions/elogbook/services/operation-workflow-policy.js";
+
+const entry = {
+  id: "op1", status: S.DRAFT, workflow_stage: W.REALIZATION,
+  created_by_id: "u1", declared_by_id: "u1", company_id: "c1",
+  department: "Production", realization_signed_by_id: null,
+  realization_signed_at: null, verification_exempt: false
+};
+const collaborator = { id: "u1", role: "collaborator" };
+const verifier = { id: "v1", role: "structure_verifier" };
+const qa = { id: "qa1", role: "quality_assurance" };
+const admin = { id: "admin", role: "global_admin" };
+const permissions = {
+  canSeeEntry: () => true, sameCompany: () => true,
+  canVerifyStructure: () => true
+};
+
+test("seul le collaborateur auteur peut signer la réalisation avant signature", () => {
+  assert.equal(canSignRealization(entry, collaborator, permissions), true);
+  assert.equal(canSignRealization(entry, { ...collaborator, id: "u2" }, permissions), false);
+  assert.equal(canSignRealization({ ...entry, realization_signed_at: "2026-01-01" }, collaborator, permissions), false);
+});
+test("la vérification structure dépend du rôle et de la permission métier", () => {
+  assert.equal(canVerifyStructure(entry, verifier, permissions), true);
+  assert.equal(canVerifyStructure(entry, qa, permissions), false);
+  assert.equal(canVerifyStructure(entry, verifier, { canVerifyStructure: () => false }), false);
+});
+test("la vérification AQ exige la vérification structure et un signataire distinct", () => {
+  const pending = { ...entry, status: S.QA_PENDING, workflow_stage: W.QA_VERIFICATION,
+    verified_at: "2026-01-01T10:00:00Z", verified_by_id: "v1", realization_signed_by_id: "u1" };
+  assert.equal(canVerifyQA(pending, qa, permissions), true);
+  assert.equal(canVerifyQA(pending, { ...qa, id: "v1" }, permissions), false);
+  assert.equal(canVerifyQA({ ...pending, verified_at: null }, qa, permissions), false);
+});
+test("le refus dépend de l'étape courante", () => {
+  assert.equal(canRejectOperation(entry, collaborator, permissions), true);
+  assert.equal(canRejectOperation({ ...entry, workflow_stage: W.STRUCTURE_VERIFICATION }, verifier, permissions), true);
+  assert.equal(canRejectOperation({ ...entry, workflow_stage: W.QA_VERIFICATION }, qa, permissions), true);
+  assert.equal(canRejectOperation({ ...entry, workflow_stage: W.COMPLETED }, qa, permissions), false);
+});
+test("seul le déclarant initial peut corriger une opération retournée", () => {
+  const returned = { ...entry, workflow_stage: W.CORRECTION, status: S.RETURNED, declared_by_id: "u1" };
+  assert.equal(canCorrectOperation(returned, collaborator), true);
+  assert.equal(canCorrectOperation(returned, { ...collaborator, id: "u2" }), false);
+});
+test("l'annulation est limitée à l'AQ ou au vérificateur habilité", () => {
+  assert.equal(canCancelOperation(entry, qa, permissions), true);
+  assert.equal(canCancelOperation(entry, verifier, permissions), true);
+  assert.equal(canCancelOperation(entry, collaborator, permissions), false);
+  assert.equal(canCancelOperation(entry, qa, { ...permissions, sameCompany: () => false }), false);
+});
+test("la suppression logique est réservée à l'administrateur et garde l'entrée", () => {
+  assert.equal(canLogicallyDeleteOperation(entry, admin), true);
+  assert.equal(canLogicallyDeleteOperation(entry, qa), false);
+  assert.equal(canLogicallyDeleteOperation({ ...entry, deleted: true }, admin), false);
+});
+test("la synthèse expose les décisions sans modifier l'opération", () => {
+  const result = getOperationActionEligibility(entry, collaborator, permissions);
+  assert.equal(result.signRealization, true);
+  assert.equal(result.cancel, false);
+  assert.equal(result.logicallyDelete, false);
+  assert.equal(entry.status, S.DRAFT);
+});
