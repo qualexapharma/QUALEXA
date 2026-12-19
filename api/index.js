@@ -2640,7 +2640,7 @@ app.post('/api/operations/:id/end-event', authenticate, async (req,res,next)=>{
   try{
     const event=await withUserTransaction(req.auth,async client=>{
       const op=await loadOperationForUpdate(client,req.params.id);
-      if(op.status==='Annulé'||op.status==='Opération vérifiée AQ') throw httpError('La fin ne peut plus être ajoutée à cette opération.',409);
+      if(op.status==='Annulé') throw httpError('La fin ne peut plus être ajoutée à une opération annulée.',409);
       if(!isGlobalAdmin(req.auth)&&(req.auth.company_id!==op.company_id||req.auth.department!==op.department)) throw httpError('Opération hors de votre périmètre.',403);
       const startSignature=await client.query("SELECT id FROM public.operation_signatures WHERE operation_id=$1 AND signature_stage='realization' LIMIT 1",[op.id]);
       if(!startSignature.rowCount) throw httpError('La réalisation du début doit être signée avant de déclarer la fin.',409);
