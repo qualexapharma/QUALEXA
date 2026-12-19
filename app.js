@@ -253,7 +253,7 @@
   function renderBusinessRegisters(){
     if(!$("businessRegisterTable"))return;
     fillRegisterConfiguration();
-    const registers=businessScopeRows(db.registers).filter(r=>!isModerator()||r.structure_id===currentUser?.structure_id);
+    const registers=businessScopeRows(db.registers).filter(r=>isAdmin()||r.structure_id===currentUser?.structure_id);
     $("businessRegisterTable").innerHTML=registers.length?`<table><thead><tr><th>Entreprise</th><th>Structure</th><th>Registre</th><th>Mode</th><th>Équipement</th><th>Champs</th><th>Statut</th><th>Action</th></tr></thead><tbody>${registers.map(r=>`<tr><td>${esc(companyName(r.company_id))}</td><td>${esc(r.department)}</td><td><b>${esc(r.name)}</b><small>${esc(r.description||"")}</small></td><td><span class="badge">${r.record_mode==="A"?"Mode A":"Mode B"}</span></td><td>${r.requires_equipment?"Oui":"Non"}</td><td>${(r.fields||[]).length}</td><td>${r.active?"Actif":"Inactif"}</td><td><button class="secondary" data-edit-register="${esc(r.id)}">Modifier</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">Aucun registre métier configuré.</div>';
     $("businessRegisterTable").querySelectorAll("[data-edit-register]").forEach(b=>b.onclick=()=>editBusinessRegister(b.dataset.editRegister));
     const ops=businessScopeRows(db.entries.filter(x=>x.register_id));
@@ -275,7 +275,7 @@
     $("businessOperationsTable").querySelectorAll("[data-business-end]").forEach(b=>b.onclick=()=>declareBusinessEnd(b.dataset.businessEnd));
     $("businessOperationsTable").querySelectorAll("[data-event-sign]").forEach(b=>b.onclick=()=>signBusinessEvent(b.dataset.eventSign,b.dataset.stage));
     const select=$("businessOperationRegister");
-    if(select)select.innerHTML=registers.filter(r=>r.active&&(!isModerator()||r.structure_id===currentUser.structure_id)).map(r=>`<option value="${esc(r.id)}">${esc(r.department)} – ${esc(r.name)} (Mode ${r.record_mode})</option>`).join("");
+    if(select)select.innerHTML=registers.filter(r=>r.active&&(isAdmin()||r.structure_id===currentUser.structure_id)).map(r=>`<option value="${esc(r.id)}">${esc(r.department)} – ${esc(r.name)} (Mode ${r.record_mode})</option>`).join("");
   }
   function businessValuesHtml(op){
     const fields=Array.isArray(op.register_fields_snapshot)?op.register_fields_snapshot:[];
@@ -323,7 +323,7 @@
     }catch(error){toast(error.message);}
   }
   function openBusinessOperationDialog(){
-    const regs=businessScopeRows(db.registers).filter(r=>r.active&&(!isModerator()||r.structure_id===currentUser.structure_id));
+    const regs=businessScopeRows(db.registers).filter(r=>r.active&&(isAdmin()||r.structure_id===currentUser.structure_id));
     if(!regs.length){toast("Aucun registre métier actif dans ton périmètre.");return;}
     $("businessOperationRegister").innerHTML=regs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} – ${esc(r.department)} (Mode ${r.record_mode})</option>`).join("");
     $("businessOperationStart").value=toLocalInputValue(new Date());renderBusinessOperationFields();$("businessOperationDialog").showModal();
