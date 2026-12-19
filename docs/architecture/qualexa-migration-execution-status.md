@@ -10,6 +10,13 @@ adaptateur d'infrastructure, raccordement UI, puis tests de non-régression. Le 
 reste intact et actif tant que la parité n'est pas démontrée et que la validation finale
 n'est pas accordée. Aucun changement Neon, Vercel ou déploiement n'est inclus.
 
+## Étape réalisée : domaine Équipements (extraction initiale)
+
+- [x] Service métier isolé et tests ciblés ajoutés.
+- [x] Écart de rôle historique corrigé (`structure_moderator`).
+- [x] Exécution CI réussie sur le commit `38f927708595febc6b00372f7f5f42e12d1c3384`.
+- [ ] Parité fonctionnelle exhaustive et raccordement UI toujours requis.
+
 ## Étape en cours : domaine Équipements
 
 - [x] Extraire les constantes métier des types et statuts d'équipement.
@@ -37,6 +44,14 @@ restent la référence d'exécution.
 - [x] Normalisation de restauration compatible avec les archives historiques où certains champs sont absents.
 - [x] Tests ciblés sur l’intégrité des collections et la compatibilité ascendante.
 - [ ] Comparaison et raccordement contrôlé aux fonctions historiques `getArchive` et `applyArchive`.
+
+## Étape suivante : politique du workflow opérationnel
+
+- [x] Extraction des décisions de signature de réalisation, vérification structure, vérification AQ.
+- [x] Extraction des décisions de refus, correction, annulation et suppression logique.
+- [x] Tests de permissions et de séparation des tâches ajoutés.
+- [ ] Vérifier le résultat CI de cette nouvelle suite.
+- [ ] Comparer les décisions à tous les chemins UI historiques et raccorder après parité.
 
 ## Contrôle de cohérence découvert
 
