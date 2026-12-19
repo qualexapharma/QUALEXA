@@ -1364,7 +1364,9 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         ),
 
         client.query(
-          'SELECT * FROM public.operation_events ORDER BY declared_at DESC LIMIT 2000'
+          `SELECT e.*, o.department FROM public.operation_events e
+           JOIN public.operations o ON o.id=e.operation_id
+           ORDER BY e.declared_at DESC LIMIT 2000`
         )
       ]);
 
@@ -2703,7 +2705,7 @@ app.post('/api/inventory/movements',authenticate,async(req,res,next)=>{
       const result=await client.query(
        `INSERT INTO public.inventory_movements(id,company_id,item_id,movement_type,quantity,unit,source_structure_id,destination_structure_id,reference,reason,declared_by_id,declared_by_name,status,movement_data)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'Brouillon',$13::jsonb) RETURNING *`,
-       [id,item.company_id,item.id,d.movement_type,quantity,item.unit,d.source_structure_id||null,d.destination_structure_id||null,normalizeText(d.reference)||null,normalizeText(d.reason)||null,req.auth.user_id,req.auth.full_name,JSON.stringify({declared_department:req.auth.department})]
+       [id,item.company_id,item.id,d.movement_type,quantity,item.unit,d.source_structure_id||null,d.destination_structure_id||null,normalizeText(d.reference)||null,normalizeText(d.reason)||null,req.auth.user_id,req.auth.full_name,JSON.stringify({declared_department:req.auth.department,adjustment_delta:d.movement_type==='adjustment'?(d.adjustment_direction==='decrease'?-quantity:quantity):null})]
       );
       await writeAudit(client,req.auth,{action:'INVENTORY_MOVEMENT_DECLARED',table:'inventory_movements',id,companyId:item.company_id,summary:`Mouvement ${d.movement_type} de ${quantity} ${item.unit} – ${item.code}`,newValue:result.rows[0]});
       return result.rows[0];
