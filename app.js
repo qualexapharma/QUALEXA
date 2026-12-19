@@ -90,9 +90,28 @@
       for(const item of missing)item[field]=nextReadableReference(prefix,item.created_at||item.timestamp||item.occurred_at||new Date());
     }
   }
+  function readableIdFor(id){
+    if(!id)return "—";
+    if(id==="local-admin")return "ADM-LOCAL";
+    const entry=db.entries.find(x=>x.id===id),equipment=db.equipment.find(x=>x.id===id),user=db.users.find(x=>x.id===id),register=db.registers.find(x=>x.id===id),company=db.companies.find(x=>x.id===id),structure=db.structures.find(x=>x.id===id),event=db.operation_events.find(x=>x.id===id);
+    return entry?.operation_code||equipment?.equipment_ref||user?.user_ref||register?.register_ref||company?.company_ref||structure?.structure_ref||event?.event_ref||"Référence interne";
+  }
+  function auditReadableValue(value){
+    if(Array.isArray(value))return value.map(auditReadableValue);
+    if(value&&typeof value==="object"){
+      const result={};
+      for(const [key,item] of Object.entries(value)){
+        if(key==="id"){result["Référence"]=readableIdFor(item);continue;}
+        if(key.endsWith("_id")){result[key.replace(/_id$/,"_référence")]=readableIdFor(item);continue;}
+        result[key]=auditReadableValue(item);
+      }
+      return result;
+    }
+    return value;
+  }
   function auditRecordReference(a){
-    const entry=db.entries.find(e=>e.id===a.record_id),equipment=db.equipment.find(e=>e.id===a.record_id),user=db.users.find(u=>u.id===a.record_id),register=db.registers.find(r=>r.id===a.record_id),company=db.companies.find(c=>c.id===a.record_id),structure=db.structures.find(s=>s.id===a.record_id);
-    return a.operation_id||entry?.operation_code||equipment?.equipment_ref||user?.user_ref||register?.register_ref||company?.company_ref||structure?.structure_ref||a.record_id||"—";
+    const entry=db.entries.find(e=>e.id===a.record_id),equipment=db.equipment.find(e=>e.id===a.record_id),user=db.users.find(u=>u.id===a.record_id),register=db.registers.find(r=>r.id===a.record_id),company=db.companies.find(c=>c.id===a.record_id),structure=db.structures.find(s=>s.id===a.record_id),event=db.operation_events.find(e=>e.id===a.record_id);
+    return a.operation_id||entry?.operation_code||equipment?.equipment_ref||user?.user_ref||register?.register_ref||company?.company_ref||structure?.structure_ref||event?.event_ref||"Référence interne";
   }
 
   function nextOperationCode(dateValue=new Date(),companyId="company-default") {db.operation_counters=db.operation_counters||{};const month=operationMonthKey(dateValue),key=operationCounterKey(companyId,month);db.operation_counters[key]=(Number(db.operation_counters[key])||0)+1;return `${month}-${String(db.operation_counters[key]).padStart(5,"0")}`;}
@@ -585,7 +604,7 @@
       const haystack=[a.audit_ref,a.actor_name,a.action_type,a.action,a.table_name,auditRecordReference(a),a.summary,a.reason,JSON.stringify(a.old_value||{}),JSON.stringify(a.new_value||{})].join(" ").toLocaleLowerCase("fr");
       return !query||haystack.includes(query);
     }).sort((x,y)=>new Date(y.timestamp||y.occurred_at)-new Date(x.timestamp||x.occurred_at));
-    auditTable.innerHTML=table(["Réf. audit","Date / heure","Utilisateur","Action","Objet","Identifiant opération / enregistrement","Ancienne valeur","Nouvelle valeur","Justification","Détails"],rows.map(a=>[esc(a.audit_ref||"—"),fmt(a.timestamp||a.occurred_at),esc(a.actor_name),esc(a.action_type||a.action),esc(a.table_name),esc(auditRecordReference(a)),esc(a.old_value?JSON.stringify(a.old_value):"—"),esc(a.new_value?JSON.stringify(a.new_value):"—"),esc(a.reason||"—"),esc(a.summary||"")]));
+    auditTable.innerHTML=table(["Réf. audit","Date / heure","Utilisateur","Action","Objet","Identifiant opération / enregistrement","Ancienne valeur","Nouvelle valeur","Justification","Détails"],rows.map(a=>[esc(a.audit_ref||"—"),fmt(a.timestamp||a.occurred_at),esc(a.actor_name),esc(a.action_type||a.action),esc(a.table_name),esc(auditRecordReference(a)),esc(a.old_value?JSON.stringify(auditReadableValue(a.old_value)):"—"),esc(a.new_value?JSON.stringify(auditReadableValue(a.new_value)):"—"),esc(a.reason||"—"),esc(a.summary||"")]));
     const count=$("auditResultCount");if(count)count.textContent=rows.length+" événement(s) affiché(s) sur "+scoped.length;
   }
   function openEquipmentDialog(id=null){
