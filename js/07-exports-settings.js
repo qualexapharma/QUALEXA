@@ -1,9 +1,6 @@
-/* ============================================================
- * E-Logbook GMP — Archives, exports CSV/PDF et paramètres de validité.
- * Version 9.4 — organisation du code sans changement fonctionnel.
- * ============================================================ */
+/* Archives, exports CSV/PDF et paramètres de validité. */
 
-  function getArchive(){return {application:"E-Logbook GMP",version:"9.0",mode:"Local – stockage navigateur",exported_at:new Date().toISOString(),exported_by:currentUser?.full_name||"—",notice:"Export généré depuis QUALEXA E-Logbook.",users:db.users,companies:db.companies,equipment:db.equipment,entries:db.entries,audit_events:db.audit_events,operation_counters:db.operation_counters||{},settings:db.settings||{cleaning_validity_days:7,company_structure:{}}};}
+  function getArchive(){return {application:"E-Logbook GMP",version:"9.30",mode:"Local – stockage navigateur",exported_at:new Date().toISOString(),exported_by:currentUser?.full_name||"—",notice:"Export généré depuis QUALEXA E-Logbook.",users:db.users,companies:db.companies,equipment:db.equipment,entries:db.entries,audit_events:db.audit_events,operation_counters:db.operation_counters||{},settings:db.settings||{cleaning_validity_days:7,company_structure:{}}};}
   function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
   function exportJson(){download(`elogbook_archive_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(getArchive(),null,2),"application/json");audit("EXPORT","archive","local", "Export JSON local");}
   const CSV_COLUMNS=[
