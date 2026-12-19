@@ -133,3 +133,8 @@
 @media(max-width:850px){.landing-tools{gap:6px}.consulting-band{padding-top:70px;padding-bottom:70px}}
 @media(max-width:560px){.landing-tools{gap:5px}.language-switch button{padding:5px 7px}.theme-toggle{width:30px;height:30px}.landing-login{font-size:0;padding:11px}.consulting-services{padding:8px 18px}}
 @media(prefers-reduced-motion:reduce){.landing *, .landing *:before,.landing *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.brand-wordmark{display:block;font:800 clamp(27px,4vw,42px)/1 Manrope,sans-serif;letter-spacing:5px;color:#e7fffc;text-shadow:0 0 28px #4ce0d355}
+.brand-orbit-subtitle{font:700 8px Manrope,sans-serif;letter-spacing:3px;color:#78cfc8}
+.landing[data-theme="light"] .brand-wordmark{color:#17454c;text-shadow:none}
+.landing[data-theme="light"] .brand-orbit-subtitle{color:#43878a}
