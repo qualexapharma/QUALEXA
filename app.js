@@ -47,6 +47,12 @@
     if(db.settings.cleaning_validity_days!==undefined&&db.settings.cleaning_validity_days!==null&&!Object.keys(db.settings.company_structure).length){const legacyDays=Number(db.settings.cleaning_validity_days);const migratedDays=Number.isFinite(legacyDays)&&legacyDays>=0?legacyDays:7;for(const co of db.companies)for(const dep of DEPARTMENTS)db.settings.company_structure[`${co.id}::${dep}`]={cleaning_validity_days:migratedDays};}
     assignMissingOperationCodes();
     ensurePredefinedRegisters();
+    // Réassocie les équipements historiques à leur structure réelle lorsqu'un identifiant manque ou est incohérent.
+    for(const equipment of db.equipment){
+      const exact=(db.structures||[]).find(s=>s.id===equipment.structure_id&&s.company_id===equipment.company_id&&s.name===equipment.department&&s.active!==false);
+      const byCompanyAndName=(db.structures||[]).find(s=>s.company_id===equipment.company_id&&s.name===equipment.department&&s.active!==false);
+      if(!exact&&byCompanyAndName)equipment.structure_id=byCompanyAndName.id;
+    }
     saveDB();
   }
   function operationMonthKey(dateValue){const d=new Date(dateValue);return `${String(d.getFullYear()).slice(-2)}-${String(d.getMonth()+1).padStart(2,"0")}`;}
@@ -366,7 +372,7 @@
     bindElement("loginForm","submit",login);bindElement("consultingForm","submit",submitConsultingRequest);$all("[data-open-consulting]").forEach(b=>b.addEventListener("click",openConsultingModal));$all("[data-close-consulting]").forEach(b=>b.addEventListener("click",closeConsultingModal));bindElement("consultingModal","click",e=>{if(e.target===$("consultingModal"))closeConsultingModal();});$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));initLandingPreferences();
     $all(".nav-btn").forEach(b=>b.onclick=()=>page(b.dataset.page));$all("[data-goto]").forEach(b=>b.onclick=()=>page(b.dataset.goto));$all("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
     $("addEquipmentBtn").onclick=()=>openEquipmentDialog();$("addEntryBtn").onclick=openEntryDialog;$("addUserBtn").onclick=()=>openUserDialog();
-    bindElement("equipmentForm","submit",saveEquipment);bindElement("entryForm","submit",saveEntry);bindElement("signatureForm","submit",submitSignature);bindElement("cancelForm","submit",submitCancellation);bindElement("userForm","submit",saveUser);bindElement("reviewForm","submit",submitReview);bindElement("lateEntryCheckbox","change",toggleLateEntryFields);
+    bindElement("equipmentForm","submit",saveEquipment);bindElement("equipmentCompanySelect","change",()=>populateEquipmentStructureOptions($("equipmentCompanySelect").value,""));bindElement("entryForm","submit",saveEntry);bindElement("signatureForm","submit",submitSignature);bindElement("cancelForm","submit",submitCancellation);bindElement("userForm","submit",saveUser);bindElement("reviewForm","submit",submitReview);bindElement("lateEntryCheckbox","change",toggleLateEntryFields);
     bindElement("equipmentSearch","input",renderEquipment);["equipmentCompanyFilter","equipmentDeptFilter","equipmentStatusFilter"].forEach(id=>$(id).addEventListener("change",renderEquipment));
     ["entryCompanyFilter","entryDeptFilter","entryStatusFilter","entryTypeFilter"].forEach(id=>$(id).addEventListener("change",renderEntries));
     bindElement("addEntrySearchCriterion","click",addSearchCriterion);
@@ -441,14 +447,38 @@
     const statusEquipment=eq.filter(x=>["Sale","En maintenance"].includes(x.status));$("equipmentStatusList").innerHTML=table(["Équipement","Structure","Statut","Fin validité nettoyage"],statusEquipment.map(x=>[esc(x.code+" – "+x.name),esc(x.department),badge(x.status),esc(x.clean_valid_until?fmt(x.clean_valid_until):"—")]));
     $("recentEntries").innerHTML=table(["Identification de l’opération","Date","Nom de l’équipement","Codification","Type","Produit","Lot","Réalisateur","Statut"],en.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,8).map(e=>[esc(e.operation_code||"—"),datePart(e.operation_start_at||e.performed_at)+" "+timePart(e.operation_start_at||e.performed_at),esc(e.equipment_name||"—"),esc(e.equipment_code||"—"),esc(e.type),esc(e.product||"—"),esc(e.batch||"—"),esc(e.realizer_name||"—"),badge(e.status)]));
   }
-  function fillOptions(){
-    const eq=visibleEquipment().filter(e=>!isQA()||e.equipment_type==="measurement");$("entryType").innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join("");$("entryTypeFilter").innerHTML='<option value="">Tous les types</option>'+TYPES.map(t=>`<option>${esc(t)}</option>`).join("");
-    $("entryEquipment").innerHTML=eq.map(e=>`<option value="${e.id}">${esc(e.code)} – ${esc(e.name)} (${esc(e.department)})</option>`).join("");
-    const companyOptions=(isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id));["equipmentCompanyFilter","entryCompanyFilter"].forEach(id=>{$(id).innerHTML='<option value="">Toutes les entreprises autorisées</option>'+companyOptions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");});const depts=isAdmin()||isQA()?DEPARTMENTS:[currentUser.department];["equipmentDeptFilter","entryDeptFilter"].forEach(id=>{$(id).innerHTML='<option value="">Toutes les structures autorisées</option>'+depts.map(d=>`<option>${esc(d)}</option>`).join("");});
-    $("equipmentForm").elements.department.innerHTML=(isAdmin()?DEPARTMENTS:[currentUser.department]).map(d=>`<option>${esc(d)}</option>`).join("");$("equipmentForm").elements.company_id.innerHTML=(isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");if(isModerator())$("equipmentForm").elements.company_id.disabled=true;else $("equipmentForm").elements.company_id.disabled=false;
-    $("userDepartment").innerHTML=USER_DEPARTMENTS.map(d=>`<option>${esc(d)}</option>`).join("");$("userCompany").innerHTML=db.companies.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");refreshRoleOptions();syncEntryDepartment();
+  function populateEquipmentStructureOptions(companyId,selectedDepartment=""){
+    const select=$("equipmentDepartmentSelect");if(!select)return;
+    let structures=(db.structures||[]).filter(s=>s.company_id===companyId&&s.active!==false);
+    if(!isAdmin()&&!isQA()&&currentUser?.structure_id)structures=structures.filter(s=>s.id===currentUser.structure_id);
+    if(isQA())structures=structures.filter(s=>qaCanAccessStructure(s.id,s.name,companyId));
+    select.innerHTML=structures.map(s=>`<option value="${esc(s.name)}" data-structure-id="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+    const preferred=structures.find(s=>s.name===selectedDepartment)||(!isAdmin()?structures.find(s=>s.id===currentUser?.structure_id):null)||structures[0];
+    if(preferred)select.value=preferred.name;
+    else select.innerHTML='<option value="">Aucune structure active disponible</option>';
   }
-  function canManageEquipment(e){return isAdmin()||(sameCompany(e)&&(currentUser?.role==="structure_verifier"||isModerator())&&currentUser.department===e.department);}
+  function fillOptions(){
+    const eq=visibleEquipment().filter(e=>!isQA()||e.equipment_type==="measurement");
+    $("entryType").innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join("");
+    $("entryTypeFilter").innerHTML='<option value="">Tous les types</option>'+TYPES.map(t=>`<option>${esc(t)}</option>`).join("");
+    $("entryEquipment").innerHTML=eq.map(e=>`<option value="${esc(e.id)}">${esc(e.code)} – ${esc(e.name)} (${esc(e.department)})</option>`).join("");
+    const companyOptions=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id);
+    ["equipmentCompanyFilter","entryCompanyFilter"].forEach(id=>{const el=$(id);if(el)el.innerHTML='<option value="">Toutes les entreprises autorisées</option>'+companyOptions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");});
+    const visibleDepartments=[...new Set(visibleEquipment().map(e=>e.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+    ["equipmentDeptFilter","entryDeptFilter"].forEach(id=>{const el=$(id);if(el)el.innerHTML='<option value="">Toutes les structures autorisées</option>'+visibleDepartments.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join("");});
+    const equipmentCompany=$("equipmentCompanySelect");
+    if(equipmentCompany){
+      const previous=equipmentCompany.value;
+      equipmentCompany.innerHTML=companyOptions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+      equipmentCompany.value=companyOptions.some(c=>c.id===previous)?previous:(currentUser?.company_id||companyOptions[0]?.id||"");
+      equipmentCompany.disabled=!isAdmin();
+      populateEquipmentStructureOptions(equipmentCompany.value,$("equipmentDepartmentSelect")?.value||currentUser?.department||"");
+    }
+    $("userDepartment").innerHTML=USER_DEPARTMENTS.map(d=>`<option>${esc(d)}</option>`).join("");
+    $("userCompany").innerHTML=db.companies.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+    refreshRoleOptions();syncEntryDepartment();
+  }
+  function canManageEquipment(e){return (isAdmin()&&!!e)||((currentUser?.role==="structure_verifier"||isModerator())&&canSeeEquipment(e));}
   function renderEquipment(){const q=$("equipmentSearch").value.toLowerCase(),co=$("equipmentCompanyFilter").value,dep=$("equipmentDeptFilter").value,st=$("equipmentStatusFilter").value;const data=visibleEquipment().filter(e=>[e.code,e.name,e.department,e.location,companyName(e.company_id)].join(" ").toLowerCase().includes(q)&&(!co||e.company_id===co)&&(!dep||e.department===dep)&&(!st||e.status===st));$("equipmentTable").innerHTML=table(["Codification","Nom de l’équipement","Entreprise","Type","Structure","Localisation","Statut","Actions"],data.map(e=>[ `<b>${esc(e.code)}</b>`,esc(e.name),esc(companyName(e.company_id)),e.equipment_type==="measurement"?"Équipement de mesure":"Équipement de process",esc(e.department),esc(e.location||"—"),badge(e.status),`${canManageEquipment(e)?`<button class="action-btn" data-editeq="${e.id}">Modifier</button>`:""}<button class="action-btn" data-eqhist="${e.id}">Historique</button>`]));$all("[data-editeq]").forEach(b=>b.onclick=()=>openEquipmentDialog(b.dataset.editeq));$all("[data-eqhist]").forEach(b=>b.onclick=()=>{const eq=db.equipment.find(e=>e.id===b.dataset.eqhist);const row=$("entryAdvancedSearch").querySelector(".search-row");if(row){row.querySelector(".entry-criterion").value="equipment";row.querySelector(".entry-criterion-value").value=eq?.code||"";}page("entries");renderEntries();});}
   function addSearchCriterion(){
     const row=document.createElement("div");row.className="search-row";row.innerHTML='<select class="entry-criterion"><option value="product">Nom du produit</option><option value="batch">N° de lot</option><option value="equipment">Équipement (nom ou codification)</option><option value="type">Type d’opération</option><option value="realizer">Nom du réalisateur</option><option value="status">Statut</option><option value="department">Structure</option><option value="description">Description</option><option value="attachment_ref">Référence document</option></select><input class="entry-criterion-value" type="search" placeholder="Saisir une valeur…"><button class="remove-criterion" type="button" data-remove-criterion aria-label="Supprimer le critère">×</button>';
@@ -516,17 +546,57 @@
     });
     auditTable.innerHTML=table(["Date / heure","Utilisateur","Action","Objet","Identifiant opération / enregistrement","Ancienne valeur","Nouvelle valeur","Justification","Détails"],rows.map(a=>[fmt(a.timestamp||a.occurred_at),esc(a.actor_name),esc(a.action_type||a.action),esc(a.table_name),esc(a.operation_id||a.record_id||"—"),esc(a.old_value?JSON.stringify(a.old_value):"—"),esc(a.new_value?JSON.stringify(a.new_value):"—"),esc(a.reason||"—"),esc(a.summary||"")]));
   }
-  function openEquipmentDialog(id=null){const existing=id?db.equipment.find(x=>x.id===id):null;if(existing&&!canManageEquipment(existing)){toast("Modification réservée au vérificateur de la structure ou à l’administrateur.");return;}if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Ajout réservé au vérificateur de structure ou à l’administrateur.");return;}const form=$("equipmentForm");form.reset();fillOptions();$("equipmentDialogTitle").textContent=existing?"Modifier un équipement":"Nouvel équipement";form.elements.id?.remove();if(existing){const hidden=document.createElement("input");hidden.type="hidden";hidden.name="id";hidden.value=existing.id;form.appendChild(hidden);for(const k of ["code","name","department","company_id","equipment_type","location","manufacturer","serial","status"])if(form.elements[k])form.elements[k].value=existing[k]||""; }else {if(currentUser?.role==="structure_verifier"||isModerator())form.elements.department.value=currentUser.department;form.elements.company_id.value=currentUser.company_id||db.companies[0].id;}const companyField=$("equipmentCompanyField");if(isAdmin()){companyField.classList.remove("hidden");form.querySelector('input[type="hidden"][name="company_id"]')?.remove();form.elements.company_id.disabled=false;}else{companyField.classList.add("hidden");form.elements.company_id.disabled=true;let hiddenCompany=form.querySelector('input[type="hidden"][name="company_id"]');if(!hiddenCompany){hiddenCompany=document.createElement("input");hiddenCompany.type="hidden";hiddenCompany.name="company_id";form.appendChild(hiddenCompany);}hiddenCompany.value=existing?.company_id||currentUser.company_id;}$("equipmentDialog").showModal();}
+  function openEquipmentDialog(id=null){
+    const existing=id?db.equipment.find(x=>x.id===id):null;
+    if(existing&&!canManageEquipment(existing)){toast("Modification réservée au vérificateur de la structure ou à l’administrateur.");return;}
+    if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Ajout réservé au vérificateur de structure ou à l’administrateur.");return;}
+    const form=$("equipmentForm");
+    form.querySelector('input[type="hidden"][name="id"]')?.remove();
+    form.querySelector('input[type="hidden"][name="company_id"]')?.remove();
+    form.reset();fillOptions();
+    $("equipmentDialogTitle").textContent=existing?"Modifier un équipement":"Nouvel équipement";
+    if(existing){
+      const hidden=document.createElement("input");hidden.type="hidden";hidden.name="id";hidden.value=existing.id;form.appendChild(hidden);
+      form.elements.company_id.value=existing.company_id;
+      populateEquipmentStructureOptions(existing.company_id,existing.department);
+      for(const k of ["code","name","department","equipment_type","location","manufacturer","serial","status"])if(form.elements[k])form.elements[k].value=existing[k]??"";
+    }else{
+      const companyId=isAdmin()?(form.elements.company_id.value||db.companies[0]?.id):currentUser.company_id;
+      form.elements.company_id.value=companyId||"";
+      populateEquipmentStructureOptions(companyId,currentUser?.department||"");
+      form.elements.department.value=currentUser?.department||form.elements.department.value;
+    }
+    const companyField=$("equipmentCompanyField");
+    if(isAdmin()){
+      companyField.classList.remove("hidden");form.elements.company_id.disabled=false;
+    }else{
+      companyField.classList.add("hidden");form.elements.company_id.disabled=true;
+      const hiddenCompany=document.createElement("input");hiddenCompany.type="hidden";hiddenCompany.name="company_id";hiddenCompany.value=existing?.company_id||currentUser.company_id;form.appendChild(hiddenCompany);
+    }
+    $("equipmentDialog").showModal();
+  }
   async function saveEquipment(e){
- e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries()),id=d.id||null,existing=id?db.equipment.find(x=>x.id===id):null;
- d.company_id=existing?.company_id||(isModerator()?currentUser.company_id:(d.company_id||currentUser.company_id||db.companies[0]?.id));
- if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
- if((currentUser?.role==="structure_verifier"||isModerator())&&d.department!==currentUser.department){toast("Un vérificateur ne peut gérer que les équipements de sa propre structure.");return;}
- if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&x.code.toLowerCase()===String(d.code||"").toLowerCase())){toast("Ce code équipement existe déjà.");return;}
- const structure=db.structures.find(x=>x.company_id===d.company_id&&x.name===d.department&&x.active!==false);if(!structure){toast("Structure introuvable pour cette entreprise.");return;}
- const payload={...d,id:existing?.id||localId(),structure_id:existing?.structure_id||structure.id,company_id:d.company_id,created_at:existing?.created_at||new Date().toISOString()};if(existing){const old={...existing};Object.assign(existing,payload);audit("UPDATE","equipment",id,`Modification équipement ${payload.code}.`,old,payload);}else{db.equipment.push(payload);audit("CREATE","equipment",payload.id,`Création équipement ${payload.code}.`,null,payload);}
- saveDB();$("equipmentDialog").close();e.target.reset();refreshAll();toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
-}
+    e.preventDefault();
+    const form=e.target,d=Object.fromEntries(new FormData(form).entries()),id=d.id||null,existing=id?db.equipment.find(x=>x.id===id):null;
+    d.code=String(d.code||"").trim();d.name=String(d.name||"").trim();d.department=String(d.department||"").trim();
+    d.company_id=existing?.company_id||(isAdmin()?d.company_id:(currentUser?.company_id||d.company_id));
+    if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}
+    if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
+    if(!d.code||!d.name||!d.company_id||!d.department){toast("Renseigne le code, la désignation, l’entreprise et la structure.");return;}
+    if(!db.companies.some(c=>c.id===d.company_id)){toast("Entreprise inconnue. Actualise le formulaire puis réessaie.");return;}
+    if(!["process","measurement"].includes(d.equipment_type)){toast("Type d’équipement invalide.");return;}
+    const structure=db.structures.find(x=>x.company_id===d.company_id&&x.name===d.department&&x.active!==false);
+    if(!structure){toast("Aucune structure active ne correspond à cette entreprise. Vérifie le référentiel des structures.");return;}
+    if(!isAdmin()&&(structure.id!==currentUser?.structure_id||d.company_id!==currentUser?.company_id)){toast("Tu ne peux gérer que les équipements de ta propre entreprise et de ta structure.");return;}
+    const validStatuses=["Disponible","Propre","Sale","En maintenance","Hors service","En attente de qualification"];
+    if(d.status&&!validStatuses.includes(d.status)){toast("Statut d’équipement invalide.");return;}
+    if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&String(x.code||"").trim().toLocaleLowerCase("fr")===d.code.toLocaleLowerCase("fr"))){toast("Ce code équipement existe déjà dans cette entreprise.");return;}
+    const now=new Date().toISOString();
+    const payload={...d,id:existing?.id||localId(),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,updated_at:now};
+    if(existing){const old={...existing};Object.assign(existing,payload);audit("UPDATE","equipment",id,`Modification équipement ${payload.code}.`,old,payload);}
+    else{db.equipment.push(payload);audit("CREATE","equipment",payload.id,`Création équipement ${payload.code}.`,null,payload);}
+    saveDB();$("equipmentDialog").close();form.reset();refreshAll();toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
+  }
   function toggleLateEntryFields(){const on=$("lateEntryCheckbox")?.checked;$("lateJustificationField")?.classList.toggle("hidden",!on);const reason=$("entryForm")?.elements.late_justification;if(reason)reason.required=!!on;}
   function syncCleaningType(){const show=$("entryType")?.value==="Nettoyage équipement",field=$("cleaningSubtypeField");field?.classList.toggle("hidden",!show);const radios=$$("#entryForm input[name=cleaning_subtype]");radios.forEach((r,i)=>{r.required=show&&i===0;if(!show)r.checked=false;});}
   function toLocalInputValue(date){return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);}
