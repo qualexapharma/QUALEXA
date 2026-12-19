@@ -14,7 +14,7 @@
   const datePart = d => d ? new Date(d).toLocaleDateString("fr-FR") : "—";
   const timePart = d => d ? new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "—";
   const toast = msg => { const el=$("toast"), modal=document.querySelector("dialog:modal"); if(modal && !modal.contains(el)) modal.appendChild(el); else if(!modal && el.parentElement!==document.body) document.body.appendChild(el); el.textContent=msg; el.classList.add("show"); clearTimeout(el._hideTimer); el._hideTimer=setTimeout(()=>{el.classList.remove("show");if(el.parentElement!==document.body)document.body.appendChild(el);},3800); };
-  let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}] }, currentUser = null, activeEntry = null, signatureAction = "realize";
+  let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[], inventory_items:[], inventory_movements:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
   const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"admin", level:"admin", department:"Toutes les structures", company_id:"*", active:true };
 
   function loadDB(){
@@ -105,7 +105,11 @@
       operation_counters:{},
       settings:{cleaning_validity_days:7,company_structure:{}},
       companies:Array.isArray(data.companies)?data.companies:[],
-      structures:Array.isArray(data.structures)?data.structures:[]
+      structures:Array.isArray(data.structures)?data.structures:[],
+      registers:Array.isArray(data.registers)?data.registers:[],
+      operation_events:Array.isArray(data.operation_events)?data.operation_events:[],
+      inventory_items:Array.isArray(data.inventory_items)?data.inventory_items:[],
+      inventory_movements:Array.isArray(data.inventory_movements)?data.inventory_movements:[]
     };
     // Reconstitue les informations d'équipement utilisées par l'interface historique.
     for(const entry of db.entries){
@@ -191,6 +195,177 @@
     setLandingLanguage(localStorage.getItem("qualexaLandingLanguage")||"fr");
   }
 
+
+  // ---------------------------------------------------------
+  // CONFIGURABLE BUSINESS REGISTERS AND CENTRAL INVENTORY UI
+  // ---------------------------------------------------------
+  async function createBusinessRegister(e){
+    e.preventDefault();const fields=readRegisterFields();
+    if(!fields.length||fields.some(x=>!x.label||!x.key)){toast("Définis au moins un champ avec son libellé et son identifiant.");return;}
+    try{
+      await apiFetch("/api/registers",{method:"POST",body:JSON.stringify({company_id:$("registerCompany").value,structure_id:$("registerStructure").value,name:$("registerName").value,description:$("registerDescription").value,record_mode:$("registerMode").value,requires_equipment:$("registerRequiresEquipment").checked,fields})});
+      await loadCloudData();$("registerName").value="";$("registerDescription").value="";$("registerRequiresEquipment").checked=false;$("registerFieldsEditor").innerHTML="";addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});refreshAll();toast("Registre métier créé.");
+    }catch(error){toast(error.message);}
+  }
+  function businessScopeRows(rows){return (rows||[]).filter(x=>isAdmin()||x.company_id===currentUser?.company_id);}
+  function addRegisterFieldRow(field={}){
+    const host=$("registerFieldsEditor");if(!host)return;
+    const row=document.createElement("div");row.className="form-grid register-field-row";
+    row.innerHTML=`<label>Libellé *<input class="register-field-label" required value="${esc(field.label||"")}" placeholder="Ex. : Numéro de lot"></label>
+      <label>Identifiant *<input class="register-field-key" required value="${esc(field.key||"")}" placeholder="ex. numero_lot"></label>
+      <label>Type<select class="register-field-type"><option value="text">Texte</option><option value="textarea">Texte long</option><option value="number">Nombre</option><option value="date">Date</option><option value="datetime-local">Date et heure</option><option value="select">Liste de choix</option><option value="checkbox">Case à cocher</option></select></label>
+      <label>Options (séparées par ;)<input class="register-field-options" value="${esc((field.options||[]).join(";"))}" placeholder="Option 1;Option 2"></label>
+      <label class="inline-check"><input class="register-field-required" type="checkbox" ${field.required?"checked":""}> Obligatoire</label>
+      <button type="button" class="secondary remove-register-field">Supprimer</button>`;
+    row.querySelector(".register-field-type").value=field.type||"text";
+    row.querySelector(".remove-register-field").onclick=()=>row.remove();
+    host.appendChild(row);
+  }
+  function readRegisterFields(){
+    const rows=[...$("registerFieldsEditor").querySelectorAll(".register-field-row")];
+    return rows.map(row=>{
+      const label=row.querySelector(".register-field-label").value.trim();
+      const key=(row.querySelector(".register-field-key").value.trim()||label).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+      return {label,key,type:row.querySelector(".register-field-type").value,required:row.querySelector(".register-field-required").checked,options:row.querySelector(".register-field-options").value.split(";").map(x=>x.trim()).filter(Boolean)};
+    });
+  }
+  function fillRegisterConfiguration(){
+    const companies=isAdmin()?db.companies:db.companies.filter(x=>x.id===currentUser?.company_id);
+    $("registerCompany").innerHTML=companies.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    const companyId=$("registerCompany").value||companies[0]?.id;
+    const structures=db.structures.filter(x=>x.company_id===companyId&&x.active!==false&&(isAdmin()||x.id===currentUser?.structure_id));
+    $("registerStructure").innerHTML=structures.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    $("registerCompany").disabled=!isAdmin();$("registerStructure").disabled=isModerator();
+  }
+  function renderBusinessRegisters(){
+    if(!$("businessRegisterTable"))return;
+    fillRegisterConfiguration();
+    const registers=businessScopeRows(db.registers);
+    $("businessRegisterTable").innerHTML=registers.length?`<table><thead><tr><th>Entreprise</th><th>Structure</th><th>Registre</th><th>Mode</th><th>Équipement</th><th>Champs</th><th>Statut</th></tr></thead><tbody>${registers.map(r=>`<tr><td>${esc(companyName(r.company_id))}</td><td>${esc(r.department)}</td><td><b>${esc(r.name)}</b><small>${esc(r.description||"")}</small></td><td><span class="badge">${r.record_mode==="A"?"Mode A":"Mode B"}</span></td><td>${r.requires_equipment?"Oui":"Non"}</td><td>${(r.fields||[]).length}</td><td>${r.active?"Actif":"Inactif"}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Aucun registre métier configuré.</div>';
+    const ops=businessScopeRows(db.entries.filter(x=>x.register_id));
+    const visible=ops.filter(x=>isAdmin()||x.department===currentUser?.department);
+    const rows=[];
+    for(const op of visible){
+      const events=db.operation_events.filter(e=>e.operation_id===op.id);
+      if(op.record_mode==="A"){
+        for(const event of events)rows.push({op,event,mode:"A"});
+      }else rows.push({op,event:events.find(e=>e.event_type==="end")||null,mode:"B"});
+    }
+    $("businessOperationsTable").innerHTML=rows.length?`<table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Événement</th><th>Début</th><th>Fin</th><th>Déclarant</th><th>Statut opération</th><th>Statut événement</th><th>Action</th></tr></thead><tbody>${rows.map(({op,event,mode})=>{
+      const start=eventsDate(op.operation_start_at),end=event?.event_type==="end"?event.event_at:op.operation_end_at;
+      const eventLabel=mode==="A"?(event?.event_type==="end"?"Fin":"Début"):"Opération complète";
+      const action=event?.event_type==="end"&&event.workflow_stage!=="completed"?businessEventAction(event):(!end?'<button class="secondary" data-business-end="'+esc(op.id)+'">Déclarer la fin</button>':"—");
+      return `<tr><td>${esc(op.operation_code)}</td><td>${esc(op.type)}</td><td>${esc(op.department)}</td><td>${eventLabel}</td><td>${esc(fmt(op.operation_start_at))}</td><td>${esc(end?fmt(end):"En attente")}</td><td>${esc(op.realizer_name||op.created_by_name)}</td><td>${esc(op.status)}</td><td>${esc(event?.status||"—")}</td><td>${action}</td></tr>`;
+    }).join("")}</tbody></table>`:'<div class="empty">Aucune déclaration métier pour le moment.</div>';
+    $("businessOperationsTable").querySelectorAll("[data-business-end]").forEach(b=>b.onclick=()=>declareBusinessEnd(b.dataset.businessEnd));
+    $("businessOperationsTable").querySelectorAll("[data-event-sign]").forEach(b=>b.onclick=()=>signBusinessEvent(b.dataset.eventSign,b.dataset.stage));
+    const select=$("businessOperationRegister");
+    if(select)select.innerHTML=registers.filter(r=>r.active&&(!isModerator()||r.structure_id===currentUser.structure_id)).map(r=>`<option value="${esc(r.id)}">${esc(r.department)} – ${esc(r.name)} (Mode ${r.record_mode})</option>`).join("");
+  }
+  function eventsDate(value){return value?fmt(value):"—";}
+  function businessEventAction(event){
+    const stage=event.workflow_stage;
+    let allowed=false,next="";
+    if(stage==="realization"&&event.declared_by_id===currentUser?.id){allowed=true;next="realization";}
+    else if(stage==="structure_verification"&&currentUser?.level==="verifier"&&currentUser.department===event.department){allowed=true;next="structure_verification";}
+    else if(stage==="qa_verification"&&isQA()){allowed=true;next="qa_verification";}
+    return allowed?`<button class="secondary" data-event-sign="${esc(event.id)}" data-stage="${next}">Signer : ${next==="realization"?"Réalisation":next==="structure_verification"?"Superviseur":"AQ"}</button>`:"En attente";
+  }
+  async function declareBusinessEnd(id){
+    const op=db.entries.find(x=>x.id===id);if(!op)return;
+    const entered=prompt("Date et heure réelles de fin (AAAA-MM-JJTHH:MM) :",toLocalInputValue(new Date()));
+    if(entered===null)return;
+    try{await apiFetch(`/api/operations/${encodeURIComponent(id)}/end-event`,{method:"POST",body:JSON.stringify({event_at:new Date(entered).toISOString(),description:"Déclaration différée de fin"})});await loadCloudData();refreshAll();toast("Fin déclarée. Elle suit maintenant son propre circuit de vérification.");}
+    catch(error){toast(error.message);}
+  }
+  async function signBusinessEvent(id,stage){
+    const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;
+    const comment=prompt("Commentaire de signature (facultatif) :")||"";
+    try{await apiFetch(`/api/operation-events/${encodeURIComponent(id)}/sign`,{method:"POST",body:JSON.stringify({stage,password,comment})});await loadCloudData();refreshAll();toast("Signature de l’événement enregistrée.");}
+    catch(error){toast(error.message);}
+  }
+  async function createBusinessOperation(e){
+    e.preventDefault();const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);
+    if(!register){toast("Sélectionne un registre actif.");return;}
+    const values={};
+    for(const field of register.fields||[]){
+      const input=$("businessOperationFields").querySelector(`[data-field-key="${CSS.escape(field.key)}"]`);
+      if(input)values[field.key]=field.type==="checkbox"?input.checked:input.value;
+    }
+    const start=$("businessOperationStart").value;
+    try{
+      await apiFetch("/api/register-operations",{method:"POST",body:JSON.stringify({register_id:register.id,event_at:new Date(start).toISOString(),description:$("businessOperationDescription").value,values})});
+      await loadCloudData();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration métier créée dans le registre.");
+    }catch(error){toast(error.message);}
+  }
+  function openBusinessOperationDialog(){
+    const regs=businessScopeRows(db.registers).filter(r=>r.active&&(!isModerator()||r.structure_id===currentUser.structure_id));
+    if(!regs.length){toast("Aucun registre métier actif dans ton périmètre.");return;}
+    $("businessOperationRegister").innerHTML=regs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} – ${esc(r.department)} (Mode ${r.record_mode})</option>`).join("");
+    $("businessOperationStart").value=toLocalInputValue(new Date());renderBusinessOperationFields();$("businessOperationDialog").showModal();
+  }
+  function renderBusinessOperationFields(){
+    const r=db.registers.find(x=>x.id===$("businessOperationRegister").value);if(!r)return;
+    $("businessOperationFields").innerHTML=(r.fields||[]).map(f=>{
+      const req=f.required?"required":"",id=`businessField_${f.key}`,base=`id="${id}" data-field-key="${esc(f.key)}" ${req}`;
+      let input=f.type==="textarea"?`<textarea ${base} rows="2"></textarea>`:f.type==="select"?`<select ${base}><option value="">Sélectionner…</option>${(f.options||[]).map(o=>`<option>${esc(o)}</option>`).join("")}</select>`:f.type==="checkbox"?`<input ${base} type="checkbox">`:`<input ${base} type="${f.type==="datetime-local"?"datetime-local":f.type}" ${req}>`;
+      return `<label>${esc(f.label)} ${f.required?"*":""}${input}</label>`;
+    }).join("");
+  }
+  async function createInventoryItem(e){
+    e.preventDefault();
+    try{await apiFetch("/api/inventory/items",{method:"POST",body:JSON.stringify({company_id:$("inventoryCompany").value,code:$("inventoryCode").value,name:$("inventoryName").value,category:$("inventoryCategory").value,unit:$("inventoryUnit").value,lot_number:$("inventoryLot").value,expiry_date:$("inventoryExpiry").value||null,minimum_quantity:$("inventoryMinimum").value,location:$("inventoryLocation").value})});await loadCloudData();e.target.reset();refreshAll();toast("Article créé. Le stock initial est à zéro ; une réception doit être déclarée.");}
+    catch(error){toast(error.message);}
+  }
+  async function createInventoryMovement(e){
+    e.preventDefault();
+    try{await apiFetch("/api/inventory/movements",{method:"POST",body:JSON.stringify({item_id:$("movementItem").value,movement_type:$("movementType").value,quantity:$("movementQuantity").value,adjustment_direction:$("movementAdjustmentDirection").value,destination_structure_id:$("movementDestination").value||null,reference:$("movementReference").value,reason:$("movementReason").value})});await loadCloudData();e.target.reset();refreshAll();toast("Mouvement déclaré. Il ne modifie le stock qu’après vérification finale AQ.");}
+    catch(error){toast(error.message);}
+  }
+  function renderInventory(){
+    if(!$("inventoryItemsTable"))return;
+    const companies=isAdmin()?db.companies:db.companies.filter(x=>x.id===currentUser?.company_id);
+    $("inventoryCompany").innerHTML=companies.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");$("inventoryCompany").disabled=!isAdmin();
+    const structures=db.structures.filter(s=>s.company_id===$("inventoryCompany").value&&s.active!==false);
+    $("movementDestination").innerHTML='<option value="">Sélectionner une structure</option>'+structures.filter(s=>s.name!=="Gestion de stock").map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+    const items=businessScopeRows(db.inventory_items);
+    $("movementItem").innerHTML=items.map(x=>`<option value="${esc(x.id)}">${esc(x.code)} – ${esc(x.name)} (lot ${esc(x.lot_number||"—")})</option>`).join("");
+    $("inventoryItemsTable").innerHTML=items.length?`<table><thead><tr><th>Code</th><th>Article</th><th>Lot</th><th>Unité</th><th>Stock disponible</th><th>Seuil minimum</th><th>Emplacement</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.lot_number||"—")}</td><td>${esc(x.unit)}</td><td><b>${Number(x.quantity).toLocaleString("fr-FR")}</b></td><td>${Number(x.minimum_quantity).toLocaleString("fr-FR")}</td><td>${esc(x.location||"—")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Aucun article en stock.</div>';
+    const moves=businessScopeRows(db.inventory_movements);
+    $("inventoryMovementsTable").innerHTML=moves.length?`<h4>Historique des mouvements</h4><table><thead><tr><th>Date</th><th>Article</th><th>Type</th><th>Quantité</th><th>Déclarant</th><th>Statut</th><th>Action</th></tr></thead><tbody>${moves.map(m=>{const item=items.find(x=>x.id===m.item_id);const stage=m.status==="Brouillon"?"realization":m.status==="En attente de vérification stock"?"structure_verification":m.status==="En attente de vérification AQ"?"qa_verification":null;const can=(stage==="realization"&&m.declared_by_id===currentUser?.id)||(stage==="structure_verification"&&currentUser?.level==="verifier"&&currentUser.department==="Gestion de stock")||(stage==="qa_verification"&&isQA());return `<tr><td>${esc(fmt(m.declared_at))}</td><td>${esc(item?.code||m.item_id)}</td><td>${esc(m.movement_type)}</td><td>${Number(m.quantity).toLocaleString("fr-FR")} ${esc(m.unit)}</td><td>${esc(m.declared_by_name)}</td><td>${esc(m.status)}</td><td>${can?`<button class="secondary" data-stock-sign="${esc(m.id)}" data-stage="${stage}">Signer</button>`:"—"}</td></tr>`;}).join("")}</tbody></table>`:'<div class="empty">Aucun mouvement de stock.</div>';
+    $("inventoryMovementsTable").querySelectorAll("[data-stock-sign]").forEach(b=>b.onclick=()=>signInventoryMovement(b.dataset.stockSign,b.dataset.stage));
+  }
+  async function signInventoryMovement(id,stage){
+    const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;
+    const comment=prompt("Commentaire (facultatif) :")||"";
+    try{await apiFetch(`/api/inventory/movements/${encodeURIComponent(id)}/sign`,{method:"POST",body:JSON.stringify({stage,password,comment})});await loadCloudData();refreshAll();toast("Signature du mouvement enregistrée.");}
+    catch(error){toast(error.message);}
+  }
+  function exportBusinessCsv(){
+    const ops=businessScopeRows(db.entries.filter(x=>x.register_id));
+    const rows=[];
+    for(const op of ops){
+      const events=db.operation_events.filter(e=>e.operation_id===op.id);
+      if(op.record_mode==="A"){
+        for(const ev of events)rows.push([op.operation_code,op.type,op.department,"Mode A",ev.event_type,ev.event_at,ev.declared_by_name,ev.status,JSON.stringify(ev.event_data||{})]);
+      }else{
+        const end=events.find(e=>e.event_type==="end");
+        rows.push([op.operation_code,op.type,op.department,"Mode B",op.operation_start_at,end?.event_at||"",op.realizer_name,op.status,JSON.stringify(op.operation_data||{})]);
+      }
+    }
+    const header=["Code","Registre","Structure","Mode","Événement","Début / date événement","Fin","Déclarant / réalisateur","Statut","Données"];
+    const data=[header,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""').replace(/\\r?\\n/g," ")+'"').join(";")).join("\\r\\n");
+    download(`registres_metier_${new Date().toISOString().slice(0,10)}.csv`,"\\ufeff"+data,"text/csv;charset=utf-8");
+    audit("EXPORT_BUSINESS_REGISTERS","register_definitions","all",`Export des registres métier : ${rows.length} ligne(s), modes A/B`);
+  }
+  function exportBusinessPdf(){
+    const ops=businessScopeRows(db.entries.filter(x=>x.register_id)),rows=[];
+    for(const op of ops){const events=db.operation_events.filter(e=>e.operation_id===op.id);if(op.record_mode==="A")for(const ev of events)rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"A",event:ev.event_type,date:ev.event_at,status:ev.status,data:ev.event_data||{}});else{const end=events.find(e=>e.event_type==="end");rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"B",event:"Opération complète",date:op.operation_start_at,end:end?.event_at||"",status:op.status,data:op.operation_data||{}});}}
+    const w=window.open("","_blank");if(!w){toast("Autorise les fenêtres contextuelles pour générer le PDF.");return;}
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Registres métier</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial;color:#203040}h1{font-size:18px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd5dd;padding:5px;text-align:left;vertical-align:top}th{background:#eaf0f5}</style></head><body><h1>QUALEXA E-Logbook – Registres métier</h1><p>Exporté le ${esc(fmt(new Date()))} · ${rows.length} ligne(s)</p><table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Date début / événement</th><th>Fin</th><th>Statut</th><th>Données</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.structure)}</td><td>${r.mode}</td><td>${esc(r.event)}</td><td>${esc(fmt(r.date))}</td><td>${esc(r.end?fmt(r.end):"—")}</td><td>${esc(r.status)}</td><td>${esc(JSON.stringify(r.data))}</td></tr>`).join("")}</tbody></table><script>window.onload=()=>window.print();</script></body></html>`);
+    w.document.close();audit("EXPORT_BUSINESS_REGISTERS_PDF","register_definitions","all",`PDF registres métier : ${rows.length} ligne(s)`);
+  }
+
   function init(){
     // Mode cloud : les actions autorisées sont pilotées par les rôles et l’API.
     setInterval(()=>{if(currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}},60000);
@@ -210,6 +385,20 @@
     $("archiveFileInput").addEventListener("change",importLocalFile);
     $("dangerAction").addEventListener("change",updateDangerControls);$("dangerEquipmentSelect").addEventListener("change",updateDangerControls);$("executeDangerAction").addEventListener("click",executeDangerAction);
     $("entryEquipment").addEventListener("change",syncMeasuredValueField);$("saveCleaningValidityBtn").addEventListener("click",saveCleaningValiditySetting);
+    $("addRegisterField").addEventListener("click",()=>addRegisterFieldRow());
+    $("registerCompany").addEventListener("change",fillRegisterConfiguration);
+    $("businessRegisterForm").addEventListener("submit",createBusinessRegister);
+    $("businessOperationForm").addEventListener("submit",createBusinessOperation);
+    $("businessOperationRegister").addEventListener("change",renderBusinessOperationFields);
+    $("newBusinessOperationBtn").addEventListener("click",openBusinessOperationDialog);
+    $("inventoryItemForm").addEventListener("submit",createInventoryItem);
+    $("inventoryMovementForm").addEventListener("submit",createInventoryMovement);
+    $("inventoryCompany").addEventListener("change",renderInventory);
+    $("exportBusinessCsvBtn").addEventListener("click",exportBusinessCsv);
+    $("exportBusinessPdfBtn").addEventListener("click",exportBusinessPdf);
+    addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});
+    addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});
+
     $("exportSelectedEquipmentCsv").onclick=exportSelectedEquipmentCsv;
     $("exportAllEquipmentCsvZip").onclick=exportAllEquipmentCsvZip;
     $("exportPdfBtn").onclick=exportPdfReport;$("entrySortMode").addEventListener("change",renderEntries);
@@ -238,7 +427,7 @@
     showLogin("Session fermée.");$("loginPassword").value="";
   }
   function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent="QUALEXA · E-Logbook";$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isQA())));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isModerator()));$("addEntryBtn").classList.toggle("hidden",currentUser.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement"))); }
-  function refreshAll(){ synchronizeExpiredCleaningStatuses();renderDashboard();renderEquipment();renderEntries();renderAudit();renderUsers();fillOptions();fillExportEquipmentOptions(); }
+  function refreshAll(){ synchronizeExpiredCleaningStatuses();renderDashboard();renderEquipment();renderEntries();renderAudit();renderUsers();fillOptions();fillExportEquipmentOptions();renderBusinessRegisters();renderInventory(); }
   function table(headers,rows){ if(!rows.length)return '<div class="empty">Aucun enregistrement à afficher.</div>';return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`; }
   // Rendu du registre par clés explicites : l'ordre des valeurs d'un tableau ne peut plus décaler les colonnes.
   function keyedTable(columns, records, className=""){
