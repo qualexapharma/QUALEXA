@@ -1,0 +1,16 @@
+:root {
+  --qx-brand: #123d63;
+  --qx-accent: #18a6a0;
+  --qx-surface: #ffffff;
+  --qx-muted: #637386;
+  --qx-border: #dce4eb;
+  --qx-radius: 14px;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --qx-brand: #9bc7eb;
+  --qx-accent: #55c9c1;
+  --qx-surface: #182638;
+  --qx-muted: #a8b6c5;
+  --qx-border: #35475a;
+}
