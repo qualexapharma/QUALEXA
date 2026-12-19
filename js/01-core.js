@@ -35,6 +35,25 @@
   let dbWriteConflict=false,lastPersistedSnapshot=null,auditHashQueue=Promise.resolve();
   const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"global_admin", department:"Toutes les structures", company_id:null, active:true };
 
+  let attachmentDbPromise=null;
+  function openAttachmentDatabase(){
+    if(!window.indexedDB)return Promise.reject(new Error("IndexedDB indisponible dans ce navigateur."));
+    if(attachmentDbPromise)return attachmentDbPromise;
+    attachmentDbPromise=new Promise((resolve,reject)=>{const request=indexedDB.open("qualexa_elogbook_attachments",1);request.onupgradeneeded=()=>{const database=request.result;if(!database.objectStoreNames.contains("attachments"))database.createObjectStore("attachments",{keyPath:"id"});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("Ouverture IndexedDB impossible."));});
+    return attachmentDbPromise;
+  }
+  async function storeAttachmentFile(file){
+    if(!file||file.size>MAX_FILE)throw new Error("Fichier absent ou supérieur à 1 Mo.");
+    if(typeof crypto==="undefined"||!crypto.subtle?.digest)throw new Error("WebCrypto est nécessaire pour calculer l’empreinte SHA-256 du fichier.");
+    const buffer=await file.arrayBuffer(),digest=await crypto.subtle.digest("SHA-256",buffer),sha256=[...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,"0")).join(""),id=localId(),metadata={id,name:file.name,type:file.type||"application/octet-stream",size:file.size,sha256,created_at:new Date().toISOString()};
+    const database=await openAttachmentDatabase();
+    await new Promise((resolve,reject)=>{const transaction=database.transaction("attachments","readwrite");transaction.objectStore("attachments").put({...metadata,blob:new Blob([buffer],{type:metadata.type})});transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||new Error("Écriture IndexedDB impossible."));transaction.onabort=()=>reject(transaction.error||new Error("Transaction IndexedDB annulée."));});
+    return metadata;
+  }
+  async function getAttachmentBlob(id){
+    if(!id)return null;const database=await openAttachmentDatabase();
+    return new Promise((resolve,reject)=>{const request=database.transaction("attachments","readonly").objectStore("attachments").get(id);request.onsuccess=()=>resolve(request.result?.blob||null);request.onerror=()=>reject(request.error||new Error("Lecture IndexedDB impossible."));});
+  }
   function loadDB(){
     try { let raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},reference_counters:saved.reference_counters||{},db_revision:Number(saved.db_revision)||0,settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[]}; }
     catch { db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}]}; }

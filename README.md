@@ -46,3 +46,7 @@ Les archives E-Logbook utilisent le schéma v4 et incluent les structures, regis
 Chaque sauvegarde locale incrémente `db_revision`. Une modification détectée dans un autre onglet bloque les écritures de cette fenêtre jusqu’au rechargement. En cas d’échec de quota/stockage, la dernière version persistée est restaurée. Le helper `commit(label, mutator)` fournit un point d’entrée transactionnel pour les mutations ; le stockage local reste toutefois non inviolable et ne fournit pas une garantie de transaction multi-utilisateur.
 
 La chaîne SHA-256 d’audit est un mécanisme de détection d’altération, pas une protection inviolable : un utilisateur pouvant modifier le stockage local peut aussi recalculer la chaîne. La vérification ne remplace pas un journal serveur append-only ni une validation GMP.
+
+
+### Pièces jointes
+Les nouvelles pièces jointes (max. 1 Mo) sont stockées dans IndexedDB, séparément du JSON localStorage. Le registre conserve uniquement les métadonnées (identifiant, nom, type, taille, SHA-256 et date). Les anciennes pièces jointes data URL restent téléchargeables pendant la transition. Le stockage IndexedDB reste local au navigateur et n’est pas synchronisé entre postes.
