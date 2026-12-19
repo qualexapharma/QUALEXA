@@ -50,7 +50,7 @@
     showLanding();
 
   }
-  function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent=currentMode==="local"?"LOCAL · Navigateur":"CLOUD · Neon";$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())));$all('.nav-btn[data-page="equipment"],.nav-btn[data-page="audit"]').forEach(b=>b.classList.toggle("hidden",isCollaborator()));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator()));$("addEntryBtn").classList.toggle("hidden",currentUser.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement"))); }
+  function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent=currentMode==="local"?"LOCAL · Navigateur":"CLOUD · Neon";$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())));$all('.nav-btn[data-page="equipment"],.nav-btn[data-page="audit"]').forEach(b=>b.classList.toggle("hidden",isCollaborator()));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator()));$("addEntryBtn").classList.toggle("hidden",currentUser.role==="viewer"||(isQA()&&!visibleEquipment().length)); }
   function refreshAll(){ synchronizeExpiredCleaningStatuses();renderDashboard();renderEquipment();renderEntries();renderAudit();renderUsers();fillOptions();fillExportEquipmentOptions();renderBusinessRegisters(); }
   function table(headers,rows){ if(!rows.length)return '<div class="empty">Aucun enregistrement à afficher.</div>';return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`; }
   // Rendu du registre par clés explicites : l'ordre des valeurs d'un tableau ne peut plus décaler les colonnes.
@@ -123,11 +123,13 @@
     else select.innerHTML='<option value="">Aucun type d’opération configuré pour cette structure</option>';
   }
   function fillOptions(){
-    const eq=visibleEquipment().filter(e=>!isQA()||e.equipment_type==="measurement");
+    const eq=visibleEquipment();
+    const previousEquipment=$("entryEquipment").value;
+    $("entryEquipment").innerHTML=eq.map(e=>`<option value="${esc(e.id)}">${esc(e.code)} – ${esc(e.name)} (${esc(e.department)})</option>`).join("");
+    if(eq.some(e=>e.id===previousEquipment))$("entryEquipment").value=previousEquipment;
     const selectedType=$("entryType").value;
     renderEntryOperationTypes(eq.find(e=>e.id===$("entryEquipment").value)?.department||eq[0]?.department||currentUser.department,selectedType);
     $("entryTypeFilter").innerHTML='<option value="">Tous les types</option>'+TYPES.map(t=>`<option>${esc(t)}</option>`).join("");
-    $("entryEquipment").innerHTML=eq.map(e=>`<option value="${esc(e.id)}">${esc(e.code)} – ${esc(e.name)} (${esc(e.department)})</option>`).join("");
     const companyOptions=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id);
     ["equipmentCompanyFilter","entryCompanyFilter"].forEach(id=>{const el=$(id);if(el)el.innerHTML='<option value="">Toutes les entreprises autorisées</option>'+companyOptions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");});
     const visibleDepartments=[...new Set(visibleEquipment().map(e=>e.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
