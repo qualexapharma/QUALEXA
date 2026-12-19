@@ -1320,6 +1320,7 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         registers,
         inventoryItems,
         inventoryMovements,
+        inventoryMovementSignatures,
         operationEvents
       ] = await Promise.all([
         client.query('SELECT * FROM public.equipment ORDER BY code'),
@@ -1364,6 +1365,10 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         ),
 
         client.query(
+          'SELECT * FROM public.inventory_movement_signatures ORDER BY signed_at DESC LIMIT 3000'
+        ),
+
+        client.query(
           `SELECT e.*, o.department FROM public.operation_events e
            JOIN public.operations o ON o.id=e.operation_id
            ORDER BY e.declared_at DESC LIMIT 2000`
@@ -1380,6 +1385,7 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         registers: registers.rows,
         inventory_items: inventoryItems.rows,
         inventory_movements: inventoryMovements.rows,
+        inventory_movement_signatures: inventoryMovementSignatures.rows,
         operation_events: operationEvents.rows
       };
     });
