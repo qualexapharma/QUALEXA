@@ -62,3 +62,5 @@
 ### Phase E — Sauvegarde transactionnelle (E3, première tranche)
 - E3 : `saveDB()` retourne un booléen, incrémente `db_revision`, restaure le dernier snapshot si l’écriture échoue ; détection de conflit entre onglets et refus d’écriture jusqu’au rechargement ; ajout du helper `commit(label, mutator)`.
 - E4 : snapshots d’audit débarrassés des données binaires et paramètre `actor` explicite pour les tâches système.
+
+- E4 : chaîne SHA-256 des événements d’audit et bouton de vérification ; les snapshots d’audit excluent les données binaires.

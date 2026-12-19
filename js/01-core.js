@@ -32,7 +32,7 @@
   const timePart = d => d ? new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "—";
   const toast = msg => { const el=$("toast"), modal=document.querySelector("dialog:modal"); if(modal && !modal.contains(el)) modal.appendChild(el); else if(!modal && el.parentElement!==document.body) document.body.appendChild(el); el.textContent=msg; el.classList.add("show"); clearTimeout(el._hideTimer); el._hideTimer=setTimeout(()=>{el.classList.remove("show");if(el.parentElement!==document.body)document.body.appendChild(el);},3800); };
   let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, reference_counters: {}, db_revision:0, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
-  let dbWriteConflict=false,lastPersistedSnapshot=null;
+  let dbWriteConflict=false,lastPersistedSnapshot=null,auditHashQueue=Promise.resolve();
   const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"global_admin", department:"Toutes les structures", company_id:null, active:true };
 
   function loadDB(){
@@ -151,7 +151,6 @@
     const output={};
     for(const [key,item] of Object.entries(value)){
       if(key==="attachment"&&item&&typeof item==="object"){output[key]={id:item.id||null,name:item.name||"",type:item.type||"",size:item.size||0,sha256:item.sha256||null};continue;}
-      if(key==="data"||key==="base64"||key==="blob")continue;
       output[key]=snapshotForAudit(item);
     }
     return output;
@@ -167,8 +166,14 @@
     const user=table==="users"?db.users.find(u=>u.id===id):null;
     const companyId=entry?.company_id||equipment?.company_id||user?.company_id||(table==="settings"?String(id).split("::")[0]:null)||(table==="companies"?id:null)||(!isAdmin()?currentUser?.company_id:null);
     const department=entry?.department||equipment?.department||user?.department||(table==="settings"?String(id).split("::")[1]||null:null)||(!isAdmin()?currentUser?.department:null);
-    db.audit_events.unshift({id:localId(),audit_ref:nextReadableReference("AT"),occurred_at:new Date().toISOString(),timestamp:new Date().toISOString(),actor_id:(actor||currentUser)?.id||null,actor_name:(actor||currentUser)?.full_name||"Système",action,action_type:action,table_name:table,record_id:id,company_id:companyId,department,operation_id:entry?.operation_code||(table==="entries"?id:null),summary,old_value:snapshotForAudit(oldValue),new_value:snapshotForAudit(newValue),reason});return saveDB();
+    db.audit_events.unshift({id:localId(),audit_ref:nextReadableReference("AT"),occurred_at:new Date().toISOString(),timestamp:new Date().toISOString(),actor_id:(actor||currentUser)?.id||null,actor_name:(actor||currentUser)?.full_name||"Système",action,action_type:action,table_name:table,record_id:id,company_id:companyId,department,operation_id:entry?.operation_code||(table==="entries"?id:null),summary,old_value:snapshotForAudit(oldValue),new_value:snapshotForAudit(newValue),reason});const saved=saveDB();if(saved)queueAuditHashChain();return saved;
   }
+  function auditHashPayload(event){const copy={...event};delete copy.hash;delete copy.previous_hash;return JSON.stringify(snapshotForAudit(copy));}
+  async function sha256Text(value){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,"0")).join("");}
+  async function rebuildAuditHashChain(){if(!crypto?.subtle?.digest)return false;const ordered=[...(db.audit_events||[])].sort((a,b)=>new Date(a.timestamp||a.occurred_at)-new Date(b.timestamp||b.occurred_at)||String(a.id).localeCompare(String(b.id)));let previous="GENESIS";for(const event of ordered){event.previous_hash=previous;event.hash=await sha256Text(previous+"|"+auditHashPayload(event));previous=event.hash;}saveDB();return true;}
+  function queueAuditHashChain(){auditHashQueue=auditHashQueue.then(()=>rebuildAuditHashChain()).catch(error=>{console.error("Audit hash chain error",error);return false;});return auditHashQueue;}
+  async function verifyAuditIntegrity(){await auditHashQueue;if(!crypto?.subtle?.digest){toast("WebCrypto indisponible : intégrité non vérifiable dans ce navigateur.");return false;}const ordered=[...(db.audit_events||[])].sort((a,b)=>new Date(a.timestamp||a.occurred_at)-new Date(b.timestamp||b.occurred_at)||String(a.id).localeCompare(String(b.id)));let previous="GENESIS";for(const event of ordered){if(event.previous_hash!==previous){toast("ALERTE : rupture de chaîne d’audit détectée au niveau "+(event.audit_ref||event.id)+".");return false;}const expected=await sha256Text(previous+"|"+auditHashPayload(event));if(event.hash!==expected){toast("ALERTE : empreinte d’audit invalide pour "+(event.audit_ref||event.id)+".");return false;}previous=event.hash;}toast("Vérification terminée : chaîne SHA-256 cohérente pour "+ordered.length+" événement(s). Cette vérification détecte les altérations mais ne rend pas l’audit inviolable.");return true;}
+  window.verifyAuditIntegrity=verifyAuditIntegrity;
   function hideWorkspaceViews(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("moduleView").classList.add("hidden");$("appView").classList.add("hidden"); }
   function showLanding(){hideWorkspaceViews();$("landingView").classList.remove("hidden");}
   function showLogin(msg=""){hideWorkspaceViews();$("loginView").classList.remove("hidden");$("loginMessage").textContent=msg;}
