@@ -2579,8 +2579,8 @@ app.post('/api/register-operations', authenticate, async (req,res,next) => {
       if(!isGlobalAdmin(req.auth) && (req.auth.company_id!==r.company_id || req.auth.department!==r.department)) throw httpError('Registre hors de votre périmètre.',403);
       let equipment=null;
       if(r.requires_equipment){
-        const eq=await client.query('SELECT id FROM public.equipment WHERE id=$1 AND company_id=$2',[d.equipment_id,r.company_id]);
-        if(!eq.rowCount) throw httpError('Ce registre exige un équipement valide.');
+        const eq=await client.query('SELECT id FROM public.equipment WHERE id=$1 AND company_id=$2 AND structure_id=$3',[d.equipment_id,r.company_id,r.structure_id]);
+        if(!eq.rowCount) throw httpError('Ce registre exige un équipement actif de la même entreprise et de la même structure.');
         equipment=eq.rows[0].id;
       }
       const supplied=d.values&&typeof d.values==='object'&&!Array.isArray(d.values)?d.values:{};
@@ -2588,7 +2588,7 @@ app.post('/api/register-operations', authenticate, async (req,res,next) => {
       const values={};
       for(const field of fields){
         let value=supplied[field.key];
-        if(field.required && (value===undefined || value===null || String(value).trim()==='')) throw httpError(`Le champ « ${field.label} » est obligatoire.`);
+        if(field.required && (value===undefined || value===null || String(value).trim()==='' || (field.type==='checkbox'&&value!==true&&value!=='true'&&value!=='on'))) throw httpError(`Le champ « ${field.label} » est obligatoire.`);
         if(value===undefined||value===null||value==='') { values[field.key]=null; continue; }
         if(field.type==='select' && !field.options.includes(String(value))) throw httpError(`Valeur non autorisée pour « ${field.label} ».`);
         if(field.type==='number'){
@@ -2599,6 +2599,7 @@ app.post('/api/register-operations', authenticate, async (req,res,next) => {
         }else{
           value=String(value).trim();
           if(value.length>5000) throw httpError(`Le champ « ${field.label} » dépasse 5 000 caractères.`);
+          if(['date','datetime-local'].includes(field.type)&&Number.isNaN(new Date(value).getTime())) throw httpError(`Date invalide pour « ${field.label} ».`);
         }
         values[field.key]=value;
       }
