@@ -84,7 +84,7 @@ function clearSessionCookie(res) {
 
 function requireSameOrigin(req, res, next) {
   const origin = req.get('origin');
-  if (!origin) return next();
+  if (!origin) return res.status(403).json({ error: 'En-tête Origin obligatoire pour cette requête.' });
 
   let parsedOrigin;
 
@@ -1696,6 +1696,20 @@ app.post('/api/operations/:id/sign', authenticate, async (req, res, next) => {
     const auth = req.auth;
     const stage = String(req.body?.stage ?? '');
     const comment = String(req.body?.comment ?? '').trim();
+    const password = String(req.body?.password ?? '');
+    if (!password || password.length > 1024) {
+      return res.status(401).json({ error: 'Le mot de passe est obligatoire pour confirmer la signature.' });
+    }
+    const credential = await withUserTransaction(auth, async client => {
+      const result = await client.query(
+        'SELECT password_hash FROM public.users WHERE id = $1 AND active = true',
+        [auth.user_id]
+      );
+      return result.rows[0] ?? null;
+    });
+    if (!credential?.password_hash || !(await argon2.verify(credential.password_hash, password))) {
+      return res.status(401).json({ error: 'Mot de passe incorrect. Signature refusée.' });
+    }
 
     if (
       !['realization', 'structure_verification', 'qa_verification']
@@ -1813,14 +1827,15 @@ app.post('/api/operations/:id/sign', authenticate, async (req, res, next) => {
         };
       }
 
-      await client.query(
+      const signatureResult = await client.query(
         `INSERT INTO public.operation_signatures(
           id, company_id, operation_id, signature_stage,
           signer_user_id, signer_name, signer_role,
           signed_at, comment, signature_meaning
         )
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-        ON CONFLICT (operation_id, signature_stage) DO NOTHING`,
+        ON CONFLICT (operation_id, signature_stage) DO NOTHING
+        RETURNING id`,
         [
           randomUUID(),
           op.company_id,
