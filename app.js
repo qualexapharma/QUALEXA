@@ -199,12 +199,24 @@
   // ---------------------------------------------------------
   // CONFIGURABLE BUSINESS REGISTERS AND CENTRAL INVENTORY UI
   // ---------------------------------------------------------
+  function editBusinessRegister(id){
+    const r=db.registers.find(x=>x.id===id);if(!r)return;
+    if(!isAdmin()&&(!isModerator()||r.structure_id!==currentUser.structure_id)){toast("Modification hors de ton périmètre.");return;}
+    $("registerEditingId").value=r.id;$("registerCompany").value=r.company_id;fillRegisterConfiguration();$("registerStructure").value=r.structure_id;
+    $("registerName").value=r.name;$("registerDescription").value=r.description||"";$("registerMode").value=r.record_mode;$("registerRequiresEquipment").checked=!!r.requires_equipment;$("registerActive").checked=!!r.active;
+    $("registerFieldsEditor").innerHTML="";(r.fields||[]).forEach(addRegisterFieldRow);
+    $("businessRegisterForm").querySelector('button[type="submit"]').textContent="Enregistrer les modifications";
+    $("businessRegisterForm").scrollIntoView({behavior:"smooth",block:"center"});
+  }
   async function createBusinessRegister(e){
     e.preventDefault();const fields=readRegisterFields();
     if(!fields.length||fields.some(x=>!x.label||!x.key)){toast("Définis au moins un champ avec son libellé et son identifiant.");return;}
     try{
-      await apiFetch("/api/registers",{method:"POST",body:JSON.stringify({company_id:$("registerCompany").value,structure_id:$("registerStructure").value,name:$("registerName").value,description:$("registerDescription").value,record_mode:$("registerMode").value,requires_equipment:$("registerRequiresEquipment").checked,fields})});
-      await loadCloudData();$("registerName").value="";$("registerDescription").value="";$("registerRequiresEquipment").checked=false;$("registerFieldsEditor").innerHTML="";addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});refreshAll();toast("Registre métier créé.");
+      const id=$("registerEditingId").value;
+      const payload={company_id:$("registerCompany").value,structure_id:$("registerStructure").value,name:$("registerName").value,description:$("registerDescription").value,record_mode:$("registerMode").value,requires_equipment:$("registerRequiresEquipment").checked,active:$("registerActive").checked,fields};
+      if(id)await apiFetch(`/api/registers/${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify(payload)});
+      else await apiFetch("/api/registers",{method:"POST",body:JSON.stringify(payload)});
+      await loadCloudData();$("registerEditingId").value="";$("registerName").value="";$("registerDescription").value="";$("registerRequiresEquipment").checked=false;$("registerActive").checked=true;$("businessRegisterForm").querySelector('button[type="submit"]').textContent="Créer le registre";$("registerFieldsEditor").innerHTML="";addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});refreshAll();toast(id?"Registre métier modifié.":"Registre métier créé.");
     }catch(error){toast(error.message);}
   }
   function businessScopeRows(rows){return (rows||[]).filter(x=>isAdmin()||x.company_id===currentUser?.company_id);}
@@ -241,7 +253,8 @@
     if(!$("businessRegisterTable"))return;
     fillRegisterConfiguration();
     const registers=businessScopeRows(db.registers).filter(r=>!isModerator()||r.structure_id===currentUser?.structure_id);
-    $("businessRegisterTable").innerHTML=registers.length?`<table><thead><tr><th>Entreprise</th><th>Structure</th><th>Registre</th><th>Mode</th><th>Équipement</th><th>Champs</th><th>Statut</th></tr></thead><tbody>${registers.map(r=>`<tr><td>${esc(companyName(r.company_id))}</td><td>${esc(r.department)}</td><td><b>${esc(r.name)}</b><small>${esc(r.description||"")}</small></td><td><span class="badge">${r.record_mode==="A"?"Mode A":"Mode B"}</span></td><td>${r.requires_equipment?"Oui":"Non"}</td><td>${(r.fields||[]).length}</td><td>${r.active?"Actif":"Inactif"}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Aucun registre métier configuré.</div>';
+    $("businessRegisterTable").innerHTML=registers.length?`<table><thead><tr><th>Entreprise</th><th>Structure</th><th>Registre</th><th>Mode</th><th>Équipement</th><th>Champs</th><th>Statut</th><th>Action</th></tr></thead><tbody>${registers.map(r=>`<tr><td>${esc(companyName(r.company_id))}</td><td>${esc(r.department)}</td><td><b>${esc(r.name)}</b><small>${esc(r.description||"")}</small></td><td><span class="badge">${r.record_mode==="A"?"Mode A":"Mode B"}</span></td><td>${r.requires_equipment?"Oui":"Non"}</td><td>${(r.fields||[]).length}</td><td>${r.active?"Actif":"Inactif"}</td><td><button class="secondary" data-edit-register="${esc(r.id)}">Modifier</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">Aucun registre métier configuré.</div>';
+    $("businessRegisterTable").querySelectorAll("[data-edit-register]").forEach(b=>b.onclick=()=>editBusinessRegister(b.dataset.editRegister));
     const ops=businessScopeRows(db.entries.filter(x=>x.register_id));
     const visible=ops.filter(x=>isAdmin()||x.department===currentUser?.department);
     const rows=[];
@@ -387,6 +400,7 @@
     $("entryEquipment").addEventListener("change",syncMeasuredValueField);$("saveCleaningValidityBtn").addEventListener("click",saveCleaningValiditySetting);
     $("addRegisterField").addEventListener("click",()=>addRegisterFieldRow());
     $("registerCompany").addEventListener("change",fillRegisterConfiguration);
+    $("businessRegisterForm").addEventListener("reset",()=>{setTimeout(()=>{$("registerEditingId").value="";$("registerActive").checked=true;$("businessRegisterForm").querySelector('button[type="submit"]').textContent="Créer le registre";$("registerFieldsEditor").innerHTML="";addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});},0);});
     $("businessRegisterForm").addEventListener("submit",createBusinessRegister);
     $("businessOperationForm").addEventListener("submit",createBusinessOperation);
     $("businessOperationRegister").addEventListener("change",renderBusinessOperationFields);
