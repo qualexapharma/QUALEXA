@@ -55,22 +55,4 @@
 
 .duration-control{display:grid;grid-template-columns:1fr 110px;gap:8px}.duration-control input,.duration-control select{width:100%}.inline-check{display:flex;align-items:center;gap:8px;margin-top:12px}.inline-check input{width:auto}.panel.hidden{display:none!important}
 
-/* Phase d'intégration cloud : consultation uniquement tant que les écritures API ne sont pas raccordées. */
-.cloud-readonly #connectDataFolderBtn,
-.cloud-readonly #addEquipmentBtn,
-.cloud-readonly #addEntryBtn,
-.cloud-readonly #addUserBtn,
-.cloud-readonly #addCompanyBtn,
-.cloud-readonly #saveCleaningValidityBtn,
-.cloud-readonly #executeDangerAction,
-.cloud-readonly [data-editeq],
-.cloud-readonly [data-realize],
-.cloud-readonly [data-verify],
-.cloud-readonly [data-verifyqa],
-.cloud-readonly [data-reject],
-.cloud-readonly [data-correct],
-.cloud-readonly [data-cancel],
-.cloud-readonly .admin-only button,
-.cloud-readonly .moderator-or-admin button { display:none !important; }
-.cloud-readonly #archiveFileInput,
-.cloud-readonly .file-button { display:none !important; }
+/* Les contrôles d'écriture sont affichés selon les habilitations applicatives. */
