@@ -35,14 +35,7 @@
     $("exportSelectedEquipmentCsv").onclick=exportSelectedEquipmentCsv;
     $("exportAllEquipmentCsvZip").onclick=exportAllEquipmentCsvZip;
     $("exportPdfBtn").onclick=exportPdfReport;bindElement("entrySortMode","change",renderEntries);
-    const modeChoice=$("connectionMode");
-    if(modeChoice) {
-      currentMode="local";modeChoice.value="local";modeChoice.disabled=true;
-      modeChoice.addEventListener("change",()=>{
-        currentMode=modeChoice.value;
-        $("loginModeHint").textContent=currentMode==="local"?"Mode Local : données conservées dans ce navigateur, indépendamment du Cloud.":"Mode Cloud : comptes et données centralisés sur Neon.";
-      });
-    }
+    currentMode="local";
     showLanding();
 
   }
