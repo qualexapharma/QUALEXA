@@ -89,7 +89,7 @@
   }
 
   function renderBusinessRegisters(){
-    if(!$("businessRegisterTable"))return;
+    // Le menu latéral est indépendant du panneau d’administration des registres.
     ensurePredefinedRegisters();
     renderPredefinedRegisterAdmin();
     const registers=availableBusinessRegisters();
@@ -109,7 +109,8 @@
     if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre complémentaire";
     if($("businessOperationsDescription"))$("businessOperationsDescription").textContent=activeRegister?activeRegister.description||"Registre complémentaire":"Déclarations configurées pour votre entreprise et votre structure.";
     if(!$("entriesPage")?.classList.contains("hidden"))$("pageTitle").textContent=activeRegister?activeRegister.name:"Registre principal";
-    $("businessRegisterTable").innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
+    const businessRegisterTable=$("businessRegisterTable");
+    if(businessRegisterTable)businessRegisterTable.innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
     const ops=window.businessScopeRows(db.entries.filter(x=>x.register_id));
     const visible=ops.filter(x=>(isAdmin()||canSeeEntry(x))&&(x.register_id===window.activeBusinessRegisterTab));
     const rows=[];
