@@ -72,8 +72,16 @@
   const canManageUsers = () => isAdmin() || isModerator();
   const canManageScopedUser = u => isAdmin() || (isModerator() && u.company_id===currentUser.company_id && u.department===currentUser.department && u.role!=="admin");
   function cleaningDays(companyId,department){return Number(db.settings.company_structure?.[`${companyId}::${department}`]?.cleaning_validity_days||7);}
-  const canSeeDepartment = (d,companyId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isQA() || currentUser?.department===d));
-  const canSeeEquipment = e => sameCompany(e) && canSeeDepartment(e.department,e.company_id);
+  const isCollaborator = () => ["realizer","operator","collaborator"].includes(String(currentUser?.level||"").toLowerCase()) || ["collaborator","operator"].includes(String(currentUser?.role||"").toLowerCase());
+  const canSeeDepartment = (d,companyId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isQA() || String(currentUser?.department||"").trim()===String(d||"").trim()));
+  const canSeeEquipment = e => {
+    if (!sameCompany(e)) return false;
+    if (isQA()) return true;
+    const userStructure = String(currentUser?.structure_id||"").trim();
+    const equipmentStructure = String(e?.structure_id||"").trim();
+    if (userStructure && equipmentStructure) return userStructure === equipmentStructure;
+    return String(currentUser?.department||"").trim() === String(e?.department||"").trim();
+  };
   const canSeeEntry = e => sameCompany(e) && canSeeDepartment(e.department || e.equipment?.department,e.company_id);
   const canVerifyStructure = e => !!e && currentUser?.level==="verifier" && currentUser?.role!=="admin" && sameCompany(e) && currentUser.company_id===e.company_id && currentUser.department===e.department && e.status==="En attente de vérification structure" && !!e.realization_signed_at && !e.verified_at && e.realization_signed_by_id!==currentUser.id && !e.verification_exempt;
   const roleLabel = u => u.role==="admin" ? "Administrateur" : u.level==="qa" ? "Assurance qualité – Vérificateur AQ" : u.level==="moderator" ? `Modérateur – ${u.department} – ${companyName(u.company_id)}` : `${u.level==="verifier"?"Vérificateur":"Collaborateur"} – ${u.department} – ${companyName(u.company_id)}`;
@@ -88,7 +96,7 @@
   function showLanding(){ $("landingView").classList.remove("hidden");$("loginView").classList.add("hidden");$("appView").classList.add("hidden"); }
   function showLogin(msg=""){ $("landingView").classList.add("hidden");$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
   function showApp(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("appView").classList.remove("hidden"); }
-  function page(name){ if(name==="users"&&!canManageUsers()){toast("Accès réservé à l’administrateur ou au modérateur de structure.");return;} if(name==="export"&&!(isAdmin()||currentUser?.level==="verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",export:"Exports & rapports",users:"Paramètres"})[name]; }
+  function page(name){ if(isCollaborator()&&(name==="equipment"||name==="audit")){toast("Cet onglet n’est pas accessible au niveau Collaborateur.");return;} if(name==="users"&&!canManageUsers()){toast("Accès réservé à l’administrateur ou au modérateur de structure.");return;} if(name==="export"&&!(isAdmin()||currentUser?.level==="verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",export:"Exports & rapports",users:"Paramètres"})[name]; }
   async function apiFetch(path, options={}){
     const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});
     const payload=await response.json().catch(()=>({}));
@@ -431,7 +439,7 @@
     currentUser=null;db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[]};
     showLogin("Session fermée.");$("loginPassword").value="";
   }
-  function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent="QUALEXA · E-Logbook";$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isQA())));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isModerator()));$("addEntryBtn").classList.toggle("hidden",currentUser.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement"))); }
+  function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent="QUALEXA · E-Logbook";$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isQA())));$all('.nav-btn[data-page="equipment"],.nav-btn[data-page="audit"]').forEach(b=>b.classList.toggle("hidden",isCollaborator()));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isModerator()));$("addEntryBtn").classList.toggle("hidden",currentUser.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement"))); }
   function refreshAll(){ synchronizeExpiredCleaningStatuses();renderDashboard();renderEquipment();renderEntries();renderAudit();renderUsers();fillOptions();fillExportEquipmentOptions();renderBusinessRegisters(); }
   function table(headers,rows){ if(!rows.length)return '<div class="empty">Aucun enregistrement à afficher.</div>';return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`; }
   // Rendu du registre par clés explicites : l'ordre des valeurs d'un tableau ne peut plus décaler les colonnes.
