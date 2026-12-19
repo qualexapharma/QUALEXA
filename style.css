@@ -1,3 +1,8 @@
+/* E-Logbook GMP — Styles principaux. Version 9.4.
+ * La cascade est volontairement conservée à l’identique dans cette étape
+ * pour éviter toute régression graphique pendant le découpage JavaScript.
+ */
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 :root{--navy:#142b45;--blue:#2764a5;--teal:#1b8c83;--bg:#f3f6fa;--line:#e3e9f0;--text:#1d2b3a;--muted:#718096;--white:#fff;--red:#c34e4e;--amber:#a86d16}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.hidden{display:none!important}
