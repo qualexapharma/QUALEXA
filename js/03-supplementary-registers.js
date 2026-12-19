@@ -1,7 +1,4 @@
-/* ============================================================
- * E-Logbook GMP — Registres supplémentaires : catalogue, affichage, opérations et exports.
- * Version 9.4 — organisation du code sans changement fonctionnel.
- * ============================================================ */
+/* Registres supplémentaires : catalogue, affichage, opérations et exports. */
 
   const PREDEFINED_REGISTERS = [
     {key:"bulk_tracking",name:"Suivi des vracs",description:"Traçabilité des produits vracs et de leurs lots.",fields:[
@@ -110,7 +107,7 @@
     const mainActive=window.activeBusinessRegisterTab==="main";
     $("entriesTable")?.closest(".panel")?.classList.toggle("hidden",!mainActive);
     $("businessOperationsPanel")?.classList.toggle("hidden",mainActive);
-    $("addEntryBtn")?.classList.toggle("hidden",!mainActive||currentUser?.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement")));
+    $("addEntryBtn")?.classList.toggle("hidden",!mainActive||currentUser?.role==="viewer"||(isQA()&&!visibleEquipment().length));
     $("newBusinessOperationBtn")?.classList.toggle("hidden",mainActive);
     const activeRegister=registers.find(r=>r.id===window.activeBusinessRegisterTab);
     if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre complémentaire";
@@ -244,7 +241,6 @@
   }
 
 
-/* V9.24 — consultation détaillée et impression des registres supplémentaires */
 function showBusinessDetail(id){
  const op=db.entries.find(x=>x.id===id);if(!op||!canSeeEntry(op)){toast("Cette déclaration n’est pas accessible dans ton périmètre.");return;}
  const register=(db.registers||[]).find(r=>r.id===op.register_id),events=(db.operation_events||[]).filter(e=>e.operation_id===op.id).sort((a,b)=>new Date(a.created_at||a.event_at)-new Date(b.created_at||b.event_at));
