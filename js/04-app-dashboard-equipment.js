@@ -106,7 +106,7 @@
   function populateEquipmentStructureOptions(companyId,selectedDepartment=""){
     const select=$("equipmentDepartmentSelect");if(!select)return;
     let structures=(db.structures||[]).filter(s=>s.company_id===companyId&&s.active!==false);
-    if(!isAdmin()&&!isQA()&&currentUser?.structure_id)structures=structures.filter(s=>s.id===currentUser.structure_id);
+    if(!isAdmin()&&!isQA()&&!isModerator()&&currentUser?.structure_id)structures=structures.filter(s=>s.id===currentUser.structure_id);
     if(isQA())structures=structures.filter(s=>qaCanAccessStructure(s.id,s.name,companyId));
     select.innerHTML=structures.map(s=>`<option value="${esc(s.name)}" data-structure-id="${esc(s.id)}">${esc(s.name)}</option>`).join("");
     const preferred=structures.find(s=>s.name===selectedDepartment)||(!isAdmin()?structures.find(s=>s.id===currentUser?.structure_id):null)||structures[0];
