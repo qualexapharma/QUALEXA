@@ -1,3 +1,4 @@
+
   const $ = id => document.getElementById(id);
   const DEPARTMENTS = ["Production", "Maintenance", "Contrôle qualité", "Métrologie", "Utilité", "Gestion de stock"];
   const USER_DEPARTMENTS = [...DEPARTMENTS, "Assurance qualité"];
@@ -64,20 +65,6 @@
     try { localStorage.setItem(LOCAL_KEY,JSON.stringify(db)); }
     catch(error) { console.error("Local storage error",error); toast("Stockage local indisponible ou saturé. Exporte une archive avant de continuer."); }
   }
-  function cleaningDays(companyId,department){return Number(db.settings.company_structure?.[`${companyId}::${department}`]?.cleaning_validity_days||7);}
-  const isCollaborator = () => currentUser?.role === "collaborator";
-  const canSeeDepartment = (d,companyId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isQA() || String(currentUser?.department||"").trim()===String(d||"").trim()));
-  const canSeeEquipment = e => {
-    if (!sameCompany(e)) return false;
-    if (isQA()) return true;
-    const userStructure = String(currentUser?.structure_id||"").trim();
-    const equipmentStructure = String(e?.structure_id||"").trim();
-    if (userStructure && equipmentStructure) return userStructure === equipmentStructure;
-    return String(currentUser?.department||"").trim() === String(e?.department||"").trim();
-  };
-  const canSeeEntry = e => sameCompany(e) && canSeeDepartment(e.department || e.equipment?.department,e.company_id);
-  const canVerifyStructure = e => !!e && currentUser?.role==="structure_verifier" && sameCompany(e) && currentUser.company_id===e.company_id && currentUser.department===e.department && e.status==="En attente de vérification structure" && !!e.realization_signed_at && !e.verified_at && e.realization_signed_by_id!==currentUser.id && !e.verification_exempt;
-  const roleLabel = u => u.role==="global_admin" ? "Administrateur global" : u.role==="quality_assurance" ? "Assurance qualité – Vérificateur AQ" : u.role==="structure_moderator" ? `Modérateur – ${u.department} – ${companyName(u.company_id)}` : u.role==="structure_verifier" ? `Vérificateur – ${u.department} – ${companyName(u.company_id)}` : `Collaborateur – ${u.department} – ${companyName(u.company_id)}`;
   function audit(action, table, id, summary, oldValue=null, newValue=null, reason=""){
     const entry=table==="entries"?db.entries.find(e=>e.id===id):null;
     const equipment=table==="equipment"?db.equipment.find(e=>e.id===id):null;
