@@ -138,29 +138,11 @@ async function withTransaction(work) {
   }
 }
 
-function isQaUser(auth) {
-  return auth.level === 'qa' || auth.role === 'quality_assurance';
-}
-
-function isVerifierUser(auth) {
-  return auth.level === 'verifier';
-}
-
-function isAdminUser(auth) {
-  return auth.role === 'admin' || auth.level === 'admin';
-}
-
-function isGlobalAdmin(auth) {
-  return auth.role === 'admin' &&
-    auth.level === 'admin' &&
-    !auth.company_id;
-}
-
-function isStructureModerator(auth) {
-  return auth.level === 'moderator' &&
-    !!auth.company_id &&
-    !!auth.structure_id;
-}
+function isQaUser(auth) { return auth.role === 'quality_assurance'; }
+function isVerifierUser(auth) { return auth.role === 'structure_verifier'; }
+function isAdminUser(auth) { return auth.role === 'global_admin'; }
+function isGlobalAdmin(auth) { return auth.role === 'global_admin' && !auth.company_id; }
+function isStructureModerator(auth) { return auth.role === 'structure_moderator' && !!auth.company_id && !!auth.structure_id; }
 
 function normalizeText(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -202,7 +184,6 @@ async function authenticate(req, res, next) {
             u.username,
             u.full_name,
             u.role,
-            u.level,
             u.company_id,
             u.structure_id,
             u.department,
@@ -228,13 +209,11 @@ async function authenticate(req, res, next) {
           set_config('app.user_id', $1, true),
           set_config('app.company_id', $2, true),
           set_config('app.department', $3, true),
-          set_config('app.level', $4, true),
-          set_config('app.role', $5, true)`,
+          set_config('app.role', $4, true)`,
         [
           user.user_id,
           user.company_id ?? '',
           user.department ?? '',
-          user.level ?? '',
           user.role ?? ''
         ]
       );
@@ -462,11 +441,11 @@ app.post('/api/bootstrap', bootstrapLimiter, async (req, res, next) => {
 
       await client.query(
         `INSERT INTO public.users(
-          id, username, password_hash, full_name, role, level,
+          id, username, password_hash, full_name, role,
           company_id, structure_id, department, active
         )
         VALUES(
-          $1, $2, $3, $4, 'admin', 'admin',
+          $1, $2, $3, $4, 'global_admin',
           NULL, NULL, 'Toutes les structures', true
         )`,
         [
@@ -581,7 +560,6 @@ app.get('/api/me', authenticate, (req, res) => {
     username: user.username,
     full_name: user.full_name,
     role: user.role,
-    level: user.level,
     company_id: user.company_id,
     structure_id: user.structure_id,
     department: user.department
@@ -601,13 +579,11 @@ async function withUserTransaction(auth, work) {
         set_config('app.user_id', $1, true),
         set_config('app.company_id', $2, true),
         set_config('app.department', $3, true),
-        set_config('app.level', $4, true),
-        set_config('app.role', $5, true)`,
+          set_config('app.role', $4, true)`,
       [
         auth.user_id,
         auth.company_id ?? '',
         auth.department ?? '',
-        auth.level ?? '',
         auth.role ?? ''
       ]
     );
@@ -947,42 +923,10 @@ app.post('/api/users', authenticate, async (req, res, next) => {
       });
     }
 
-    const role = normalizeText(d.role || 'user');
-    const level = normalizeText(d.level || 'operator');
-
-    // Un administrateur global ne peut pas être créé depuis cette route.
-    // Le compte global initial est créé exclusivement par bootstrap.
-    if (role === 'admin' || level === 'admin') {
-      return res.status(403).json({
-        error: 'La création d’un administrateur global n’est pas autorisée depuis cette interface.'
-      });
-    }
-
-    const allowedLevels = ['operator', 'verifier', 'moderator', 'qa'];
-
-    if (!allowedLevels.includes(level)) {
-      return res.status(400).json({
-        error: 'Niveau d’habilitation invalide.'
-      });
-    }
-
-    if (!['user', 'quality_assurance'].includes(role)) {
-      return res.status(400).json({
-        error: 'Rôle utilisateur invalide.'
-      });
-    }
-
-    if ((level === 'qa') !== (role === 'quality_assurance')) {
-      return res.status(400).json({
-        error: 'Le rôle Assurance qualité doit être associé au niveau AQ, et inversement.'
-      });
-    }
-
-    if (moderator && (level !== 'operator' || role !== 'user')) {
-      return res.status(403).json({
-        error: 'Le modérateur peut uniquement créer des comptes opérateurs dans sa structure.'
-      });
-    }
+    const role = normalizeText(d.role || 'collaborator');
+    const allowedRoles = ['collaborator', 'structure_verifier', 'structure_moderator', 'quality_assurance'];
+    if (!allowedRoles.includes(role)) return res.status(400).json({ error: 'Rôle utilisateur invalide.' });
+    if (moderator && role !== 'collaborator') return res.status(403).json({ error: 'Le modérateur peut uniquement créer des comptes collaborateurs dans sa structure.' });
 
     const companyId = globalAdmin
       ? normalizeText(d.company_id)
@@ -1030,13 +974,13 @@ app.post('/api/users', authenticate, async (req, res, next) => {
       const inserted = await client.query(
         `INSERT INTO public.users(
           id, username, password_hash, full_name,
-          role, level, company_id, structure_id,
+          role, company_id, structure_id,
           department, active, signature_label
         )
-        VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, true, $10)
+        VALUES($1, $2, $3, $4, $5, $6, $7, $8, true, $9)
         RETURNING
-          id, username, full_name, role, level,
-          company_id, structure_id, department,
+          id, username, full_name, role,
+            company_id, structure_id, department,
           active, signature_label`,
         [
           userId,
@@ -1044,7 +988,6 @@ app.post('/api/users', authenticate, async (req, res, next) => {
           passwordHash,
           fullName,
           role,
-          level,
           companyId,
           structureId,
           structure.name,
@@ -1093,8 +1036,8 @@ app.patch('/api/users/:id', authenticate, async (req, res, next) => {
     const result = await withUserTransaction(auth, async client => {
       const beforeResult = await client.query(
         `SELECT
-          id, username, full_name, role, level,
-          company_id, structure_id, department,
+          id, username, full_name, role,
+            company_id, structure_id, department,
           active, signature_label
          FROM public.users
          WHERE id = $1
@@ -1112,10 +1055,7 @@ app.patch('/api/users/:id', authenticate, async (req, res, next) => {
         if (
           before.company_id !== auth.company_id ||
           before.structure_id !== auth.structure_id ||
-          before.role === 'admin' ||
-          before.level === 'admin' ||
-          before.level === 'moderator' ||
-          before.level === 'qa'
+          before.role !== 'collaborator'
         ) {
           throw httpError('Vous ne pouvez modifier que les comptes opérateurs de votre structure.', 403);
         }
@@ -1124,8 +1064,7 @@ app.patch('/api/users/:id', authenticate, async (req, res, next) => {
           d.company_id !== undefined ||
           d.structure_id !== undefined ||
           d.department !== undefined ||
-          d.role !== undefined ||
-          d.level !== undefined
+          d.role !== undefined
         ) {
           throw httpError('Le modérateur ne peut pas modifier l’entreprise, la structure ou les habilitations.', 403);
         }
@@ -1152,30 +1091,14 @@ app.patch('/api/users/:id', authenticate, async (req, res, next) => {
       }
 
       let role = before.role;
-      let level = before.level;
       let companyId = before.company_id;
       let structureId = before.structure_id;
       let department = before.department;
 
       if (globalAdmin) {
         role = d.role === undefined ? before.role : normalizeText(d.role);
-        level = d.level === undefined ? before.level : normalizeText(d.level);
-
-        if (role === 'admin' || level === 'admin') {
-          throw httpError('La création ou modification d’un administrateur global n’est pas autorisée ici.', 403);
-        }
-
-        if (!['user', 'quality_assurance'].includes(role)) {
-          throw httpError('Rôle utilisateur invalide.');
-        }
-
-        if (!['operator', 'verifier', 'moderator', 'qa'].includes(level)) {
-          throw httpError('Niveau d’habilitation invalide.');
-        }
-
-        if ((level === 'qa') !== (role === 'quality_assurance')) {
-          throw httpError('Le rôle Assurance qualité doit être associé au niveau AQ.');
-        }
+        if (role === 'global_admin') throw httpError('La création ou modification d’un administrateur global n’est pas autorisée ici.', 403);
+        if (!['collaborator', 'structure_verifier', 'structure_moderator', 'quality_assurance'].includes(role)) throw httpError('Rôle utilisateur invalide.');
 
         companyId = d.company_id === undefined
           ? before.company_id
@@ -1229,24 +1152,22 @@ app.patch('/api/users/:id', authenticate, async (req, res, next) => {
          SET
            full_name = $2,
            role = $3,
-           level = $4,
-           company_id = $5,
-           structure_id = $6,
-           department = $7,
-           active = $8,
-           signature_label = $9,
-           password_hash = COALESCE($10, password_hash),
+           company_id = $4,
+           structure_id = $5,
+           department = $6,
+           active = $7,
+           signature_label = $8,
+           password_hash = COALESCE($9, password_hash),
            updated_at = now()
          WHERE id = $1
          RETURNING
-           id, username, full_name, role, level,
-           company_id, structure_id, department,
+           id, username, full_name, role,
+            company_id, structure_id, department,
            active, signature_label`,
         [
           req.params.id,
           fullName,
           role,
-          level,
           companyId,
           structureId,
           department,
@@ -1334,7 +1255,7 @@ app.get('/api/data', authenticate, async (req, res, next) => {
 
         client.query(
           `SELECT
-            id, username, full_name, role, level,
+            id, username, full_name, role,
             company_id, structure_id, department,
             active, signature_label
            FROM public.users
@@ -1395,9 +1316,7 @@ app.post('/api/equipment', authenticate, async (req, res, next) => {
 
     if (
       !(
-        auth.level === 'admin' ||
-        auth.level === 'verifier' ||
-        auth.level === 'moderator'
+        ['global_admin', 'structure_verifier', 'structure_moderator'].includes(auth.role)
       )
     ) {
       return res.status(403).json({
@@ -1577,7 +1496,7 @@ app.post('/api/operations', authenticate, async (req, res, next) => {
       const eq = publicEquipment(eqResult.rows[0]);
 
       if (
-        auth.level === 'qa' &&
+        auth.role === 'quality_assurance' &&
         eq.equipment_type !== 'measurement'
       ) {
         throw httpError('L’AQ ne peut déclarer que des opérations sur les équipements de mesure.', 403);
@@ -1630,7 +1549,7 @@ app.post('/api/operations', authenticate, async (req, res, next) => {
         throw httpError('Date/heure de fin invalide.');
       }
 
-      const exempt = auth.level === 'qa' &&
+      const exempt = auth.role === 'quality_assurance' &&
         eq.equipment_type === 'measurement';
 
       const payload = {
@@ -2636,7 +2555,7 @@ app.post('/api/operations/:id/end-event', authenticate, async (req,res,next)=>{
       const op=await loadOperationForUpdate(client,req.params.id);
       if(op.status==='Annulé') throw httpError('La fin ne peut plus être ajoutée à une opération annulée.',409);
       if(!isGlobalAdmin(req.auth)&&(req.auth.company_id!==op.company_id||req.auth.department!==op.department)) throw httpError('Opération hors de votre périmètre.',403);
-      if(!isGlobalAdmin(req.auth)&&op.created_by_id!==req.auth.user_id&&req.auth.level!=='moderator') throw httpError('La déclaration de fin est réservée au déclarant initial ou à un modérateur habilité.',403);
+      if(!isGlobalAdmin(req.auth)&&op.created_by_id!==req.auth.user_id&&req.auth.role!=='structure_moderator') throw httpError('La déclaration de fin est réservée au déclarant initial ou à un modérateur habilité.',403);
       const startSignature=await client.query("SELECT id FROM public.operation_signatures WHERE operation_id=$1 AND signature_stage='realization' LIMIT 1",[op.id]);
       if(!startSignature.rowCount) throw httpError('La réalisation du début doit être signée avant de déclarer la fin.',409);
       if(op.operation_end_at) throw httpError('Une date de fin est déjà déclarée. Toute correction doit passer par une procédure tracée.',409);
