@@ -276,6 +276,98 @@ app.get('/api/health', async (_req, res) => {
 // L'administrateur reste global : company_id = NULL.
 // ---------------------------------------------------------
 
+
+const consultingLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Trop de demandes depuis cette connexion. Réessaie plus tard.' }
+});
+
+// ---------------------------------------------------------
+// PUBLIC CONSULTING CONTACT FORM
+// ---------------------------------------------------------
+app.post('/api/consulting-request', consultingLimiter, async (req, res) => {
+  try {
+    const body = req.body ?? {};
+    // Honeypot: silently accept automated submissions without sending mail.
+    if (typeof body.website === 'string' && body.website.trim()) {
+      return res.json({ sent: true, message: 'Votre demande a bien été prise en compte.' });
+    }
+    const fields = {
+      lastName: normalizeText(body.lastName),
+      firstName: normalizeText(body.firstName),
+      email: normalizeText(body.email),
+      phone: normalizeText(body.phone),
+      company: normalizeText(body.company),
+      linkedin: normalizeText(body.linkedin),
+      caseDescription: normalizeText(body.caseDescription)
+    };
+    if (!fields.lastName || !fields.firstName || !fields.phone || !fields.caseDescription ||
+        typeof body.consent !== 'boolean' || !body.consent) {
+      return res.status(400).json({ error: 'Merci de renseigner tous les champs obligatoires et de confirmer votre accord.' });
+    }
+    if (fields.lastName.length > 80 || fields.firstName.length > 80 ||
+        fields.email.length > 254 || fields.phone.length > 40 ||
+        fields.company.length > 120 || fields.linkedin.length > 300 ||
+        fields.caseDescription.length > 5000) {
+      return res.status(400).json({ error: 'Un ou plusieurs champs dépassent la longueur autorisée.' });
+    }
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(fields.email)) return res.status(400).json({ error: 'Adresse e-mail invalide.' });
+    if (fields.linkedin && !/^https:\/\/(www\.)?linkedin\.com\//i.test(fields.linkedin)) {
+      return res.status(400).json({ error: 'Le lien LinkedIn doit être une adresse LinkedIn HTTPS valide.' });
+    }
+    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+      console.error('Consulting email is not configured: RESEND_API_KEY / RESEND_FROM_EMAIL missing.');
+      return res.status(503).json({ error: 'Le formulaire est momentanément indisponible. Merci de réessayer ultérieurement.' });
+    }
+    const safe = value => value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const emailHtml = `<h2>Nouvelle demande de consulting QUALEXA</h2>
+      <p><b>Nom :</b> ${safe(fields.lastName)}</p>
+      <p><b>Prénom :</b> ${safe(fields.firstName)}</p>
+      <p><b>E-mail :</b> ${safe(fields.email)}</p>
+      <p><b>WhatsApp / Téléphone :</b> ${safe(fields.phone)}</p>
+      <p><b>Entreprise :</b> ${safe(fields.company || 'Non renseignée')}</p>
+      <p><b>LinkedIn :</b> ${safe(fields.linkedin || 'Non renseigné')}</p>
+      <hr><p><b>Description du besoin :</b></p><p>${safe(fields.caseDescription).replace(/\n/g, '<br>')}</p>
+      <hr><small>Consentement de contact confirmé par le demandeur.</small>`;
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM_EMAIL,
+        to: ['qualexapharma@gmail.com'],
+        reply_to: fields.email,
+        subject: `Demande de consulting QUALEXA — ${fields.firstName} ${fields.lastName}`,
+        html: emailHtml,
+        text: [
+          'Nouvelle demande de consulting QUALEXA',
+          `Nom : ${fields.lastName}`,
+          `Prénom : ${fields.firstName}`,
+          `E-mail : ${fields.email}`,
+          `WhatsApp / Téléphone : ${fields.phone}`,
+          `Entreprise : ${fields.company || 'Non renseignée'}`,
+          `LinkedIn : ${fields.linkedin || 'Non renseigné'}`,
+          '',
+          'Description du besoin :',
+          fields.caseDescription
+        ].join('\n')
+      })
+    });
+    if (!response.ok) {
+      const providerError = await response.text().catch(() => '');
+      console.error('Consulting email provider error:', response.status, providerError.slice(0, 500));
+      return res.status(502).json({ error: 'Le service d’envoi n’a pas accepté la demande. Réessaie plus tard.' });
+    }
+    res.json({ sent: true, message: 'Votre demande a bien été envoyée à QUALEXA. Nous vous recontacterons.' });
+  } catch (error) {
+    console.error('Consulting request error:', error?.message ?? 'unknown');
+    res.status(500).json({ error: 'Une erreur est survenue lors de l’envoi. Réessaie plus tard.' });
+  }
+});
+
 app.post('/api/bootstrap', bootstrapLimiter, async (req, res, next) => {
   try {
     const supplied = req.get('x-bootstrap-secret');
