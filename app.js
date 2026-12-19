@@ -127,11 +127,28 @@
       showLanding();
     }
   }
+
+  function openConsultingModal(){ $("consultingModal").classList.remove("hidden");document.body.classList.add("consulting-modal-open");$("consultingMessage").textContent="";setTimeout(()=>$("consultingForm").querySelector('input[name="lastName"]').focus(),40); }
+  function closeConsultingModal(){ $("consultingModal").classList.add("hidden");document.body.classList.remove("consulting-modal-open"); }
+  async function submitConsultingRequest(e){
+    e.preventDefault();
+    const form=$("consultingForm"),button=form.querySelector('[type="submit"]'),message=$("consultingMessage");
+    const data=Object.fromEntries(new FormData(form).entries());
+    data.consent=form.elements.consent.checked;
+    button.disabled=true;message.textContent="Envoi de votre demande…";message.className="";
+    try{
+      const result=await apiFetch("/api/consulting-request",{method:"POST",body:JSON.stringify(data)});
+      form.reset();message.textContent=result.message||"Votre demande a bien été envoyée. Merci.";message.className="success";
+    }catch(error){
+      message.textContent=error.message||"L'envoi a échoué. Réessayez dans quelques instants.";message.className="error";
+    }finally{button.disabled=false;}
+  }
+
   function init(){
     // Mode cloud : les actions autorisées sont pilotées par les rôles et l’API.
     setInterval(()=>{if(currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}},60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}});
-    $("loginForm").addEventListener("submit",login);$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));
+    $("loginForm").addEventListener("submit",login);$("consultingForm").addEventListener("submit",submitConsultingRequest);$all("[data-open-consulting]").forEach(b=>b.addEventListener("click",openConsultingModal));$all("[data-close-consulting]").forEach(b=>b.addEventListener("click",closeConsultingModal));$("consultingModal").addEventListener("click",e=>{if(e.target===$("consultingModal"))closeConsultingModal();});$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));
     $all(".nav-btn").forEach(b=>b.onclick=()=>page(b.dataset.page));$all("[data-goto]").forEach(b=>b.onclick=()=>page(b.dataset.goto));$all("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
     $("addEquipmentBtn").onclick=()=>openEquipmentDialog();$("addEntryBtn").onclick=openEntryDialog;$("addUserBtn").onclick=()=>openUserDialog();
     $("equipmentForm").addEventListener("submit",saveEquipment);$("entryForm").addEventListener("submit",saveEntry);$("signatureForm").addEventListener("submit",submitSignature);$("cancelForm").addEventListener("submit",submitCancellation);$("userForm").addEventListener("submit",saveUser);$("reviewForm").addEventListener("submit",submitReview);$("connectDataFolderBtn").addEventListener("click",connectDataFolder);$("lateEntryCheckbox").addEventListener("change",toggleLateEntryFields);
