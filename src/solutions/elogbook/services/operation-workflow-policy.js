@@ -24,7 +24,7 @@ export const WORKFLOW_STAGES = Object.freeze({
 
 export function canSignRealization(entry, user, permissions) {
   return !!entry && !!user && user.role === "collaborator" &&
-    !!permissions?.canSeeEntry?.(entry) && !entry.realization_signed_at &&
+    !!permissions?.canSeeEntry?.(entry) && entry.declared_by_id === user.id && !entry.realization_signed_at &&
     [OPERATION_STATUSES.DRAFT, OPERATION_STATUSES.RETURNED].includes(entry.status) &&
     entry.workflow_stage === WORKFLOW_STAGES.REALIZATION;
 }
