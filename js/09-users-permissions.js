@@ -22,7 +22,15 @@
     const baselineValue=latest?.operation_end_at||latest?.performed_at||equipment.cleaning_tracking_started_at||equipment.created_at||null;
     const baseline=baselineValue?new Date(baselineValue):new Date();
     const elapsed=Math.max(0,(Date.now()-baseline.getTime())/86400000);
-    const daysRemaining=maxDays>0?Math.max(0,maxDays-elapsed):null;
+    let expiry=null;
+    if(maxDays>0){
+      const calculatedExpiry=new Date(baseline);
+      calculatedExpiry.setDate(calculatedExpiry.getDate()+maxDays);
+      calculatedExpiry.setHours(23,59,59,999);
+      const configuredExpiry=equipment.clean_valid_until?new Date(equipment.clean_valid_until):calculatedExpiry;
+      expiry=Number.isNaN(+configuredExpiry)?calculatedExpiry:new Date(Math.min(+configuredExpiry,+calculatedExpiry));
+    }
+    const daysRemaining=maxDays>0?Math.max(0,(expiry.getTime()-Date.now())/86400000):null;
     const batches=new Set(db.entries.filter(entry=>!entry.deleted&&entry.equipment_id===equipment.id&&["Fabrication","Conditionnement"].includes(entry.type)&&entry.batch&&entry.realization_signed_at&&entry.status!=="Annulé"&&new Date(entry.performed_at||entry.created_at)>baseline).map(entry=>String(entry.batch).trim().toLocaleLowerCase("fr")).filter(Boolean));
     const lotsRemaining=maxLots>0?Math.max(0,maxLots-batches.size):null;
     const expired=(maxDays>0&&daysRemaining<=0)||(maxLots>0&&lotsRemaining<=0);

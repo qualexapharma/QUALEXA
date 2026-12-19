@@ -13,3 +13,5 @@
 - A10 : modification de validité AQ avec motif, confirmation mot de passe et plafond de la structure.
 - A11 : restauration conditionnelle du statut équipement également lors d’une suppression logique.
 - A12 : date de début du suivi nettoyage disponible dans le modèle et l’import CSV équipement.
+- A13 : date de validité ajustée par AQ prise en compte dans le calcul d’état, sans dépasser le plafond de jours configuré.
+- A14 : correction de validation du format de date dans la fonction de modification de validité.

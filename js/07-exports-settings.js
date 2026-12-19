@@ -53,7 +53,7 @@
       if(maxDays<=0){toast("La limite en jours est désactivée pour cette structure ; aucune date de validité ne peut être prolongée.");return;}
       const current=(equipment.clean_valid_until||entry.clean_valid_until||"").slice(0,10);
       const value=prompt("Nouvelle date de fin de validité (AAAA-MM-JJ) :",current);if(value===null)return;
-      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)){toast("Date invalide.");return;}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(value)){toast("Date invalide.");return;}
       const newDate=new Date(value+"T23:59:59.999"),finish=new Date(entry.operation_end_at||entry.performed_at);
       if(Number.isNaN(+newDate)||Number.isNaN(+finish)||newDate<finish){toast("La date doit être valide et postérieure ou égale à la fin du nettoyage.");return;}
       const maximum=new Date(finish);maximum.setDate(maximum.getDate()+maxDays);maximum.setHours(23,59,59,999);
