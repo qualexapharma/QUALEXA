@@ -1,7 +1,4 @@
-/* ============================================================
- * E-Logbook GMP — Audit trail : libellés, différences et détails de traçabilité.
- * Version 9.4 — organisation du code sans changement fonctionnel.
- * ============================================================ */
+/* Audit trail : libellés, différences et détails de traçabilité. */
 
   let expandedAuditId=null;
   const AUDIT_FIELD_LABELS={
