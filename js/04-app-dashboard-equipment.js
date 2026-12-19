@@ -82,6 +82,16 @@
     $("qaQueue").innerHTML=table(["Structure d’origine","Identification opération","Équipement","Réalisateur","Vérification structure","Action"],qaQueue.map(e=>[esc(e.department),esc(e.operation_code||"—"),esc(e.equipment_code),esc(e.realizer_name),fmt(e.verified_at),`<button class="action-btn" data-queue-detail="${e.id}">Consulter</button>`]));
     $all("[data-queue-detail]").forEach(b=>b.onclick=()=>showDetail(b.dataset.queueDetail));
     $("structureQueuePanel").classList.toggle("hidden",!(isQA()||currentUser?.role==="structure_verifier"));$("qaQueuePanel").classList.toggle("hidden",!isQA());
+    const processEquipment=eq.filter(x=>x.equipment_type==="process"&&(Number(x.cleaning_max_days||0)>0||Number(x.cleaning_max_lots||0)>0));
+        $("processCleaningMonitor").innerHTML=table(["Équipement","Dernier nettoyage majeur validé","Temps restant","Lots restants","État"],processEquipment.map(x=>{
+          const clean=db.entries.filter(e=>e.equipment_id===x.id&&e.type==="Nettoyage équipement"&&e.cleaning_subtype==="major"&&(e.status==="Opération vérifiée AQ"||e.status==="Vérifié AQ")).sort((a,b)=>new Date(b.operation_end_at||b.performed_at)-new Date(a.operation_end_at||a.performed_at))[0];
+          const baseline=new Date(clean?.operation_end_at||clean?.performed_at||x.created_at||Date.now()),days=Number(x.cleaning_max_days||0),maxLots=Number(x.cleaning_max_lots||0);
+          const elapsed=Math.max(0,(Date.now()-baseline.getTime())/86400000),daysLeft=days>0?Math.max(0,days-elapsed):null;
+          const batches=new Set(db.entries.filter(e=>e.equipment_id===x.id&&["Fabrication","Conditionnement"].includes(e.type)&&e.batch&&e.realization_signed_at&&e.status!=="Annulé"&&!e.deleted&&new Date(e.performed_at||e.created_at)>baseline).map(e=>String(e.batch).trim().toLocaleLowerCase("fr")).filter(Boolean));
+          const lotsLeft=maxLots>0?Math.max(0,maxLots-batches.size):null,expired=(days>0&&daysLeft<=0)||(maxLots>0&&lotsLeft<=0);
+          const state=expired?"Nettoyage requis":((daysLeft!==null&&daysLeft<=1)||(lotsLeft!==null&&lotsLeft<=2)?"À échéance":"Conforme");
+          return [esc(x.code+" – "+x.name),clean?fmt(clean.operation_end_at||clean.performed_at):"Aucun nettoyage majeur validé",esc(daysLeft===null?"Non activé":daysLeft.toFixed(1)+" jour(s)"),esc(lotsLeft===null?"Non activé":lotsLeft+" lot(s)"),badge(state)];
+        }));
     const statusEquipment=eq.filter(x=>["Sale","En maintenance"].includes(x.status));$("equipmentStatusList").innerHTML=table(["Équipement","Structure","Statut","Fin validité nettoyage"],statusEquipment.map(x=>[esc(x.code+" – "+x.name),esc(x.department),badge(x.status),esc(x.clean_valid_until?fmt(x.clean_valid_until):"—")]));
     $("recentEntries").innerHTML=table(["Identification de l’opération","Date","Nom de l’équipement","Codification","Type","Produit","Lot","Réalisateur","Statut"],en.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,8).map(e=>[esc(e.operation_code||"—"),datePart(e.operation_start_at||e.performed_at)+" "+timePart(e.operation_start_at||e.performed_at),esc(e.equipment_name||"—"),esc(e.equipment_code||"—"),esc(e.type),esc(e.product||"—"),esc(e.batch||"—"),esc(e.realizer_name||"—"),badge(e.status)]));
   }
