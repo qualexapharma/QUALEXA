@@ -1,0 +1,7 @@
+.qx-solution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+.qx-solution-card { padding: 1.25rem; border: 1px solid var(--qx-border); border-radius: var(--qx-radius); background: var(--qx-surface); }
+.qx-solution-card h2 { margin: 0 0 .6rem; color: var(--qx-brand); font-size: 1.1rem; }
+.qx-solution-card p { color: var(--qx-muted); line-height: 1.5; }
+.qx-solution-status { display: block; margin: .8rem 0; color: var(--qx-muted); font-size: .85rem; }
+.qx-solution-card button { padding: .65rem 1rem; border: 0; border-radius: 8px; background: var(--qx-brand); color: white; cursor: pointer; }
+.qx-solution-card button:disabled { opacity: .5; cursor: not-allowed; }
