@@ -2668,7 +2668,7 @@ app.post('/api/operation-events/:id/sign', authenticate, async(req,res,next)=>{
     const credential=await withUserTransaction(req.auth,async client=>(await client.query('SELECT password_hash FROM public.users WHERE id=$1 AND active=true',[req.auth.user_id])).rows[0]);
     if(!credential?.password_hash||!(await argon2.verify(credential.password_hash,password))) throw httpError('Mot de passe incorrect.',401);
     const updated=await withUserTransaction(req.auth,async client=>{
-      const found=await client.query(`SELECT e.*,o.department,o.status AS operation_status,o.workflow_stage AS operation_stage FROM public.operation_events e JOIN public.operations o ON o.id=e.operation_id WHERE e.id=$1 FOR UPDATE OF e`,[req.params.id]);
+      const found=await client.query(`SELECT e.*,o.department,o.status AS operation_status,o.workflow_stage AS operation_stage,o.equipment_id,o.type,o.cleaning_subtype,o.cleaning_validity_days,o.operation_data FROM public.operation_events e JOIN public.operations o ON o.id=e.operation_id WHERE e.id=$1 FOR UPDATE OF e`,[req.params.id]);
       if(!found.rowCount) throw httpError('Événement introuvable.',404);
       const e=found.rows[0];
       if(e.company_id!==req.auth.company_id&&!isGlobalAdmin(req.auth)) throw httpError('Événement hors périmètre.',403);
@@ -2695,6 +2695,11 @@ app.post('/api/operation-events/:id/sign', authenticate, async(req,res,next)=>{
       await client.query('UPDATE public.operation_events SET status=$2,workflow_stage=$3 WHERE id=$1',[e.id,status,nextStage]);
       if(stage==='qa_verification'&&e.event_type==='end'){
         await client.query('UPDATE public.operations SET operation_end_at=$2,updated_at=now() WHERE id=$1',[e.operation_id,e.event_at]);
+        if(e.type==='Nettoyage équipement'&&e.cleaning_subtype==='major'&&e.equipment_id){
+          const days=Math.max(1,Math.min(365,Number(e.cleaning_validity_days??e.operation_data?.cleaning_validity_days??7)||7));
+          const validUntil=new Date(e.event_at);validUntil.setDate(validUntil.getDate()+days);validUntil.setHours(23,59,59,999);
+          await client.query(`UPDATE public.equipment SET status='Propre',clean_last_major_at=$2,clean_valid_until=$3,updated_at=now() WHERE id=$1`,[e.equipment_id,e.event_at,validUntil.toISOString()]);
+        }
       }
       await writeAudit(client,req.auth,{action:`EVENT_SIGNATURE_${stage.toUpperCase()}`,table:'operation_events',id:e.id,companyId:e.company_id,department:e.department,summary:`Signature ${stage} sur événement ${e.event_type}`,newValue:{stage,status,signer:req.auth.full_name}});
       return {id:e.id,status,workflow_stage:nextStage};
