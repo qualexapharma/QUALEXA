@@ -386,10 +386,10 @@
     for(const op of ops){
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
       if(op.record_mode==="A"){
-        for(const ev of events)rows.push([op.operation_code,op.type,op.department,"Mode A",ev.event_type,ev.event_at,"",ev.declared_by_name,ev.status,JSON.stringify(ev.event_data||{})]);
+        for(const ev of events)rows.push([op.operation_code,op.type,op.department,"Mode A",ev.event_type,ev.event_at,"",ev.declared_by_name,ev.status,JSON.stringify({...op.operation_data,...(ev.event_data||{})})]);
       }else{
         const end=events.find(e=>e.event_type==="end");
-        rows.push([op.operation_code,op.type,op.department,"Mode B","Opération complète",op.operation_start_at,end?.event_at||"",op.realizer_name,op.status,JSON.stringify(op.operation_data||{})]);
+        rows.push([op.operation_code,op.type,op.department,"Mode B","Opération complète",op.operation_start_at,end?.event_at||"",op.realizer_name,`${op.status} / Fin : ${end?.status||"Non déclarée"}`,JSON.stringify({...op.operation_data,end_event_declared_by:end?.declared_by_name||"",end_event_declared_at:end?.declared_at||"",end_event_status:end?.status||"Non déclarée"})]);
       }
     }
     const header=["Code","Registre","Structure","Mode","Événement","Début / date événement","Fin","Déclarant / réalisateur","Statut","Données"];
@@ -399,7 +399,7 @@
   }
   function exportBusinessPdf(){
     const ops=businessScopeRows(db.entries.filter(x=>x.register_id)),rows=[];
-    for(const op of ops){const events=db.operation_events.filter(e=>e.operation_id===op.id);if(op.record_mode==="A")for(const ev of events)rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"A",event:ev.event_type,date:ev.event_at,status:ev.status,data:ev.event_data||{}});else{const end=events.find(e=>e.event_type==="end");rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"B",event:"Opération complète",date:op.operation_start_at,end:end?.event_at||"",status:op.status,data:op.operation_data||{}});}}
+    for(const op of ops){const events=db.operation_events.filter(e=>e.operation_id===op.id);if(op.record_mode==="A")for(const ev of events)rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"A",event:ev.event_type,date:ev.event_at,status:ev.status,data:{...op.operation_data,...(ev.event_data||{})}});else{const end=events.find(e=>e.event_type==="end");rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"B",event:"Opération complète",date:op.operation_start_at,end:end?.event_at||"",status:`${op.status} / Fin : ${end?.status||"Non déclarée"}`,data:{...op.operation_data,end_event_declared_by:end?.declared_by_name||"",end_event_declared_at:end?.declared_at||"",end_event_status:end?.status||"Non déclarée"}});}}
     const w=window.open("","_blank");if(!w){toast("Autorise les fenêtres contextuelles pour générer le PDF.");return;}
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Registres métier</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial;color:#203040}h1{font-size:18px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd5dd;padding:5px;text-align:left;vertical-align:top}th{background:#eaf0f5}</style></head><body><h1>QUALEXA E-Logbook – Registres métier</h1><p>Exporté le ${esc(fmt(new Date()))} · ${rows.length} ligne(s)</p><table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Date début / événement</th><th>Fin</th><th>Statut</th><th>Données</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.structure)}</td><td>${r.mode}</td><td>${esc(r.event)}</td><td>${esc(fmt(r.date))}</td><td>${esc(r.end?fmt(r.end):"—")}</td><td>${esc(r.status)}</td><td>${esc(JSON.stringify(r.data))}</td></tr>`).join("")}</tbody></table><script>window.onload=()=>window.print();</script></body></html>`);
     w.document.close();audit("EXPORT_BUSINESS_REGISTERS_PDF","register_definitions","all",`PDF registres métier : ${rows.length} ligne(s)`);
