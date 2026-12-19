@@ -4,10 +4,12 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const source=fs.readFileSync(new URL("../../js/09-users-permissions.js",import.meta.url),"utf8");
+const linkStart=source.indexOf("function equipmentEntryMatches(entry,equipment){");
 const start=source.indexOf("function getCleaningState(equipment){");
 const end=source.indexOf("\n  function recomputeEquipmentCleanState",start);
-if(start<0||end<0)throw new Error("Fonction getCleaningState introuvable.");
-const fn=source.slice(start,end);
+if(linkStart<0||start<0||end<0)throw new Error("Fonctions de liaison/nettoyage introuvables.");
+const link=source.slice(linkStart,start);
+const fn=link+"\n"+source.slice(start,end);
 function evaluate(db){return vm.runInNewContext(fn+"; getCleaningState",{db,Date,Set});}
 const oldDate=new Date(Date.now()-3*86400000).toISOString();
 test("cleaning_max_days=0 désactive le critère temporel",()=>{const db={settings:{company_structure:{"co::Production":{cleaning_max_days:0,cleaning_max_lots:0}}},entries:[]};const state=evaluate(db)({id:"eq",company_id:"co",department:"Production",cleaning_tracking_started_at:oldDate});assert.equal(state.daysRemaining,null);assert.equal(state.expired,false);});
