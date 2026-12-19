@@ -116,7 +116,7 @@ export function createLocalDatabase({
         structure.company_id === equipment.company_id && structure.name === equipment.department && structure.active !== false);
       if (!exact && byCompanyAndName) equipment.structure_id = byCompanyAndName.id;
     }
-    this.save(data);
+    save(data);
     return data;
   }
 
