@@ -1,5 +1,6 @@
 
   const $ = id => document.getElementById(id);
+  const bindElement = (id,...args) => { const element=$(id); if(!element){console.error(`[E-Logbook] Élément HTML #${id} absent : écouteur ${args[0]} non attaché.`); return false;} element.addEventListener(...args); return true; };
   const DEPARTMENTS = ["Production", "Maintenance", "Contrôle qualité", "Métrologie", "Utilité", "Gestion de stock"];
   const USER_DEPARTMENTS = [...DEPARTMENTS, "Assurance qualité"];
   const TYPES = ["Utilisation équipement", "Nettoyage équipement", "Nettoyage local", "Line Clearance", "Fabrication", "Conditionnement", "Intervention maintenance", "Maintenance préventive", "Maintenance corrective", "Étalonnage", "Vérification métrologique", "Utilités – relevé", "Utilisation instrument CQ", "Intervention qualité", "Autre"];
@@ -352,30 +353,30 @@
     // Le mode actif est choisi sur l’écran de connexion ; les sessions Cloud restent gérées par l’API.
     setInterval(()=>{if(currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}},60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}});
-    $("loginForm").addEventListener("submit",login);$("consultingForm").addEventListener("submit",submitConsultingRequest);$all("[data-open-consulting]").forEach(b=>b.addEventListener("click",openConsultingModal));$all("[data-close-consulting]").forEach(b=>b.addEventListener("click",closeConsultingModal));$("consultingModal").addEventListener("click",e=>{if(e.target===$("consultingModal"))closeConsultingModal();});$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));initLandingPreferences();
+    bindElement("loginForm","submit",login);bindElement("consultingForm","submit",submitConsultingRequest);$all("[data-open-consulting]").forEach(b=>b.addEventListener("click",openConsultingModal));$all("[data-close-consulting]").forEach(b=>b.addEventListener("click",closeConsultingModal));bindElement("consultingModal","click",e=>{if(e.target===$("consultingModal"))closeConsultingModal();});$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));initLandingPreferences();
     $all(".nav-btn").forEach(b=>b.onclick=()=>page(b.dataset.page));$all("[data-goto]").forEach(b=>b.onclick=()=>page(b.dataset.goto));$all("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
     $("addEquipmentBtn").onclick=()=>openEquipmentDialog();$("addEntryBtn").onclick=openEntryDialog;$("addUserBtn").onclick=()=>openUserDialog();
-    $("equipmentForm").addEventListener("submit",saveEquipment);$("entryForm").addEventListener("submit",saveEntry);$("signatureForm").addEventListener("submit",submitSignature);$("cancelForm").addEventListener("submit",submitCancellation);$("userForm").addEventListener("submit",saveUser);$("reviewForm").addEventListener("submit",submitReview);$("lateEntryCheckbox").addEventListener("change",toggleLateEntryFields);
-    $("equipmentSearch").addEventListener("input",renderEquipment);["equipmentCompanyFilter","equipmentDeptFilter","equipmentStatusFilter"].forEach(id=>$(id).addEventListener("change",renderEquipment));
+    bindElement("equipmentForm","submit",saveEquipment);bindElement("entryForm","submit",saveEntry);bindElement("signatureForm","submit",submitSignature);bindElement("cancelForm","submit",submitCancellation);bindElement("userForm","submit",saveUser);bindElement("reviewForm","submit",submitReview);bindElement("lateEntryCheckbox","change",toggleLateEntryFields);
+    bindElement("equipmentSearch","input",renderEquipment);["equipmentCompanyFilter","equipmentDeptFilter","equipmentStatusFilter"].forEach(id=>$(id).addEventListener("change",renderEquipment));
     ["entryCompanyFilter","entryDeptFilter","entryStatusFilter","entryTypeFilter"].forEach(id=>$(id).addEventListener("change",renderEntries));
-    $("addEntrySearchCriterion").addEventListener("click",addSearchCriterion);
-    $("entryAdvancedSearch").addEventListener("input",renderEntries);
-    $("entryAdvancedSearch").addEventListener("change",renderEntries);
-    $("entryAdvancedSearch").addEventListener("click",e=>{const b=e.target.closest("[data-remove-criterion]");if(b){b.closest(".search-row").remove();refreshCriterionRemoveButtons();renderEntries();}});
-    $("entryEquipment").addEventListener("change",()=>{syncEntryDepartment();refreshPreviousProductPreview();});$("entryType").addEventListener("change",()=>{syncCleaningType();refreshPreviousProductPreview();});$("entryPerformedAt").addEventListener("change",refreshPreviousProductPreview);$("entryPerformedAt").addEventListener("change",updateOperationEndFromDuration);$("entryDurationValue").addEventListener("input",updateOperationEndFromDuration);$("entryDurationUnit").addEventListener("change",updateOperationEndFromDuration);$("changePreviousProduct").addEventListener("change",togglePreviousProductOverride);$("userRoleSelect").addEventListener("change",refreshRoleOptions);$("userDepartment").addEventListener("change",refreshRoleOptions);$("userCompany").addEventListener("change",()=>{const companyId=$("userCompany").value,items=db.structures.filter(s=>s.company_id===companyId&&s.active!==false);$("userDepartment").innerHTML=items.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");refreshRoleOptions();});$("settingsCompany").addEventListener("change",refreshSettingsEditor);$("settingsDepartment").addEventListener("change",refreshSettingsEditor);$("addCompanyBtn").addEventListener("click",addCompany);
+    bindElement("addEntrySearchCriterion","click",addSearchCriterion);
+    bindElement("entryAdvancedSearch","input",renderEntries);
+    bindElement("entryAdvancedSearch","change",renderEntries);
+    bindElement("entryAdvancedSearch","click",e=>{const b=e.target.closest("[data-remove-criterion]");if(b){b.closest(".search-row").remove();refreshCriterionRemoveButtons();renderEntries();}});
+    bindElement("entryEquipment","change",()=>{syncEntryDepartment();refreshPreviousProductPreview();});bindElement("entryType","change",()=>{syncCleaningType();refreshPreviousProductPreview();});bindElement("entryPerformedAt","change",refreshPreviousProductPreview);bindElement("entryPerformedAt","change",updateOperationEndFromDuration);bindElement("entryDurationValue","input",updateOperationEndFromDuration);bindElement("entryDurationUnit","change",updateOperationEndFromDuration);bindElement("changePreviousProduct","change",togglePreviousProductOverride);bindElement("userRoleSelect","change",refreshRoleOptions);bindElement("userDepartment","change",refreshRoleOptions);bindElement("userCompany","change",()=>{const companyId=$("userCompany").value,items=db.structures.filter(s=>s.company_id===companyId&&s.active!==false);$("userDepartment").innerHTML=items.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");refreshRoleOptions();});bindElement("settingsCompany","change",refreshSettingsEditor);bindElement("settingsDepartment","change",refreshSettingsEditor);bindElement("addCompanyBtn","click",addCompany);
     if($("refreshAudit"))$("refreshAudit").onclick=renderAudit;$("exportJsonBtn").onclick=exportJson;$("exportCsvBtn").onclick=exportCsv;
-    $("archiveFileInput").addEventListener("change",importLocalFile);
-    $("dangerAction").addEventListener("change",updateDangerControls);$("dangerEquipmentSelect").addEventListener("change",updateDangerControls);$("executeDangerAction").addEventListener("click",executeDangerAction);
-    $("entryEquipment").addEventListener("change",syncMeasuredValueField);$("saveCleaningValidityBtn").addEventListener("click",saveCleaningValiditySetting);
-    $("businessOperationForm").addEventListener("submit",createBusinessOperation);
-    $("businessOperationRegister").addEventListener("change",renderBusinessOperationFields);
-    $("newBusinessOperationBtn").addEventListener("click",openBusinessOperationDialog);
-    $("exportBusinessCsvBtn").addEventListener("click",exportBusinessCsv);
-    $("exportBusinessPdfBtn").addEventListener("click",exportBusinessPdf);
+    bindElement("archiveFileInput","change",importLocalFile);
+    bindElement("dangerAction","change",updateDangerControls);bindElement("dangerEquipmentSelect","change",updateDangerControls);bindElement("executeDangerAction","click",executeDangerAction);
+    bindElement("entryEquipment","change",syncMeasuredValueField);bindElement("saveCleaningValidityBtn","click",saveCleaningValiditySetting);
+    bindElement("businessOperationForm","submit",createBusinessOperation);
+    bindElement("businessOperationRegister","change",renderBusinessOperationFields);
+    bindElement("newBusinessOperationBtn","click",openBusinessOperationDialog);
+    bindElement("exportBusinessCsvBtn","click",exportBusinessCsv);
+    bindElement("exportBusinessPdfBtn","click",exportBusinessPdf);
 
     $("exportSelectedEquipmentCsv").onclick=exportSelectedEquipmentCsv;
     $("exportAllEquipmentCsvZip").onclick=exportAllEquipmentCsvZip;
-    $("exportPdfBtn").onclick=exportPdfReport;$("entrySortMode").addEventListener("change",renderEntries);
+    $("exportPdfBtn").onclick=exportPdfReport;bindElement("entrySortMode","change",renderEntries);
     const modeChoice=$("connectionMode");
     if(modeChoice) {
       currentMode="local";modeChoice.value="local";modeChoice.disabled=true;
