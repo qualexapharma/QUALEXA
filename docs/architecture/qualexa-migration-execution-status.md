@@ -1,0 +1,47 @@
+# État de migration — QUALEXA
+
+Dernière mise à jour : 19 décembre 2026  
+Branche de travail : `Local-dev`
+
+## Principe de migration
+
+La migration est conduite par domaines, avec extraction des règles métier, tests unitaires,
+adaptateur d'infrastructure, raccordement UI, puis tests de non-régression. Le code historique
+reste intact et actif tant que la parité n'est pas démontrée et que la validation finale
+n'est pas accordée. Aucun changement Neon, Vercel ou déploiement n'est inclus.
+
+## Étape en cours : domaine Équipements
+
+- [x] Extraire les constantes métier des types et statuts d'équipement.
+- [x] Extraire la normalisation des champs.
+- [x] Extraire les contrôles de champs obligatoires, société, structure active, périmètre,
+      type, statut et unicité du code.
+- [x] Extraire la construction du modèle en préservant référence et dates historiques.
+- [x] Ajouter des tests unitaires Node pour les cas positifs et négatifs.
+- [ ] Comparer chaque règle à l'ensemble du comportement legacy et traiter les écarts.
+- [ ] Construire l'adaptateur de persistance/audit.
+- [ ] Raccorder l'interface modulaire après validation de parité.
+- [ ] Exécuter les tests Node et les tests navigateur/E2E.
+
+**Limite importante :** ce domaine est une extraction parallèle. Il n'est pas encore branché
+sur l'application active. Les fonctions historiques `openEquipmentDialog` et `saveEquipment`
+restent la référence d'exécution.
+
+## Séquence globale restante
+
+1. Core : identité locale, utilisateurs, habilitations, sociétés, structures, audit, signatures,
+   notifications et documents.
+2. E-Logbook : équipements, opérations/workflow, registres complémentaires, imports/exports,
+   archives/restauration, pages et composants.
+3. Infrastructure : stockage local versionné, sauvegarde/restauration, journalisation et contrats.
+4. Portail : navigation, tableau de bord, catalogue des six solutions et paramètres.
+5. Intégrations : contrats et événements inter-solutions.
+6. Tests : unitaires, intégration, sécurité, migration de données, navigateur et non-régression.
+7. Cutover : uniquement après comparaison documentée, validation complète et autorisation explicite.
+
+## État de sécurité
+
+- Les fichiers historiques ne sont ni supprimés ni débranchés.
+- `src/main.js` reste non raccordé à `index.html`.
+- Aucun accès Neon/Vercel et aucun déploiement.
+- L'application locale historique ne constitue pas à elle seule un système GMP validé.
