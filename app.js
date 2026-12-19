@@ -266,9 +266,10 @@
       }else rows.push({op,event:events.find(e=>e.event_type==="end")||null,mode:"B"});
     }
     $("businessOperationsTable").innerHTML=rows.length?`<table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Événement</th><th>Début</th><th>Fin</th><th>Déclarant</th><th>Statut opération</th><th>Statut événement</th><th>Action</th></tr></thead><tbody>${rows.map(({op,event,mode})=>{
-      const start=eventsDate(op.operation_start_at),end=event?.event_type==="end"?event.event_at:op.operation_end_at;
+      const endEvent=events.find(e=>e.event_type==="end");
+      const start=eventsDate(op.operation_start_at),end=event?.event_type==="end"?event.event_at:(endEvent?.event_at||op.operation_end_at);
       const eventLabel=mode==="A"?(event?.event_type==="end"?"Fin":"Début"):"Opération complète";
-      const action=event?.event_type==="end"&&event.workflow_stage!=="completed"?businessEventAction(event):(!end?'<button class="secondary" data-business-end="'+esc(op.id)+'">Déclarer la fin</button>':"—");
+      const action=event?.event_type==="end"?(event.workflow_stage!=="completed"?businessEventAction(event):"Vérifiée AQ"):(endEvent?"Fin déclarée – vérification en cours":'<button class="secondary" data-business-end="'+esc(op.id)+'">Déclarer la fin</button>');
       return `<tr><td>${esc(op.operation_code)}</td><td>${esc(op.type)}</td><td>${esc(op.department)}</td><td>${eventLabel}</td><td>${esc(fmt(op.operation_start_at))}</td><td>${esc(end?fmt(end):"En attente")}</td><td>${esc(op.realizer_name||op.created_by_name)}</td><td>${esc(op.status)}</td><td>${esc(event?.status||"—")}</td><td>${action}</td></tr>`;
     }).join("")}</tbody></table>`:'<div class="empty">Aucune déclaration métier pour le moment.</div>';
     $("businessOperationsTable").querySelectorAll("[data-business-end]").forEach(b=>b.onclick=()=>declareBusinessEnd(b.dataset.businessEnd));
