@@ -2414,6 +2414,14 @@ app.post('/api/operations/:id/cancel', authenticate, async (req, res, next) => {
         }
       );
 
+      await client.query(
+        `UPDATE public.operation_events
+         SET status='Annulé', workflow_stage='cancelled',
+             event_data=event_data || $2::jsonb
+         WHERE operation_id=$1`,
+        [op.id, JSON.stringify({cancelled_at:now,cancelled_by:auth.full_name,cancellation_reason:reason})]
+      );
+
       if (
         op.type === 'Nettoyage équipement' &&
         op.cleaning_subtype === 'major' &&
@@ -2664,7 +2672,7 @@ app.post('/api/operation-events/:id/sign', authenticate, async(req,res,next)=>{
       if(!found.rowCount) throw httpError('Événement introuvable.',404);
       const e=found.rows[0];
       if(e.company_id!==req.auth.company_id&&!isGlobalAdmin(req.auth)) throw httpError('Événement hors périmètre.',403);
-      if(e.status==='Annulé') throw httpError('Événement annulé.',409);
+      if(e.status==='Annulé'||e.operation_status==='Annulé') throw httpError('Événement ou opération annulé : signature interdite.',409);
       const previous=await client.query('SELECT signature_stage,signer_user_id FROM public.operation_event_signatures WHERE operation_event_id=$1',[e.id]);
       const stages=previous.rows.map(x=>x.signature_stage);
       const realization=previous.rows.find(x=>x.signature_stage==='realization');
