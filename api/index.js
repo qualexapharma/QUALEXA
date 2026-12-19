@@ -1352,7 +1352,7 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         ),
 
         client.query(
-          'SELECT * FROM public.register_definitions WHERE active = true ORDER BY department, name'
+          'SELECT * FROM public.register_definitions ORDER BY department, name'
         ),
 
         client.query(
@@ -2714,6 +2714,7 @@ app.post('/api/inventory/movements',authenticate,async(req,res,next)=>{
       const item=(await client.query('SELECT * FROM public.inventory_items WHERE id=$1 AND active=true',[d.item_id])).rows[0];
       if(!item) throw httpError('Article introuvable.',404);
       if(!isGlobalAdmin(req.auth)&&req.auth.company_id!==item.company_id) throw httpError('Article hors entreprise.',403);
+      if(!isGlobalAdmin(req.auth)&&!isQaUser(req.auth)&&req.auth.department!=='Gestion de stock'&&!d.destination_structure_id) throw httpError('La structure destinataire est obligatoire pour une demande de sortie.',400);
       if(d.movement_type==='adjustment'&&!isGlobalAdmin(req.auth)&&req.auth.department!=='Gestion de stock') throw httpError('Ajustement réservé à l’administrateur ou à la Gestion de stock.',403);
       const id=randomUUID();
       const result=await client.query(
