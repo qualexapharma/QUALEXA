@@ -8,7 +8,20 @@
   const bindElement = (id,...args) => { const element=$(id); if(!element){console.error(`[E-Logbook] Élément HTML #${id} absent : écouteur ${args[0]} non attaché.`); return false;} element.addEventListener(...args); return true; };
   const DEPARTMENTS = ["Production", "Maintenance", "Contrôle qualité", "Métrologie", "Utilité", "Gestion de stock"];
   const USER_DEPARTMENTS = [...DEPARTMENTS, "Assurance qualité"];
-  const TYPES = ["Utilisation équipement", "Nettoyage équipement", "Nettoyage local", "Line Clearance", "Fabrication", "Conditionnement", "Intervention maintenance", "Maintenance préventive", "Maintenance corrective", "Étalonnage", "Vérification métrologique", "Utilités – relevé", "Utilisation instrument CQ", "Intervention qualité", "Autre"];
+  const OPERATION_DOMAINS = [
+    {name:"Production",types:[{name:"Pesée",structures:["Production"]},{name:"Fabrication",structures:["Production"]},{name:"Conditionnement",structures:["Production"]},{name:"Suivi des vracs",structures:["Production"]}]},
+    {name:"Nettoyage et vide de ligne",types:[{name:"Nettoyage équipement",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilités"]},{name:"Vide de ligne",structures:["Production"]},{name:"Nettoyage local",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilités"]}]},
+    {name:"Contrôle qualité et IPC",types:[{name:"Contrôle en cours de production (IPC)",structures:["Production","Contrôle qualité"]},{name:"Contrôle qualité",structures:["Contrôle qualité"]},{name:"Contrôle inopiné",structures:["Production","Contrôle qualité"]},{name:"Analyse / Essai",structures:["Contrôle qualité"]},{name:"Préparation des réactifs",structures:["Contrôle qualité"]},{name:"Gestion des réactifs",structures:["Contrôle qualité"]},{name:"Utilisation instrument CQ",structures:["Contrôle qualité"]},{name:"Étalonnage",structures:["Contrôle qualité","Métrologie"]},{name:"Vérification métrologique",structures:["Contrôle qualité","Métrologie"]}]},
+    {name:"Prélèvements et investigations AQ",types:[{name:"Prélèvement",structures:["Production","Contrôle qualité","Utilités"]},{name:"Prélèvement pour investigation AQ",structures:["Production","Contrôle qualité"]},{name:"Intervention qualité",structures:["Contrôle qualité"]}]},
+    {name:"Interventions et maintenance",types:[{name:"Maintenance préventive",structures:["Maintenance","Métrologie","Utilités"]},{name:"Maintenance corrective",structures:["Maintenance","Métrologie","Utilités"]},{name:"Intervention technique",structures:["Maintenance","Métrologie","Utilités"]},{name:"Intervention d’opérateur",structures:["Production","Maintenance","Utilités"]},{name:"Intervention maintenance",structures:["Maintenance","Métrologie","Utilités"]},{name:"Remplacement de pièces",structures:["Maintenance","Utilités"]},{name:"Suivi des pièces de rechange",structures:["Maintenance","Utilités"]},{name:"Contrôle des alarmes",structures:["Maintenance","Utilités"]},{name:"Intervention de prestataire",structures:["Maintenance","Métrologie","Utilités"]}]},
+    {name:"Métrologie et qualification",types:[{name:"Calibrage",structures:["Contrôle qualité","Métrologie"]},{name:"Qualification équipement",structures:["Maintenance","Métrologie","Utilités"]}]},
+    {name:"Utilités",types:[{name:"Surveillance des paramètres",structures:["Utilités"]},{name:"Relevé des compteurs",structures:["Utilités"]},{name:"Utilités – relevé",structures:["Utilités"]}]},
+    {name:"Autres opérations historiques",types:[{name:"Utilisation équipement",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilités"]},{name:"Line Clearance",structures:["Production"]},{name:"Autre",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilités"]}]}
+  ];
+  const TYPES = [...new Set(OPERATION_DOMAINS.flatMap(domain=>domain.types.map(type=>type.name)))];
+  function operationDomainsForStructure(structureName){
+    return OPERATION_DOMAINS.map(domain=>({...domain,types:domain.types.filter(type=>type.structures.includes(structureName))})).filter(domain=>domain.types.length);
+  }
   const LOCAL_KEY = "elogbook_local_gmp_v3";
   let currentMode = "local";
 
