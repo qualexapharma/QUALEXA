@@ -21,9 +21,16 @@ CREATE INDEX IF NOT EXISTS idx_inventory_movement_signatures_movement
 
 ALTER TABLE public.inventory_movement_signatures ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY inventory_movement_signatures_company_select
+CREATE POLICY inventory_movement_signatures_scope_select
   ON public.inventory_movement_signatures FOR SELECT
-  USING (public.app_same_company(company_id));
+  USING (public.app_same_company(company_id) AND EXISTS (
+    SELECT 1 FROM public.inventory_movements m
+    WHERE m.id=inventory_movement_signatures.movement_id
+      AND m.company_id=inventory_movement_signatures.company_id
+      AND (public.app_is_admin() OR public.app_is_qa() OR public.app_same_department('Gestion de stock')
+        OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=m.source_structure_id AND public.app_same_department(s.name))
+        OR EXISTS (SELECT 1 FROM public.structures s WHERE s.id=m.destination_structure_id AND public.app_same_department(s.name)))
+  ));
 
 CREATE POLICY inventory_movement_signatures_company_insert
   ON public.inventory_movement_signatures FOR INSERT
