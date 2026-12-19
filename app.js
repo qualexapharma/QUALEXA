@@ -291,7 +291,22 @@
   function addCompany(){if(!isAdmin())return;const name=$("newCompanyName").value.trim();if(!name){toast("Saisir le nom de l’entreprise.");return;}if(db.companies.some(c=>c.name.toLowerCase()===name.toLowerCase())){toast("Cette entreprise existe déjà.");return;}const c={id:localId(),name};db.companies.push(c);$("newCompanyName").value="";audit("CREATE_COMPANY","companies",c.id,`Entreprise créée : ${name}`);fillOptions();renderUsers();toast("Entreprise ajoutée.");}
   function refreshSettingsEditor(){if(!$("settingsCompany"))return;const previousCompany=$("settingsCompany").value,previousDepartment=$("settingsDepartment").value;const choices=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id);$("settingsCompany").innerHTML=choices.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");if(choices.some(c=>c.id===previousCompany))$("settingsCompany").value=previousCompany;if(isModerator())$("settingsCompany").disabled=true;else $("settingsCompany").disabled=false;const deps=isAdmin()?DEPARTMENTS:[currentUser.department];$("settingsDepartment").innerHTML=deps.map(d=>`<option>${esc(d)}</option>`).join("");if(deps.includes(previousDepartment))$("settingsDepartment").value=previousDepartment;$("settingsDepartment").disabled=isModerator();const key=`${$("settingsCompany").value}::${$("settingsDepartment").value}`;$("cleaningValidityDays").value=db.settings.company_structure?.[key]?.cleaning_validity_days||7;}
   function openEquipmentDialog(id=null){const existing=id?db.equipment.find(x=>x.id===id):null;if(existing&&!canManageEquipment(existing)){toast("Modification réservée au vérificateur de la structure ou à l’administrateur.");return;}if(!existing&&!(isAdmin()||currentUser?.level==="verifier"||isModerator())){toast("Ajout réservé au vérificateur de structure ou à l’administrateur.");return;}const form=$("equipmentForm");form.reset();fillOptions();$("equipmentDialogTitle").textContent=existing?"Modifier un équipement":"Nouvel équipement";form.elements.id?.remove();if(existing){const hidden=document.createElement("input");hidden.type="hidden";hidden.name="id";hidden.value=existing.id;form.appendChild(hidden);for(const k of ["code","name","department","company_id","equipment_type","location","manufacturer","serial","status"])if(form.elements[k])form.elements[k].value=existing[k]||""; }else {if(currentUser?.level==="verifier"||isModerator())form.elements.department.value=currentUser.department;form.elements.company_id.value=currentUser.company_id||db.companies[0].id;}const companyField=$("equipmentCompanyField");if(isAdmin()){companyField.classList.remove("hidden");form.querySelector('input[type="hidden"][name="company_id"]')?.remove();form.elements.company_id.disabled=false;}else{companyField.classList.add("hidden");form.elements.company_id.disabled=true;let hiddenCompany=form.querySelector('input[type="hidden"][name="company_id"]');if(!hiddenCompany){hiddenCompany=document.createElement("input");hiddenCompany.type="hidden";hiddenCompany.name="company_id";form.appendChild(hiddenCompany);}hiddenCompany.value=existing?.company_id||currentUser.company_id;}$("equipmentDialog").showModal();}
-  function saveEquipment(e){e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries()),id=d.id||null,existing=id?db.equipment.find(x=>x.id===id):null;d.company_id=existing?.company_id||(isModerator()?currentUser.company_id:(d.company_id||currentUser.company_id||db.companies[0].id));if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}if(!existing&&!(isAdmin()||currentUser?.level==="verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}if((currentUser?.level==="verifier"||isModerator())&&d.department!==currentUser.department){toast("Un vérificateur ne peut gérer que les équipements de sa propre structure.");return;}if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&x.code.toLowerCase()===d.code.toLowerCase())){toast("Ce code équipement existe déjà.");return;}let item;if(existing){const oldValue={...existing};Object.assign(existing,d);item=existing;audit("UPDATE","equipment",item.id,`Modification équipement ${item.code} (${item.department})`,oldValue,{...existing});}else{item={...d,id:localId(),company_id:d.company_id||currentUser.company_id||db.companies[0].id,created_at:new Date().toISOString()};db.equipment.push(item);audit("INSERT","equipment",item.id,`Ajout équipement ${item.code} (${item.department})`,null,{...item});}$("equipmentDialog").close();e.target.reset();refreshAll();toast(existing?"Équipement modifié.":"Équipement enregistré.");}
+  async function saveEquipment(e){
+ e.preventDefault();
+ const d=Object.fromEntries(new FormData(e.target).entries()),id=d.id||null,existing=id?db.equipment.find(x=>x.id===id):null;
+ d.company_id=existing?.company_id||(isModerator()?currentUser.company_id:(d.company_id||currentUser.company_id||db.companies[0]?.id));
+ if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}
+ if(!existing&&!(isAdmin()||currentUser?.level==="verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
+ if((currentUser?.level==="verifier"||isModerator())&&d.department!==currentUser.department){toast("Un vérificateur ne peut gérer que les équipements de sa propre structure.");return;}
+ if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&x.code.toLowerCase()===String(d.code||"").toLowerCase())){toast("Ce code équipement existe déjà.");return;}
+ try{
+  const payload={...d};delete payload.id;
+  if(existing)await apiFetch(`/api/equipment/${encodeURIComponent(id)}`,{method:"PUT",body:JSON.stringify(payload)});
+  else await apiFetch("/api/equipment",{method:"POST",body:JSON.stringify(payload)});
+  await loadCloudData();$("equipmentDialog").close();e.target.reset();refreshAll();
+  toast(existing?"Équipement modifié dans le Cloud.":"Équipement enregistré dans le Cloud.");
+ }catch(error){toast(error.message||"L’équipement n’a pas pu être enregistré.");}
+}
   function toggleLateEntryFields(){const on=$("lateEntryCheckbox")?.checked;$("lateJustificationField")?.classList.toggle("hidden",!on);const reason=$("entryForm")?.elements.late_justification;if(reason)reason.required=!!on;}
   function syncCleaningType(){const show=$("entryType")?.value==="Nettoyage équipement",field=$("cleaningSubtypeField");field?.classList.toggle("hidden",!show);const radios=$$("#entryForm input[name=cleaning_subtype]");radios.forEach((r,i)=>{r.required=show&&i===0;if(!show)r.checked=false;});}
   function toLocalInputValue(date){return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);}
@@ -314,7 +329,14 @@
     delete d.attachment_file;delete d.actual_performed_at;const file=$("attachmentFile").files[0];let attachment=null;if(file){if(file.size>MAX_FILE){toast("Fichier trop volumineux : taille maximale 1 Mo.");return;}attachment={name:file.name,type:file.type||"application/octet-stream",size:file.size,data:await readFile(file)};}
     const enteredAt=new Date(),startISO=start.toISOString(),endISO=end?end.toISOString():null,qaMeasurement=isQA()&&eq.equipment_type==="measurement";const item={id:localId(),operation_code:nextOperationCode(enteredAt,eq.company_id||currentUser.company_id||db.companies[0].id),...d,realizer_name:currentUser.full_name,department:eq.department,equipment_code:eq.code,equipment_name:eq.name,equipment_type:eq.equipment_type||"process",performed_at:startISO,operation_start_at:startISO,operation_end_at:endISO,declaration_at:new Date(d.declaration_at||enteredAt).toISOString(),actual_performed_at:startISO,late_entry:late,late_justification:d.late_justification||"",system_entered_at:enteredAt.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,created_by_id:currentUser.id,created_by_name:currentUser.full_name,created_at:enteredAt.toISOString(),cleaning_subtype:d.cleaning_subtype||"",company_id:eq.company_id||currentUser.company_id||db.companies[0].id,status:qaMeasurement?"Réalisation signée – vérification non requise":"Brouillon",workflow_stage:qaMeasurement?"completed":"realization",verification_exempt:qaMeasurement,equipment_status_before:eq.status,attachment};
     if(qaMeasurement){item.realization_signed_at=enteredAt.toISOString();item.realization_signed_by_id=currentUser.id;item.realization_signed_by=currentUser.full_name;item.realization_comment="Opération réalisée par l’Assurance qualité sur un équipement de mesure – vérification non requise selon la règle V7.8.";}
-    if(d.type==="Nettoyage équipement") {const previous=previousProductFor(eq.id,startISO);item.previous_product=previous?.product||"";item.previous_batch=previous?.batch||"";item.previous_operation_id=previous?.id||null;if($("changePreviousProduct").checked){const reason=$("previousProductOverrideReason").value.trim();if(!reason||!$("previousProductOverrideName").value.trim()){toast("Le nom du produit précédent et la justification du changement sont obligatoires.");return;}item.previous_product=$("previousProductOverrideName").value.trim();item.previous_batch=$("previousProductOverrideBatch").value.trim();item.previous_product_override=true;item.previous_product_override_reason=reason;item.previous_product_override_by=currentUser.full_name;item.previous_product_override_at=enteredAt.toISOString();}}db.entries.unshift(item);const isMajorCleaning=d.type==="Nettoyage équipement"&&d.cleaning_subtype==="major"&&!qaMeasurement;if(d.final_status&&d.final_status!=="Sans objet"&&!isMajorCleaning)eq.status=d.final_status;if(isMajorCleaning){const days=cleaningDays(item.company_id,item.department);const valid=new Date(endISO||startISO);valid.setDate(valid.getDate()+days);valid.setHours(23,59,59,999);item.clean_last_major_at=endISO;item.clean_valid_until=valid.toISOString();item.cleaning_validity_days=days;}
+    if(d.type==="Nettoyage équipement") {const previous=previousProductFor(eq.id,startISO);item.previous_product=previous?.product||"";item.previous_batch=previous?.batch||"";item.previous_operation_id=previous?.id||null;if($("changePreviousProduct").checked){const reason=$("previousProductOverrideReason").value.trim();if(!reason||!$("previousProductOverrideName").value.trim()){toast("Le nom du produit précédent et la justification du changement sont obligatoires.");return;}item.previous_product=$("previousProductOverrideName").value.trim();item.previous_batch=$("previousProductOverrideBatch").value.trim();item.previous_product_override=true;item.previous_product_override_reason=reason;item.previous_product_override_by=currentUser.full_name;item.previous_product_override_at=enteredAt.toISOString();}}try{
+      const payload={...item};delete payload.id;delete payload.operation_code;delete payload.attachment;
+      await apiFetch("/api/operations",{method:"POST",body:JSON.stringify(payload)});
+      await loadCloudData();$("entryDialog").close();form.reset();refreshAll();
+      toast(attachment?"Opération enregistrée dans le Cloud. La pièce jointe n’a pas été transférée.":"Opération enregistrée dans le Cloud.");
+      return;
+    }catch(error){toast(error.message||"L’opération n’a pas pu être enregistrée.");return;}
+    db.entries.unshift(item);const isMajorCleaning=d.type==="Nettoyage équipement"&&d.cleaning_subtype==="major"&&!qaMeasurement;if(d.final_status&&d.final_status!=="Sans objet"&&!isMajorCleaning)eq.status=d.final_status;if(isMajorCleaning){const days=cleaningDays(item.company_id,item.department);const valid=new Date(endISO||startISO);valid.setDate(valid.getDate()+days);valid.setHours(23,59,59,999);item.clean_last_major_at=endISO;item.clean_valid_until=valid.toISOString();item.cleaning_validity_days=days;}
     audit("INSERT","entries",item.id,`Déclaration ${item.type} – ${item.department} – ${item.batch||"sans lot"}${item.measured_value?" – valeur mesurée : "+item.measured_value:""}`,null,{...item,attachment:item.attachment?{name:item.attachment.name,size:item.attachment.size}:null});$("entryDialog").close();form.reset();refreshAll();toast(qaMeasurement?"Opération enregistrée. Réalisation AQ signée ; vérification non requise.":"Opération déclarée. Signature du réalisateur requise.");}
   function readFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
   function openSignature(id,action){
@@ -326,49 +348,67 @@
     $("signatureEntryInfo").textContent=`${activeEntry.equipment_code} · ${activeEntry.type} · ${activeEntry.department} · ${activeEntry.realizer_name}`;
     $("signatureForm").reset();$("signatureDialog").showModal();
   }
-  function submitSignature(e){
-    e.preventDefault();if(!activeEntry)return;
-    const password=e.target.elements.password.value;if(password!==currentUser.password){toast("Mot de passe incorrect.");return;}
-    const now=new Date().toISOString();
-    if(signatureAction==="realize"){
-      if(activeEntry.created_by_id!==currentUser.id){toast("Seul le compte ayant déclaré l'opération peut signer sa réalisation.");return;}
-      if(activeEntry.realization_signed_at){toast("La réalisation est déjà signée.");return;}
-      activeEntry.realization_signed_at=now;activeEntry.realization_signed_by_id=currentUser.id;activeEntry.realization_signed_by=currentUser.full_name;activeEntry.realization_comment=e.target.elements.comment.value;activeEntry.status="En attente de vérification structure";activeEntry.workflow_stage="structure_review";
-      audit("SIGNATURE_RÉALISATION","entries",activeEntry.id,`Réalisation signée par ${currentUser.full_name}; réalisateur déclaré : ${activeEntry.realizer_name}`,{status:"Brouillon"},{status:activeEntry.status,signature:{by:currentUser.full_name,at:now}});
-    } else if(signatureAction==="verify"){
-      if(activeEntry.verification_exempt){toast("Cette opération ne nécessite pas de vérification.");return;}
-      if(!canVerifyStructure(activeEntry)){toast("Seuls les vérificateurs habilités de cette entreprise et de cette structure peuvent vérifier l’opération.");return;}
-      if(activeEntry.realization_signed_by_id===currentUser.id){toast("Séparation des tâches : le réalisateur ne peut pas vérifier sa propre opération.");return;}
-      if(!activeEntry.realization_signed_at||activeEntry.verified_at){toast("La réalisation doit être signée et non encore vérifiée.");return;}
-      activeEntry.verified_at=now;activeEntry.verified_by_id=currentUser.id;activeEntry.verified_by=currentUser.full_name;activeEntry.verification_comment=e.target.elements.comment.value;activeEntry.status="En attente de vérification AQ";activeEntry.workflow_stage="qa_review";
-      audit("SIGNATURE_VÉRIFICATION_STRUCTURE","entries",activeEntry.id,`Vérification structure effectuée par ${currentUser.full_name} (${activeEntry.department})`,{status:"En attente de vérification structure"},{status:activeEntry.status,signature:{by:currentUser.full_name,at:now}});
-    } else if(signatureAction==="verifyqa"){
-      if(activeEntry.verification_exempt){toast("Cette opération ne nécessite pas de vérification AQ.");return;}
-      if(!isQA()){toast("Cette étape est réservée à l'Assurance qualité.");return;}
-      if(!activeEntry.verified_at||activeEntry.verified_by_qa_at){toast("La vérification de la structure doit être terminée et l'opération ne doit pas déjà être vérifiée par l'AQ.");return;}
-      if(activeEntry.realization_signed_by_id===currentUser.id||activeEntry.verified_by_id===currentUser.id){toast("Séparation des tâches : l'AQ ne peut pas valider une opération qu'elle a réalisée ou vérifiée.");return;}
-      activeEntry.verified_by_qa_at=now;activeEntry.verified_by_qa_id=currentUser.id;activeEntry.verified_by_qa=currentUser.full_name;activeEntry.qa_verification_comment=e.target.elements.comment.value;activeEntry.status="Opération vérifiée AQ";activeEntry.workflow_stage="completed";const cleanEq=db.equipment.find(x=>x.id===activeEntry.equipment_id);if(cleanEq&&activeEntry.type==="Nettoyage équipement"&&activeEntry.cleaning_subtype==="major"){cleanEq.status="Propre";cleanEq.clean_last_major_at=activeEntry.clean_last_major_at||activeEntry.operation_end_at;cleanEq.clean_valid_until=activeEntry.clean_valid_until;}
-      audit("SIGNATURE_VÉRIFICATION_AQ","entries",activeEntry.id,`Vérification finale Assurance qualité par ${currentUser.full_name}`,{status:"En attente de vérification AQ"},{status:activeEntry.status,signature:{by:currentUser.full_name,at:now}});
-    }
-    saveDB();$("signatureDialog").close();refreshAll();toast(signatureAction==="verifyqa"?"Opération vérifiée par l'Assurance qualité.":signatureAction==="verify"?"Vérification de la structure effectuée. En attente de l'AQ.":"Réalisation signée, en attente de vérification.");
-  }
+  async function submitSignature(e){
+ e.preventDefault();if(!activeEntry)return;
+ const password=String(e.target.elements.password.value||"");
+ const comment=String(e.target.elements.comment.value||"").trim();
+ if(!password){toast("Le mot de passe est obligatoire pour confirmer la signature.");return;}
+ const stage=signatureAction==="realize"?"realization":signatureAction==="verify"?"structure_verification":"qa_verification";
+ try{
+  await apiFetch(`/api/operations/${encodeURIComponent(activeEntry.id)}/sign`,{method:"POST",body:JSON.stringify({stage,comment,password})});
+  await loadCloudData();$("signatureDialog").close();refreshAll();
+  toast(signatureAction==="verifyqa"?"Opération vérifiée par l’Assurance qualité.":signatureAction==="verify"?"Vérification de la structure effectuée. En attente de l’AQ.":"Réalisation signée, en attente de vérification.");
+ }catch(error){toast(error.message||"La signature n’a pas pu être enregistrée.");}
+}
   function openCancelDialog(id){
     if(!isQA()){toast("Seule l'Assurance qualité peut annuler une opération.");return;}
     activeEntry=db.entries.find(e=>e.id===id);if(!activeEntry||activeEntry.status==="Annulé")return;
     $("cancelEntryInfo").textContent=`${activeEntry.equipment_code} · ${activeEntry.type} · ${activeEntry.department}`;
     $("cancelForm").reset();$("cancelDialog").showModal();
   }
-  function submitCancellation(e){
-    e.preventDefault();if(!isQA()||!activeEntry)return;
-    const reason=e.target.elements.reason.value,detail=e.target.elements.detail.value.trim();
-    if(!reason){toast("Sélectionnez un motif d'annulation.");return;}
-    const now=new Date().toISOString(),previousStatus=activeEntry.status;const eq=db.equipment.find(x=>x.id===activeEntry.equipment_id);if(eq&&activeEntry.type==="Nettoyage équipement"&&activeEntry.cleaning_subtype==="major"&&eq.clean_last_major_at===(activeEntry.clean_last_major_at||activeEntry.operation_end_at)){eq.status=activeEntry.equipment_status_before||"Disponible";eq.clean_last_major_at=null;eq.clean_valid_until=null;}else if(eq&&activeEntry.final_status&&eq.status===activeEntry.final_status&&activeEntry.equipment_status_before)eq.status=activeEntry.equipment_status_before;activeEntry.status="Annulé";activeEntry.cancelled_at=now;activeEntry.cancelled_by_id=currentUser.id;activeEntry.cancelled_by=currentUser.full_name;activeEntry.cancellation_reason=reason;activeEntry.cancellation_detail=detail;
-    audit("ANNULATION_OPÉRATION","entries",activeEntry.id,`Annulation par Assurance qualité. Motif : ${reason}${detail?" – "+detail:""}`,{status:previousStatus},{status:"Annulé",reason,detail},reason);
-    saveDB();$("cancelDialog").close();refreshAll();toast("Opération annulée. Elle reste conservée dans le registre et l'audit trail.");
-  }
+  async function submitCancellation(e){
+ e.preventDefault();if(!isQA()||!activeEntry)return;
+ const reason=String(e.target.elements.reason.value||"").trim();
+ const detail=String(e.target.elements.detail.value||"").trim();
+ if(!reason){toast("Sélectionnez un motif d’annulation.");return;}
+ try{
+  await apiFetch(`/api/operations/${encodeURIComponent(activeEntry.id)}/cancel`,{method:"POST",body:JSON.stringify({reason,detail})});
+  await loadCloudData();$("cancelDialog").close();refreshAll();
+  toast("Opération annulée. Elle reste conservée dans le registre et l’audit trail.");
+ }catch(error){toast(error.message||"L’annulation n’a pas pu être enregistrée.");}
+}
   let reviewAction="reject";
   function openReviewDialog(id,action){activeEntry=db.entries.find(x=>x.id===id);if(!activeEntry)return;reviewAction=action;$("reviewDialogTitle").textContent=action==="reject"?"Refus et retour pour correction":"Correction de l’opération";$("reviewReasonLabel").classList.toggle("hidden",action==="correct");$("reviewDescriptionLabel").classList.toggle("hidden",action!=="correct");$("reviewForm").elements.reason.required=action==="reject";$("reviewForm").elements.corrected_description.required=action==="correct";$("reviewForm").elements.corrected_performed_at.required=action==="correct";$("reviewForm").reset();if(action==="correct"){for(const key of ["corrected_description","corrected_product","corrected_batch","corrected_measured_value","corrected_observation","corrected_attachment_ref","corrected_performed_at"]){if($("reviewForm").elements[key])$("reviewForm").elements[key].value=key==="corrected_performed_at"?new Date(activeEntry.performed_at).toISOString().slice(0,16):(activeEntry[key.replace("corrected_","")]||"");}}$("reviewEntryInfo").textContent=`${activeEntry.equipment_code} · ${activeEntry.type} · ${activeEntry.department}`;$("reviewDialog").showModal();}
-  function submitReview(e){e.preventDefault();if(!activeEntry)return;const reason=e.target.elements.reason.value.trim(),description=e.target.elements.corrected_description.value.trim(),now=new Date().toISOString();if(reviewAction==="reject"){if(!reason){toast("Le motif du refus est obligatoire.");return;}if(!(isQA()&&sameCompany(activeEntry)||currentUser.level==="verifier"&&sameCompany(activeEntry)&&currentUser.department===activeEntry.department)){toast("Droit de refus insuffisant.");return;}const previousStatus=activeEntry.status;activeEntry.rejected_stage=previousStatus;activeEntry.rejected_at=now;activeEntry.rejected_by=currentUser.full_name;activeEntry.rejected_by_id=currentUser.id;activeEntry.rejection_reason=reason;activeEntry.status="Retourné pour correction";activeEntry.workflow_stage="correction";audit("REFUS_RETOUR_CORRECTION","entries",activeEntry.id,`Retour pour correction (${activeEntry.rejected_stage})`,{status:previousStatus},{status:activeEntry.status,reviewer:currentUser.full_name,at:now},reason);}else{if(!e.target.elements.corrected_description.value.trim()||!e.target.elements.corrected_performed_at.value){toast("La description et la date/heure corrigées sont obligatoires.");return;}if(new Date(e.target.elements.corrected_performed_at.value)>new Date()){toast("La date de réalisation corrigée ne peut pas être dans le futur.");return;}if(!(activeEntry.created_by_id===currentUser.id||currentUser.level==="verifier"&&currentUser.department===activeEntry.department)){toast("Droit de correction insuffisant.");return;}const old={description:activeEntry.description,performed_at:activeEntry.performed_at,product:activeEntry.product,batch:activeEntry.batch,measured_value:activeEntry.measured_value,observation:activeEntry.observation,attachment_ref:activeEntry.attachment_ref};const revised={description:e.target.elements.corrected_description.value.trim(),product:e.target.elements.corrected_product.value.trim(),batch:e.target.elements.corrected_batch.value.trim(),measured_value:e.target.elements.corrected_measured_value.value.trim(),observation:e.target.elements.corrected_observation.value.trim(),attachment_ref:e.target.elements.corrected_attachment_ref.value.trim(),performed_at:new Date(e.target.elements.corrected_performed_at.value).toISOString()};activeEntry.correction_history=activeEntry.correction_history||[];activeEntry.correction_history.push({at:now,by:currentUser.full_name,by_id:currentUser.id,reason:activeEntry.rejection_reason||"Correction demandée",old_value:{...old,signatures:{realization:activeEntry.realization_signed_at?{by:activeEntry.realization_signed_by,at:activeEntry.realization_signed_at}:null,structure:activeEntry.verified_at?{by:activeEntry.verified_by,at:activeEntry.verified_at}:null,qa:activeEntry.verified_by_qa_at?{by:activeEntry.verified_by_qa,at:activeEntry.verified_by_qa_at}:null}},new_value:revised});activeEntry.description=revised.description;activeEntry.product=revised.product;activeEntry.batch=revised.batch;activeEntry.measured_value=revised.measured_value;activeEntry.observation=revised.observation;activeEntry.attachment_ref=revised.attachment_ref;activeEntry.performed_at=revised.performed_at;activeEntry.actual_performed_at=revised.performed_at;activeEntry.corrected_at=now;activeEntry.corrected_by=currentUser.full_name;activeEntry.realization_signed_at=null;activeEntry.realization_signed_by=null;activeEntry.realization_signed_by_id=null;activeEntry.verified_at=null;activeEntry.verified_by=null;activeEntry.verified_by_id=null;activeEntry.verified_by_qa_at=null;activeEntry.verified_by_qa=null;activeEntry.verified_by_qa_id=null;activeEntry.status="Brouillon";activeEntry.workflow_stage="realization";activeEntry.rejection_reason="";audit("CORRECTION_OPERATION","entries",activeEntry.id,"Correction enregistrée; le circuit de signature recommence.",old,{description,performed_at:activeEntry.performed_at},"Correction après retour qualité");}saveDB();$("reviewDialog").close();refreshAll();toast(reviewAction==="reject"?"Opération retournée pour correction.":"Correction enregistrée. Le circuit de signature doit recommencer.");}
+  async function submitReview(e){
+ e.preventDefault();if(!activeEntry)return;
+ const reason=String(e.target.elements.reason.value||"").trim();
+ if(reviewAction==="reject"){
+  if(!reason){toast("Le motif du refus est obligatoire.");return;}
+  try{
+   await apiFetch(`/api/operations/${encodeURIComponent(activeEntry.id)}/reject`,{method:"POST",body:JSON.stringify({reason})});
+   await loadCloudData();$("reviewDialog").close();refreshAll();toast("Opération retournée pour correction.");
+  }catch(error){toast(error.message||"Le retour pour correction a échoué.");}
+  return;
+ }
+ const description=String(e.target.elements.corrected_description.value||"").trim();
+ const performed=e.target.elements.corrected_performed_at.value;
+ if(!description||!performed){toast("La description et la date/heure corrigées sont obligatoires.");return;}
+ if(new Date(performed)>new Date()){toast("La date de réalisation corrigée ne peut pas être dans le futur.");return;}
+ const payload={
+  reason:reason||activeEntry.rejection_reason||"Correction demandée",description,
+  product:e.target.elements.corrected_product.value.trim(),
+  batch:e.target.elements.corrected_batch.value.trim(),
+  measured_value:e.target.elements.corrected_measured_value.value.trim(),
+  observation:e.target.elements.corrected_observation.value.trim(),
+  operation_start_at:new Date(performed).toISOString(),
+  operation_end_at:activeEntry.operation_end_at||null
+ };
+ try{
+  await apiFetch(`/api/operations/${encodeURIComponent(activeEntry.id)}/correct`,{method:"POST",body:JSON.stringify(payload)});
+  await loadCloudData();$("reviewDialog").close();refreshAll();
+  toast("Correction enregistrée avec historique. Le circuit de signature recommence.");
+ }catch(error){toast(error.message||"La correction n’a pas pu être enregistrée.");}
+}
   function downloadAttachment(id){const e=db.entries.find(x=>x.id===id);if(!e?.attachment)return;const a=document.createElement("a");a.href=e.attachment.data;a.download=e.attachment.name;a.click();}
   function showDetail(id){
     const e=db.entries.find(x=>x.id===id);if(!e)return;
