@@ -87,8 +87,9 @@
     const department=entry?.department||equipment?.department||user?.department||(table==="settings"?String(id).split("::")[1]||null:null)||(!isAdmin()?currentUser?.department:null);
     db.audit_events.unshift({id:localId(),occurred_at:new Date().toISOString(),timestamp:new Date().toISOString(),actor_id:currentUser?.id,actor_name:currentUser?.full_name||"Système",action,action_type:action,table_name:table,record_id:id,company_id:companyId,department,operation_id:entry?.operation_code||(table==="entries"?id:null),summary,old_value:oldValue,new_value:newValue,reason}); saveDB();
   }
-  function showLogin(msg=""){ $("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
-  function showApp(){ $("loginView").classList.add("hidden");$("appView").classList.remove("hidden"); }
+  function showLanding(){ $("landingView").classList.remove("hidden");$("loginView").classList.add("hidden");$("appView").classList.add("hidden"); }
+  function showLogin(msg=""){ $("landingView").classList.add("hidden");$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
+  function showApp(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("appView").classList.remove("hidden"); }
   function page(name){ if(name==="users"&&!canManageUsers()){toast("Accès réservé à l’administrateur ou au modérateur de structure.");return;} if(name==="export"&&!(isAdmin()||currentUser?.level==="verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",export:"Exports & rapports",users:"Comptes & habilitations"})[name]; }
   async function apiFetch(path, options={}){
     const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});
@@ -123,14 +124,14 @@
       showApp();setUserHeader();refreshAll();page("dashboard");
     }catch(error){
       currentUser=null;
-      showLogin(error.status===401?"Connecte-toi pour accéder à E-Logbook GMP.":"Connexion au serveur impossible : "+error.message);
+      showLanding();
     }
   }
   function init(){
     // Mode cloud : les actions autorisées sont pilotées par les rôles et l’API.
     setInterval(()=>{if(currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}},60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}});
-    $("loginForm").addEventListener("submit",login);$("logoutBtn").onclick=logout;
+    $("loginForm").addEventListener("submit",login);$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));
     $all(".nav-btn").forEach(b=>b.onclick=()=>page(b.dataset.page));$all("[data-goto]").forEach(b=>b.onclick=()=>page(b.dataset.goto));$all("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
     $("addEquipmentBtn").onclick=()=>openEquipmentDialog();$("addEntryBtn").onclick=openEntryDialog;$("addUserBtn").onclick=()=>openUserDialog();
     $("equipmentForm").addEventListener("submit",saveEquipment);$("entryForm").addEventListener("submit",saveEntry);$("signatureForm").addEventListener("submit",submitSignature);$("cancelForm").addEventListener("submit",submitCancellation);$("userForm").addEventListener("submit",saveUser);$("reviewForm").addEventListener("submit",submitReview);$("connectDataFolderBtn").addEventListener("click",connectDataFolder);$("lateEntryCheckbox").addEventListener("change",toggleLateEntryFields);
@@ -148,7 +149,7 @@
     $("exportSelectedEquipmentCsv").onclick=exportSelectedEquipmentCsv;
     $("exportAllEquipmentCsvZip").onclick=exportAllEquipmentCsvZip;
     $("exportPdfBtn").onclick=exportPdfReport;$("entrySortMode").addEventListener("change",renderEntries);
-    showLogin("Connecte-toi avec ton compte E-Logbook GMP.");
+    showLanding();
     restoreCloudSession();
   }
   async function login(e){
