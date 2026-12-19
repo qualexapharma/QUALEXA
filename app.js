@@ -77,13 +77,7 @@
   function showLogin(msg=""){ $("landingView").classList.add("hidden");$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
   function showApp(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("appView").classList.remove("hidden"); }
   function page(name){ if(isCollaborator()&&(name==="equipment"||name==="audit")){toast("Cet onglet n’est pas accessible au niveau Collaborateur.");return;} if(name==="users"&&!canManageUsers()){toast(`Diagnostic accès — mode: ${currentMode||"inconnu"} ; rôle: ${currentUser?.role||"absent"} ; admin reconnu: ${isAdmin()} ; modérateur reconnu: ${isModerator()}.`);return;} if(name==="export"&&!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",export:"Exports & rapports",users:"Paramètres"})[name]; }
-  async function apiFetch(path, options={}){
-    if(currentMode === "local") throw new Error("Cette action nécessite encore le service API Cloud. Le mode Local actuel permet la connexion locale et la conservation du jeu de données dans ce navigateur, mais pas encore toutes les opérations métier.");
-    const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});
-    const payload=await response.json().catch(()=>({}));
-    if(!response.ok){const error=new Error(payload.error||`Erreur serveur (${response.status}).`);error.status=response.status;throw error;}
-    return payload;
-  }
+  async function apiFetch(){throw new Error("API désactivée : l’environnement Local-dev fonctionne uniquement avec le stockage local du navigateur.");}
   async function loadCloudData(){
     const data=await apiFetch("/api/data");
     db={
@@ -120,18 +114,11 @@
   function openConsultingModal(){ $("consultingModal").classList.remove("hidden");document.body.classList.add("consulting-modal-open");$("consultingMessage").textContent="";setTimeout(()=>$("consultingForm").querySelector('input[name="lastName"]').focus(),40); }
   function closeConsultingModal(){ $("consultingModal").classList.add("hidden");document.body.classList.remove("consulting-modal-open"); }
   async function submitConsultingRequest(e){
-    e.preventDefault();
-    const form=$("consultingForm"),button=form.querySelector('[type="submit"]'),message=$("consultingMessage");
-    const data=Object.fromEntries(new FormData(form).entries());
-    data.consent=form.elements.consent.checked;
-    button.disabled=true;message.textContent="Envoi de votre demande…";message.className="";
-    try{
-      const result=await apiFetch("/api/consulting-request",{method:"POST",body:JSON.stringify(data)});
-      form.reset();message.textContent=result.message||"Votre demande a bien été envoyée. Merci.";message.className="success";
-    }catch(error){
-      message.textContent=error.message||"L'envoi a échoué. Réessayez dans quelques instants.";message.className="error";
-    }finally{button.disabled=false;}
-  }
+ e.preventDefault();const form=$("consultingForm"),button=form.querySelector('[type="submit"]'),message=$("consultingMessage"),data=Object.fromEntries(new FormData(form).entries());data.consent=form.elements.consent.checked;button.disabled=true;message.textContent="Enregistrement local…";message.className="";
+ try{const queue=JSON.parse(localStorage.getItem("qualexa_consulting_requests")||"[]");queue.push({...data,created_at:new Date().toISOString()});localStorage.setItem("qualexa_consulting_requests",JSON.stringify(queue));form.reset();message.textContent="Demande enregistrée sur ce navigateur uniquement. Aucun envoi serveur en mode Local.";message.className="success";}
+ catch(error){message.textContent="Impossible d’enregistrer la demande localement.";message.className="error";}
+ finally{button.disabled=false;}
+}
 
 
   const LANDING_COPY={
@@ -392,7 +379,7 @@
     $("exportPdfBtn").onclick=exportPdfReport;$("entrySortMode").addEventListener("change",renderEntries);
     const modeChoice=$("connectionMode");
     if(modeChoice) {
-      currentMode=modeChoice.value;
+      currentMode="local";modeChoice.value="local";modeChoice.disabled=true;
       modeChoice.addEventListener("change",()=>{
         currentMode=modeChoice.value;
         $("loginModeHint").textContent=currentMode==="local"?"Mode Local : données conservées dans ce navigateur, indépendamment du Cloud.":"Mode Cloud : comptes et données centralisés sur Neon.";
