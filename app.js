@@ -359,7 +359,7 @@
     const stockStructure=structures.find(s=>s.name==="Gestion de stock"),ownStructure=structures.find(s=>s.name===currentUser?.department);
     const structureOptions='<option value="">Sélectionner une structure</option>'+structures.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
     $("movementSource").innerHTML=structureOptions;$("movementDestination").innerHTML=structureOptions;
-    if(currentUser?.department==="Gestion de stock"){$("movementSource").value=stockStructure?.id||"";$("movementDestination").value="";}
+    if(currentUser?.department==="Gestion de stock"){$("movementSource").value="";$("movementDestination").value=stockStructure?.id||"";}
     else{$("movementSource").value=stockStructure?.id||"";$("movementDestination").value=ownStructure?.id||"";}
     const canManageStockItems=isAdmin()||currentUser?.department==="Gestion de stock";
     $("inventoryItemForm").classList.toggle("hidden",!canManageStockItems);
@@ -432,7 +432,16 @@
     $("businessOperationRegister").addEventListener("change",renderBusinessOperationFields);
     $("newBusinessOperationBtn").addEventListener("click",openBusinessOperationDialog);
     $("inventoryItemForm").addEventListener("submit",createInventoryItem);
-    $("inventoryMovementForm").addEventListener("submit",createInventoryMovement);$("movementType").addEventListener("change",()=>{const structures=db.structures.filter(s=>s.company_id===$("inventoryCompany").value&&s.active!==false),stock=structures.find(s=>s.name==="Gestion de stock"),own=structures.find(s=>s.name===currentUser?.department);if($("movementType").value==="return"){$("movementSource").value=own?.id||"";$("movementDestination").value=stock?.id||"";}else if($("movementType").value==="issue"){$("movementSource").value=stock?.id||"";$("movementDestination").value=own?.id||"";}});
+    $("inventoryMovementForm").addEventListener("submit",createInventoryMovement);$("movementType").addEventListener("change",()=>{
+      const structures=db.structures.filter(s=>s.company_id===$("inventoryCompany").value&&s.active!==false),stock=structures.find(s=>s.name==="Gestion de stock"),own=structures.find(s=>s.name===currentUser?.department),other=structures.find(s=>s.name!=="Gestion de stock");
+      if(currentUser?.department==="Gestion de stock"||isAdmin()){
+        if($("movementType").value==="reception"){$("movementSource").value="";$("movementDestination").value=stock?.id||"";}
+        else if($("movementType").value==="issue"){$("movementSource").value=stock?.id||"";$("movementDestination").value=other?.id||"";}
+        else if($("movementType").value==="return"){$("movementSource").value=other?.id||"";$("movementDestination").value=stock?.id||"";}
+        else{$("movementSource").value="";$("movementDestination").value="";}
+      }else if($("movementType").value==="return"){$("movementSource").value=own?.id||"";$("movementDestination").value=stock?.id||"";}
+      else if($("movementType").value==="issue"){$("movementSource").value=stock?.id||"";$("movementDestination").value=own?.id||"";}
+    });
     $("inventoryCompany").addEventListener("change",renderInventory);
     $("exportBusinessCsvBtn").addEventListener("click",exportBusinessCsv);
     $("exportBusinessPdfBtn").addEventListener("click",exportBusinessPdf);
