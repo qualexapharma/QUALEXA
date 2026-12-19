@@ -572,16 +572,12 @@
     $("signatureForm").reset();$("signatureDialog").showModal();
   }
   async function submitSignature(e){
- e.preventDefault();if(!activeEntry)return;
- const password=String(e.target.elements.password.value||"");
- const comment=String(e.target.elements.comment.value||"").trim();
- if(!password){toast("Le mot de passe est obligatoire pour confirmer la signature.");return;}
- const stage=signatureAction==="realize"?"realization":signatureAction==="verify"?"structure_verification":"qa_verification";
- try{
-  await apiFetch(`/api/operations/${encodeURIComponent(activeEntry.id)}/sign`,{method:"POST",body:JSON.stringify({stage,comment,password})});
-  await loadCloudData();$("signatureDialog").close();refreshAll();
-  toast(signatureAction==="verifyqa"?"Opération vérifiée par l’Assurance qualité.":signatureAction==="verify"?"Vérification de la structure effectuée. En attente de l’AQ.":"Réalisation signée, en attente de vérification.");
- }catch(error){toast(error.message||"La signature n’a pas pu être enregistrée.");}
+ e.preventDefault();if(!activeEntry)return;const password=String(e.target.elements.password.value||""),comment=String(e.target.elements.comment.value||"").trim();if(!password){toast("Le mot de passe est obligatoire pour confirmer la signature.");return;}if(String(currentUser.password||"")!==password){toast("Mot de passe incorrect : signature refusée.");return;}
+ const now=new Date().toISOString(),stage=signatureAction==="realize"?"realization":signatureAction==="verify"?"structure_verification":"qa_verification",old={...activeEntry};
+ if(stage==="realization"){if(activeEntry.declared_by_id!==currentUser.id||!["Brouillon","Retourné pour correction"].includes(activeEntry.status)){toast("Seul le réalisateur initial peut signer cette étape.");return;}activeEntry.realization_signed_at=now;activeEntry.realization_signed_by_id=currentUser.id;activeEntry.realization_signed_by=currentUser.full_name;activeEntry.realization_comment=comment;activeEntry.status="En attente de vérification structure";activeEntry.workflow_stage="structure_verification";}
+ else if(stage==="structure_verification"){if(!canVerifyStructure(activeEntry)){toast("Vérification réservée au superviseur habilité de la structure.");return;}activeEntry.verified_at=now;activeEntry.verified_by=currentUser.full_name;activeEntry.verified_by_id=currentUser.id;activeEntry.verification_comment=comment;activeEntry.status="En attente de vérification AQ";activeEntry.workflow_stage="qa_verification";}
+ else {if(!isQA()||!sameCompany(activeEntry)||activeEntry.status!=="En attente de vérification AQ"||!activeEntry.verified_at){toast("Vérification finale réservée à l’Assurance qualité après vérification de la structure.");return;}activeEntry.verified_by_qa_at=now;activeEntry.verified_by_qa=currentUser.full_name;activeEntry.verified_by_qa_id=currentUser.id;activeEntry.qa_comment=comment;activeEntry.status="Opération vérifiée AQ";activeEntry.workflow_stage="completed";}
+ audit("SIGN_OPERATION","entries",activeEntry.id,`Signature ${stage} – ${activeEntry.operation_code}.`,old,{...activeEntry});saveDB();$("signatureDialog").close();refreshAll();toast(stage==="qa_verification"?"Opération vérifiée par l’Assurance qualité.":stage==="structure_verification"?"Vérification de la structure effectuée. En attente de l’AQ.":"Réalisation signée, en attente de vérification.");
 }
   function openCancelDialog(id){
     if(!isQA()){toast("Seule l'Assurance qualité peut annuler une opération.");return;}
@@ -590,47 +586,21 @@
     $("cancelForm").reset();$("cancelDialog").showModal();
   }
   async function submitCancellation(e){
- e.preventDefault();if(!isQA()||!activeEntry)return;
- const reason=String(e.target.elements.reason.value||"").trim();
- const detail=String(e.target.elements.detail.value||"").trim();
- if(!reason){toast("Sélectionnez un motif d’annulation.");return;}
- try{
-  await apiFetch(`/api/operations/${encodeURIComponent(activeEntry.id)}/cancel`,{method:"POST",body:JSON.stringify({reason,detail})});
-  await loadCloudData();$("cancelDialog").close();refreshAll();
-  toast("Opération annulée. Elle reste conservée dans le registre et l’audit trail.");
- }catch(error){toast(error.message||"L’annulation n’a pas pu être enregistrée.");}
+ e.preventDefault();if(!isQA()||!activeEntry)return;const reason=String(e.target.elements.reason.value||"").trim(),detail=String(e.target.elements.detail.value||"").trim();if(!reason){toast("Sélectionnez un motif d’annulation.");return;}if(!sameCompany(activeEntry)){toast("Opération hors de ton entreprise.");return;}
+ const old={...activeEntry},now=new Date().toISOString();activeEntry.status="Annulé";activeEntry.workflow_stage="cancelled";activeEntry.cancelled_at=now;activeEntry.cancelled_by=currentUser.full_name;activeEntry.cancelled_by_id=currentUser.id;activeEntry.cancellation_reason=reason;activeEntry.cancellation_detail=detail;audit("CANCEL_OPERATION","entries",activeEntry.id,`Annulation de ${activeEntry.operation_code} : ${reason}.`,old,{...activeEntry},detail);saveDB();$("cancelDialog").close();refreshAll();toast("Opération annulée. Elle reste conservée dans le registre et l’audit trail.");
 }
-  let reviewAction="reject";
   function openReviewDialog(id,action){activeEntry=db.entries.find(x=>x.id===id);if(!activeEntry)return;reviewAction=action;$("reviewDialogTitle").textContent=action==="reject"?"Refus et retour pour correction":"Correction de l’opération";$("reviewReasonLabel").classList.toggle("hidden",action==="correct");$("reviewDescriptionLabel").classList.toggle("hidden",action!=="correct");$("reviewForm").elements.reason.required=action==="reject";$("reviewForm").elements.corrected_description.required=action==="correct";$("reviewForm").elements.corrected_performed_at.required=action==="correct";$("reviewForm").reset();if(action==="correct"){for(const key of ["corrected_description","corrected_product","corrected_batch","corrected_measured_value","corrected_observation","corrected_attachment_ref","corrected_performed_at"]){if($("reviewForm").elements[key])$("reviewForm").elements[key].value=key==="corrected_performed_at"?new Date(activeEntry.performed_at).toISOString().slice(0,16):(activeEntry[key.replace("corrected_","")]||"");}}$("reviewEntryInfo").textContent=`${activeEntry.equipment_code} · ${activeEntry.type} · ${activeEntry.department}`;$("reviewDialog").showModal();}
   async function submitReview(e){
- e.preventDefault();if(!activeEntry)return;
- const reason=String(e.target.elements.reason.value||"").trim();
+ e.preventDefault();if(!activeEntry)return;const reason=String(e.target.elements.reason.value||"").trim(),old={...activeEntry},now=new Date().toISOString();
  if(reviewAction==="reject"){
   if(!reason){toast("Le motif du refus est obligatoire.");return;}
-  try{
-   await apiFetch(`/api/operations/${encodeURIComponent(activeEntry.id)}/reject`,{method:"POST",body:JSON.stringify({reason})});
-   await loadCloudData();$("reviewDialog").close();refreshAll();toast("Opération retournée pour correction.");
-  }catch(error){toast(error.message||"Le retour pour correction a échoué.");}
-  return;
+  const allowed=(activeEntry.workflow_stage==="realization"&&activeEntry.declared_by_id===currentUser.id)||(activeEntry.workflow_stage==="structure_verification"&&currentUser.role==="structure_verifier"&&currentUser.company_id===activeEntry.company_id&&currentUser.department===activeEntry.department)||(activeEntry.workflow_stage==="qa_verification"&&isQA()&&sameCompany(activeEntry));
+  if(!allowed){toast("Tu n’es pas habilité à retourner cette opération à cette étape.");return;}
+  activeEntry.rejected_at=now;activeEntry.rejected_by=currentUser.full_name;activeEntry.rejected_by_id=currentUser.id;activeEntry.rejected_stage=activeEntry.workflow_stage;activeEntry.rejection_reason=reason;activeEntry.status="Retourné pour correction";activeEntry.workflow_stage="correction";audit("REJECT_OPERATION","entries",activeEntry.id,`Retour pour correction de ${activeEntry.operation_code}.`,old,{...activeEntry},reason);saveDB();$("reviewDialog").close();refreshAll();toast("Opération retournée pour correction.");return;
  }
- const description=String(e.target.elements.corrected_description.value||"").trim();
- const performed=e.target.elements.corrected_performed_at.value;
- if(!description||!performed){toast("La description et la date/heure corrigées sont obligatoires.");return;}
- if(new Date(performed)>new Date()){toast("La date de réalisation corrigée ne peut pas être dans le futur.");return;}
- const payload={
-  reason:reason||activeEntry.rejection_reason||"Correction demandée",description,
-  product:e.target.elements.corrected_product.value.trim(),
-  batch:e.target.elements.corrected_batch.value.trim(),
-  measured_value:e.target.elements.corrected_measured_value.value.trim(),
-  observation:e.target.elements.corrected_observation.value.trim(),
-  operation_start_at:new Date(performed).toISOString(),
-  operation_end_at:activeEntry.operation_end_at||null
- };
- try{
-  await apiFetch(`/api/operations/${encodeURIComponent(activeEntry.id)}/correct`,{method:"POST",body:JSON.stringify(payload)});
-  await loadCloudData();$("reviewDialog").close();refreshAll();
-  toast("Correction enregistrée avec historique. Le circuit de signature recommence.");
- }catch(error){toast(error.message||"La correction n’a pas pu être enregistrée.");}
+ const description=String(e.target.elements.corrected_description.value||"").trim(),performed=e.target.elements.corrected_performed_at.value;if(!description||!performed){toast("La description et la date/heure corrigées sont obligatoires.");return;}if(new Date(performed)>new Date()){toast("La date de réalisation corrigée ne peut pas être dans le futur.");return;}if(activeEntry.workflow_stage!=="correction"||activeEntry.declared_by_id!==currentUser.id){toast("Seul le réalisateur initial peut corriger cette opération.");return;}
+ const oldValues={description:activeEntry.description,product:activeEntry.product,batch:activeEntry.batch,measured_value:activeEntry.measured_value,observation:activeEntry.observation,attachment_ref:activeEntry.attachment_ref,operation_start_at:activeEntry.operation_start_at};
+ activeEntry.correction_history=[...(activeEntry.correction_history||[]),{at:now,by:currentUser.full_name,reason:reason||activeEntry.rejection_reason,previous:oldValues}];activeEntry.description=description;activeEntry.product=e.target.elements.corrected_product.value.trim();activeEntry.batch=e.target.elements.corrected_batch.value.trim();activeEntry.measured_value=e.target.elements.corrected_measured_value.value.trim();activeEntry.observation=e.target.elements.corrected_observation.value.trim();activeEntry.attachment_ref=e.target.elements.corrected_attachment_ref.value.trim();activeEntry.operation_start_at=new Date(performed).toISOString();activeEntry.performed_at=activeEntry.operation_start_at;activeEntry.realization_signed_at=null;activeEntry.realization_signed_by_id=null;activeEntry.realization_signed_by=null;activeEntry.verified_at=null;activeEntry.verified_by=null;activeEntry.verified_by_id=null;activeEntry.verified_by_qa_at=null;activeEntry.verified_by_qa=null;activeEntry.verified_by_qa_id=null;activeEntry.rejected_at=null;activeEntry.rejected_by=null;activeEntry.rejected_stage=null;activeEntry.rejection_reason=null;activeEntry.status="Brouillon";activeEntry.workflow_stage="realization";audit("CORRECT_OPERATION","entries",activeEntry.id,`Correction de ${activeEntry.operation_code}; circuit de signature réinitialisé.`,old,{...activeEntry});saveDB();$("reviewDialog").close();refreshAll();toast("Correction enregistrée localement avec historique. Le circuit de signature recommence.");
 }
   function downloadAttachment(id){const e=db.entries.find(x=>x.id===id);if(!e?.attachment)return;const a=document.createElement("a");a.href=e.attachment.data;a.download=e.attachment.name;a.click();}
   function showDetail(id){
