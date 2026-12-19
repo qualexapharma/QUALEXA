@@ -16,11 +16,11 @@
   const datePart = d => d ? new Date(d).toLocaleDateString("fr-FR") : "—";
   const timePart = d => d ? new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "—";
   const toast = msg => { const el=$("toast"), modal=document.querySelector("dialog:modal"); if(modal && !modal.contains(el)) modal.appendChild(el); else if(!modal && el.parentElement!==document.body) document.body.appendChild(el); el.textContent=msg; el.classList.add("show"); clearTimeout(el._hideTimer); el._hideTimer=setTimeout(()=>{el.classList.remove("show");if(el.parentElement!==document.body)document.body.appendChild(el);},3800); };
-  let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
+  let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, reference_counters: {}, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
   const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"global_admin", department:"Toutes les structures", company_id:null, active:true };
 
   function loadDB(){
-    try { let raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[]}; }
+    try { let raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},reference_counters:saved.reference_counters||{},settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[]}; }
     catch { db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}]}; }
     db.users=db.users.filter(u=>u.username!=="admin" && u.id!=="local-admin");
     db.users.unshift({...adminSeed});
@@ -47,6 +47,7 @@
     if(db.settings.cleaning_validity_days!==undefined&&db.settings.cleaning_validity_days!==null&&!Object.keys(db.settings.company_structure).length){const legacyDays=Number(db.settings.cleaning_validity_days);const migratedDays=Number.isFinite(legacyDays)&&legacyDays>=0?legacyDays:7;for(const co of db.companies)for(const dep of DEPARTMENTS)db.settings.company_structure[`${co.id}::${dep}`]={cleaning_validity_days:migratedDays};}
     assignMissingOperationCodes();
     ensurePredefinedRegisters();
+    assignReadableReferences();
     // Réassocie les équipements historiques à leur structure réelle lorsqu'un identifiant manque ou est incohérent.
     for(const equipment of db.equipment){
       const exact=(db.structures||[]).find(s=>s.id===equipment.structure_id&&s.company_id===equipment.company_id&&s.name===equipment.department&&s.active!==false);
@@ -67,6 +68,32 @@
     const missing=db.entries.filter(e=>!e.operation_code).sort((a,b)=>new Date(a.system_entered_at||a.created_at||a.performed_at)-new Date(b.system_entered_at||b.created_at||b.performed_at));
     for(const e of missing){const stamp=e.system_entered_at||e.created_at||e.performed_at||new Date().toISOString();const month=operationMonthKey(stamp),key=operationCounterKey(e.company_id,month);db.operation_counters[key]=(Number(db.operation_counters[key])||0)+1;e.operation_code=`${month}-${String(db.operation_counters[key]).padStart(5,"0")}`;}
   }
+  function nextReadableReference(prefix,dateValue=new Date()){
+    db.reference_counters=db.reference_counters||{};
+    const month=operationMonthKey(dateValue),key=prefix+"::"+month;
+    db.reference_counters[key]=(Number(db.reference_counters[key])||0)+1;
+    return prefix+"-"+month+"-"+String(db.reference_counters[key]).padStart(5,"0");
+  }
+  window.nextReadableReference=nextReadableReference;
+  function assignReadableReferences(){
+    db.reference_counters=db.reference_counters||{};
+    const collections=[["EQ",db.equipment,"equipment_ref"],["USR",db.users.filter(u=>u.id!=="local-admin"),"user_ref"],["REG",db.registers,"register_ref"],["AT",db.audit_events,"audit_ref"],["EVT",db.operation_events,"event_ref"]];
+    for(const [prefix,items,field] of collections){
+      for(const item of items){
+        const match=String(item[field]||"").match(new RegExp("^"+prefix+"-(\\d{2}-\\d{2})-(\\d{5})$"));
+        if(match){const key=prefix+"::"+match[1];db.reference_counters[key]=Math.max(Number(db.reference_counters[key])||0,Number(match[2]));}
+      }
+    }
+    for(const [prefix,items,field] of collections){
+      const missing=items.filter(item=>!item[field]).sort((a,b)=>new Date(a.created_at||a.timestamp||a.occurred_at||0)-new Date(b.created_at||b.timestamp||b.occurred_at||0));
+      for(const item of missing)item[field]=nextReadableReference(prefix,item.created_at||item.timestamp||item.occurred_at||new Date());
+    }
+  }
+  function auditRecordReference(a){
+    const entry=db.entries.find(e=>e.id===a.record_id),equipment=db.equipment.find(e=>e.id===a.record_id),user=db.users.find(u=>u.id===a.record_id),register=db.registers.find(r=>r.id===a.record_id);
+    return a.operation_id||entry?.operation_code||equipment?.equipment_ref||user?.user_ref||register?.register_ref||a.record_id||"—";
+  }
+
   function nextOperationCode(dateValue=new Date(),companyId="company-default") {db.operation_counters=db.operation_counters||{};const month=operationMonthKey(dateValue),key=operationCounterKey(companyId,month);db.operation_counters[key]=(Number(db.operation_counters[key])||0)+1;return `${month}-${String(db.operation_counters[key]).padStart(5,"0")}`;}
   function saveDB(){
     if(currentMode !== "local") return;
@@ -79,7 +106,7 @@
     const user=table==="users"?db.users.find(u=>u.id===id):null;
     const companyId=entry?.company_id||equipment?.company_id||user?.company_id||(table==="settings"?String(id).split("::")[0]:null)||(table==="companies"?id:null)||(!isAdmin()?currentUser?.company_id:null);
     const department=entry?.department||equipment?.department||user?.department||(table==="settings"?String(id).split("::")[1]||null:null)||(!isAdmin()?currentUser?.department:null);
-    db.audit_events.unshift({id:localId(),occurred_at:new Date().toISOString(),timestamp:new Date().toISOString(),actor_id:currentUser?.id,actor_name:currentUser?.full_name||"Système",action,action_type:action,table_name:table,record_id:id,company_id:companyId,department,operation_id:entry?.operation_code||(table==="entries"?id:null),summary,old_value:oldValue,new_value:newValue,reason}); saveDB();
+    db.audit_events.unshift({id:localId(),audit_ref:nextReadableReference("AT"),occurred_at:new Date().toISOString(),timestamp:new Date().toISOString(),actor_id:currentUser?.id,actor_name:currentUser?.full_name||"Système",action,action_type:action,table_name:table,record_id:id,company_id:companyId,department,operation_id:entry?.operation_code||(table==="entries"?id:null),summary,old_value:oldValue,new_value:newValue,reason}); saveDB();
   }
   function showLanding(){ $("landingView").classList.remove("hidden");$("loginView").classList.add("hidden");$("appView").classList.add("hidden"); }
   function showLogin(msg=""){ $("landingView").classList.add("hidden");$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
@@ -194,7 +221,7 @@
       for(const structure of structures)for(const template of PREDEFINED_REGISTERS){
         let register=db.registers.find(r=>r.predefined_key===template.key&&r.company_id===company.id&&r.structure_id===structure.id);
         if(!register){
-          register={id:"predefined-"+company.id+"-"+structure.id+"-"+template.key,predefined_key:template.key,company_id:company.id,structure_id:structure.id,department:structure.name,name:template.name,description:template.description,record_mode:"B",requires_equipment:false,active:false,fields:template.fields.map(f=>({...f,options:[...(f.options||[])]})),created_at:new Date().toISOString()};
+          register={id:"predefined-"+company.id+"-"+structure.id+"-"+template.key,register_ref:nextReadableReference("REG"),predefined_key:template.key,company_id:company.id,structure_id:structure.id,department:structure.name,name:template.name,description:template.description,record_mode:"B",requires_equipment:false,active:false,fields:template.fields.map(f=>({...f,options:[...(f.options||[])]})),created_at:new Date().toISOString()};
           db.registers.push(register);changed=true;
         }else{
           register.name=template.name;register.description=template.description;register.record_mode="B";register.requires_equipment=false;
@@ -239,16 +266,22 @@
     const registers=availableBusinessRegisters();
     const tabHost=$("businessRegisterTabs");
     if(tabHost){
-      const tabs=[{id:"main",label:"Registre principal",icon:"▤"},...registers.map(r=>({id:r.id,label:(isAdmin()?companyName(r.company_id)+" · "+r.department+" · ":"")+r.name,icon:"▣"}))];
+      const tabs=[{id:"main",label:"Registre principal",icon:"▤"},...registers.map(r=>({id:r.id,label:r.name,icon:"▣"}))];
       if(!tabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab="main";
-      tabHost.innerHTML=tabs.map(t=>'<button type="button" class="register-tab '+(t.id===window.activeBusinessRegisterTab?'active':'')+'" data-register-tab="'+esc(t.id)+'"><span>'+t.icon+'</span>'+esc(t.label)+'</button>').join("");
+      tabHost.innerHTML=tabs.map(t=>'<button type="button" role="tab" aria-selected="'+(t.id===window.activeBusinessRegisterTab?'true':'false')+'" class="register-tab '+(t.id===window.activeBusinessRegisterTab?'active':'')+'" data-register-tab="'+esc(t.id)+'"><span>'+t.icon+'</span>'+esc(t.label)+'</button>').join("");
       tabHost.querySelectorAll("[data-register-tab]").forEach(btn=>btn.onclick=()=>{window.activeBusinessRegisterTab=btn.dataset.registerTab;renderBusinessRegisters();});
-      $("entriesTable")?.closest(".panel")?.classList.toggle("hidden",window.activeBusinessRegisterTab!=="main");
-      $("businessOperationsPanel")?.classList.toggle("hidden",window.activeBusinessRegisterTab==="main");
+      const mainActive=window.activeBusinessRegisterTab==="main";
+      $("entriesTable")?.closest(".panel")?.classList.toggle("hidden",!mainActive);
+      $("businessOperationsPanel")?.classList.toggle("hidden",mainActive);
+      $("addEntryBtn")?.classList.toggle("hidden",!mainActive||currentUser?.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement")));
+      $("newBusinessOperationBtn")?.classList.toggle("hidden",mainActive);
+      const activeRegister=registers.find(r=>r.id===window.activeBusinessRegisterTab);
+      if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre métier";
+      if($("businessOperationsDescription"))$("businessOperationsDescription").textContent=activeRegister?activeRegister.description||"Registre complémentaire":"Déclarations configurées pour votre entreprise et votre structure.";
     }
     $("businessRegisterTable").innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
     const ops=window.businessScopeRows(db.entries.filter(x=>x.register_id));
-    const visible=ops.filter(x=>(isAdmin()||canSeeEntry(x))&&(window.activeBusinessRegisterTab==="all"||x.register_id===window.activeBusinessRegisterTab));
+    const visible=ops.filter(x=>(isAdmin()||canSeeEntry(x))&&(x.register_id===window.activeBusinessRegisterTab));
     const rows=[];
     for(const op of visible){
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
@@ -266,7 +299,7 @@
     $("businessOperationsTable").querySelectorAll("[data-business-end]").forEach(b=>b.onclick=()=>declareBusinessEnd(b.dataset.businessEnd));
     $("businessOperationsTable").querySelectorAll("[data-event-sign]").forEach(b=>b.onclick=()=>signBusinessEvent(b.dataset.eventSign,b.dataset.stage));$("businessOperationsTable").querySelectorAll("[data-deleteentry]").forEach(b=>b.onclick=()=>logicallyDeleteEntry(b.dataset.deleteentry));
     const select=$("businessOperationRegister");
-    if(select)select.innerHTML=registers.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' – '+esc(r.department)+'</option>').join("");
+    if(select){select.innerHTML=registers.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' – '+esc(r.department)+'</option>').join("");if(window.activeBusinessRegisterTab!=="main"&&registers.some(r=>r.id===window.activeBusinessRegisterTab))select.value=window.activeBusinessRegisterTab;}
   }
   function businessEventSignaturesHtml(mode,events,event){
     const source=mode==="A"?(event?[event]:[]):events;
@@ -380,7 +413,7 @@
     bindElement("entryAdvancedSearch","change",renderEntries);
     bindElement("entryAdvancedSearch","click",e=>{const b=e.target.closest("[data-remove-criterion]");if(b){b.closest(".search-row").remove();refreshCriterionRemoveButtons();renderEntries();}});
     bindElement("entryEquipment","change",()=>{syncEntryDepartment();refreshPreviousProductPreview();});bindElement("entryType","change",()=>{syncCleaningType();refreshPreviousProductPreview();});bindElement("entryPerformedAt","change",refreshPreviousProductPreview);bindElement("entryPerformedAt","change",updateOperationEndFromDuration);bindElement("entryDurationValue","input",updateOperationEndFromDuration);bindElement("entryDurationUnit","change",updateOperationEndFromDuration);bindElement("changePreviousProduct","change",togglePreviousProductOverride);bindElement("userRoleSelect","change",refreshRoleOptions);bindElement("usersCompanyFilter","change",()=>renderUsers());bindElement("usersStructureFilter","change",()=>renderUsers());bindElement("userDepartment","change",refreshRoleOptions);bindElement("userCompany","change",()=>{const companyId=$("userCompany").value,items=db.structures.filter(s=>s.company_id===companyId&&s.active!==false);$("userDepartment").innerHTML=items.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");refreshRoleOptions();});bindElement("settingsCompany","change",refreshSettingsEditor);bindElement("settingsDepartment","change",refreshSettingsEditor);bindElement("addCompanyBtn","click",addCompany);
-    if($("refreshAudit"))$("refreshAudit").onclick=renderAudit;$("exportJsonBtn").onclick=exportJson;$("exportCsvBtn").onclick=exportCsv;
+    if($("refreshAudit"))$("refreshAudit").onclick=renderAudit;["auditDateFrom","auditDateTo","auditUserFilter","auditActionFilter","auditObjectFilter"].forEach(id=>bindElement(id,"change",renderAudit));bindElement("auditSearch","input",renderAudit);bindElement("resetAuditFilters","click",()=>{["auditDateFrom","auditDateTo","auditUserFilter","auditActionFilter","auditObjectFilter","auditSearch"].forEach(id=>{const el=$(id);if(el)el.value="";});renderAudit();});$("exportJsonBtn").onclick=exportJson;$("exportCsvBtn").onclick=exportCsv;
     bindElement("archiveFileInput","change",importLocalFile);
     bindElement("dangerAction","change",updateDangerControls);bindElement("dangerEquipmentSelect","change",updateDangerControls);bindElement("executeDangerAction","click",executeDangerAction);
     bindElement("entryEquipment","change",syncMeasuredValueField);bindElement("saveCleaningValidityBtn","click",saveCleaningValiditySetting);bindElement("saveMainRegisterModeBtn","click",saveMainRegisterMode);initDraggableDialogs();
@@ -528,23 +561,31 @@
     $all("[data-attachment]").forEach(b=>b.onclick=()=>downloadAttachment(b.dataset.attachment));
   }
   function renderAudit(){
-    // Le tableau d'audit n'est pas présent dans toutes les vues/versions HTML.
-    const auditTable=$("auditTable");
-    if(!auditTable)return;
-    const rows=db.audit_events.filter(a=>{
+    const auditTable=$("auditTable");if(!auditTable)return;
+    const scoped=db.audit_events.filter(a=>{
       if(isAdmin())return true;
-      const entry=db.entries.find(e=>e.id===a.record_id);
-      const equipment=db.equipment.find(e=>e.id===a.record_id);
-      const linkedCompany=entry?.company_id||equipment?.company_id||a.company_id;
-      const linkedDepartment=entry?.department||equipment?.department||a.department;
+      const entry=db.entries.find(e=>e.id===a.record_id),equipment=db.equipment.find(e=>e.id===a.record_id),user=db.users.find(e=>e.id===a.record_id);
+      const linkedCompany=entry?.company_id||equipment?.company_id||user?.company_id||a.company_id;
+      const linkedDepartment=entry?.department||equipment?.department||user?.department||a.department;
       if(!currentUser?.company_id||linkedCompany!==currentUser.company_id)return false;
       if(linkedDepartment&&!canSeeDepartment(linkedDepartment,linkedCompany))return false;
-      if(entry)return canSeeEntry(entry);
-      if(equipment)return canSeeEquipment(equipment);
-      // Les anciens événements sont rattachés à l'entreprise par leur enregistrement métier quand celui-ci existe.
+      if(entry)return canSeeEntry(entry);if(equipment)return canSeeEquipment(equipment);
       return !!linkedCompany;
     });
-    auditTable.innerHTML=table(["Date / heure","Utilisateur","Action","Objet","Identifiant opération / enregistrement","Ancienne valeur","Nouvelle valeur","Justification","Détails"],rows.map(a=>[fmt(a.timestamp||a.occurred_at),esc(a.actor_name),esc(a.action_type||a.action),esc(a.table_name),esc(a.operation_id||a.record_id||"—"),esc(a.old_value?JSON.stringify(a.old_value):"—"),esc(a.new_value?JSON.stringify(a.new_value):"—"),esc(a.reason||"—"),esc(a.summary||"")]));
+    const setOptions=(id,values,label)=>{const el=$(id);if(!el)return;const previous=el.value;el.innerHTML='<option value="">'+label+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");if(values.includes(previous))el.value=previous;};
+    setOptions("auditUserFilter",[...new Set(scoped.map(a=>a.actor_name).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"fr")),"Tous les utilisateurs");
+    setOptions("auditActionFilter",[...new Set(scoped.map(a=>a.action_type||a.action).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"fr")),"Toutes les actions");
+    setOptions("auditObjectFilter",[...new Set(scoped.map(a=>a.table_name).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"fr")),"Tous les objets");
+    const from=$("auditDateFrom")?.value||"",to=$("auditDateTo")?.value||"",user=$("auditUserFilter")?.value||"",action=$("auditActionFilter")?.value||"",object=$("auditObjectFilter")?.value||"",query=($("auditSearch")?.value||"").trim().toLocaleLowerCase("fr");
+    const rows=scoped.filter(a=>{
+      const date=new Date(a.timestamp||a.occurred_at||0),day=Number.isNaN(+date)?"":date.toISOString().slice(0,10);
+      if(from&&day<from)return false;if(to&&day>to)return false;
+      if(user&&a.actor_name!==user)return false;if(action&&(a.action_type||a.action)!==action)return false;if(object&&a.table_name!==object)return false;
+      const haystack=[a.audit_ref,a.actor_name,a.action_type,a.action,a.table_name,auditRecordReference(a),a.summary,a.reason,JSON.stringify(a.old_value||{}),JSON.stringify(a.new_value||{})].join(" ").toLocaleLowerCase("fr");
+      return !query||haystack.includes(query);
+    }).sort((x,y)=>new Date(y.timestamp||y.occurred_at)-new Date(x.timestamp||x.occurred_at));
+    auditTable.innerHTML=table(["Réf. audit","Date / heure","Utilisateur","Action","Objet","Identifiant opération / enregistrement","Ancienne valeur","Nouvelle valeur","Justification","Détails"],rows.map(a=>[esc(a.audit_ref||"—"),fmt(a.timestamp||a.occurred_at),esc(a.actor_name),esc(a.action_type||a.action),esc(a.table_name),esc(auditRecordReference(a)),esc(a.old_value?JSON.stringify(a.old_value):"—"),esc(a.new_value?JSON.stringify(a.new_value):"—"),esc(a.reason||"—"),esc(a.summary||"")]));
+    const count=$("auditResultCount");if(count)count.textContent=rows.length+" événement(s) affiché(s) sur "+scoped.length;
   }
   function openEquipmentDialog(id=null){
     const existing=id?db.equipment.find(x=>x.id===id):null;
@@ -592,7 +633,7 @@
     if(d.status&&!validStatuses.includes(d.status)){toast("Statut d’équipement invalide.");return;}
     if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&String(x.code||"").trim().toLocaleLowerCase("fr")===d.code.toLocaleLowerCase("fr"))){toast("Ce code équipement existe déjà dans cette entreprise.");return;}
     const now=new Date().toISOString();
-    const payload={...d,id:existing?.id||localId(),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,updated_at:now};
+    const payload={...d,id:existing?.id||localId(),equipment_ref:existing?.equipment_ref||nextReadableReference("EQ"),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,updated_at:now};
     if(existing){const old={...existing};Object.assign(existing,payload);audit("UPDATE","equipment",id,`Modification équipement ${payload.code}.`,old,payload);}
     else{db.equipment.push(payload);audit("CREATE","equipment",payload.id,`Création équipement ${payload.code}.`,null,payload);}
     saveDB();$("equipmentDialog").close();form.reset();refreshAll();toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
