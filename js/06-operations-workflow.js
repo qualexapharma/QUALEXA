@@ -111,7 +111,7 @@
   function openSignature(id,action){
     activeEntry=db.entries.find(e=>e.id===id);if(!activeEntry||!canSeeEntry(activeEntry)||activeEntry.status==="Annulé")return;if(activeEntry.verification_exempt&&action!=="realize"){toast("Cette opération est exemptée de vérification selon son paramétrage.");return;}
     if(action==="verify"&&!canVerifyStructure(activeEntry)){toast("Seuls les vérificateurs habilités de cette entreprise et de cette structure peuvent vérifier l’opération.");return;}
-    if(action==="verifyqa"&&(!isQA()||activeEntry.status!=="En attente de vérification AQ"||!activeEntry.verified_at||activeEntry.verified_by_id===currentUser.id)){toast("La vérification finale est réservée à un utilisateur AQ distinct du vérificateur de structure.");return;}
+    if(action==="verifyqa"&&(!isQA()||activeEntry.status!=="En attente de vérification AQ"||!activeEntry.verified_at||activeEntry.verified_by_id===currentUser.id||activeEntry.realization_signed_by_id===currentUser.id)){toast("La vérification finale AQ doit être effectuée par un utilisateur distinct du réalisateur et du vérificateur de structure.");return;}
     signatureAction=action;
     const titles={realize:"Signer la réalisation",verify:"Vérification du superviseur de structure",verifyqa:"Vérification Assurance qualité"};
     $("signatureTitle").textContent=titles[action]||titles.realize;
