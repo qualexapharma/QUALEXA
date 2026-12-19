@@ -77,6 +77,7 @@
   window.nextReadableReference=nextReadableReference;
   function assignReadableReferences(){
     db.reference_counters=db.reference_counters||{};
+    db.companies=Array.isArray(db.companies)?db.companies:[];db.structures=Array.isArray(db.structures)?db.structures:[];db.equipment=Array.isArray(db.equipment)?db.equipment:[];db.users=Array.isArray(db.users)?db.users:[];db.registers=Array.isArray(db.registers)?db.registers:[];db.audit_events=Array.isArray(db.audit_events)?db.audit_events:[];db.operation_events=Array.isArray(db.operation_events)?db.operation_events:[];
     const collections=[["CO",db.companies,"company_ref"],["STR",db.structures,"structure_ref"],["EQ",db.equipment,"equipment_ref"],["USR",db.users.filter(u=>u.id!=="local-admin"),"user_ref"],["REG",db.registers,"register_ref"],["AT",db.audit_events,"audit_ref"],["EVT",db.operation_events,"event_ref"]];
     for(const [prefix,items,field] of collections){
       for(const item of items){
