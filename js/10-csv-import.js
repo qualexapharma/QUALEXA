@@ -41,11 +41,16 @@ function buildCsvPreview(kind,rows){
    else {d._company=company;d._structure=structure;seen.add(company.id+"::"+code.toLowerCase());}
   }else{
    const eq=db.equipment.find(e=>e.code.toLocaleLowerCase("fr")===String(d.equipment_code||"").toLocaleLowerCase("fr")&&canSeeEquipment(e));
-   const start=csvDate(d.performed_at);
-   if(!eq)reason="Équipement introuvable ou hors périmètre.";
+   const start=csvDate(d.performed_at),done=String(d.operation_completed||"").toLowerCase()==="true"||String(d.operation_completed||"").toLowerCase()==="oui",duration=d.duration_minutes===""?null:Number(d.duration_minutes);
+   const duplicate=eq&&start&&db.entries.some(e=>!e.deleted&&e.equipment_id===eq.id&&e.type===d.type&&new Date(e.operation_start_at||e.performed_at).getTime()===start.getTime()&&String(e.batch||"").toLowerCase()===String(d.batch||"").toLowerCase());
+   if(currentUser.role==="viewer")reason="Droit insuffisant pour importer des opérations.";
+   else if(!eq)reason="Équipement introuvable ou hors périmètre.";
    else if(!d.type||!TYPES.includes(d.type))reason="Type d’opération absent ou non reconnu.";
    else if(!start||start>new Date())reason="Date de début invalide ou future.";
    else if(!d.description)reason="Description obligatoire.";
+   else if(done&&(!Number.isFinite(duration)||duration<0))reason="Une opération terminée exige une durée positive ou nulle.";
+   else if(duration!==null&&(!Number.isFinite(duration)||duration<0))reason="Durée invalide.";
+   else if(duplicate)reason="Opération potentiellement déjà présente (équipement, type, date et lot identiques).";
    else if(d.type==="Nettoyage équipement"&&!["major","minor"].includes(d.cleaning_subtype))reason="cleaning_subtype doit être major ou minor.";
    else if(isQA()&&eq.equipment_type!=="measurement")reason="L’AQ ne peut importer que des opérations sur équipement de mesure.";
    else if(["Hors service","En maintenance","En attente de qualification"].includes(eq.status)&&d.type.toLowerCase().includes("utilisation"))reason="Utilisation interdite selon le statut de l’équipement.";
