@@ -225,3 +225,6 @@
 .register-choice b,.register-choice small{display:block}
 .register-choice small{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5}
 @media(max-width:650px){.sidebar{width:100%;padding:12px}.brand>div{opacity:1;max-width:none}.nav-btn{display:flex;align-items:center;gap:8px}.nav-icon{font-size:17px}.nav-label{opacity:1}.sidebar-bottom{display:flex}#connectionLabel,.logout{opacity:1;max-height:40px}}
+
+/* Version 8.7 – en-têtes de fenêtres déplaçables */
+dialog .dialog-head{cursor:move;user-select:none;touch-action:none}dialog .dialog-head button{cursor:pointer}
