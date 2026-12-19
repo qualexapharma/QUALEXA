@@ -2796,10 +2796,13 @@ app.post('/api/inventory/movements/:id/sign',authenticate,async(req,res,next)=>{
         if(!isQaUser(req.auth)||!sup||prior.some(x=>x.signature_stage==='qa_verification')) throw httpError('Vérification finale réservée à l’AQ.',403);
         if(prior.some(x=>x.signer_user_id===req.auth.user_id)) throw httpError('Séparation des tâches : signature précédente déjà réalisée par ce compte.',403);
       }
+      const quantityBefore=Number(item.quantity);
+      let quantityAfter=quantityBefore,delta=0;
       if(stage==='qa_verification'){
-        const delta=m.movement_type==='reception'||m.movement_type==='return'?Number(m.quantity):m.movement_type==='issue'?-Number(m.quantity):Number(m.movement_data?.adjustment_delta??0);
-        if(Number(item.quantity)+delta<0) throw httpError('Stock insuffisant : validation refusée afin d’éviter un solde négatif.',409);
-        await client.query('UPDATE public.inventory_items SET quantity=quantity+$2,updated_at=now() WHERE id=$1',[item.id,delta]);
+        delta=m.movement_type==='reception'||m.movement_type==='return'?Number(m.quantity):m.movement_type==='issue'?-Number(m.quantity):Number(m.movement_data?.adjustment_delta??0);
+        quantityAfter=quantityBefore+delta;
+        if(quantityAfter<0) throw httpError('Stock insuffisant : validation refusée afin d’éviter un solde négatif.',409);
+        await client.query('UPDATE public.inventory_items SET quantity=$2,updated_at=now() WHERE id=$1',[item.id,quantityAfter]);
       }
       const now=new Date().toISOString();
       await client.query(`INSERT INTO public.inventory_movement_signatures(id,company_id,movement_id,signature_stage,signer_user_id,signer_name,signer_role,signed_at,comment,signature_meaning)
@@ -2807,8 +2810,8 @@ app.post('/api/inventory/movements/:id/sign',authenticate,async(req,res,next)=>{
        [randomUUID(),m.company_id,m.id,stage,req.auth.user_id,req.auth.full_name,req.auth.role,now,comment||null,stage==='realization'?'Attestation de déclaration du mouvement':stage==='structure_verification'?'Vérification du mouvement par la Gestion de stock':'Approbation finale Assurance qualité']);
       const status=stage==='realization'?'En attente de vérification stock':stage==='structure_verification'?'En attente de vérification AQ':'Mouvement vérifié AQ';
       await client.query('UPDATE public.inventory_movements SET status=$2,verified_by_id=CASE WHEN $3 THEN $4 ELSE verified_by_id END,verified_by_name=CASE WHEN $3 THEN $5 ELSE verified_by_name END,verified_at=CASE WHEN $3 THEN $6 ELSE verified_at END WHERE id=$1',[m.id,status,stage==='qa_verification',req.auth.user_id,req.auth.full_name,now]);
-      await writeAudit(client,req.auth,{action:`INVENTORY_MOVEMENT_SIGNATURE_${stage.toUpperCase()}`,table:'inventory_movements',id:m.id,companyId:m.company_id,summary:`Signature ${stage} sur mouvement stock`,newValue:{status,stage,quantity:m.quantity}});
-      return {id:m.id,status,quantity_after:stage==='qa_verification'?Number(item.quantity)+(m.movement_type==='reception'||m.movement_type==='return'?Number(m.quantity):m.movement_type==='issue'?-Number(m.quantity):Number(m.movement_data?.adjustment_delta??0)):Number(item.quantity)};
+      await writeAudit(client,req.auth,{action:`INVENTORY_MOVEMENT_SIGNATURE_${stage.toUpperCase()}`,table:'inventory_movements',id:m.id,companyId:m.company_id,summary:`Signature ${stage} sur mouvement stock`,oldValue:stage==='qa_verification'?{stock_quantity:quantityBefore}:null,newValue:{status,stage,movement_quantity:Number(m.quantity),stock_quantity_after:quantityAfter}});
+      return {id:m.id,status,quantity_before:quantityBefore,quantity_after:quantityAfter};
     });
     res.json(result);
   }catch(error){next(error);}
