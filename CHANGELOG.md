@@ -70,3 +70,5 @@
 
 ### Phase E — Pièces jointes (E2)
 - E2 : nouveaux fichiers stockés dans IndexedDB sous une clé id ; SHA-256 calculé à l’envoi ; localStorage ne conserve que les métadonnées ; compatibilité de lecture avec les anciennes pièces jointes en data URL.
+
+- E4 tests : tests automatisés de création/vérification de la chaîne SHA-256 et de retrait des données binaires des snapshots d’audit.
