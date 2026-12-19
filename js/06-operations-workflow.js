@@ -72,7 +72,7 @@
       const rule=cfg.cleaning_limit_action||"alert";
       const cleanings=db.entries.filter(x=>x.equipment_id===eq.id&&x.type==="Nettoyage équipement"&&x.cleaning_subtype==="major"&&(x.status==="Opération vérifiée AQ"||x.status==="Vérifié AQ"));
       cleanings.sort((a,b)=>new Date(b.operation_end_at||b.performed_at)-new Date(a.operation_end_at||a.performed_at));
-      const last=cleanings[0],baseline=new Date(last?.operation_end_at||last?.performed_at||eq.created_at||Date.now());
+      const last=cleanings[0],baseline=new Date(last?.operation_end_at||last?.performed_at||eq.cleaning_tracking_started_at||eq.created_at||Date.now());
       const batches=new Set(db.entries.filter(x=>x.equipment_id===eq.id&&["Fabrication","Conditionnement"].includes(x.type)&&x.batch&&x.realization_signed_at&&x.status!=="Annulé"&&!x.deleted&&new Date(x.performed_at||x.created_at)>baseline).map(x=>String(x.batch).trim().toLocaleLowerCase("fr")).filter(Boolean));
       const days=Number(eq.cleaning_max_days||0),maxLots=Number(eq.cleaning_max_lots||0),elapsed=(Date.now()-baseline.getTime())/86400000;
       const timeReached=days>0&&elapsed>=days,lotsReached=maxLots>0&&batches.size>=maxLots;
