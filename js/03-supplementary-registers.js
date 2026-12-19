@@ -67,8 +67,11 @@
   window.businessScopeRows = function(rows){
     return (Array.isArray(rows)?rows:[]).filter(entry=>canSeeEntry(entry));
   };
+  function predefinedRegisterIsActive(register){
+    return !!register && register.active===true && register.display_status!=="disabled";
+  }
   function availableBusinessRegisters(){
-    return (db.registers||[]).filter(r=>r.predefined_key&&r.active&&r.display_status!=="hidden"&&
+    return (db.registers||[]).filter(r=>r.predefined_key&&predefinedRegisterIsActive(r)&&r.display_status!=="hidden"&&
       (isAdmin()||(r.company_id===currentUser?.company_id&&
       canSeeDepartment(r.department,r.company_id,r.structure_id))));
   }
@@ -81,11 +84,15 @@
     const structureId=structures.some(s=>s.id===previousStructure)?previousStructure:(structures[0]?.id||"");
     host.innerHTML='<div class="form-grid register-admin-selectors"><label>Entreprise<select id="registerAdminCompany">'+companies.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===companyId?'selected':'')+'>'+esc(c.name)+'</option>').join("")+'</select></label><label>Structure<select id="registerAdminStructure">'+structures.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===structureId?'selected':'')+'>'+esc(s.name)+'</option>').join("")+'</select></label></div>';
     const selected=structures.find(s=>s.id===structureId);
-    const choices=PREDEFINED_REGISTERS.map(t=>{const r=db.registers.find(x=>x.predefined_key===t.key&&x.company_id===companyId&&x.structure_id===structureId);return '<label class="register-choice"><input type="checkbox" data-register-toggle="'+esc(r?.id||"")+'" '+(r?.active?"checked":"")+' '+(!r?'disabled':'')+'><span><b>'+esc(t.name)+'</b><small>'+esc(t.description||"")+'</small></span></label>';}).join("");
+    const choices=PREDEFINED_REGISTERS.map(t=>{
+      const r=db.registers.find(x=>x.predefined_key===t.key&&x.company_id===companyId&&x.structure_id===structureId);
+      const enabled=predefinedRegisterIsActive(r);
+      return '<label class="register-choice"><input type="checkbox" data-register-toggle="'+esc(r?.id||"")+'" '+(enabled?'checked':'')+' '+(!r?'disabled':'')+'><span><b>'+esc(t.name)+'</b><small>'+esc(t.description||"")+'</small><small class="register-choice-state">'+(enabled?'✓ Activé et affiché':'Non activé')+'</small></span></label>';
+    }).join("");
     host.insertAdjacentHTML("beforeend",selected?'<div class="register-choice-grid">'+choices+'</div>':'<div class="empty">Aucune structure active pour cette entreprise.</div>');
     if($("registerAdminCompany"))$("registerAdminCompany").onchange=()=>renderPredefinedRegisterAdmin();
     if($("registerAdminStructure"))$("registerAdminStructure").onchange=()=>renderPredefinedRegisterAdmin();
-    host.querySelectorAll("[data-register-toggle]").forEach(input=>input.addEventListener("change",()=>{if(!isAdmin())return;const r=db.registers.find(x=>x.id===input.dataset.registerToggle);if(!r)return;const old=r.active;r.active=input.checked;audit("CONFIGURE_REGISTER","register_definitions",r.id,(r.active?"Activation":"Désactivation")+" du registre "+r.name+" pour "+companyName(r.company_id)+" / "+r.department+".",{active:old},{active:r.active});saveDB();renderBusinessRegisters();toast("Configuration du registre enregistrée.");}));
+    host.querySelectorAll("[data-register-toggle]").forEach(input=>input.addEventListener("change",()=>{if(!isAdmin())return;const r=db.registers.find(x=>x.id===input.dataset.registerToggle);if(!r)return;const old={active:r.active,display_status:r.display_status||"displayed"};r.active=input.checked;r.display_status=input.checked?"displayed":"disabled";audit("CONFIGURE_REGISTER","register_definitions",r.id,(r.active?"Activation":"Désactivation")+" du registre "+r.name+" pour "+companyName(r.company_id)+" / "+r.department+".",old,{active:r.active,display_status:r.display_status});saveDB();renderBusinessRegisters();toast("Configuration du registre enregistrée.");}));
   }
 
   function renderBusinessRegisters(){
@@ -112,7 +119,7 @@
     const businessRegisterTable=$("businessRegisterTable");
     if(businessRegisterTable){
       const selectedCompanyId=$("registerAdminCompany")?.value||currentUser?.company_id,selectedStructureId=$("registerAdminStructure")?.value;const scopedRegisters=(db.registers||[]).filter(r=>r.predefined_key&&(isAdmin()?(r.company_id===selectedCompanyId&&(!selectedStructureId||r.structure_id===selectedStructureId)):(r.company_id===currentUser?.company_id&&canSeeDepartment(r.department,r.company_id,r.structure_id))));
-      const statusOf=r=>!r.active?"disabled":r.display_status==="hidden"?"hidden":"displayed";
+      const statusOf=r=>!predefinedRegisterIsActive(r)?"disabled":r.display_status==="hidden"?"hidden":"displayed";
       const statusLabel={displayed:"Affiché",hidden:"Masqué",disabled:"Désactivé"};
       businessRegisterTable.innerHTML=scopedRegisters.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+scopedRegisters.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td>'+(isAdmin()?'<select class="register-status-select" data-register-status="'+esc(r.id)+'"><option value="displayed" '+(statusOf(r)==="displayed"?"selected":"")+'>Affiché</option><option value="hidden" '+(statusOf(r)==="hidden"?"selected":"")+'>Masqué</option><option value="disabled" '+(statusOf(r)==="disabled"?"selected":"")+'>Désactivé</option></select>':'<span class="badge '+(statusOf(r)==="displayed"?"green":statusOf(r)==="hidden"?"yellow":"red")+'">'+statusLabel[statusOf(r)]+'</span>')+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire configuré pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
       businessRegisterTable.querySelectorAll("[data-register-status]").forEach(select=>select.addEventListener("change",()=>{if(!isAdmin())return;const r=db.registers.find(x=>x.id===select.dataset.registerStatus);if(!r)return;const previous={active:!!r.active,display_status:r.display_status||"displayed"},next=select.value;r.active=next!=="disabled";r.display_status=next==="hidden"?"hidden":"displayed";if(next==="disabled")r.display_status="disabled";audit("CONFIGURE_REGISTER_VISIBILITY","register_definitions",r.id,"Statut du registre "+r.name+" modifié : "+statusLabel[next]+".",previous,{active:r.active,display_status:r.display_status},"Modification du statut d’affichage du registre supplémentaire.");saveDB();renderBusinessRegisters();toast("Statut du registre mis à jour : "+statusLabel[next]+".");}));
