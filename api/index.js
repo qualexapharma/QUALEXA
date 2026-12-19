@@ -2714,7 +2714,15 @@ app.post('/api/inventory/movements',authenticate,async(req,res,next)=>{
       const item=(await client.query('SELECT * FROM public.inventory_items WHERE id=$1 AND active=true',[d.item_id])).rows[0];
       if(!item) throw httpError('Article introuvable.',404);
       if(!isGlobalAdmin(req.auth)&&req.auth.company_id!==item.company_id) throw httpError('Article hors entreprise.',403);
-      if(!isGlobalAdmin(req.auth)&&!isQaUser(req.auth)&&req.auth.department!=='Gestion de stock'&&!d.destination_structure_id) throw httpError('La structure destinataire est obligatoire pour une demande de sortie.',400);
+      if(isQaUser(req.auth)) throw httpError('L’Assurance qualité intervient uniquement à l’étape de vérification finale.',403);
+      if(!isGlobalAdmin(req.auth)&&req.auth.department!=='Gestion de stock'){
+        if(!['issue','return'].includes(d.movement_type)) throw httpError('Les autres structures peuvent uniquement déclarer une sortie ou un retour vers le stock.',403);
+        const own=(await client.query('SELECT id FROM public.structures WHERE company_id=$1 AND name=$2 AND active=true',[item.company_id,req.auth.department])).rows[0];
+        const stock=(await client.query('SELECT id FROM public.structures WHERE company_id=$1 AND name=$2 AND active=true',[item.company_id,'Gestion de stock'])).rows[0];
+        if(!own||!stock) throw httpError('Structure source ou Gestion de stock introuvable.',409);
+        if(d.movement_type==='issue'&&(d.source_structure_id!==stock.id||d.destination_structure_id!==own.id)) throw httpError('Une sortie doit partir de Gestion de stock vers votre structure.',403);
+        if(d.movement_type==='return'&&(d.source_structure_id!==own.id||d.destination_structure_id!==stock.id)) throw httpError('Un retour doit partir de votre structure vers Gestion de stock.',403);
+      }
       if(d.movement_type==='adjustment'&&!isGlobalAdmin(req.auth)&&req.auth.department!=='Gestion de stock') throw httpError('Ajustement réservé à l’administrateur ou à la Gestion de stock.',403);
       const id=randomUUID();
       const result=await client.query(
