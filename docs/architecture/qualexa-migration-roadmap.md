@@ -1,0 +1,46 @@
+# Feuille de route — migration vers l'architecture globale
+
+## Gate 0 — Architecture et référence
+- [x] Arborescence globale présente.
+- [x] Catalogue des six solutions défini.
+- [x] Contrat générique d'événement défini.
+- [x] Point d'entrée modulaire préparé sans raccordement à l'entrée historique.
+- [ ] Valider les conventions et les responsabilités des domaines.
+
+## Gate 1 — Core commun
+- [ ] Modèle utilisateur et cycle de vie des comptes.
+- [ ] Authentification locale interne et politique de mot de passe.
+- [ ] Autorisations par solution, société, structure et action.
+- [ ] Gestion sociétés/structures.
+- [ ] Audit et signatures avec exigences de sécurité définies.
+- [ ] Notifications et gestion documentaire.
+
+## Gate 2 — Migration E-Logbook
+- [ ] Comparaison exhaustive des fonctions historiques et nouvelles.
+- [ ] Équipements et référentiels.
+- [ ] Registre principal et workflow complet.
+- [ ] Registres complémentaires.
+- [ ] Audit, signatures, utilisateurs et habilitations.
+- [ ] Paramètres, imports, exports, archives et restauration.
+- [ ] Tests unitaires, intégration, navigateur et non-régression.
+- [ ] Validation formelle et basculement réversible.
+
+## Gate 3 — Solutions supplémentaires
+- [ ] DEVI.
+- [ ] CAPA.
+- [ ] RISKI.
+- [ ] QA Academy.
+- [ ] CLEAN.
+
+## Gate 4 — Intégrations et infrastructure distribuée
+- [ ] Contrats détaillés et tests contractuels.
+- [ ] Persistance centralisée indépendante du fournisseur d'identité.
+- [ ] Synchronisation multi-postes et résolution de conflits.
+- [ ] Sauvegarde/restauration et observabilité.
+- [ ] Qualification/validation selon l'usage prévu.
+
+## Contraintes non négociables
+- Branche de travail : `Local-dev`.
+- Sources historiques conservées jusqu'à validation et autorisation explicite.
+- Aucune modification Neon/Vercel et aucun déploiement pendant cette phase.
+- Ne jamais qualifier le système de GMP-validé sur la seule base de tests techniques.
