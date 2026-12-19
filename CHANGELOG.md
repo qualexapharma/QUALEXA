@@ -7,3 +7,5 @@
 - A4 : validité de nettoyage calculée après vérification finale AQ.
 - A5 : statuts maintenance/hors service appliqués à la signature de réalisation ; restauration conditionnelle après refus/annulation.
 - A6 : bandeau permanent « Mode local – non conforme GMP » et documentation des limites.
+- A7 : date de début du suivi nettoyage saisissable à la création/modification d’un équipement, avec valeur initiale proposée et audit via l’historique de l’équipement.
+- A8 : statut maintenance/hors service appliqué immédiatement pour les déclarations AQ dont la réalisation est signée à la création.

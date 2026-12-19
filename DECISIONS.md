@@ -7,3 +7,4 @@
 - D-05 : refus ou annulation restaure le statut précédent uniquement si le statut courant est encore celui imposé par l’opération.
 - D-06 : expiration du nettoyage ne remplace jamais En maintenance, Hors service ou En attente de qualification.
 - D-07 : le bandeau local rappelle que l’application n’est pas un système GMP validé.
+- D-08 : la date de début du suivi nettoyage est conservée en ISO 8601 ; la valeur par défaut est l’instant de création, mais une date passée peut être saisie.

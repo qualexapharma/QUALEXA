@@ -25,12 +25,16 @@
         const control=field(name);
         if(control)control.value=existing[name]??"";
       }
+      const trackingField=field("cleaning_tracking_started_at");
+      if(trackingField)trackingField.value=toLocalInputValue(new Date(existing.cleaning_tracking_started_at||existing.created_at||Date.now()));
     }else{
       const companyId=isAdmin()?(companySelect?.value||db.companies[0]?.id):currentUser.company_id;
       if(companySelect)companySelect.value=companyId||"";
       populateEquipmentStructureOptions(companyId,currentUser?.department||"");
       const department=field("department");
       if(department)department.value=currentUser?.department||department.value;
+      const trackingField=field("cleaning_tracking_started_at");
+      if(trackingField)trackingField.value=toLocalInputValue(new Date());
     }
     if(isAdmin()){
       $("equipmentCompanyField").classList.remove("hidden");
@@ -62,7 +66,10 @@
     if(d.status&&!validStatuses.includes(d.status)){toast("Statut d’équipement invalide.");return;}
     if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&String(x.code||"").trim().toLocaleLowerCase("fr")===d.code.toLocaleLowerCase("fr"))){toast("Ce code équipement existe déjà dans cette entreprise.");return;}
     const now=new Date().toISOString();
-    const payload={...d,id:existing?.id||localId(),equipment_ref:existing?.equipment_ref||nextReadableReference("EQ"),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,cleaning_tracking_started_at:existing?.cleaning_tracking_started_at||now,updated_at:now};
+    const trackingRaw=String(d.cleaning_tracking_started_at||"").trim();
+    const trackingDate=trackingRaw?new Date(trackingRaw):new Date(now);
+    if(Number.isNaN(+trackingDate)||trackingDate>new Date()){toast("La date de début du suivi nettoyage doit être valide et ne peut pas être dans le futur.");return;}
+    const payload={...d,id:existing?.id||localId(),equipment_ref:existing?.equipment_ref||nextReadableReference("EQ"),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,cleaning_tracking_started_at:trackingDate.toISOString(),updated_at:now};
     if(existing){const old={...existing};Object.assign(existing,payload);audit("UPDATE","equipment",id,`Modification équipement ${payload.code}.`,old,payload);}
     else{db.equipment.push(payload);audit("CREATE","equipment",payload.id,`Création équipement ${payload.code}.`,null,payload);}
     saveDB();$("equipmentDialog").close();form.reset();refreshAll();toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
@@ -105,6 +112,7 @@
     if(d.type==="Nettoyage équipement") {const previous=previousProductFor(eq.id,startISO);item.previous_product=previous?.product||"";item.previous_batch=previous?.batch||"";item.previous_operation_id=previous?.id||null;if($("changePreviousProduct").checked){const reason=$("previousProductOverrideReason").value.trim();if(!reason||!$("previousProductOverrideName").value.trim()){toast("Le nom du produit précédent et la justification du changement sont obligatoires.");return;}item.previous_product=$("previousProductOverrideName").value.trim();item.previous_batch=$("previousProductOverrideBatch").value.trim();item.previous_product_override=true;item.previous_product_override_reason=reason;item.previous_product_override_by=currentUser.full_name;item.previous_product_override_at=enteredAt.toISOString();}}
     item.equipment_status_to_apply=d.final_status&&d.final_status!=="Sans objet"?d.final_status:null;
     item.cleaning_status="En attente de vérification AQ";
+    if(qaDeclaration&&["En maintenance","Hors service"].includes(item.equipment_status_to_apply)){eq.operational_status_before=eq.status;eq.status=item.equipment_status_to_apply;item.equipment_status_applied=true;}
     db.entries.unshift(item);
     audit("INSERT","entries",item.id,`Déclaration ${item.type} – ${item.department} – ${item.batch||"sans lot"}${item.measured_value?" – valeur mesurée : "+item.measured_value:""}`,null,{...item,attachment:item.attachment?{name:item.attachment.name,size:item.attachment.size}:null});$("entryDialog").close();form.reset();refreshAll();toast(qaDeclaration?"Déclaration AQ enregistrée. Réalisation signée ; vérification de la structure puis vérification finale AQ requises.":"Opération déclarée. Signature du réalisateur requise.");}
   let finishingEntryId=null;
