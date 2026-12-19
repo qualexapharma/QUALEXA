@@ -1,0 +1,9 @@
+# Décisions techniques complémentaires
+
+- D-01 : paramètres actifs de nettoyage centralisés dans `db.settings.company_structure["companyId::structure"]` ; `cleaning_validity_days` est conservé uniquement comme source de migration historique.
+- D-02 : `cleaning_max_days = 0` désactive le critère temporel ; le critère de lots reste indépendant.
+- D-03 : validité d’un nettoyage majeur attribuée après vérification AQ, à partir de la date/heure de fin réelle.
+- D-04 : maintenance et hors service appliqués dès la signature de réalisation ; autres statuts déclarés appliqués après vérification AQ.
+- D-05 : refus ou annulation restaure le statut précédent uniquement si le statut courant est encore celui imposé par l’opération.
+- D-06 : expiration du nettoyage ne remplace jamais En maintenance, Hors service ou En attente de qualification.
+- D-07 : le bandeau local rappelle que l’application n’est pas un système GMP validé.

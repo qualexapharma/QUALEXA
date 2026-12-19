@@ -10,7 +10,34 @@
   const sameCompany = obj => isAdmin() || obj?.company_id === currentUser?.company_id;
   const canManageUsers = () => isAdmin() || isModerator();
   const canManageScopedUser = u => isAdmin() || (isModerator() && u.company_id===currentUser.company_id && !["global_admin","structure_moderator"].includes(u.role));
-  function cleaningDays(companyId,department){const cfg=db.settings.company_structure?.[`${companyId}::${department}`]||{};const value=cfg.cleaning_max_days>0?cfg.cleaning_max_days:(cfg.cleaning_validity_days??7);return Number(value);}
+  function cleaningDays(companyId,department){const cfg=db.settings.company_structure?.[companyId+"::"+department]||{};const value=Number(cfg.cleaning_max_days||0);return Number.isFinite(value)&&value>0?value:0;}
+  function getCleaningState(equipment){
+    if(!equipment)return {state:"Inconnu",daysRemaining:null,lotsRemaining:null,expired:false,baseline:null,maxDays:0,maxLots:0,latest:null};
+    const cfg=db.settings.company_structure?.[equipment.company_id+"::"+equipment.department]||{};
+    const maxDays=Math.max(0,Number(cfg.cleaning_max_days)||0);
+    const maxLots=Math.max(0,Number(cfg.cleaning_max_lots)||0);
+    const cleanings=db.entries.filter(entry=>!entry.deleted&&entry.equipment_id===equipment.id&&entry.type==="Nettoyage équipement"&&entry.cleaning_subtype==="major"&&(entry.status==="Opération vérifiée AQ"||entry.status==="Vérifié AQ"));
+    cleanings.sort((a,b)=>new Date(b.operation_end_at||b.performed_at)-new Date(a.operation_end_at||a.performed_at));
+    const latest=cleanings[0];
+    const baselineValue=latest?.operation_end_at||latest?.performed_at||equipment.cleaning_tracking_started_at||equipment.created_at||null;
+    const baseline=baselineValue?new Date(baselineValue):new Date();
+    const elapsed=Math.max(0,(Date.now()-baseline.getTime())/86400000);
+    const daysRemaining=maxDays>0?Math.max(0,maxDays-elapsed):null;
+    const batches=new Set(db.entries.filter(entry=>!entry.deleted&&entry.equipment_id===equipment.id&&["Fabrication","Conditionnement"].includes(entry.type)&&entry.batch&&entry.realization_signed_at&&entry.status!=="Annulé"&&new Date(entry.performed_at||entry.created_at)>baseline).map(entry=>String(entry.batch).trim().toLocaleLowerCase("fr")).filter(Boolean));
+    const lotsRemaining=maxLots>0?Math.max(0,maxLots-batches.size):null;
+    const expired=(maxDays>0&&daysRemaining<=0)||(maxLots>0&&lotsRemaining<=0);
+    const state=expired?"Nettoyage requis":((daysRemaining!==null&&daysRemaining<=1)||(lotsRemaining!==null&&lotsRemaining<=2)?"À échéance":"Conforme");
+    return {state,daysRemaining,lotsRemaining,expired,baseline,latest,maxDays,maxLots};
+  }
+  function recomputeEquipmentCleanState(equipment){
+    if(!equipment)return null;
+    const previous=equipment.cleaning_status||"";
+    const state=getCleaningState(equipment);
+    equipment.cleaning_status=state.expired?"Sale":state.state==="Conforme"?"Propre":state.state;
+    if(state.expired&&!["En maintenance","Hors service","En attente de qualification"].includes(equipment.status)&&equipment.status!=="Sale"){equipment.cleaning_status_applied=true;equipment.status="Sale";}
+    else if(!state.expired&&equipment.status==="Sale"&&equipment.cleaning_status_applied){equipment.status="Propre";equipment.cleaning_status_applied=false;}
+    return {previous,state};
+  }
   const isCollaborator = () => currentUser?.role === "collaborator";
   const qaCanAccessStructure = (structureId,department,companyId) => {
     if(!isQA()||companyId!==currentUser?.company_id)return false;

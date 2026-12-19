@@ -59,7 +59,7 @@
     db.equipment.forEach(e=>{if(!e.company_id)e.company_id=defaultCompany;});
     db.entries.forEach(e=>{if(!e.company_id)e.company_id=db.equipment.find(q=>q.id===e.equipment_id)?.company_id||defaultCompany;});
     db.settings=db.settings||{};db.settings.company_structure=db.settings.company_structure||{};
-    if(db.settings.cleaning_validity_days!==undefined&&db.settings.cleaning_validity_days!==null&&!Object.keys(db.settings.company_structure).length){const legacyDays=Number(db.settings.cleaning_validity_days);const migratedDays=Number.isFinite(legacyDays)&&legacyDays>=0?legacyDays:7;for(const co of db.companies)for(const dep of DEPARTMENTS)db.settings.company_structure[`${co.id}::${dep}`]={cleaning_validity_days:migratedDays};}
+    if(db.settings.cleaning_validity_days!==undefined&&db.settings.cleaning_validity_days!==null&&!Object.keys(db.settings.company_structure).length){const legacyDays=Number(db.settings.cleaning_validity_days);const migratedDays=Number.isFinite(legacyDays)&&legacyDays>=0?legacyDays:7;for(const co of db.companies)for(const dep of DEPARTMENTS)db.settings.company_structure[co.id+"::"+dep]={cleaning_max_days:migratedDays};} for(const cfg of Object.values(db.settings.company_structure)){if(cfg&&cfg.cleaning_max_days===undefined&&cfg.cleaning_validity_days!==undefined)cfg.cleaning_max_days=Number(cfg.cleaning_validity_days)||0;if(cfg)delete cfg.cleaning_validity_days;} delete db.settings.cleaning_validity_days;
     assignMissingOperationCodes();
     ensurePredefinedRegisters();
     assignReadableReferences();

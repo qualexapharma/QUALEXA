@@ -14,17 +14,21 @@ Plateforme modulaire de solutions dédiées à la qualité pharmaceutique.
 - `src/core/` : services transversaux et identité QUALEXA.
 - `src/portal/` : portail central et catalogue des solutions.
 - `src/solutions/` : six produits métier indépendants.
-- `src/integrations/` : contrats d'échange entre solutions.
+- `src/integrations/` : contrats d’échange entre solutions.
 - `src/infrastructure/` : adaptateurs techniques.
 - `public/` : ressources et styles partagés.
 - `tests/` et `docs/` : vérification, spécifications et validation.
 
 ## État actuel
-Le dépôt conserve l'application E-Logbook historique à la racine (`index.html`, `style.css`, `js/`). La nouvelle architecture globale est préparée en parallèle. Le point d'entrée historique reste actif jusqu'à validation documentée de la migration fonctionnelle.
+Le dépôt conserve l’application E-Logbook historique à la racine (`index.html`, `style.css`, `js/`). La nouvelle architecture globale est préparée en parallèle. Le point d’entrée historique reste actif jusqu’à validation documentée de la migration fonctionnelle.
+
+## Version 9.31 — Phase A
+Les paramètres de nettoyage sont centralisés par entreprise et structure. `cleaning_max_days = 0` désactive le critère temporel. Le tableau de bord et le contrôle des opérations partagent le calcul d’état de nettoyage. La validité du nettoyage majeur est calculée après vérification AQ. Les statuts maintenance/hors service sont appliqués dès la signature de réalisation ; les autres statuts après vérification AQ.
+
+## Limites structurelles
+Le mode local actuel repose sur le stockage du navigateur. Il ne constitue pas un système GMP validé, ne fournit pas d’horodatage serveur, de piste d’audit inviolable, de synchronisation centralisée ou de conformité Part 11. Neon, Vercel et tout déploiement restent hors périmètre du chantier local.
 
 ## Développement
 ```bash
 npm test
 ```
-
-Le mode local actuel n'est pas une authentification centralisée, une synchronisation cloud ni un système GMP validé. Neon, Vercel et tout déploiement sont hors périmètre de cette phase.
