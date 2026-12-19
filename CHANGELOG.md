@@ -57,3 +57,8 @@
 - E7 : KPI « Réalisées » exclut les opérations retournées pour correction ; éléments supprimés exclus des vues.
 
 - E6 : migration idempotente des structure_id sur équipements, opérations, registres et événements ; les nouveaux enregistrements portent structure_id ; les habilitations utilisent l’identifiant de structure plutôt que le seul libellé.
+
+
+### Phase E — Sauvegarde transactionnelle (E3, première tranche)
+- E3 : `saveDB()` retourne un booléen, incrémente `db_revision`, restaure le dernier snapshot si l’écriture échoue ; détection de conflit entre onglets et refus d’écriture jusqu’au rechargement ; ajout du helper `commit(label, mutator)`.
+- E4 : snapshots d’audit débarrassés des données binaires et paramètre `actor` explicite pour les tâches système.

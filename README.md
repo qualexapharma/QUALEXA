@@ -40,3 +40,7 @@ Un compte est temporairement bloqué pendant 15 minutes après cinq échecs de c
 
 ### Archives locales — schéma v4
 Les archives E-Logbook utilisent le schéma v4 et incluent les structures, registres supplémentaires, événements, paramètres et compteurs. L’import/export est réservé à l’administrateur. Un backup est téléchargé avant import ; les comptes global_admin sont conservés localement et refusés dans un fichier importé. Les mots de passe en clair ne sont jamais exportés. L’audit est fusionné sans écraser les événements existants.
+
+
+### Stockage local et concurrence
+Chaque sauvegarde locale incrémente `db_revision`. Une modification détectée dans un autre onglet bloque les écritures de cette fenêtre jusqu’au rechargement. En cas d’échec de quota/stockage, la dernière version persistée est restaurée. Le helper `commit(label, mutator)` fournit un point d’entrée transactionnel pour les mutations ; le stockage local reste toutefois non inviolable et ne fournit pas une garantie de transaction multi-utilisateur.
