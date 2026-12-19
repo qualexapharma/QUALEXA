@@ -93,21 +93,22 @@
     ensurePredefinedRegisters();
     renderPredefinedRegisterAdmin();
     const registers=availableBusinessRegisters();
-    const tabHost=$("businessRegisterTabs");
-    if(tabHost){
-      const tabs=[{id:"main",label:"Registre principal",icon:"▤"},...registers.map(r=>({id:r.id,label:r.name,icon:"▣"}))];
-      if(!tabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab="main";
-      tabHost.innerHTML=tabs.map(t=>'<button type="button" role="tab" aria-selected="'+(t.id===window.activeBusinessRegisterTab?'true':'false')+'" class="register-tab '+(t.id===window.activeBusinessRegisterTab?'active':'')+'" data-register-tab="'+esc(t.id)+'"><span>'+t.icon+'</span>'+esc(t.label)+'</button>').join("");
-      tabHost.querySelectorAll("[data-register-tab]").forEach(btn=>btn.onclick=()=>{window.activeBusinessRegisterTab=btn.dataset.registerTab;renderBusinessRegisters();});
-      const mainActive=window.activeBusinessRegisterTab==="main";
-      $("entriesTable")?.closest(".panel")?.classList.toggle("hidden",!mainActive);
-      $("businessOperationsPanel")?.classList.toggle("hidden",mainActive);
-      $("addEntryBtn")?.classList.toggle("hidden",!mainActive||currentUser?.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement")));
-      $("newBusinessOperationBtn")?.classList.toggle("hidden",mainActive);
-      const activeRegister=registers.find(r=>r.id===window.activeBusinessRegisterTab);
-      if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre supplémentaire";
-      if($("businessOperationsDescription"))$("businessOperationsDescription").textContent=activeRegister?activeRegister.description||"Registre complémentaire":"Déclarations configurées pour votre entreprise et votre structure.";
+    const navHost=$("sidebarRegisterNav");
+    const tabs=[{id:"main",label:"Registre principal",icon:"▤"},...registers.map(r=>({id:r.id,label:r.name+(isAdmin()?" — "+companyName(r.company_id)+" / "+r.department:""),icon:"▣"}))];
+    if(!tabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab="main";
+    if(navHost){
+      navHost.innerHTML=tabs.map(t=>'<button type="button" class="nav-btn register-nav-btn '+(t.id===window.activeBusinessRegisterTab?'active':'')+'" data-page="entries" data-register-nav="'+esc(t.id)+'" title="'+esc(t.label)+'" aria-label="'+esc(t.label)+'"><span class="nav-icon">'+t.icon+'</span><span class="nav-label">'+esc(t.label)+'</span></button>').join("");
+      navHost.querySelectorAll("[data-register-nav]").forEach(btn=>btn.onclick=()=>{window.activeBusinessRegisterTab=btn.dataset.registerNav;page("entries");renderBusinessRegisters();});
     }
+    const mainActive=window.activeBusinessRegisterTab==="main";
+    $("entriesTable")?.closest(".panel")?.classList.toggle("hidden",!mainActive);
+    $("businessOperationsPanel")?.classList.toggle("hidden",mainActive);
+    $("addEntryBtn")?.classList.toggle("hidden",!mainActive||currentUser?.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement")));
+    $("newBusinessOperationBtn")?.classList.toggle("hidden",mainActive);
+    const activeRegister=registers.find(r=>r.id===window.activeBusinessRegisterTab);
+    if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre complémentaire";
+    if($("businessOperationsDescription"))$("businessOperationsDescription").textContent=activeRegister?activeRegister.description||"Registre complémentaire":"Déclarations configurées pour votre entreprise et votre structure.";
+    $("pageTitle").textContent=activeRegister?activeRegister.name:"Registre principal";
     $("businessRegisterTable").innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
     const ops=window.businessScopeRows(db.entries.filter(x=>x.register_id));
     const visible=ops.filter(x=>(isAdmin()||canSeeEntry(x))&&(x.register_id===window.activeBusinessRegisterTab));
