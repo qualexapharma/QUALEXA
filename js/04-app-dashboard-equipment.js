@@ -90,10 +90,10 @@
     $("qaQueue").innerHTML=table(["Structure d’origine","Identification opération","Équipement","Réalisateur","Vérification structure","Action"],qaQueue.map(e=>[esc(e.department),esc(e.operation_code||"—"),esc(e.equipment_code),esc(e.realizer_name),fmt(e.verified_at),`<button class="action-btn" data-queue-detail="${e.id}">Consulter</button>`]));
     $all("[data-queue-detail]").forEach(b=>b.onclick=()=>showDetail(b.dataset.queueDetail));
     $("structureQueuePanel").classList.toggle("hidden",!(isQA()||currentUser?.role==="structure_verifier"));$("qaQueuePanel").classList.toggle("hidden",!isQA());
-    const processEquipment=eq.filter(x=>x.equipment_type==="process"&&(Number(x.cleaning_max_days||0)>0||Number(x.cleaning_max_lots||0)>0));
+    const processEquipment=eq.filter(x=>{const cfg=db.settings.company_structure?.[x.company_id+"::"+x.department]||{};return x.equipment_type==="process"&&(Number(cfg.cleaning_max_days||0)>0||Number(cfg.cleaning_max_lots||0)>0);});
         $("processCleaningMonitor").innerHTML=table(["Équipement","Dernier nettoyage majeur validé","Temps restant","Lots restants","État"],processEquipment.map(x=>{
           const clean=db.entries.filter(e=>e.equipment_id===x.id&&e.type==="Nettoyage équipement"&&e.cleaning_subtype==="major"&&(e.status==="Opération vérifiée AQ"||e.status==="Vérifié AQ")).sort((a,b)=>new Date(b.operation_end_at||b.performed_at)-new Date(a.operation_end_at||a.performed_at))[0];
-          const baseline=new Date(clean?.operation_end_at||clean?.performed_at||x.cleaning_tracking_started_at||x.created_at||Date.now()),days=Number(x.cleaning_max_days||0),maxLots=Number(x.cleaning_max_lots||0);
+          const cfg=db.settings.company_structure?.[x.company_id+"::"+x.department]||{},baseline=new Date(clean?.operation_end_at||clean?.performed_at||x.cleaning_tracking_started_at||x.created_at||Date.now()),days=Number(cfg.cleaning_max_days||0),maxLots=Number(cfg.cleaning_max_lots||0);
           const elapsed=Math.max(0,(Date.now()-baseline.getTime())/86400000),daysLeft=days>0?Math.max(0,days-elapsed):null;
           const batches=new Set(db.entries.filter(e=>e.equipment_id===x.id&&["Fabrication","Conditionnement"].includes(e.type)&&e.batch&&e.realization_signed_at&&e.status!=="Annulé"&&!e.deleted&&new Date(e.performed_at||e.created_at)>baseline).map(e=>String(e.batch).trim().toLocaleLowerCase("fr")).filter(Boolean));
           const lotsLeft=maxLots>0?Math.max(0,maxLots-batches.size):null,expired=(days>0&&daysLeft<=0)||(maxLots>0&&lotsLeft<=0);
