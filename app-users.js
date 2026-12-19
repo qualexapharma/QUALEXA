@@ -9,6 +9,20 @@
   const sameCompany = obj => isAdmin() || obj?.company_id === currentUser?.company_id;
   const canManageUsers = () => isAdmin() || isModerator();
   const canManageScopedUser = u => isAdmin() || (isModerator() && u.company_id===currentUser.company_id && u.structure_id===currentUser.structure_id && u.role==="collaborator");
+  function cleaningDays(companyId,department){return Number(db.settings.company_structure?.[`${companyId}::${department}`]?.cleaning_validity_days||7);}
+  const isCollaborator = () => currentUser?.role === "collaborator";
+  const canSeeDepartment = (d,companyId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isQA() || String(currentUser?.department||"").trim()===String(d||"").trim()));
+  const canSeeEquipment = e => {
+    if (!sameCompany(e)) return false;
+    if (isQA()) return true;
+    const userStructure = String(currentUser?.structure_id||"").trim();
+    const equipmentStructure = String(e?.structure_id||"").trim();
+    if (userStructure && equipmentStructure) return userStructure === equipmentStructure;
+    return String(currentUser?.department||"").trim() === String(e?.department||"").trim();
+  };
+  const canSeeEntry = e => sameCompany(e) && canSeeDepartment(e.department || e.equipment?.department,e.company_id);
+  const canVerifyStructure = e => !!e && currentUser?.role==="structure_verifier" && sameCompany(e) && currentUser.company_id===e.company_id && currentUser.department===e.department && e.status==="En attente de vérification structure" && !!e.realization_signed_at && !e.verified_at && e.realization_signed_by_id!==currentUser.id && !e.verification_exempt;
+  const roleLabel = u => u.role==="global_admin" ? "Administrateur global" : u.role==="quality_assurance" ? "Assurance qualité – Vérificateur AQ" : u.role==="structure_moderator" ? `Modérateur – ${u.department} – ${companyName(u.company_id)}` : u.role==="structure_verifier" ? `Vérificateur – ${u.department} – ${companyName(u.company_id)}` : `Collaborateur – ${u.department} – ${companyName(u.company_id)}`;
 
 function renderUsers(){if(!canManageUsers())return;updateDangerControls();const scoped=isAdmin()?db.users:db.users.filter(u=>u.company_id===currentUser.company_id&&u.structure_id===currentUser.structure_id&&u.role==="collaborator");$("usersTable").innerHTML=table(["Nom","Identifiant","Entreprise","Structure","Rôle","Statut","Actions"],scoped.map(u=>[esc(u.full_name),esc(u.username),esc(companyName(u.company_id)),esc(u.department||"—"),esc(roleLabel(u)),u.active===false?badge("Verrouillé"):badge("Actif"),(u.role==="global_admin")?"Compte protégé":`<button class="action-btn" data-edituser="${u.id}">Modifier</button>${isAdmin()?`<button class="action-btn ${u.active===false?"":"danger-btn"}" data-toggleuser="${u.id}">${u.active===false?"Déverrouiller":"Verrouiller"}</button><button class="action-btn danger-btn" data-deleteuser="${u.id}">Désactiver</button>`:""}`]));$all("[data-edituser]").forEach(b=>b.onclick=()=>openUserDialog(b.dataset.edituser));$all("[data-toggleuser]").forEach(b=>b.onclick=()=>toggleUserLock(b.dataset.toggleuser));$all("[data-deleteuser]").forEach(b=>b.onclick=()=>deleteUser(b.dataset.deleteuser));if(isAdmin()){$("companiesTable").innerHTML=table(["Entreprise","Identifiant","Structures"],db.companies.map(c=>[esc(c.name),esc(c.company_identifier||c.id),esc(DEPARTMENTS.join(", "))]));}else if($("companiesTable"))$("companiesTable").innerHTML="";refreshSettingsEditor();}
   async function toggleUserLock(id){if(!isAdmin())return;const u=db.users.find(x=>x.id===id);if(!u||u.role==="global_admin")return;const next=u.active===false;if(!confirm(`${next?"Déverrouiller":"Verrouiller"} le compte ${u.username} ?`))return;try{await apiFetch(`/api/users/${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({active:next})});await loadCloudData();refreshAll();toast(next?"Compte déverrouillé.":"Compte verrouillé.");}catch(error){toast(error.message||"Modification du compte impossible.");}}
