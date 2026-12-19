@@ -20,6 +20,9 @@
   };
   const canSeeDepartment = (d,companyId=null,structureId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isQA()?qaCanAccessStructure(structureId,d,companyId):String(currentUser?.department||"").trim()===String(d||"").trim()));
   const canSeeEquipment = e => {
+    if (!e) return false;
+    // L'administrateur global doit voir tout le parc, indépendamment de sa structure de profil.
+    if (isAdmin()) return true;
     if (!sameCompany(e)) return false;
     if (isQA()) return qaCanAccessStructure(e?.structure_id,e?.department,e?.company_id);
     const userStructure = String(currentUser?.structure_id||"").trim();
