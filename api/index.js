@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import argon2 from 'argon2';
+import nodemailer from 'nodemailer';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 
 const { Pool } = pg;
@@ -319,12 +320,16 @@ app.post('/api/consulting-request', consultingLimiter, async (req, res) => {
     if (fields.linkedin && !/^https:\/\/(www\.)?linkedin\.com\//i.test(fields.linkedin)) {
       return res.status(400).json({ error: 'Le lien LinkedIn doit être une adresse LinkedIn HTTPS valide.' });
     }
-    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
-      console.error('Consulting email is not configured: RESEND_API_KEY / RESEND_FROM_EMAIL missing.');
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPassword = process.env.SMTP_APP_PASSWORD;
+    if (!smtpUser || !smtpPassword) {
+      console.error('Consulting email is not configured: SMTP_USER / SMTP_APP_PASSWORD missing.');
       return res.status(503).json({ error: 'Le formulaire est momentanément indisponible. Merci de réessayer ultérieurement.' });
     }
     const safe = value => value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const emailHtml = `<h2>Nouvelle demande de consulting QUALEXA</h2>
+    const emailHtml = `<div style="font-family:Arial,sans-serif;color:#18313b;max-width:680px">
+      <div style="padding:22px;background:#102f3b;color:#fff"><h2 style="margin:0">Nouvelle demande de consulting QUALEXA</h2></div>
+      <div style="padding:24px;background:#f5f9fa">
       <p><b>Nom :</b> ${safe(fields.lastName)}</p>
       <p><b>Prénom :</b> ${safe(fields.firstName)}</p>
       <p><b>E-mail :</b> ${safe(fields.email)}</p>
@@ -332,35 +337,35 @@ app.post('/api/consulting-request', consultingLimiter, async (req, res) => {
       <p><b>Entreprise :</b> ${safe(fields.company || 'Non renseignée')}</p>
       <p><b>LinkedIn :</b> ${safe(fields.linkedin || 'Non renseigné')}</p>
       <hr><p><b>Description du besoin :</b></p><p>${safe(fields.caseDescription).replace(/\n/g, '<br>')}</p>
-      <hr><small>Consentement de contact confirmé par le demandeur.</small>`;
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: process.env.RESEND_FROM_EMAIL,
-        to: ['qualexapharma@gmail.com'],
-        reply_to: fields.email,
-        subject: `Demande de consulting QUALEXA — ${fields.firstName} ${fields.lastName}`,
-        html: emailHtml,
-        text: [
-          'Nouvelle demande de consulting QUALEXA',
-          `Nom : ${fields.lastName}`,
-          `Prénom : ${fields.firstName}`,
-          `E-mail : ${fields.email}`,
-          `WhatsApp / Téléphone : ${fields.phone}`,
-          `Entreprise : ${fields.company || 'Non renseignée'}`,
-          `LinkedIn : ${fields.linkedin || 'Non renseigné'}`,
-          '',
-          'Description du besoin :',
-          fields.caseDescription
-        ].join('\n')
-      })
+      <hr><small>Consentement de contact confirmé par le demandeur.</small></div></div>`;
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user: smtpUser, pass: smtpPassword },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000
     });
-    if (!response.ok) {
-      const providerError = await response.text().catch(() => '');
-      console.error('Consulting email provider error:', response.status, providerError.slice(0, 500));
-      return res.status(502).json({ error: 'Le service d’envoi n’a pas accepté la demande. Réessaie plus tard.' });
-    }
+    await transporter.sendMail({
+      from: `QUALEXA Consulting <${smtpUser}>`,
+      to: 'qualexapharma@gmail.com',
+      replyTo: fields.email,
+      subject: `Demande de consulting QUALEXA — ${fields.firstName} ${fields.lastName}`,
+      text: [
+        'Nouvelle demande de consulting QUALEXA',
+        `Nom : ${fields.lastName}`,
+        `Prénom : ${fields.firstName}`,
+        `E-mail : ${fields.email}`,
+        `WhatsApp / Téléphone : ${fields.phone}`,
+        `Entreprise : ${fields.company || 'Non renseignée'}`,
+        `LinkedIn : ${fields.linkedin || 'Non renseigné'}`,
+        '',
+        'Description du besoin :',
+        fields.caseDescription
+      ].join('\n'),
+      html: emailHtml
+    });
     res.json({ sent: true, message: 'Votre demande a bien été envoyée à QUALEXA. Nous vous recontacterons.' });
   } catch (error) {
     console.error('Consulting request error:', error?.message ?? 'unknown');
