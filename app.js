@@ -309,7 +309,7 @@
     }
     const start=$("businessOperationStart").value;
     try{
-      await apiFetch("/api/register-operations",{method:"POST",body:JSON.stringify({register_id:register.id,event_at:new Date(start).toISOString(),description:$("businessOperationDescription").value,values})});
+      await apiFetch("/api/register-operations",{method:"POST",body:JSON.stringify({register_id:register.id,equipment_id:$("businessOperationEquipment").value||null,event_at:new Date(start).toISOString(),description:$("businessOperationDescription").value,values})});
       await loadCloudData();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration métier créée dans le registre.");
     }catch(error){toast(error.message);}
   }
@@ -321,6 +321,11 @@
   }
   function renderBusinessOperationFields(){
     const r=db.registers.find(x=>x.id===$("businessOperationRegister").value);if(!r)return;
+    const equipmentField=$("businessOperationEquipmentField");
+    equipmentField.classList.toggle("hidden",!r.requires_equipment);
+    const equipmentOptions=visibleEquipment().filter(eq=>eq.company_id===r.company_id&&eq.structure_id===r.structure_id);
+    $("businessOperationEquipment").innerHTML='<option value="">Sélectionner un équipement</option>'+equipmentOptions.map(eq=>`<option value="${esc(eq.id)}">${esc(eq.code)} – ${esc(eq.name)}</option>`).join("");
+    $("businessOperationEquipment").required=!!r.requires_equipment;
     $("businessOperationFields").innerHTML=(r.fields||[]).map(f=>{
       const req=f.required?"required":"",id=`businessField_${f.key}`,base=`id="${id}" data-field-key="${esc(f.key)}" ${req}`;
       let input=f.type==="textarea"?`<textarea ${base} rows="2"></textarea>`:f.type==="select"?`<select ${base}><option value="">Sélectionner…</option>${(f.options||[]).map(o=>`<option>${esc(o)}</option>`).join("")}</select>`:f.type==="checkbox"?`<input ${base} type="checkbox">`:`<input ${base} type="${f.type==="datetime-local"?"datetime-local":f.type}" ${req}>`;
