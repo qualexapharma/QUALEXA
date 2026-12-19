@@ -35,7 +35,7 @@
   async function saveEquipment(e){
     e.preventDefault();
     const form=e.target,d=Object.fromEntries(new FormData(form).entries()),id=d.id||null,existing=id?db.equipment.find(x=>x.id===id):null;
-    d.code=String(d.code||"").trim();d.name=String(d.name||"").trim();d.department=String(d.department||"").trim();d.cleaning_max_days=Number(d.cleaning_max_days||0);d.cleaning_max_lots=Number(d.cleaning_max_lots||0);if(!Number.isInteger(d.cleaning_max_days)||d.cleaning_max_days<0||d.cleaning_max_days>365||!Number.isInteger(d.cleaning_max_lots)||d.cleaning_max_lots<0||d.cleaning_max_lots>9999){toast("Les limites de nettoyage doivent être des nombres entiers positifs (jours : 0–365 ; lots : 0–9999).");return;}
+    d.code=String(d.code||"").trim();d.name=String(d.name||"").trim();d.department=String(d.department||"").trim();
     d.company_id=existing?.company_id||(isAdmin()?d.company_id:(currentUser?.company_id||d.company_id));
     if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}
     if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
