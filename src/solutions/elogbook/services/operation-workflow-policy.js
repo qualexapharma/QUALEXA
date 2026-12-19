@@ -1,0 +1,81 @@
+/**
+ * Politique pure du workflow des opérations E-Logbook.
+ * Les écritures, signatures cryptographiques, horodatages et audits restent
+ * de la responsabilité des services d'application et d'infrastructure.
+ */
+export const OPERATION_STATUSES = Object.freeze({
+  DRAFT: "Brouillon",
+  RETURNED: "Retourné pour correction",
+  STRUCTURE_PENDING: "En attente de vérification structure",
+  QA_PENDING: "En attente de vérification AQ",
+  VERIFIED: "Opération vérifiée AQ",
+  CANCELLED: "Annulé",
+  DELETED: "Supprimé logiquement"
+});
+export const WORKFLOW_STAGES = Object.freeze({
+  REALIZATION: "realization",
+  STRUCTURE_VERIFICATION: "structure_verification",
+  QA_VERIFICATION: "qa_verification",
+  CORRECTION: "correction",
+  COMPLETED: "completed",
+  CANCELLED: "cancelled",
+  DELETED: "deleted"
+});
+
+export function canSignRealization(entry, user, permissions) {
+  return !!entry && !!user && user.role === "collaborator" &&
+    !!permissions?.canSeeEntry?.(entry) && !entry.realization_signed_at &&
+    [OPERATION_STATUSES.DRAFT, OPERATION_STATUSES.RETURNED].includes(entry.status) &&
+    entry.workflow_stage === WORKFLOW_STAGES.REALIZATION;
+}
+export function canVerifyStructure(entry, user, permissions) {
+  return !!entry && !!user && user.role === "structure_verifier" &&
+    !!permissions?.canVerifyStructure?.(entry);
+}
+export function canVerifyQA(entry, user, permissions) {
+  return !!entry && !!user && user.role === "quality_assurance" &&
+    !!permissions?.canSeeEntry?.(entry) &&
+    entry.status === OPERATION_STATUSES.QA_PENDING && !!entry.verified_at &&
+    !!entry.verified_by_id && entry.verified_by_id !== user.id &&
+    entry.realization_signed_by_id !== user.id && !entry.verification_exempt;
+}
+export function canRejectOperation(entry, user, permissions) {
+  if (!entry || !user || entry.deleted || entry.status === OPERATION_STATUSES.CANCELLED) return false;
+  if (entry.workflow_stage === WORKFLOW_STAGES.REALIZATION) {
+    return user.role === "collaborator" && !!permissions?.canSeeEntry?.(entry) &&
+      !entry.realization_signed_at;
+  }
+  if (entry.workflow_stage === WORKFLOW_STAGES.STRUCTURE_VERIFICATION) {
+    return canVerifyStructure(entry, user, permissions);
+  }
+  if (entry.workflow_stage === WORKFLOW_STAGES.QA_VERIFICATION) {
+    return user.role === "quality_assurance" && !!permissions?.canSeeEntry?.(entry);
+  }
+  return false;
+}
+export function canCorrectOperation(entry, user) {
+  return !!entry && !!user && !entry.deleted &&
+    entry.workflow_stage === WORKFLOW_STAGES.CORRECTION &&
+    entry.declared_by_id === user.id;
+}
+export function canCancelOperation(entry, user, permissions) {
+  return !!entry && !!user && !entry.deleted &&
+    entry.status !== OPERATION_STATUSES.CANCELLED &&
+    !!permissions?.sameCompany?.(entry) && !!permissions?.canSeeEntry?.(entry) &&
+    (user.role === "quality_assurance" || canVerifyStructure(entry, user, permissions));
+}
+export function canLogicallyDeleteOperation(entry, user) {
+  return !!entry && !!user && user.role === "global_admin" && !entry.deleted &&
+    entry.status !== OPERATION_STATUSES.DELETED;
+}
+export function getOperationActionEligibility(entry, user, permissions) {
+  return {
+    signRealization: canSignRealization(entry, user, permissions),
+    verifyStructure: canVerifyStructure(entry, user, permissions),
+    verifyQA: canVerifyQA(entry, user, permissions),
+    reject: canRejectOperation(entry, user, permissions),
+    correct: canCorrectOperation(entry, user),
+    cancel: canCancelOperation(entry, user, permissions),
+    logicallyDelete: canLogicallyDeleteOperation(entry, user)
+  };
+}
