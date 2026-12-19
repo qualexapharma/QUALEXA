@@ -200,10 +200,10 @@
     }
     if(changed)saveDB();
   }
-  // Filtre les opérations des registres supplémentaires selon les droits de visibilité de l’utilisateur connecté.
-  function businessScopeRows(rows){
+  // Fonction globale pour garantir sa disponibilité dans tous les modules/scripts de l’application.
+  window.businessScopeRows = function(rows){
     return (Array.isArray(rows)?rows:[]).filter(entry=>canSeeEntry(entry));
-  }
+  };
   function availableBusinessRegisters(){
     return (db.registers||[]).filter(r=>r.predefined_key&&r.active&&
       (isAdmin()||(r.company_id===currentUser?.company_id&&
@@ -236,7 +236,7 @@
     renderPredefinedRegisterAdmin();
     const registers=availableBusinessRegisters();
     $("businessRegisterTable").innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
-    const ops=businessScopeRows(db.entries.filter(x=>x.register_id));
+    const ops=window.window.businessScopeRows(db.entries.filter(x=>x.register_id));
     const visible=ops.filter(x=>isAdmin()||(x.company_id===currentUser?.company_id&&x.department===currentUser?.department));
     const rows=[];
     for(const op of visible){
@@ -329,7 +329,7 @@
     }).join("");
   }
   function exportBusinessCsv(){
-    const ops=businessScopeRows(db.entries.filter(x=>x.register_id));
+    const ops=window.window.businessScopeRows(db.entries.filter(x=>x.register_id));
     const rows=[];
     for(const op of ops){
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
@@ -346,7 +346,7 @@
     audit("EXPORT_BUSINESS_REGISTERS","register_definitions","all",`Export des registres métier : ${rows.length} ligne(s), modes A/B`);
   }
   function exportBusinessPdf(){
-    const ops=businessScopeRows(db.entries.filter(x=>x.register_id)),rows=[];
+    const ops=window.window.businessScopeRows(db.entries.filter(x=>x.register_id)),rows=[];
     for(const op of ops){const events=db.operation_events.filter(e=>e.operation_id===op.id);if(op.record_mode==="A")for(const ev of events)rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"A",event:ev.event_type,date:ev.event_at,status:ev.status,data:{...op.operation_data,...(ev.event_data||{})}});else{const end=events.find(e=>e.event_type==="end");rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"B",event:"Opération complète",date:op.operation_start_at,end:end?.event_at||"",status:`${op.status} / Fin : ${end?.status||"Non déclarée"}`,data:{...op.operation_data,start_event_data:events.find(e=>e.event_type==="start")?.event_data||{},end_event_data:end?.event_data||{},end_event_declared_by:end?.declared_by_name||"",end_event_declared_at:end?.declared_at||"",end_event_status:end?.status||"Non déclarée"}});}}
     const w=window.open("","_blank");if(!w){toast("Autorise les fenêtres contextuelles pour générer le PDF.");return;}
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Registres métier</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial;color:#203040}h1{font-size:18px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd5dd;padding:5px;text-align:left;vertical-align:top}th{background:#eaf0f5}</style></head><body><h1>QUALEXA E-Logbook – Registres métier</h1><p>Exporté le ${esc(fmt(new Date()))} · ${rows.length} ligne(s)</p><table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Date début / événement</th><th>Fin</th><th>Statut</th><th>Données</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.structure)}</td><td>${r.mode}</td><td>${esc(r.event)}</td><td>${esc(fmt(r.date))}</td><td>${esc(r.end?fmt(r.end):"—")}</td><td>${esc(r.status)}</td><td>${esc(JSON.stringify(r.data))}</td></tr>`).join("")}</tbody></table><script>window.onload=()=>window.print();</script></body></html>`);
