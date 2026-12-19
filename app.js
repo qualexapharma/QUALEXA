@@ -88,7 +88,7 @@
   function showLanding(){ $("landingView").classList.remove("hidden");$("loginView").classList.add("hidden");$("appView").classList.add("hidden"); }
   function showLogin(msg=""){ $("landingView").classList.add("hidden");$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
   function showApp(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("appView").classList.remove("hidden"); }
-  function canAccessStock(){return isAdmin()||isQA()||currentUser?.department==="Gestion de stock";}
+  function canAccessStock(){return !!currentUser;}
   function page(name){ if(name==="stock"&&!canAccessStock()){toast("Accès réservé à la Gestion de stock, à l’Assurance qualité ou à l’administrateur.");return;} if(name==="users"&&!canManageUsers()){toast("Accès réservé à l’administrateur ou au modérateur de structure.");return;} if(name==="export"&&!(isAdmin()||currentUser?.level==="verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",stock:"Gestion de stock",export:"Exports & rapports",users:"Paramètres"})[name]; }
   async function apiFetch(path, options={}){
     const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});
@@ -333,7 +333,7 @@
   }
   async function createInventoryMovement(e){
     e.preventDefault();
-    try{await apiFetch("/api/inventory/movements",{method:"POST",body:JSON.stringify({item_id:$("movementItem").value,movement_type:$("movementType").value,quantity:$("movementQuantity").value,adjustment_direction:$("movementAdjustmentDirection").value,destination_structure_id:$("movementDestination").value||null,reference:$("movementReference").value,reason:$("movementReason").value})});await loadCloudData();e.target.reset();refreshAll();toast("Mouvement déclaré. Il ne modifie le stock qu’après vérification finale AQ.");}
+    try{await apiFetch("/api/inventory/movements",{method:"POST",body:JSON.stringify({item_id:$("movementItem").value,movement_type:$("movementType").value,quantity:$("movementQuantity").value,adjustment_direction:$("movementAdjustmentDirection").value,source_structure_id:$("movementSource").value||null,destination_structure_id:$("movementDestination").value||null,reference:$("movementReference").value,reason:$("movementReason").value})});await loadCloudData();e.target.reset();refreshAll();toast("Mouvement déclaré. Il ne modifie le stock qu’après vérification finale AQ.");}
     catch(error){toast(error.message);}
   }
   function renderInventory(){
@@ -341,7 +341,17 @@
     const companies=isAdmin()?db.companies:db.companies.filter(x=>x.id===currentUser?.company_id);
     $("inventoryCompany").innerHTML=companies.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");$("inventoryCompany").disabled=!isAdmin();
     const structures=db.structures.filter(s=>s.company_id===$("inventoryCompany").value&&s.active!==false);
-    $("movementDestination").innerHTML='<option value="">Sélectionner une structure</option>'+structures.filter(s=>s.name!=="Gestion de stock").map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+    const stockStructure=structures.find(s=>s.name==="Gestion de stock"),ownStructure=structures.find(s=>s.name===currentUser?.department);
+    const structureOptions='<option value="">Sélectionner une structure</option>'+structures.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+    $("movementSource").innerHTML=structureOptions;$("movementDestination").innerHTML=structureOptions;
+    if(currentUser?.department==="Gestion de stock"){$("movementSource").value=stockStructure?.id||"";$("movementDestination").value="";}
+    else{$("movementSource").value=stockStructure?.id||"";$("movementDestination").value=ownStructure?.id||"";}
+    const canManageStockItems=isAdmin()||currentUser?.department==="Gestion de stock";
+    $("inventoryItemForm").classList.toggle("hidden",!canManageStockItems);
+    $("inventoryMovementForm").classList.toggle("hidden",isQA()||currentUser?.role==="viewer");
+    const movementType=$("movementType");
+    if(!canManageStockItems){movementType.innerHTML='<option value="issue">Sortie / demande</option><option value="return">Retour vers le stock</option>';}
+    else movementType.innerHTML='<option value="reception">Réception</option><option value="issue">Sortie / demande</option><option value="return">Retour</option><option value="adjustment">Ajustement</option>';
     const items=businessScopeRows(db.inventory_items);
     $("movementItem").innerHTML=items.map(x=>`<option value="${esc(x.id)}">${esc(x.code)} – ${esc(x.name)} (lot ${esc(x.lot_number||"—")})</option>`).join("");
     $("inventoryItemsTable").innerHTML=items.length?`<table><thead><tr><th>Code</th><th>Article</th><th>Lot</th><th>Unité</th><th>Stock disponible</th><th>Seuil minimum</th><th>Emplacement</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.lot_number||"—")}</td><td>${esc(x.unit)}</td><td><b>${Number(x.quantity).toLocaleString("fr-FR")}</b></td><td>${Number(x.minimum_quantity).toLocaleString("fr-FR")}</td><td>${esc(x.location||"—")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Aucun article en stock.</div>';
@@ -407,7 +417,7 @@
     $("businessOperationRegister").addEventListener("change",renderBusinessOperationFields);
     $("newBusinessOperationBtn").addEventListener("click",openBusinessOperationDialog);
     $("inventoryItemForm").addEventListener("submit",createInventoryItem);
-    $("inventoryMovementForm").addEventListener("submit",createInventoryMovement);
+    $("inventoryMovementForm").addEventListener("submit",createInventoryMovement);$("movementType").addEventListener("change",()=>{const structures=db.structures.filter(s=>s.company_id===$("inventoryCompany").value&&s.active!==false),stock=structures.find(s=>s.name==="Gestion de stock"),own=structures.find(s=>s.name===currentUser?.department);if($("movementType").value==="return"){$("movementSource").value=own?.id||"";$("movementDestination").value=stock?.id||"";}else if($("movementType").value==="issue"){$("movementSource").value=stock?.id||"";$("movementDestination").value=own?.id||"";}});
     $("inventoryCompany").addEventListener("change",renderInventory);
     $("exportBusinessCsvBtn").addEventListener("click",exportBusinessCsv);
     $("exportBusinessPdfBtn").addEventListener("click",exportBusinessPdf);
