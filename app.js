@@ -14,7 +14,7 @@
   const datePart = d => d ? new Date(d).toLocaleDateString("fr-FR") : "—";
   const timePart = d => d ? new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "—";
   const toast = msg => { const el=$("toast"), modal=document.querySelector("dialog:modal"); if(modal && !modal.contains(el)) modal.appendChild(el); else if(!modal && el.parentElement!==document.body) document.body.appendChild(el); el.textContent=msg; el.classList.add("show"); clearTimeout(el._hideTimer); el._hideTimer=setTimeout(()=>{el.classList.remove("show");if(el.parentElement!==document.body)document.body.appendChild(el);},3800); };
-  let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[], inventory_items:[], inventory_movements:[], inventory_movement_signatures:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
+  let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
   const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"admin", level:"admin", department:"Toutes les structures", company_id:"*", active:true };
 
   function loadDB(){
@@ -88,8 +88,7 @@
   function showLanding(){ $("landingView").classList.remove("hidden");$("loginView").classList.add("hidden");$("appView").classList.add("hidden"); }
   function showLogin(msg=""){ $("landingView").classList.add("hidden");$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
   function showApp(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("appView").classList.remove("hidden"); }
-  function canAccessStock(){return !!currentUser;}
-  function page(name){ if(name==="stock"&&!canAccessStock()){toast("Accès réservé à la Gestion de stock, à l’Assurance qualité ou à l’administrateur.");return;} if(name==="users"&&!canManageUsers()){toast("Accès réservé à l’administrateur ou au modérateur de structure.");return;} if(name==="export"&&!(isAdmin()||currentUser?.level==="verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",stock:"Gestion de stock",export:"Exports & rapports",users:"Paramètres"})[name]; }
+  function page(name){ if(name==="users"&&!canManageUsers()){toast("Accès réservé à l’administrateur ou au modérateur de structure.");return;} if(name==="export"&&!(isAdmin()||currentUser?.level==="verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",export:"Exports & rapports",users:"Paramètres"})[name]; }
   async function apiFetch(path, options={}){
     const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});
     const payload=await response.json().catch(()=>({}));
@@ -109,9 +108,6 @@
       structures:Array.isArray(data.structures)?data.structures:[],
       registers:Array.isArray(data.registers)?data.registers:[],
       operation_events:Array.isArray(data.operation_events)?data.operation_events:[],
-      inventory_items:Array.isArray(data.inventory_items)?data.inventory_items:[],
-      inventory_movements:Array.isArray(data.inventory_movements)?data.inventory_movements:[],
-      inventory_movement_signatures:Array.isArray(data.inventory_movement_signatures)?data.inventory_movement_signatures:[]
     };
     // Reconstitue les informations d'équipement utilisées par l'interface historique.
     for(const entry of db.entries){
@@ -352,45 +348,6 @@
       return `<label>${esc(f.label)} ${f.required?"*":""}${input}</label>`;
     }).join("");
   }
-  async function createInventoryItem(e){
-    e.preventDefault();
-    try{await apiFetch("/api/inventory/items",{method:"POST",body:JSON.stringify({company_id:$("inventoryCompany").value,code:$("inventoryCode").value,name:$("inventoryName").value,category:$("inventoryCategory").value,unit:$("inventoryUnit").value,lot_number:$("inventoryLot").value,expiry_date:$("inventoryExpiry").value||null,minimum_quantity:$("inventoryMinimum").value,location:$("inventoryLocation").value})});await loadCloudData();e.target.reset();refreshAll();toast("Article créé. Le stock initial est à zéro ; une réception doit être déclarée.");}
-    catch(error){toast(error.message);}
-  }
-  async function createInventoryMovement(e){
-    e.preventDefault();
-    try{await apiFetch("/api/inventory/movements",{method:"POST",body:JSON.stringify({item_id:$("movementItem").value,movement_type:$("movementType").value,quantity:$("movementQuantity").value,adjustment_direction:$("movementAdjustmentDirection").value,source_structure_id:$("movementSource").value||null,destination_structure_id:$("movementDestination").value||null,reference:$("movementReference").value,reason:$("movementReason").value})});await loadCloudData();e.target.reset();refreshAll();toast("Mouvement déclaré. Il ne modifie le stock qu’après vérification finale AQ.");}
-    catch(error){toast(error.message);}
-  }
-  function renderInventory(){
-    if(!$("inventoryItemsTable"))return;
-    const companies=isAdmin()?db.companies:db.companies.filter(x=>x.id===currentUser?.company_id);
-    $("inventoryCompany").innerHTML=companies.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");$("inventoryCompany").disabled=!isAdmin();
-    const structures=db.structures.filter(s=>s.company_id===$("inventoryCompany").value&&s.active!==false);
-    const stockStructure=structures.find(s=>s.name==="Gestion de stock"),ownStructure=structures.find(s=>s.name===currentUser?.department);
-    const structureOptions='<option value="">Sélectionner une structure</option>'+structures.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-    $("movementSource").innerHTML=structureOptions;$("movementDestination").innerHTML=structureOptions;
-    if(currentUser?.department==="Gestion de stock"){$("movementSource").value="";$("movementDestination").value=stockStructure?.id||"";}
-    else{$("movementSource").value=stockStructure?.id||"";$("movementDestination").value=ownStructure?.id||"";}
-    const canManageStockItems=isAdmin()||(currentUser?.department==="Gestion de stock"&&currentUser?.role!=="viewer");
-    $("inventoryItemForm").classList.toggle("hidden",!canManageStockItems);
-    $("inventoryMovementForm").classList.toggle("hidden",isQA()||currentUser?.role==="viewer");
-    const movementType=$("movementType");
-    if(!canManageStockItems){movementType.innerHTML='<option value="issue">Sortie / demande</option><option value="return">Retour vers le stock</option>';}
-    else movementType.innerHTML='<option value="reception">Réception</option><option value="issue">Sortie / demande</option><option value="return">Retour</option><option value="adjustment">Ajustement</option>';
-    const items=businessScopeRows(db.inventory_items);
-    $("movementItem").innerHTML=items.map(x=>`<option value="${esc(x.id)}">${esc(x.code)} – ${esc(x.name)} (lot ${esc(x.lot_number||"—")})</option>`).join("");
-    $("inventoryItemsTable").innerHTML=items.length?`<table><thead><tr><th>Code</th><th>Article</th><th>Lot</th><th>Unité</th><th>Stock disponible</th><th>Seuil minimum</th><th>Emplacement</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.lot_number||"—")}</td><td>${esc(x.unit)}</td><td><b>${Number(x.quantity).toLocaleString("fr-FR")}</b></td><td>${Number(x.minimum_quantity).toLocaleString("fr-FR")}</td><td>${esc(x.location||"—")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Aucun article en stock.</div>';
-    const moves=businessScopeRows(db.inventory_movements);
-    $("inventoryMovementsTable").innerHTML=moves.length?`<h4>Historique des mouvements</h4><table><thead><tr><th>Date</th><th>Article</th><th>Type</th><th>Quantité</th><th>Déclarant</th><th>Statut</th><th>Signatures</th><th>Action</th></tr></thead><tbody>${moves.map(m=>{const item=items.find(x=>x.id===m.item_id);const stage=m.status==="Brouillon"?"realization":m.status==="En attente de vérification stock"?"structure_verification":m.status==="En attente de vérification AQ"?"qa_verification":null;const can=(stage==="realization"&&m.declared_by_id===currentUser?.id)||(stage==="structure_verification"&&currentUser?.level==="verifier"&&currentUser.department==="Gestion de stock")||(stage==="qa_verification"&&isQA());const signatures=(db.inventory_movement_signatures||[]).filter(s=>s.movement_id===m.id).sort((a,b)=>new Date(a.signed_at)-new Date(b.signed_at)).map(s=>`${s.signature_stage==="realization"?"Réalisation":s.signature_stage==="structure_verification"?"Superviseur stock":"AQ"} : ${esc(s.signer_name)} · ${esc(fmt(s.signed_at))}`).join("<br>");return `<tr><td>${esc(fmt(m.declared_at))}</td><td>${esc(item?.code||m.item_id)}</td><td>${esc(m.movement_type)}</td><td>${Number(m.quantity).toLocaleString("fr-FR")} ${esc(m.unit)}</td><td>${esc(m.declared_by_name)}</td><td>${esc(m.status)}</td><td>${signatures||"—"}</td><td>${can?`<button class="secondary" data-stock-sign="${esc(m.id)}" data-stage="${stage}">Signer</button>`:"—"}</td></tr>`;}).join("")}</tbody></table>`:'<div class="empty">Aucun mouvement de stock.</div>';
-    $("inventoryMovementsTable").querySelectorAll("[data-stock-sign]").forEach(b=>b.onclick=()=>signInventoryMovement(b.dataset.stockSign,b.dataset.stage));
-  }
-  async function signInventoryMovement(id,stage){
-    const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;
-    const comment=prompt("Commentaire (facultatif) :")||"";
-    try{await apiFetch(`/api/inventory/movements/${encodeURIComponent(id)}/sign`,{method:"POST",body:JSON.stringify({stage,password,comment})});await loadCloudData();refreshAll();toast("Signature du mouvement enregistrée.");}
-    catch(error){toast(error.message);}
-  }
   function exportBusinessCsv(){
     const ops=businessScopeRows(db.entries.filter(x=>x.register_id));
     const rows=[];
@@ -442,18 +399,6 @@
     $("businessOperationForm").addEventListener("submit",createBusinessOperation);
     $("businessOperationRegister").addEventListener("change",renderBusinessOperationFields);
     $("newBusinessOperationBtn").addEventListener("click",openBusinessOperationDialog);
-    $("inventoryItemForm").addEventListener("submit",createInventoryItem);
-    $("inventoryMovementForm").addEventListener("submit",createInventoryMovement);$("movementType").addEventListener("change",()=>{
-      const structures=db.structures.filter(s=>s.company_id===$("inventoryCompany").value&&s.active!==false),stock=structures.find(s=>s.name==="Gestion de stock"),own=structures.find(s=>s.name===currentUser?.department),other=structures.find(s=>s.name!=="Gestion de stock");
-      if(currentUser?.department==="Gestion de stock"||isAdmin()){
-        if($("movementType").value==="reception"){$("movementSource").value="";$("movementDestination").value=stock?.id||"";}
-        else if($("movementType").value==="issue"){$("movementSource").value=stock?.id||"";$("movementDestination").value=other?.id||"";}
-        else if($("movementType").value==="return"){$("movementSource").value=other?.id||"";$("movementDestination").value=stock?.id||"";}
-        else{$("movementSource").value="";$("movementDestination").value="";}
-      }else if($("movementType").value==="return"){$("movementSource").value=own?.id||"";$("movementDestination").value=stock?.id||"";}
-      else if($("movementType").value==="issue"){$("movementSource").value=stock?.id||"";$("movementDestination").value=own?.id||"";}
-    });
-    $("inventoryCompany").addEventListener("change",renderInventory);
     $("exportBusinessCsvBtn").addEventListener("click",exportBusinessCsv);
     $("exportBusinessPdfBtn").addEventListener("click",exportBusinessPdf);
     addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});
@@ -486,8 +431,8 @@
     currentUser=null;db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[]};
     showLogin("Session fermée.");$("loginPassword").value="";
   }
-  function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent="QUALEXA · E-Logbook";$("stockNavBtn").classList.toggle("hidden",!canAccessStock());$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isQA())));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isModerator()));$("addEntryBtn").classList.toggle("hidden",currentUser.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement"))); }
-  function refreshAll(){ synchronizeExpiredCleaningStatuses();renderDashboard();renderEquipment();renderEntries();renderAudit();renderUsers();fillOptions();fillExportEquipmentOptions();renderBusinessRegisters();renderInventory(); }
+  function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent="QUALEXA · E-Logbook";$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isQA())));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.level==="verifier"||isModerator()));$("addEntryBtn").classList.toggle("hidden",currentUser.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement"))); }
+  function refreshAll(){ synchronizeExpiredCleaningStatuses();renderDashboard();renderEquipment();renderEntries();renderAudit();renderUsers();fillOptions();fillExportEquipmentOptions();renderBusinessRegisters(); }
   function table(headers,rows){ if(!rows.length)return '<div class="empty">Aucun enregistrement à afficher.</div>';return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`; }
   // Rendu du registre par clés explicites : l'ordre des valeurs d'un tableau ne peut plus décaler les colonnes.
   function keyedTable(columns, records, className=""){
@@ -600,7 +545,7 @@
     });
     $("auditTable").innerHTML=table(["Date / heure","Utilisateur","Action","Objet","Identifiant opération / enregistrement","Ancienne valeur","Nouvelle valeur","Justification","Détails"],rows.map(a=>[fmt(a.timestamp||a.occurred_at),esc(a.actor_name),esc(a.action_type||a.action),esc(a.table_name),esc(a.operation_id||a.record_id||"—"),esc(a.old_value?JSON.stringify(a.old_value):"—"),esc(a.new_value?JSON.stringify(a.new_value):"—"),esc(a.reason||"—"),esc(a.summary||"")]));
   }
-  function renderUsers(){if(!canManageUsers())return;updateDangerControls();const scoped=isAdmin()?db.users:db.users.filter(u=>u.company_id===currentUser.company_id&&u.department===currentUser.department&&u.role!=="admin");$("usersTable").innerHTML=table(["Nom","Identifiant","Entreprise","Structure","Rôle","Statut","Actions"],scoped.map(u=>[esc(u.full_name),esc(u.username),esc(companyName(u.company_id)),esc(u.department||"—"),esc(roleLabel(u)),u.active===false?badge("Verrouillé"):badge("Actif"),u.role==="admin"?"Compte protégé":`<button class="action-btn" data-edituser="${u.id}">Modifier</button>${isAdmin()?`<button class="action-btn ${u.active===false?"":"danger-btn"}" data-toggleuser="${u.id}">${u.active===false?"Déverrouiller":"Verrouiller"}</button><button class="action-btn danger-btn" data-deleteuser="${u.id}">Désactiver</button>`:""}`]));$all("[data-edituser]").forEach(b=>b.onclick=()=>openUserDialog(b.dataset.edituser));$all("[data-toggleuser]").forEach(b=>b.onclick=()=>toggleUserLock(b.dataset.toggleuser));$all("[data-deleteuser]").forEach(b=>b.onclick=()=>deleteUser(b.dataset.deleteuser));if(isAdmin()){$("companiesTable").innerHTML=table(["Entreprise","Identifiant","Structures"],db.companies.map(c=>[esc(c.name),esc(c.id),esc(DEPARTMENTS.join(", "))]));}else if($("companiesTable"))$("companiesTable").innerHTML="";refreshSettingsEditor();}
+  function renderUsers(){if(!canManageUsers())return;updateDangerControls();const scoped=isAdmin()?db.users:db.users.filter(u=>u.company_id===currentUser.company_id&&u.department===currentUser.department&&u.role!=="admin");$("usersTable").innerHTML=table(["Nom","Identifiant","Entreprise","Structure","Rôle","Statut","Actions"],scoped.map(u=>[esc(u.full_name),esc(u.username),esc(companyName(u.company_id)),esc(u.department||"—"),esc(roleLabel(u)),u.active===false?badge("Verrouillé"):badge("Actif"),u.role==="admin"?"Compte protégé":`<button class="action-btn" data-edituser="${u.id}">Modifier</button>${isAdmin()?`<button class="action-btn ${u.active===false?"":"danger-btn"}" data-toggleuser="${u.id}">${u.active===false?"Déverrouiller":"Verrouiller"}</button><button class="action-btn danger-btn" data-deleteuser="${u.id}">Désactiver</button>`:""}`]));$all("[data-edituser]").forEach(b=>b.onclick=()=>openUserDialog(b.dataset.edituser));$all("[data-toggleuser]").forEach(b=>b.onclick=()=>toggleUserLock(b.dataset.toggleuser));$all("[data-deleteuser]").forEach(b=>b.onclick=()=>deleteUser(b.dataset.deleteuser));if(isAdmin()){$("companiesTable").innerHTML=table(["Entreprise","Identifiant","Structures"],db.companies.map(c=>[esc(c.name),esc(c.company_identifier||c.id),esc(DEPARTMENTS.join(", "))]));}else if($("companiesTable"))$("companiesTable").innerHTML="";refreshSettingsEditor();}
   async function toggleUserLock(id){if(!isAdmin())return;const u=db.users.find(x=>x.id===id);if(!u||u.role==="admin")return;const next=u.active===false;if(!confirm(`${next?"Déverrouiller":"Verrouiller"} le compte ${u.username} ?`))return;try{await apiFetch(`/api/users/${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({active:next})});await loadCloudData();refreshAll();toast(next?"Compte déverrouillé.":"Compte verrouillé.");}catch(error){toast(error.message||"Modification du compte impossible.");}}
 async function deleteUser(id){if(!isAdmin()){toast("Seul l’administrateur peut désactiver un compte.");return;}const u=db.users.find(x=>x.id===id);if(!u||u.role==="admin")return;if(!confirm(`Désactiver le compte ${u.username} ? Les opérations et signatures historiques seront conservées.`))return;try{await apiFetch(`/api/users/${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({active:false})});await loadCloudData();refreshAll();toast("Compte désactivé. Les historiques sont conservés.");}catch(error){toast(error.message||"Désactivation impossible.");}}
   async function addCompany(){if(!isAdmin())return;const name=$("newCompanyName").value.trim();if(!name){toast("Saisir le nom de l’entreprise.");return;}if(db.companies.some(c=>c.name.toLowerCase()===name.toLowerCase())){toast("Cette entreprise existe déjà.");return;}try{await apiFetch("/api/companies",{method:"POST",body:JSON.stringify({name})});await loadCloudData();$("newCompanyName").value="";fillOptions();renderUsers();toast("Entreprise et structures par défaut enregistrées dans le Cloud.");}catch(error){toast(error.message||"Création de l’entreprise impossible.");}}
