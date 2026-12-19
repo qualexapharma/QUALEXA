@@ -2728,9 +2728,11 @@ app.post('/api/operation-events/:id/sign', authenticate, async(req,res,next)=>{
 
 app.post('/api/inventory/items',authenticate,async(req,res,next)=>{
   try{
-    const d=req.body??{},name=normalizeText(d.name),code=normalizeText(d.code),unit=normalizeText(d.unit);
+    const d=req.body??{},name=normalizeText(d.name),code=normalizeText(d.code),unit=normalizeText(d.unit),minimum=Number(d.minimum_quantity??0);
     if(req.auth.role==='viewer'||isQaUser(req.auth)) throw httpError('Création d’article réservée à la Gestion de stock.',403);
-    if(!name||!code||!unit) throw httpError('Code, désignation et unité obligatoires.');
+    if(!name||!code||!unit||name.length>180||code.length>80||unit.length>30) throw httpError('Code, désignation et unité obligatoires (longueurs maximales : 80/180/30).');
+    if(!Number.isFinite(minimum)||minimum<0) throw httpError('Le seuil minimum doit être un nombre positif ou nul.');
+    if(d.expiry_date&&Number.isNaN(new Date(d.expiry_date).getTime())) throw httpError('Date de péremption invalide.');
     const item=await withUserTransaction(req.auth,async client=>{
       if(!isGlobalAdmin(req.auth)&&(!req.auth.company_id||req.auth.department!=='Gestion de stock')) throw httpError('Création d’article réservée à la Gestion de stock.',403);
       const companyId=isGlobalAdmin(req.auth)?d.company_id:req.auth.company_id;
@@ -2739,7 +2741,7 @@ app.post('/api/inventory/items',authenticate,async(req,res,next)=>{
       const result=await client.query(
         `INSERT INTO public.inventory_items(id,company_id,code,name,category,unit,lot_number,expiry_date,quantity,minimum_quantity,location,item_data,created_by_id)
          VALUES($1,$2,$3,$4,$5,$6,$7,$8,0,$9,$10,$11::jsonb,$12) RETURNING *`,
-        [id,companyId,code,name,normalizeText(d.category)||null,unit,normalizeText(d.lot_number)||null,d.expiry_date||null,Number(d.minimum_quantity)||0,normalizeText(d.location)||null,JSON.stringify(d.item_data||{}),req.auth.user_id]
+        [id,companyId,code,name,normalizeText(d.category)||null,unit,normalizeText(d.lot_number)||null,d.expiry_date||null,minimum,normalizeText(d.location)||null,JSON.stringify(d.item_data||{}),req.auth.user_id]
       );
       await writeAudit(client,req.auth,{action:'INVENTORY_ITEM_CREATED',table:'inventory_items',id,companyId,summary:`Création article stock ${code} – ${name}`,newValue:result.rows[0]});
       return result.rows[0];
