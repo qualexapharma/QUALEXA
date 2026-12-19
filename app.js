@@ -200,6 +200,10 @@
     }
     if(changed)saveDB();
   }
+  // Filtre les opérations des registres supplémentaires selon les droits de visibilité de l’utilisateur connecté.
+  function businessScopeRows(rows){
+    return (Array.isArray(rows)?rows:[]).filter(entry=>canSeeEntry(entry));
+  }
   function availableBusinessRegisters(){
     return (db.registers||[]).filter(r=>r.predefined_key&&r.active&&
       (isAdmin()||(r.company_id===currentUser?.company_id&&
