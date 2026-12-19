@@ -1,10 +1,6 @@
-/* ============================================================
- * E-Logbook GMP — Initialisation, tableau de bord, équipements et registre principal.
- * Version 9.4 — organisation du code sans changement fonctionnel.
- * ============================================================ */
+/* Initialisation, tableau de bord, équipements et registre principal. */
 
   function init(){
-    // Le mode actif est choisi sur l’écran de connexion ; les sessions Cloud restent gérées par l’API.
     setInterval(()=>{if(currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}},60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}});
     bindElement("loginForm","submit",login);bindElement("openElogbookBtn","click",enterElogbook);bindElement("moduleLogoutBtn","click",logout);bindElement("consultingForm","submit",submitConsultingRequest);$all("[data-open-consulting]").forEach(b=>b.addEventListener("click",openConsultingModal));$all("[data-close-consulting]").forEach(b=>b.addEventListener("click",closeConsultingModal));bindElement("consultingModal","click",e=>{if(e.target===$("consultingModal"))closeConsultingModal();});$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));initLandingPreferences();
