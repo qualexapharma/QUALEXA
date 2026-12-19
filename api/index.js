@@ -2583,19 +2583,30 @@ app.post('/api/register-operations', authenticate, async (req,res,next) => {
         if(!eq.rowCount) throw httpError('Ce registre exige un équipement valide.');
         equipment=eq.rows[0].id;
       }
-      const values=d.values&&typeof d.values==='object'&&!Array.isArray(d.values)?d.values:{};
+      const supplied=d.values&&typeof d.values==='object'&&!Array.isArray(d.values)?d.values:{};
       const fields=Array.isArray(r.fields)?r.fields:[];
+      const values={};
       for(const field of fields){
-        const value=values[field.key];
+        let value=supplied[field.key];
         if(field.required && (value===undefined || value===null || String(value).trim()==='')) throw httpError(`Le champ « ${field.label} » est obligatoire.`);
-        if(field.type==='select' && value && !field.options.includes(String(value))) throw httpError(`Valeur non autorisée pour « ${field.label} ».`);
-        if(field.type==='number' && value!==undefined && value!=='' && !Number.isFinite(Number(value))) throw httpError(`Valeur numérique invalide pour « ${field.label} ».`);
+        if(value===undefined||value===null||value==='') { values[field.key]=null; continue; }
+        if(field.type==='select' && !field.options.includes(String(value))) throw httpError(`Valeur non autorisée pour « ${field.label} ».`);
+        if(field.type==='number'){
+          if(!Number.isFinite(Number(value))) throw httpError(`Valeur numérique invalide pour « ${field.label} ».`);
+          value=Number(value);
+        }else if(field.type==='checkbox'){
+          value=value===true||value==='true'||value==='on';
+        }else{
+          value=String(value).trim();
+          if(value.length>5000) throw httpError(`Le champ « ${field.label} » dépasse 5 000 caractères.`);
+        }
+        values[field.key]=value;
       }
       const start=new Date(d.event_at??d.operation_start_at??'');
       if(Number.isNaN(+start)||start>new Date()) throw httpError('Date et heure de début valides obligatoires.');
       const id=randomUUID(),now=new Date().toISOString();
       const code=(await client.query('SELECT public.next_operation_code($1,$2) AS code',[r.company_id,now])).rows[0].code;
-      const payload={...values,register_name:r.name,register_description:r.description,record_mode:r.record_mode,realizer_name:req.auth.full_name,created_by_id:req.auth.user_id,created_by_name:req.auth.full_name,declared_by_id:req.auth.user_id,declared_by_name:req.auth.full_name,operation_start_at:start.toISOString(),operation_end_at:null};
+      const payload={...values,register_name:r.name,register_description:r.description,register_fields_snapshot:fields,record_mode:r.record_mode,realizer_name:req.auth.full_name,created_by_id:req.auth.user_id,created_by_name:req.auth.full_name,declared_by_id:req.auth.user_id,declared_by_name:req.auth.full_name,operation_start_at:start.toISOString(),operation_end_at:null};
       const op=await client.query(
         `INSERT INTO public.operations
           (id,company_id,structure_id,department,equipment_id,register_id,record_mode,operation_code,declaration_at,system_entered_at,operation_start_at,type,description,realizer_name,created_by_id,created_by_name,declared_by_id,declared_by_name,status,workflow_stage,operation_data)
@@ -2607,7 +2618,7 @@ app.post('/api/register-operations', authenticate, async (req,res,next) => {
       await client.query(
         `INSERT INTO public.operation_events(id,company_id,operation_id,event_type,event_at,declared_by_id,declared_by_name,description,status,workflow_stage,event_data)
          VALUES($1,$2,$3,'start',$4,$5,$6,$7,'Brouillon','realization',$8::jsonb)`,
-        [eventId,r.company_id,id,start.toISOString(),req.auth.user_id,req.auth.full_name,normalizeText(d.description)||r.name,JSON.stringify({values,register_name:r.name,record_mode:r.record_mode})]
+        [eventId,r.company_id,id,start.toISOString(),req.auth.user_id,req.auth.full_name,normalizeText(d.description)||r.name,JSON.stringify({values,register_name:r.name,register_fields_snapshot:fields,record_mode:r.record_mode})]
       );
       await writeAudit(client,req.auth,{action:'REGISTER_OPERATION_CREATED',table:'operations',id,companyId:r.company_id,department:r.department,operationCode:code,summary:`Déclaration « ${r.name} » – ${code}`,newValue:{register_id:r.id,record_mode:r.record_mode,values,event_id:eventId}});
       return publicOperation(op.rows[0]);
