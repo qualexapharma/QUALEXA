@@ -18,11 +18,13 @@ async function login(e){
         currentUser=await apiFetch("/api/me");
         await loadCloudData();
       }
-      showApp();setUserHeader();refreshAll();page("dashboard");
+      // Préparer l'interface avant de l'afficher : une erreur de rendu ne doit
+      // jamais laisser l'application visible avec currentUser réinitialisé.
+      setUserHeader();refreshAll();page("dashboard");showApp();
       $("loginPassword").value="";
     }catch(error){
       currentUser=null;
-      $("loginMessage").textContent=error.status===401?"Identifiant ou mot de passe incorrect, ou compte désactivé.":error.message;
+      showLogin(error.status===401?"Identifiant ou mot de passe incorrect, ou compte désactivé.":(error.message||"Échec de l'initialisation de la session."));
     }finally{if(submit)submit.disabled=false;}
   }
   async function logout(){
