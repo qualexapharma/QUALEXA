@@ -20,12 +20,13 @@
     const structure=(db.structures||[]).find(s=>s.company_id===companyId&&(s.id===structureId||s.name===department));
     return !!structure&&allowed.includes(structure.id);
   };
-  const canSeeDepartment = (d,companyId=null,structureId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isQA()?qaCanAccessStructure(structureId,d,companyId):String(currentUser?.department||"").trim()===String(d||"").trim()));
+  const canSeeDepartment = (d,companyId=null,structureId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isModerator() || (isQA()?qaCanAccessStructure(structureId,d,companyId):String(currentUser?.department||"").trim()===String(d||"").trim())));
   const canSeeEquipment = e => {
     if (!e) return false;
     // L'administrateur global doit voir tout le parc, indépendamment de sa structure de profil.
     if (isAdmin()) return true;
     if (!sameCompany(e)) return false;
+    if (isModerator()) return true;
     if (isQA()) return qaCanAccessStructure(e?.structure_id,e?.department,e?.company_id);
     const userStructure = String(currentUser?.structure_id||"").trim();
     const equipmentStructure = String(e?.structure_id||"").trim();
@@ -77,7 +78,7 @@ async function deleteUser(id){if(!isAdmin()){toast("Seul l’administrateur peut
     structure.active=next;audit(next?"ACTIVATE_STRUCTURE":"DEACTIVATE_STRUCTURE","structures",id,(next?"Activation":"Désactivation")+" de la structure "+structure.name+".",{active:!next},{active:next});
     saveDB();renderStructures();renderUsers();refreshSettingsEditor();fillOptions();toast(next?"Structure activée.":"Structure désactivée.");
   }
-  function refreshSettingsEditor(){if(!$("settingsCompany"))return;const previousCompany=$("settingsCompany").value,previousDepartment=$("settingsDepartment").value;const choices=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id);$("settingsCompany").innerHTML=choices.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");if(choices.some(c=>c.id===previousCompany))$("settingsCompany").value=previousCompany;if(isModerator())$("settingsCompany").disabled=true;else $("settingsCompany").disabled=false;const deps=isAdmin()?DEPARTMENTS:(db.structures||[]).filter(s=>s.company_id===currentUser.company_id&&s.active!==false).map(s=>s.name);$("settingsDepartment").innerHTML=deps.map(d=>`<option>${esc(d)}</option>`).join("");if(deps.includes(previousDepartment))$("settingsDepartment").value=previousDepartment;$("settingsDepartment").disabled=false;const key=`${$("settingsCompany").value}::${$("settingsDepartment").value}`;const configuredDays=db.settings.company_structure?.[key]?.cleaning_validity_days;$("cleaningValidityDays").value=configuredDays===undefined||configuredDays===null?7:configuredDays;$("cleaningMaxDays").value=db.settings.company_structure?.[key]?.cleaning_max_days??0;$("cleaningMaxLots").value=db.settings.company_structure?.[key]?.cleaning_max_lots??0;if($("mainRegisterMode"))$("mainRegisterMode").value=db.settings.company_structure?.[key]?.main_register_mode||"A";}
+  function refreshSettingsEditor(){if(!$("settingsCompany"))return;const previousCompany=$("settingsCompany").value,previousDepartment=$("settingsDepartment").value;const choices=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id);$("settingsCompany").innerHTML=choices.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");if(choices.some(c=>c.id===previousCompany))$("settingsCompany").value=previousCompany;if(isModerator())$("settingsCompany").disabled=true;else $("settingsCompany").disabled=false;const selectedCompany=$("settingsCompany").value;const deps=(db.structures||[]).filter(s=>s.company_id===selectedCompany&&s.active!==false).map(s=>s.name);$("settingsDepartment").innerHTML=deps.map(d=>`<option>${esc(d)}</option>`).join("");if(deps.includes(previousDepartment))$("settingsDepartment").value=previousDepartment;$("settingsDepartment").disabled=false;const key=`${$("settingsCompany").value}::${$("settingsDepartment").value}`;const configuredDays=db.settings.company_structure?.[key]?.cleaning_validity_days;$("cleaningValidityDays").value=configuredDays===undefined||configuredDays===null?7:configuredDays;$("cleaningMaxDays").value=db.settings.company_structure?.[key]?.cleaning_max_days??0;$("cleaningMaxLots").value=db.settings.company_structure?.[key]?.cleaning_max_lots??0;if($("mainRegisterMode"))$("mainRegisterMode").value=db.settings.company_structure?.[key]?.main_register_mode||"A";}
 
 function updateDangerControls(){
     const action=$("dangerAction").value,needsEquipment=action==="entries_equipment";
