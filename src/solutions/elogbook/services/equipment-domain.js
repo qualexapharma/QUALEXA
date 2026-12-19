@@ -38,8 +38,8 @@ export function validateEquipmentInput(input, context = {}) {
     item.company_id === d.company_id && item.name === d.department && item.active !== false
   );
   if (!structure) errors.push("UNKNOWN_OR_INACTIVE_STRUCTURE");
-  if (!isAdmin && structure &&
-      (structure.id !== user?.structure_id || d.company_id !== user?.company_id)) errors.push("OUT_OF_SCOPE");
+  if (!isAdmin && structure && d.company_id !== user?.company_id) errors.push("OUT_OF_SCOPE");
+  if (!isAdmin && !isModerator && structure && structure.id !== user?.structure_id) errors.push("OUT_OF_SCOPE");
   if (d.status && !EQUIPMENT_STATUSES.includes(d.status)) errors.push("INVALID_STATUS");
 
   const duplicate = equipment.some(item =>
