@@ -191,8 +191,6 @@
 .landing[data-theme="light"] .consulting-services strong,
 .landing[data-theme="light"] .product-card strong{color:#142b33!important}
 
-/* Sélecteur d'environnement Cloud / Local */
-#loginForm select#connectionMode{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line-strong,#cbd5df);border-radius:8px;background:var(--panel,#fff);color:inherit;font:inherit}
 #loginModeHint{margin:-4px 0 10px;line-height:1.5}
 
 
