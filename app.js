@@ -212,22 +212,17 @@
   function renderPredefinedRegisterAdmin(){
     const host=$("predefinedRegisterAdmin");if(!host)return;
     if(!isAdmin()){host.innerHTML="";return;}
-    const rows=[];
-    for(const company of db.companies)for(const structure of db.structures.filter(s=>s.company_id===company.id&&s.active!==false)){
-      const cells=PREDEFINED_REGISTERS.map(template=>{
-        const r=db.registers.find(x=>x.predefined_key===template.key&&x.company_id===company.id&&x.structure_id===structure.id);
-        return '<td><label class="inline-check"><input type="checkbox" data-register-toggle="'+esc(r?.id||"")+'" '+(r?.active?"checked":"")+'> Afficher</label></td>';
-      }).join("");
-      rows.push('<tr><td><b>'+esc(company.name)+'</b></td><td>'+esc(structure.name)+'</td>'+cells+'</tr>');
-    }
-    host.innerHTML=rows.length?'<table><thead><tr><th>Entreprise</th><th>Structure</th>'+PREDEFINED_REGISTERS.map(t=>'<th>'+esc(t.name)+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table><p class="tiny muted">Coche un registre pour l’afficher aux utilisateurs de la structure concernée. Une même structure peut recevoir plusieurs registres supplémentaires.</p>':'<div class="empty">Aucune structure configurée.</div>';
-    host.querySelectorAll("[data-register-toggle]").forEach(input=>input.addEventListener("change",()=>{
-      if(!isAdmin())return;
-      const register=db.registers.find(r=>r.id===input.dataset.registerToggle);if(!register)return;
-      const old=register.active;register.active=input.checked;
-      audit("CONFIGURE_PREDEFINED_REGISTER","registers",register.id,register.name+(register.active?" activé":" désactivé")+" pour "+companyName(register.company_id)+" / "+register.department+".",{active:old},{active:register.active});
-      saveDB();renderBusinessRegisters();toast("Registre "+(register.active?"activé":"désactivé")+" pour "+register.department+".");
-    }));
+    const companies=db.companies||[],previousCompany=$("registerAdminCompany")?.value;
+    const companyId=companies.some(c=>c.id===previousCompany)?previousCompany:(companies[0]?.id||"");
+    const structures=(db.structures||[]).filter(s=>s.company_id===companyId&&s.active!==false),previousStructure=$("registerAdminStructure")?.value;
+    const structureId=structures.some(s=>s.id===previousStructure)?previousStructure:(structures[0]?.id||"");
+    host.innerHTML='<div class="form-grid register-admin-selectors"><label>Entreprise<select id="registerAdminCompany">'+companies.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===companyId?'selected':'')+'>'+esc(c.name)+'</option>').join("")+'</select></label><label>Structure<select id="registerAdminStructure">'+structures.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===structureId?'selected':'')+'>'+esc(s.name)+'</option>').join("")+'</select></label></div>';
+    const selected=structures.find(s=>s.id===structureId);
+    const choices=PREDEFINED_REGISTERS.map(t=>{const r=db.registers.find(x=>x.predefined_key===t.key&&x.company_id===companyId&&x.structure_id===structureId);return '<label class="register-choice"><input type="checkbox" data-register-toggle="'+esc(r?.id||"")+'" '+(r?.active?"checked":"")+' '+(!r?'disabled':'')+'><span><b>'+esc(t.name)+'</b><small>'+esc(t.description||"")+'</small></span></label>';}).join("");
+    host.insertAdjacentHTML("beforeend",selected?'<div class="register-choice-grid">'+choices+'</div>':'<div class="empty">Aucune structure active pour cette entreprise.</div>');
+    if($("registerAdminCompany"))$("registerAdminCompany").onchange=()=>renderPredefinedRegisterAdmin();
+    if($("registerAdminStructure"))$("registerAdminStructure").onchange=()=>renderPredefinedRegisterAdmin();
+    host.querySelectorAll("[data-register-toggle]").forEach(input=>input.addEventListener("change",()=>{if(!isAdmin())return;const r=db.registers.find(x=>x.id===input.dataset.registerToggle);if(!r)return;const old=r.active;r.active=input.checked;audit("CONFIGURE_REGISTER","register_definitions",r.id,(r.active?"Activation":"Désactivation")+" du registre "+r.name+" pour "+companyName(r.company_id)+" / "+r.department+".",{active:old},{active:r.active});saveDB();renderBusinessRegisters();toast("Configuration du registre enregistrée.");}));
   }
 
   function renderBusinessRegisters(){
@@ -235,9 +230,18 @@
     ensurePredefinedRegisters();
     renderPredefinedRegisterAdmin();
     const registers=availableBusinessRegisters();
+    const tabHost=$("businessRegisterTabs");
+    if(tabHost){
+      const tabs=[{id:"main",label:"Registre principal",icon:"▤"},...registers.map(r=>({id:r.id,label:(isAdmin()?companyName(r.company_id)+" · "+r.department+" · ":"")+r.name,icon:"▣"}))];
+      if(!tabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab="main";
+      tabHost.innerHTML=tabs.map(t=>'<button type="button" class="register-tab '+(t.id===window.activeBusinessRegisterTab?'active':'')+'" data-register-tab="'+esc(t.id)+'"><span>'+t.icon+'</span>'+esc(t.label)+'</button>').join("");
+      tabHost.querySelectorAll("[data-register-tab]").forEach(btn=>btn.onclick=()=>{window.activeBusinessRegisterTab=btn.dataset.registerTab;renderBusinessRegisters();});
+      $("entriesTable")?.closest(".panel")?.classList.toggle("hidden",window.activeBusinessRegisterTab!=="main");
+      $("businessOperationsPanel")?.classList.toggle("hidden",window.activeBusinessRegisterTab==="main");
+    }
     $("businessRegisterTable").innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
-    const ops=window.window.businessScopeRows(db.entries.filter(x=>x.register_id));
-    const visible=ops.filter(x=>isAdmin()||(x.company_id===currentUser?.company_id&&x.department===currentUser?.department));
+    const ops=window.businessScopeRows(db.entries.filter(x=>x.register_id));
+    const visible=ops.filter(x=>(isAdmin()||canSeeEntry(x))&&(window.activeBusinessRegisterTab==="all"||x.register_id===window.activeBusinessRegisterTab));
     const rows=[];
     for(const op of visible){
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
@@ -329,7 +333,7 @@
     }).join("");
   }
   function exportBusinessCsv(){
-    const ops=window.window.businessScopeRows(db.entries.filter(x=>x.register_id));
+    const ops=window.businessScopeRows(db.entries.filter(x=>x.register_id));
     const rows=[];
     for(const op of ops){
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
@@ -346,7 +350,7 @@
     audit("EXPORT_BUSINESS_REGISTERS","register_definitions","all",`Export des registres métier : ${rows.length} ligne(s), modes A/B`);
   }
   function exportBusinessPdf(){
-    const ops=window.window.businessScopeRows(db.entries.filter(x=>x.register_id)),rows=[];
+    const ops=window.businessScopeRows(db.entries.filter(x=>x.register_id)),rows=[];
     for(const op of ops){const events=db.operation_events.filter(e=>e.operation_id===op.id);if(op.record_mode==="A")for(const ev of events)rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"A",event:ev.event_type,date:ev.event_at,status:ev.status,data:{...op.operation_data,...(ev.event_data||{})}});else{const end=events.find(e=>e.event_type==="end");rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"B",event:"Opération complète",date:op.operation_start_at,end:end?.event_at||"",status:`${op.status} / Fin : ${end?.status||"Non déclarée"}`,data:{...op.operation_data,start_event_data:events.find(e=>e.event_type==="start")?.event_data||{},end_event_data:end?.event_data||{},end_event_declared_by:end?.declared_by_name||"",end_event_declared_at:end?.declared_at||"",end_event_status:end?.status||"Non déclarée"}});}}
     const w=window.open("","_blank");if(!w){toast("Autorise les fenêtres contextuelles pour générer le PDF.");return;}
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Registres métier</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial;color:#203040}h1{font-size:18px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd5dd;padding:5px;text-align:left;vertical-align:top}th{background:#eaf0f5}</style></head><body><h1>QUALEXA E-Logbook – Registres métier</h1><p>Exporté le ${esc(fmt(new Date()))} · ${rows.length} ligne(s)</p><table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Date début / événement</th><th>Fin</th><th>Statut</th><th>Données</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.structure)}</td><td>${r.mode}</td><td>${esc(r.event)}</td><td>${esc(fmt(r.date))}</td><td>${esc(r.end?fmt(r.end):"—")}</td><td>${esc(r.status)}</td><td>${esc(JSON.stringify(r.data))}</td></tr>`).join("")}</tbody></table><script>window.onload=()=>window.print();</script></body></html>`);
