@@ -17,7 +17,9 @@ n'est pas accordée. Aucun changement Neon, Vercel ou déploiement n'est inclus.
 - [x] Extraire les contrôles de champs obligatoires, société, structure active, périmètre,
       type, statut et unicité du code.
 - [x] Extraire la construction du modèle en préservant référence et dates historiques.
-- [x] Ajouter des tests unitaires Node pour les cas positifs et négatifs.
+- [x] Ajouter des tests unitaires Node pour les cas positifs et négatifs, y compris le rôle historique `structure_moderator`.
+- [x] Ajouter un workflow GitHub Actions pour exécuter `npm test` sur les pushes et pull requests vers `Local-dev`.
+- [ ] Vérifier le résultat réel du workflow GitHub Actions après son exécution.
 - [ ] Comparer chaque règle à l'ensemble du comportement legacy et traiter les écarts.
 - [ ] Construire l'adaptateur de persistance/audit.
 - [ ] Raccorder l'interface modulaire après validation de parité.
@@ -26,6 +28,10 @@ n'est pas accordée. Aucun changement Neon, Vercel ou déploiement n'est inclus.
 **Limite importante :** ce domaine est une extraction parallèle. Il n'est pas encore branché
 sur l'application active. Les fonctions historiques `openEquipmentDialog` et `saveEquipment`
 restent la référence d'exécution.
+
+## Contrôle de cohérence découvert
+
+Le premier extrait du domaine Équipements utilisait un nom de rôle (`qa_moderator`) différent du rôle historique (`structure_moderator`). Ce décalage a été corrigé et un test de non-régression ciblé a été ajouté. Cela confirme pourquoi le raccordement global doit attendre les tests de parité.
 
 ## Séquence globale restante
 
