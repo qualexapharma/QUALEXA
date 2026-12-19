@@ -40,3 +40,6 @@
 ### Phase D — Import/export CSV (D1–D2)
 - D1 : fonction commune `validateEntryInput` pour le formulaire et l’import CSV : matrice de types par structure, statuts équipement, nettoyage et dates.
 - D2 : saisie tardive calculée automatiquement selon un seuil configurable par structure ; justification obligatoire ; suppression de la case manuelle.
+
+- D3 : import CSV des opérations utilise le même validateur que le formulaire ; entreprise + code identifient l’équipement ; provenance et lot d’import enregistrés ; import historique systématiquement tardif.
+- D4 : échappement CSV commun contre l’injection de formules ; valeurs numériques négatives conservées ; guillemets RFC4180 et retours à la ligne préservés.
