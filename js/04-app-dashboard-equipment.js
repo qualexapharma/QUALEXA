@@ -171,7 +171,7 @@
       if(e.verified_at&&!e.verified_by_qa_at&&e.status!=="Annulé"&&isQA()&&e.verified_by_id!==currentUser.id)actions.push(`<button class="action-btn" data-verifyqa="${e.id}">Vérification AQ</button>`);
       if(((isQA()&&sameCompany(e)&&e.status==="En attente de vérification AQ")||(currentUser.role==="structure_verifier"&&sameCompany(e)&&currentUser.department===e.department&&e.status==="En attente de vérification structure"))&&e.status!=="Annulé")actions.push(`<button class="action-btn danger-btn" data-reject="${e.id}">Refuser / retourner</button>`);
       if(e.status==="Retourné pour correction"&&(e.created_by_id===currentUser.id||currentUser.role==="structure_verifier"&&canSeeDepartment(e.department,e.company_id)))actions.push(`<button class="action-btn" data-correct="${e.id}">Corriger</button>`);
-      if(isQA()&&e.status!=="Annulé")actions.push(`<button class="action-btn danger-btn" data-cancel="${e.id}">Annuler</button>`);
+      if((isQA()||currentUser?.role==="structure_verifier"&&canVerifyStructure(e))&&e.status!=="Annulé")actions.push(`<button class="action-btn danger-btn" data-cancel="${e.id}">Annuler</button>`);
       if(e.attachment)actions.push(`<button class="action-btn" data-attachment="${e.id}">Pièce jointe</button>`);
       actions.push(`<button class="action-btn" data-detail="${e.id}">Détails</button>`);
       if(e.deleted){actions.length=0;actions.push(`<button class="action-btn" data-detail="${e.id}">Détails</button>`);}else if(isAdmin())actions.push(`<button class="action-btn danger-btn" data-deleteentry="${e.id}">Supprimer</button>`);
