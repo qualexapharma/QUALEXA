@@ -1,6 +1,8 @@
 -- Canonical user authorization: one role field replaces the legacy role + level pair.
 BEGIN;
 
+ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_check;
+
 DROP POLICY IF EXISTS user_read_scope ON public.users;
 DROP POLICY IF EXISTS user_update_scope ON public.users;
 DROP POLICY IF EXISTS user_write_scope ON public.users;
@@ -13,6 +15,8 @@ SET role = CASE
   WHEN role = 'structure_verifier' OR level = 'verifier' THEN 'structure_verifier'
   ELSE 'collaborator'
 END;
+
+ALTER TABLE public.users ADD CONSTRAINT users_check CHECK ((role = 'global_admin') OR company_id IS NOT NULL);
 
 CREATE OR REPLACE FUNCTION public.app_is_admin()
 RETURNS boolean
