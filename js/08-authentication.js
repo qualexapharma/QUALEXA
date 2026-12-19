@@ -1,4 +1,4 @@
-/* E-Logbook GMP — Authentification locale et accès au portail QUALEXA. Version 9.19. */
+/* Authentification locale et accès au portail QUALEXA. */
 async function login(e){
  e.preventDefault();
  const username=$("loginEmail").value.trim().toLowerCase(),password=$("loginPassword").value,submit=$("loginForm").querySelector('[type="submit"]');
