@@ -45,6 +45,7 @@
     db.settings=db.settings||{};db.settings.company_structure=db.settings.company_structure||{};
     if(db.settings.cleaning_validity_days!==undefined&&db.settings.cleaning_validity_days!==null&&!Object.keys(db.settings.company_structure).length){const legacyDays=Number(db.settings.cleaning_validity_days);const migratedDays=Number.isFinite(legacyDays)&&legacyDays>=0?legacyDays:7;for(const co of db.companies)for(const dep of DEPARTMENTS)db.settings.company_structure[`${co.id}::${dep}`]={cleaning_validity_days:migratedDays};}
     assignMissingOperationCodes();
+    ensurePredefinedRegisters();
     saveDB();
   }
   function operationMonthKey(dateValue){const d=new Date(dateValue);return `${String(d.getFullYear()).slice(-2)}-${String(d.getMonth()+1).padStart(2,"0")}`;}
@@ -137,82 +138,119 @@
   }
 
 
-  // ---------------------------------------------------------
-  // CONFIGURABLE BUSINESS REGISTERS UI
-  // ---------------------------------------------------------
-  function editBusinessRegister(id){
-    const r=db.registers.find(x=>x.id===id);if(!r)return;
-    if(!isAdmin()&&(!isModerator()||r.structure_id!==currentUser.structure_id)){toast("Modification hors de ton périmètre.");return;}
-    $("registerEditingId").value=r.id;$("registerCompany").value=r.company_id;fillRegisterConfiguration();$("registerStructure").value=r.structure_id;
-    $("registerName").value=r.name;$("registerDescription").value=r.description||"";$("registerMode").value=r.record_mode;$("registerRequiresEquipment").checked=!!r.requires_equipment;$("registerActive").checked=!!r.active;
-    $("registerFieldsEditor").innerHTML="";(r.fields||[]).forEach(addRegisterFieldRow);
-    $("businessRegisterForm").querySelector('button[type="submit"]').textContent="Enregistrer les modifications";
-    $("businessRegisterForm").scrollIntoView({behavior:"smooth",block:"center"});
+
+  const PREDEFINED_REGISTERS = [
+    {key:"bulk_tracking",name:"Suivi des vracs",description:"Traçabilité des produits vracs et de leurs lots.",fields:[
+      {label:"Désignation du produit vrac",key:"produit_vrac",type:"text",required:true},
+      {label:"Numéro de lot",key:"numero_lot",type:"text",required:true},
+      {label:"Quantité",key:"quantite",type:"number",required:true},
+      {label:"Unité",key:"unite",type:"select",options:["kg","g","L","mL","unités"],required:true},
+      {label:"Date de fabrication / réception",key:"date_operation",type:"date",required:true},
+      {label:"Statut du vrac",key:"statut_vrac",type:"select",options:["En cours","En attente de contrôle","Conforme","Bloqué","Transféré","Consommé"],required:true},
+      {label:"Observation",key:"observation",type:"textarea",required:false}
+    ]},
+    {key:"reagent_tracking",name:"Suivi des réactifs",description:"Réception, ouverture, péremption et statut des réactifs.",fields:[
+      {label:"Désignation du réactif",key:"designation_reactif",type:"text",required:true},
+      {label:"Référence / numéro de lot",key:"reference_lot",type:"text",required:true},
+      {label:"Fournisseur",key:"fournisseur",type:"text",required:false},
+      {label:"Date de réception",key:"date_reception",type:"date",required:true},
+      {label:"Date de péremption",key:"date_peremption",type:"date",required:true},
+      {label:"Date d'ouverture",key:"date_ouverture",type:"date",required:false},
+      {label:"Conditions de stockage",key:"conditions_stockage",type:"text",required:false},
+      {label:"Statut",key:"statut_reactif",type:"select",options:["Disponible","Ouvert","En quarantaine","Périmé","Épuisé","Éliminé"],required:true},
+      {label:"Observation",key:"observation",type:"textarea",required:false}
+    ]},
+    {key:"spare_parts_tracking",name:"Suivi des pièces de rechange",description:"Suivi du stock, de la disponibilité et de l'affectation des pièces.",fields:[
+      {label:"Désignation de la pièce",key:"designation_piece",type:"text",required:true},
+      {label:"Référence de la pièce",key:"reference_piece",type:"text",required:true},
+      {label:"Quantité en stock",key:"quantite_stock",type:"number",required:true},
+      {label:"Seuil minimum",key:"seuil_minimum",type:"number",required:false},
+      {label:"Emplacement",key:"emplacement",type:"text",required:false},
+      {label:"Équipement concerné",key:"equipement_concerne",type:"text",required:false},
+      {label:"Fournisseur",key:"fournisseur",type:"text",required:false},
+      {label:"Date de mouvement",key:"date_mouvement",type:"date",required:true},
+      {label:"Nature du mouvement",key:"nature_mouvement",type:"select",options:["Entrée","Sortie","Inventaire","Ajustement"],required:true},
+      {label:"Observation",key:"observation",type:"textarea",required:false}
+    ]}
+  ];
+  function ensurePredefinedRegisters(){
+    db.registers=Array.isArray(db.registers)?db.registers:[];
+    db.structures=Array.isArray(db.structures)?db.structures:[];
+    let changed=false;
+    for(const company of db.companies){
+      let structures=db.structures.filter(s=>s.company_id===company.id&&s.active!==false);
+      if(!structures.length){
+        structures=DEPARTMENTS.map((department,index)=>({id:company.id+"-"+(index+1),company_id:company.id,name:department,active:true}));
+        db.structures.push(...structures);changed=true;
+      }
+      for(const structure of structures)for(const template of PREDEFINED_REGISTERS){
+        let register=db.registers.find(r=>r.predefined_key===template.key&&r.company_id===company.id&&r.structure_id===structure.id);
+        if(!register){
+          register={id:"predefined-"+company.id+"-"+structure.id+"-"+template.key,predefined_key:template.key,company_id:company.id,structure_id:structure.id,department:structure.name,name:template.name,description:template.description,record_mode:"B",requires_equipment:false,active:false,fields:template.fields.map(f=>({...f,options:[...(f.options||[])]})),created_at:new Date().toISOString()};
+          db.registers.push(register);changed=true;
+        }else{
+          register.name=template.name;register.description=template.description;register.record_mode="B";register.requires_equipment=false;
+          register.fields=template.fields.map(f=>({...f,options:[...(f.options||[])]}));
+        }
+      }
+    }
+    for(const register of db.registers)if(!register.predefined_key&&register.active!==false){
+      register.active=false;register.legacy_disabled_at=new Date().toISOString();changed=true;
+    }
+    if(changed)saveDB();
   }
-  async function createBusinessRegister(e){
- e.preventDefault();const fields=readRegisterFields();if(!fields.length||fields.some(x=>!x.label||!x.key)){toast("Définis au moins un champ avec son libellé et son identifiant.");return;}
- const id=$("registerEditingId").value,payload={company_id:$("registerCompany").value,structure_id:$("registerStructure").value,name:$("registerName").value.trim(),description:$("registerDescription").value.trim(),record_mode:$("registerMode").value,requires_equipment:$("registerRequiresEquipment").checked,active:$("registerActive").checked,fields};
- const structure=db.structures.find(x=>x.id===payload.structure_id);if(!structure||structure.company_id!==payload.company_id){toast("Entreprise ou structure invalide.");return;}payload.department=structure.name;
- if(id){const existing=db.registers.find(x=>x.id===id);if(!existing){toast("Registre introuvable.");return;}const old={...existing};Object.assign(existing,payload);audit("UPDATE","registers",id,`Modification du registre métier ${payload.name}.`,old,payload);}
- else{payload.id=localId();payload.created_at=new Date().toISOString();db.registers.push(payload);audit("CREATE","registers",payload.id,`Création du registre métier ${payload.name}.`,null,payload);}
- saveDB();$("registerEditingId").value="";$("registerName").value="";$("registerDescription").value="";$("registerRequiresEquipment").checked=false;$("registerActive").checked=true;$("businessRegisterForm").querySelector('button[type="submit"]').textContent="Créer le registre";$("registerFieldsEditor").innerHTML="";addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});refreshAll();toast(id?"Registre métier modifié localement.":"Registre métier créé localement.");
-}
-  function businessScopeRows(rows){return (rows||[]).filter(x=>isAdmin()||x.company_id===currentUser?.company_id);}
-  function addRegisterFieldRow(field={}){
-    const host=$("registerFieldsEditor");if(!host)return;
-    const row=document.createElement("div");row.className="form-grid register-field-row";
-    row.innerHTML=`<label>Libellé *<input class="register-field-label" required value="${esc(field.label||"")}" placeholder="Ex. : Numéro de lot"></label>
-      <label>Identifiant *<input class="register-field-key" required value="${esc(field.key||"")}" placeholder="ex. numero_lot"></label>
-      <label>Type<select class="register-field-type"><option value="text">Texte</option><option value="textarea">Texte long</option><option value="number">Nombre</option><option value="date">Date</option><option value="datetime-local">Date et heure</option><option value="select">Liste de choix</option><option value="checkbox">Case à cocher</option></select></label>
-      <label>Options (séparées par ;)<input class="register-field-options" value="${esc((field.options||[]).join(";"))}" placeholder="Option 1;Option 2"></label>
-      <label class="inline-check"><input class="register-field-required" type="checkbox" ${field.required?"checked":""}> Obligatoire</label>
-      <button type="button" class="secondary remove-register-field">Supprimer</button>`;
-    row.querySelector(".register-field-type").value=field.type||"text";
-    row.querySelector(".remove-register-field").onclick=()=>row.remove();
-    host.appendChild(row);
+  function availableBusinessRegisters(){
+    return (db.registers||[]).filter(r=>r.predefined_key&&r.active&&
+      (isAdmin()||(r.company_id===currentUser?.company_id&&
+      (r.structure_id===currentUser?.structure_id||r.department===currentUser?.department))));
   }
-  function readRegisterFields(){
-    const rows=[...$("registerFieldsEditor").querySelectorAll(".register-field-row")];
-    return rows.map(row=>{
-      const label=row.querySelector(".register-field-label").value.trim();
-      const key=(row.querySelector(".register-field-key").value.trim()||label).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
-      return {label,key,type:row.querySelector(".register-field-type").value,required:row.querySelector(".register-field-required").checked,options:row.querySelector(".register-field-options").value.split(";").map(x=>x.trim()).filter(Boolean)};
-    });
+  function renderPredefinedRegisterAdmin(){
+    const host=$("predefinedRegisterAdmin");if(!host)return;
+    if(!isAdmin()){host.innerHTML="";return;}
+    const rows=[];
+    for(const company of db.companies)for(const structure of db.structures.filter(s=>s.company_id===company.id&&s.active!==false)){
+      const cells=PREDEFINED_REGISTERS.map(template=>{
+        const r=db.registers.find(x=>x.predefined_key===template.key&&x.company_id===company.id&&x.structure_id===structure.id);
+        return '<td><label class="inline-check"><input type="checkbox" data-register-toggle="'+esc(r?.id||"")+'" '+(r?.active?"checked":"")+'> Afficher</label></td>';
+      }).join("");
+      rows.push('<tr><td><b>'+esc(company.name)+'</b></td><td>'+esc(structure.name)+'</td>'+cells+'</tr>');
+    }
+    host.innerHTML=rows.length?'<table><thead><tr><th>Entreprise</th><th>Structure</th>'+PREDEFINED_REGISTERS.map(t=>'<th>'+esc(t.name)+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table><p class="tiny muted">Coche un registre pour l’afficher aux utilisateurs de la structure concernée. Une même structure peut recevoir plusieurs registres supplémentaires.</p>':'<div class="empty">Aucune structure configurée.</div>';
+    host.querySelectorAll("[data-register-toggle]").forEach(input=>input.addEventListener("change",()=>{
+      if(!isAdmin())return;
+      const register=db.registers.find(r=>r.id===input.dataset.registerToggle);if(!register)return;
+      const old=register.active;register.active=input.checked;
+      audit("CONFIGURE_PREDEFINED_REGISTER","registers",register.id,register.name+(register.active?" activé":" désactivé")+" pour "+companyName(register.company_id)+" / "+register.department+".",{active:old},{active:register.active});
+      saveDB();renderBusinessRegisters();toast("Registre "+(register.active?"activé":"désactivé")+" pour "+register.department+".");
+    }));
   }
-  function fillRegisterConfiguration(){
-    const companies=isAdmin()?db.companies:db.companies.filter(x=>x.id===currentUser?.company_id);
-    $("registerCompany").innerHTML=companies.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
-    const companyId=$("registerCompany").value||companies[0]?.id;
-    const structures=db.structures.filter(x=>x.company_id===companyId&&x.active!==false&&(isAdmin()||x.id===currentUser?.structure_id));
-    $("registerStructure").innerHTML=structures.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
-    $("registerCompany").disabled=!isAdmin();$("registerStructure").disabled=isModerator();
-  }
+
   function renderBusinessRegisters(){
     if(!$("businessRegisterTable"))return;
-    fillRegisterConfiguration();
-    const registers=businessScopeRows(db.registers).filter(r=>isAdmin()||r.structure_id===currentUser?.structure_id);
-    $("businessRegisterTable").innerHTML=registers.length?`<table><thead><tr><th>Entreprise</th><th>Structure</th><th>Registre</th><th>Mode</th><th>Équipement</th><th>Champs</th><th>Statut</th><th>Action</th></tr></thead><tbody>${registers.map(r=>`<tr><td>${esc(companyName(r.company_id))}</td><td>${esc(r.department)}</td><td><b>${esc(r.name)}</b><small>${esc(r.description||"")}</small></td><td><span class="badge">${r.record_mode==="A"?"Mode A":"Mode B"}</span></td><td>${r.requires_equipment?"Oui":"Non"}</td><td>${(r.fields||[]).length}</td><td>${r.active?"Actif":"Inactif"}</td><td><button class="secondary" data-edit-register="${esc(r.id)}">Modifier</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">Aucun registre métier configuré.</div>';
-    $("businessRegisterTable").querySelectorAll("[data-edit-register]").forEach(b=>b.onclick=()=>editBusinessRegister(b.dataset.editRegister));
+    ensurePredefinedRegisters();
+    renderPredefinedRegisterAdmin();
+    const registers=availableBusinessRegisters();
+    $("businessRegisterTable").innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
     const ops=businessScopeRows(db.entries.filter(x=>x.register_id));
-    const visible=ops.filter(x=>isAdmin()||x.department===currentUser?.department);
+    const visible=ops.filter(x=>isAdmin()||(x.company_id===currentUser?.company_id&&x.department===currentUser?.department));
     const rows=[];
     for(const op of visible){
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
-      if(op.record_mode==="A"){
-        for(const event of events)rows.push({op,event,mode:"A"});
-      }else rows.push({op,event:events.find(e=>e.event_type==="end")||null,mode:"B"});
+      if(op.record_mode==="A"){for(const event of events)rows.push({op,event,mode:"A"});}
+      else rows.push({op,event:events.find(e=>e.event_type==="end")||null,mode:"B"});
     }
-    $("businessOperationsTable").innerHTML=rows.length?`<table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Début</th><th>Fin</th><th>Déclarant</th><th>Statut opération</th><th>Statut événement</th><th>Signatures</th><th>Données métier</th><th>Action</th></tr></thead><tbody>${rows.map(({op,event,mode})=>{
+    $("businessOperationsTable").innerHTML=rows.length?'<table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Début</th><th>Fin</th><th>Déclarant</th><th>Statut opération</th><th>Statut événement</th><th>Signatures</th><th>Données métier</th><th>Action</th></tr></thead><tbody>'+rows.map(({op,event,mode})=>{
+      const events=db.operation_events.filter(e=>e.operation_id===op.id);
       const endEvent=events.find(e=>e.event_type==="end");
-      const start=eventsDate(op.operation_start_at),end=event?.event_type==="end"?event.event_at:(endEvent?.event_at||op.operation_end_at);
+      const end=event?.event_type==="end"?event.event_at:(endEvent?.event_at||op.operation_end_at);
       const eventLabel=mode==="A"?(event?.event_type==="end"?"Fin":"Début"):"Opération complète";
       const action=event?.event_type==="end"?(event.workflow_stage!=="completed"?businessEventAction(event):"Vérifiée AQ"):(endEvent?"Fin déclarée – vérification en cours":'<button class="secondary" data-business-end="'+esc(op.id)+'">Déclarer la fin</button>');
-      return `<tr><td>${esc(op.operation_code)}</td><td>${esc(op.type)}</td><td>${esc(op.department)}</td><td>Mode ${mode}</td><td>${eventLabel}</td><td>${esc(fmt(op.operation_start_at))}</td><td>${esc(end?fmt(end):"En attente")}</td><td>${esc(op.realizer_name||op.created_by_name)}</td><td>${esc(op.status)}</td><td>${esc(event?.status||"—")}</td><td>${businessEventSignaturesHtml(mode,events,event)}</td><td>${businessValuesHtml(op)}</td><td>${action}</td></tr>`;
-    }).join("")}</tbody></table>`:'<div class="empty">Aucune déclaration métier pour le moment.</div>';
+      return '<tr><td>'+esc(op.operation_code)+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.department)+'</td><td>Mode '+mode+'</td><td>'+eventLabel+'</td><td>'+esc(fmt(op.operation_start_at))+'</td><td>'+esc(end?fmt(end):"En attente")+'</td><td>'+esc(op.realizer_name||op.created_by_name)+'</td><td>'+esc(op.status)+'</td><td>'+esc(event?.status||"—")+'</td><td>'+businessEventSignaturesHtml(mode,events,event)+'</td><td>'+businessValuesHtml(op)+'</td><td>'+action+'</td></tr>';
+    }).join("")+'</tbody></table>':'<div class="empty">Aucune déclaration métier pour le moment.</div>';
     $("businessOperationsTable").querySelectorAll("[data-business-end]").forEach(b=>b.onclick=()=>declareBusinessEnd(b.dataset.businessEnd));
     $("businessOperationsTable").querySelectorAll("[data-event-sign]").forEach(b=>b.onclick=()=>signBusinessEvent(b.dataset.eventSign,b.dataset.stage));
     const select=$("businessOperationRegister");
-    if(select)select.innerHTML=registers.filter(r=>r.active&&(isAdmin()||r.structure_id===currentUser.structure_id)).map(r=>`<option value="${esc(r.id)}">${esc(r.department)} – ${esc(r.name)} (Mode ${r.record_mode})</option>`).join("");
+    if(select)select.innerHTML=registers.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' – '+esc(r.department)+'</option>').join("");
   }
   function businessEventSignaturesHtml(mode,events,event){
     const source=mode==="A"?(event?[event]:[]):events;
@@ -267,8 +305,8 @@
  db.entries.unshift(entry);const ev={id:localId(),operation_id:id,company_id:entry.company_id,department:entry.department,event_type:"start",event_at:start.toISOString(),declared_at:now.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{...values,description:entry.description},created_at:now.toISOString()};db.operation_events.push(ev);audit("CREATE_BUSINESS_OPERATION","entries",id,`Déclaration métier ${code} – ${register.name}.`,null,{...entry});saveDB();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration métier créée localement.");
 }
   function openBusinessOperationDialog(){
-    const regs=businessScopeRows(db.registers).filter(r=>r.active&&(isAdmin()||r.structure_id===currentUser.structure_id));
-    if(!regs.length){toast("Aucun registre métier actif dans ton périmètre.");return;}
+    const regs=availableBusinessRegisters();
+    if(!regs.length){toast("Aucun registre supplémentaire n’est activé pour ta structure.");return;}
     $("businessOperationRegister").innerHTML=regs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} – ${esc(r.department)} (Mode ${r.record_mode})</option>`).join("");
     $("businessOperationStart").value=toLocalInputValue(new Date());renderBusinessOperationFields();$("businessOperationDialog").showModal();
   }
@@ -329,17 +367,11 @@
     $("archiveFileInput").addEventListener("change",importLocalFile);
     $("dangerAction").addEventListener("change",updateDangerControls);$("dangerEquipmentSelect").addEventListener("change",updateDangerControls);$("executeDangerAction").addEventListener("click",executeDangerAction);
     $("entryEquipment").addEventListener("change",syncMeasuredValueField);$("saveCleaningValidityBtn").addEventListener("click",saveCleaningValiditySetting);
-    $("addRegisterField").addEventListener("click",()=>addRegisterFieldRow());
-    $("registerCompany").addEventListener("change",fillRegisterConfiguration);
-    $("businessRegisterForm").addEventListener("reset",()=>{setTimeout(()=>{$("registerEditingId").value="";$("registerActive").checked=true;$("businessRegisterForm").querySelector('button[type="submit"]').textContent="Créer le registre";$("registerFieldsEditor").innerHTML="";addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});},0);});
-    $("businessRegisterForm").addEventListener("submit",createBusinessRegister);
     $("businessOperationForm").addEventListener("submit",createBusinessOperation);
     $("businessOperationRegister").addEventListener("change",renderBusinessOperationFields);
     $("newBusinessOperationBtn").addEventListener("click",openBusinessOperationDialog);
     $("exportBusinessCsvBtn").addEventListener("click",exportBusinessCsv);
     $("exportBusinessPdfBtn").addEventListener("click",exportBusinessPdf);
-    addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});
-    addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});
 
     $("exportSelectedEquipmentCsv").onclick=exportSelectedEquipmentCsv;
     $("exportAllEquipmentCsvZip").onclick=exportAllEquipmentCsvZip;
