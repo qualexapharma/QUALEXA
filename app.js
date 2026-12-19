@@ -283,6 +283,7 @@
   }
   function eventsDate(value){return value?fmt(value):"—";}
   function businessEventAction(event){
+    const operation=db.entries.find(x=>x.id===event.operation_id);if(!operation||!canSeeEntry(operation))return "En attente";
     const stage=event.workflow_stage;
     let allowed=false,next="";
     if(stage==="realization"&&event.declared_by_id===currentUser?.id){allowed=true;next="realization";}
@@ -291,7 +292,7 @@
     return allowed?`<button class="secondary" data-event-sign="${esc(event.id)}" data-stage="${next}">Signer : ${next==="realization"?"Réalisation":next==="structure_verification"?"Superviseur":"AQ"}</button>`:"En attente";
   }
   async function declareBusinessEnd(id){
- const op=db.entries.find(x=>x.id===id);if(!op||op.status==="Annulé")return;
+ const op=db.entries.find(x=>x.id===id);if(!op||op.deleted||!canSeeEntry(op)||op.status==="Annulé")return;
  const entered=prompt("Date et heure réelles de fin (AAAA-MM-JJTHH:MM) :",toLocalInputValue(new Date()));if(entered===null)return;
  const date=new Date(entered);if(Number.isNaN(+date)||date>new Date()||date<new Date(op.operation_start_at)){toast("Date de fin invalide : elle doit être comprise entre le début et maintenant.");return;}
  if(db.operation_events.some(e=>e.operation_id===id&&e.event_type==="end")){toast("La fin de cette opération est déjà déclarée.");return;}
@@ -299,7 +300,7 @@
  db.operation_events.push(ev);op.operation_end_at=ev.event_at;audit("DECLARE_BUSINESS_END","operation_events",ev.id,`Fin déclarée pour ${op.operation_code}.`,null,ev);saveDB();refreshAll();toast("Fin déclarée localement. Elle suit son propre circuit de vérification.");
 }
   async function signBusinessEvent(id,stage){
- const ev=db.operation_events.find(x=>x.id===id);if(!ev)return;const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;if(String(currentUser.password||"")!==password){toast("Mot de passe incorrect : signature refusée.");return;}const comment=prompt("Commentaire de signature (facultatif) :")||"",now=new Date().toISOString();
+ const ev=db.operation_events.find(x=>x.id===id);if(!ev)return;const operation=db.entries.find(x=>x.id===ev.operation_id);if(!operation||operation.deleted||!canSeeEntry(operation)){toast("Opération hors de ton périmètre d’habilitation.");return;}const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;if(String(currentUser.password||"")!==password){toast("Mot de passe incorrect : signature refusée.");return;}const comment=prompt("Commentaire de signature (facultatif) :")||"",now=new Date().toISOString();
  if(stage==="realization"){if(ev.declared_by_id!==currentUser.id||ev.workflow_stage!=="realization"){toast("Seul le déclarant peut signer la réalisation.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_realization={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="structure_verification";ev.status="En attente de vérification structure";}
  else if(stage==="structure_verification"){if(currentUser.role!=="structure_verifier"||currentUser.company_id!==ev.company_id||currentUser.department!==ev.department||ev.workflow_stage!=="structure_verification"||ev.declared_by_id===currentUser.id){toast("Vérification réservée au superviseur habilité de la structure.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_structure_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="qa_verification";ev.status="En attente de vérification AQ";}
  else if(stage==="qa_verification"){if(!isQA()||currentUser.company_id!==ev.company_id||ev.workflow_stage!=="qa_verification"){toast("Vérification finale réservée à l’Assurance qualité de l’entreprise.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_qa_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="completed";ev.status="Vérifié AQ";}
@@ -421,9 +422,9 @@
   function visibleEntries(){return db.entries.filter(canSeeEntry);}
   function renderDashboard(){
     const globalAQ=isQA();
-    const eq=globalAQ?db.equipment.filter(e=>sameCompany(e)):isAdmin()?[]:db.equipment.filter(e=>canSeeEquipment(e));
-    const en=globalAQ?db.entries.filter(e=>sameCompany(e)):isAdmin()?[]:db.entries.filter(e=>canSeeEntry(e));
-    const scopeText=globalAQ?`Vision globale – ${companyName(currentUser.company_id)} – toutes les structures`:isAdmin()?"Compte administrateur – gestion globale des entreprises, comptes et paramètres ; aucune vue opérationnelle globale":`Vue limitée à ${companyName(currentUser.company_id)} – ${currentUser?.department||"—"}`;
+    const eq=globalAQ?db.equipment.filter(e=>canSeeEquipment(e)):isAdmin()?[]:db.equipment.filter(e=>canSeeEquipment(e));
+    const en=globalAQ?db.entries.filter(e=>canSeeEntry(e)):isAdmin()?[]:db.entries.filter(e=>canSeeEntry(e));
+    const scopeText=globalAQ?`Périmètre AQ – ${companyName(currentUser.company_id)} – structures autorisées`:isAdmin()?"Compte administrateur – gestion globale des entreprises, comptes et paramètres ; aucune vue opérationnelle globale":`Vue limitée à ${companyName(currentUser.company_id)} – ${currentUser?.department||"—"}`;
     $("dashboardPage").querySelector(".welcome p:not(.eyebrow)").textContent=scopeText;
     $("statEquipment").textContent=eq.length;$("statEntries").textContent=en.length;
     $("statRealized").textContent=en.filter(e=>e.realization_signed_at&&!e.verified_at&&!e.verification_exempt&&e.status!=="Annulé").length;
