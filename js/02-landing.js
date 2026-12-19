@@ -1,7 +1,4 @@
-/* ============================================================
- * E-Logbook GMP — Page d’accueil : textes multilingues et préférences d’affichage.
- * Version 9.4 — organisation du code sans changement fonctionnel.
- * ============================================================ */
+/* Page d’accueil : textes multilingues et préférences d’affichage. */
 
   const LANDING_COPY={
     fr:{
