@@ -77,7 +77,7 @@
           <label>Article *<select id="movementItem" required></select></label><label>Type *<select id="movementType"><option value="reception">Réception</option><option value="issue">Sortie / demande</option><option value="return">Retour</option><option value="adjustment">Ajustement</option></select></label>
           <label>Quantité *<input id="movementQuantity" type="number" min="0.001" step="0.001" required></label>
           <label>Direction ajustement<select id="movementAdjustmentDirection"><option value="increase">Augmentation</option><option value="decrease">Diminution</option></select></label>
-          <label>Structure destinataire<select id="movementDestination"></select></label><label>Référence<input id="movementReference" placeholder="Bon, demande, document…"></label>
+          <label>Structure source<select id="movementSource"></select></label><label>Structure destinataire<select id="movementDestination"></select></label><label>Référence<input id="movementReference" placeholder="Bon, demande, document…"></label>
           <label class="span-2">Motif / justification *<textarea id="movementReason" required rows="2"></textarea></label>
           <div class="span-2"><button type="submit" class="primary">Déclarer le mouvement</button></div>
         </form>
