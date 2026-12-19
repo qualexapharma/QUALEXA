@@ -15,7 +15,7 @@
 .danger-btn:hover{background:#ffe7e3}
 
 
-/* Version 4 – recherche multicritère, transitions et consultation détaillée */
+
 .page-enter{animation:pageFade .24s ease both}
 @keyframes pageFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .advanced-search-panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:14px}
@@ -27,14 +27,14 @@
 @media(max-width:760px){.search-row{grid-template-columns:1fr 34px}.search-row select{grid-column:1/-1}.advanced-search-title{align-items:flex-start;flex-direction:column}.detail-dialog-inner{padding:17px}.detail-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.detail-grid{grid-template-columns:1fr}}
 
-/* Version 5 – présentation du circuit de signature sur trois niveaux */
+
 .signature-list{display:grid;gap:9px}.signature-line{display:grid;grid-template-columns:minmax(170px,1fr) minmax(180px,1fr) minmax(160px,.8fr);gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:#fbfcfd}.signature-line span{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}.signature-line b{display:block;font-size:12px;overflow-wrap:anywhere}.signature-level b{color:var(--navy)}
 @media(max-width:650px){.signature-line{grid-template-columns:1fr;gap:8px}}
 
-/* Version 6 – catégorie d’équipement, paramètre de saisie tardive et exports */
+
 .settings-panel{max-width:760px}.settings-panel h3{margin-bottom:8px}.setting-toggle{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px}.setting-toggle input{width:auto}.setting-days{max-width:260px}.export-filters{align-items:flex-end;flex-wrap:wrap}.export-filters label{min-width:170px;flex:1;margin:0}.export-filters label input,.export-filters label select{margin-top:6px}
 
-/* V7 – tableau de bord et statut des files qualité */
+
 #structureQueuePanel .panel-head p{color:#a56b16;font-weight:700}
 #qaQueuePanel .panel-head p{color:#286b9e;font-weight:700}
 .late-entry-toggle{padding:10px 12px;background:#fff7e8;border:1px solid #f1dfb8;border-radius:8px}
@@ -43,7 +43,7 @@
 #dataFileStatus{display:block;max-width:650px;overflow-wrap:anywhere}
 
 
-/* V7.4 – registre structuré par colonnes nommées */
+
 .register-table{min-width:1900px;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 .register-table thead th{position:sticky;top:0;z-index:1;background:#f3f7fa;color:#526a7f;font-size:9px;white-space:normal;line-height:1.35;min-width:92px}
 .register-table tbody tr:nth-child(even){background:#fafcfe}
@@ -198,7 +198,7 @@
 #loginForm select#connectionMode{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line-strong,#cbd5df);border-radius:8px;background:var(--panel,#fff);color:inherit;font:inherit}
 #loginModeHint{margin:-4px 0 10px;line-height:1.5}
 
-/* Version 8.5 – barre latérale compacte, icônes et transitions */
+
 @media(min-width:651px){
   .sidebar{width:76px;padding:22px 10px;overflow:visible;z-index:1000;transition:width .22s ease,box-shadow .22s ease}
   .sidebar:hover,.sidebar:focus-within{width:248px;box-shadow:12px 0 32px #0c203633}
@@ -231,28 +231,28 @@
 .register-choice small{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5}
 @media(max-width:650px){.sidebar{width:100%;padding:12px}.brand>div{opacity:1;max-width:none}.nav-btn{display:flex;align-items:center;gap:8px}.nav-icon{font-size:17px}.nav-label{opacity:1}.sidebar-bottom{display:flex}#connectionLabel,.logout{opacity:1;max-height:40px}}
 
-/* Version 8.7 – en-têtes de fenêtres déplaçables */
+
 dialog .dialog-head{cursor:move;user-select:none;touch-action:none}dialog .dialog-head button{cursor:pointer}
 
-/* Version 9.1 – filtres d’audit et onglets indépendants */
+
 .audit-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-bottom:12px}.audit-filters label{display:grid;gap:5px;font-size:12px;color:var(--muted)}.audit-filters input,.audit-filters select{min-width:0;width:100%}.register-tab[aria-selected="true"]{font-weight:700;box-shadow:inset 0 -2px 0 currentColor}.register-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.register-tab{white-space:nowrap}
 
-/* Version 9.2 – cases à cocher pour les structures autorisées AQ */
+
 .qa-structure-checkboxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:8px 0}.qa-structure-option{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);cursor:pointer}.qa-structure-option input{width:16px;height:16px;flex:0 0 auto}.field-label{display:block;font-weight:600;margin-bottom:6px}
 
 
-/* Version 9.3 – audit trail lisible, chronologie et différences avant/après */
+
 .audit-main-table{min-width:900px}.audit-main-table th{white-space:nowrap}.audit-event-row td{vertical-align:middle}.audit-event-row td:first-child small,.audit-event-row td:nth-child(5) small{display:block;max-width:290px;margin-top:5px;color:var(--muted);font-size:11px;line-height:1.45;white-space:normal}.audit-action{display:inline-flex;padding:5px 9px;border-radius:20px;background:#e8f2f4;color:#244b59;font-size:11px;font-weight:700}.audit-detail-btn{white-space:nowrap;padding:7px 11px;font-size:11px}.audit-expanded-row>td{padding:0!important;background:#f6f9fb}.audit-expanded-content{padding:20px;display:grid;gap:16px}.audit-expanded-content h4{margin:0;color:var(--navy);font-size:14px}.audit-diff-wrap{overflow-x:auto}.audit-diff{width:100%;border-collapse:collapse;background:#fff}.audit-diff th,.audit-diff td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top;font-size:12px}.audit-diff thead th{background:#eaf1f5;color:#294653}.audit-diff tbody th{min-width:180px;background:#f7fafb}.audit-diff pre,.audit-technical pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace;color:#344955}.audit-diff td{max-width:360px}.audit-meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}.audit-meta-grid>div{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0}.audit-meta-grid span,.audit-meta-grid b{display:block}.audit-meta-grid span{font-size:10px;color:var(--muted);margin-bottom:5px}.audit-meta-grid b{font-size:12px;overflow-wrap:anywhere;font-weight:600}.audit-technical{border:1px solid var(--line);border-radius:8px;background:#fff;padding:11px 13px}.audit-technical summary{cursor:pointer;color:var(--navy);font-size:12px;font-weight:700}.audit-technical pre{max-height:360px;overflow:auto;margin-top:12px;padding:12px;background:#f5f8fa;border-radius:6px}.audit-no-diff{font-size:12px;color:var(--muted);margin:0}.audit-integrity-note{font-size:11px;color:var(--muted);margin:14px 0 0}.audit-expanded-content{animation:auditReveal .16s ease-out}@keyframes auditReveal{from{opacity:.6;transform:translateY(-3px)}to{opacity:1;transform:none}}
 @media(max-width:700px){.audit-expanded-content{padding:12px}.audit-diff th,.audit-diff td{padding:7px;font-size:11px}.audit-meta-grid{grid-template-columns:1fr}}
 
 
-/* Version 9.6 – registres dédiés dans la barre latérale */
+
 .sidebar-register-group{display:grid;gap:5px;margin-top:8px}.sidebar-section-label{padding:8px 13px 3px;color:#7792a8;font-size:9px;font-weight:800;letter-spacing:1.2px}.sidebar-register-nav{display:grid;gap:5px}.sidebar-register-nav .register-nav-btn{width:100%;display:flex;align-items:center;gap:14px;min-height:42px;padding:9px 13px;white-space:nowrap;overflow:hidden}.sidebar-register-nav .register-nav-btn .nav-label{display:block;overflow:hidden;text-overflow:ellipsis}.sidebar-register-nav .register-nav-btn.active{background:#244461;color:#fff}.sidebar-register-nav .register-nav-btn.active .nav-icon{color:#fff}
 @media(min-width:651px){.sidebar-section-label{opacity:0;transition:opacity .15s ease}.sidebar:hover .sidebar-section-label,.sidebar:focus-within .sidebar-section-label{opacity:1}.sidebar-register-nav .register-nav-btn .nav-label{opacity:0;transition:opacity .15s ease}.sidebar:hover .sidebar-register-nav .register-nav-btn .nav-label,.sidebar:focus-within .sidebar-register-nav .register-nav-btn .nav-label{opacity:1}}
 @media(max-width:650px){.sidebar-register-group{margin-top:5px}.sidebar-section-label{padding-left:5px}.sidebar-register-nav{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.sidebar-register-nav .register-nav-btn{padding:9px;min-width:0}}
 
 
-/* Version 9.16 – adaptation mobile et tablettes */
+
 @media (max-width: 650px) {
   html, body { width:100%; min-width:0; overflow-x:hidden; }
   body { font-size:14px; }
@@ -314,7 +314,7 @@ dialog .dialog-head{cursor:move;user-select:none;touch-action:none}dialog .dialo
 }
 
 
-/* V9.16 — Adaptation responsive ordinateur, tablette et mobile */
+
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{min-width:320px}
 button,input,select,textarea{max-width:100%}
@@ -432,7 +432,7 @@ button{touch-action:manipulation}
 }
 
 
-/* V9.19 — Portail local QUALEXA et sélection des modules */
+
 .identity-local-badge{display:inline-flex;margin:10px 0 4px;padding:7px 10px;border:1px solid #b7c9d5;border-radius:6px;background:#edf4f7;color:#31556b;font-size:9px;font-weight:800;letter-spacing:1px}
 .module-hub{min-height:100vh;background:var(--bg,#f3f6f8);color:var(--ink,#173247)}
 .module-hub-header{min-height:76px;padding:14px clamp(18px,5vw,70px);display:flex;align-items:center;justify-content:space-between;gap:18px;background:#102b42;color:#fff}
@@ -447,7 +447,7 @@ button{touch-action:manipulation}
 @media(max-width:760px){.module-grid{grid-template-columns:1fr}.module-card{min-height:250px}.module-hub-header{align-items:flex-start;flex-wrap:wrap}.module-user{width:100%;justify-content:space-between}.module-card p{min-height:0}}
 
 
-/* Version 9.29 – repli automatique de la barre latérale après navigation */
+
 @media (min-width:651px){
   .sidebar.is-collapsed{width:76px!important;box-shadow:none!important}
   .sidebar.is-collapsed:hover,.sidebar.is-collapsed:focus-within{width:76px!important;box-shadow:none!important}
