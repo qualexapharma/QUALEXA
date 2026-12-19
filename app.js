@@ -372,10 +372,10 @@
     for(const op of ops){
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
       if(op.record_mode==="A"){
-        for(const ev of events)rows.push([op.operation_code,op.type,op.department,"Mode A",ev.event_type,ev.event_at,ev.declared_by_name,ev.status,JSON.stringify(ev.event_data||{})]);
+        for(const ev of events)rows.push([op.operation_code,op.type,op.department,"Mode A",ev.event_type,ev.event_at,"",ev.declared_by_name,ev.status,JSON.stringify(ev.event_data||{})]);
       }else{
         const end=events.find(e=>e.event_type==="end");
-        rows.push([op.operation_code,op.type,op.department,"Mode B",op.operation_start_at,end?.event_at||"",op.realizer_name,op.status,JSON.stringify(op.operation_data||{})]);
+        rows.push([op.operation_code,op.type,op.department,"Mode B","Opération complète",op.operation_start_at,end?.event_at||"",op.realizer_name,op.status,JSON.stringify(op.operation_data||{})]);
       }
     }
     const header=["Code","Registre","Structure","Mode","Événement","Début / date événement","Fin","Déclarant / réalisateur","Statut","Données"];
