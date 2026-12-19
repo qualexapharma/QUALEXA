@@ -1854,6 +1854,10 @@ app.post('/api/operations/:id/sign', authenticate, async (req, res, next) => {
         ]
       );
 
+      if (!signatureResult.rowCount) {
+        throw httpError('Cette étape possède déjà une signature.', 409);
+      }
+
       const saved = await saveOperationData(
         client,
         op,
