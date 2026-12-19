@@ -2021,13 +2021,12 @@ app.post('/api/operations/:id/sign', authenticate, async (req, res, next) => {
         await client.query(
           `UPDATE public.operation_events
            SET status = $2, workflow_stage = $3,
-               event_data = event_data || $4::jsonb
+               event_data = event_data || jsonb_build_object(
+                 'signature_' || $4,
+                 jsonb_build_object('signer_id',$5,'signer_name',$6,'signed_at',$7,'comment',$8)
+               )
            WHERE operation_id = $1 AND event_type = 'start'`,
-          [op.id, patch.status, patch.workflow_stage, JSON.stringify({
-            last_signature_stage: stage,
-            last_signed_by: auth.full_name,
-            last_signed_at: now
-          })]
+          [op.id, patch.status, patch.workflow_stage, stage, auth.user_id, auth.full_name, now, comment || null]
         );
       }
 
@@ -2694,7 +2693,14 @@ app.post('/api/operation-events/:id/sign', authenticate, async(req,res,next)=>{
        [randomUUID(),e.company_id,e.id,stage,req.auth.user_id,req.auth.full_name,req.auth.role,now,comment||null,stage==='realization'?'Attestation de déclaration':stage==='structure_verification'?'Vérification par le superviseur de structure':'Vérification finale Assurance qualité']);
       const nextStage=stage==='realization'?'structure_verification':stage==='structure_verification'?'qa_verification':'completed';
       const status=stage==='realization'?'En attente de vérification structure':stage==='structure_verification'?'En attente de vérification AQ':'Événement vérifié AQ';
-      await client.query('UPDATE public.operation_events SET status=$2,workflow_stage=$3 WHERE id=$1',[e.id,status,nextStage]);
+      await client.query(
+        `UPDATE public.operation_events SET status=$2,workflow_stage=$3,
+         event_data=event_data || jsonb_build_object(
+           'signature_' || $4,
+           jsonb_build_object('signer_id',$5,'signer_name',$6,'signed_at',$7,'comment',$8)
+         ) WHERE id=$1`,
+        [e.id,status,nextStage,stage,req.auth.user_id,req.auth.full_name,now,comment||null]
+      );
       if(stage==='qa_verification'&&e.event_type==='end'){
         await client.query('UPDATE public.operations SET operation_end_at=$2,updated_at=now() WHERE id=$1',[e.operation_id,e.event_at]);
         if(e.type==='Nettoyage équipement'&&e.cleaning_subtype==='major'&&e.equipment_id){
