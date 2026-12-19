@@ -254,11 +254,11 @@
       const endEvent=events.find(e=>e.event_type==="end");
       const end=event?.event_type==="end"?event.event_at:(endEvent?.event_at||op.operation_end_at);
       const eventLabel=mode==="A"?(event?.event_type==="end"?"Fin":"Début"):"Opération complète";
-      const action=event?.event_type==="end"?(event.workflow_stage!=="completed"?businessEventAction(event):"Vérifiée AQ"):(endEvent?"Fin déclarée – vérification en cours":'<button class="secondary" data-business-end="'+esc(op.id)+'">Déclarer la fin</button>');
-      return '<tr><td>'+esc(op.operation_code)+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.department)+'</td><td>Mode '+mode+'</td><td>'+eventLabel+'</td><td>'+esc(fmt(op.operation_start_at))+'</td><td>'+esc(end?fmt(end):"En attente")+'</td><td>'+esc(op.realizer_name||op.created_by_name)+'</td><td>'+esc(op.status)+'</td><td>'+esc(event?.status||"—")+'</td><td>'+businessEventSignaturesHtml(mode,events,event)+'</td><td>'+businessValuesHtml(op)+'</td><td>'+action+'</td></tr>';
+      const action=op.deleted?"Supprimé logiquement":(event?.event_type==="end"?(event.workflow_stage!=="completed"?businessEventAction(event):"Vérifiée AQ"):(endEvent?"Fin déclarée – vérification en cours":'<button class="secondary" data-business-end="'+esc(op.id)+'">Déclarer la fin</button>'));
+      return '<tr><td>'+esc(op.operation_code)+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.department)+'</td><td>Mode '+mode+'</td><td>'+eventLabel+'</td><td>'+esc(fmt(op.operation_start_at))+'</td><td>'+esc(end?fmt(end):"En attente")+'</td><td>'+esc(op.realizer_name||op.created_by_name)+'</td><td>'+esc(op.status)+'</td><td>'+esc(event?.status||"—")+'</td><td>'+businessEventSignaturesHtml(mode,events,event)+'</td><td>'+businessValuesHtml(op)+'</td><td>'+action+(isAdmin()&&!op.deleted?'<button class="action-btn danger-btn" data-deleteentry="'+esc(op.id)+'">Supprimer</button>':'')+'</td></tr>';
     }).join("")+'</tbody></table>':'<div class="empty">Aucune déclaration métier pour le moment.</div>';
     $("businessOperationsTable").querySelectorAll("[data-business-end]").forEach(b=>b.onclick=()=>declareBusinessEnd(b.dataset.businessEnd));
-    $("businessOperationsTable").querySelectorAll("[data-event-sign]").forEach(b=>b.onclick=()=>signBusinessEvent(b.dataset.eventSign,b.dataset.stage));
+    $("businessOperationsTable").querySelectorAll("[data-event-sign]").forEach(b=>b.onclick=()=>signBusinessEvent(b.dataset.eventSign,b.dataset.stage));$("businessOperationsTable").querySelectorAll("[data-deleteentry]").forEach(b=>b.onclick=()=>logicallyDeleteEntry(b.dataset.deleteentry));
     const select=$("businessOperationRegister");
     if(select)select.innerHTML=registers.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' – '+esc(r.department)+'</option>').join("");
   }
