@@ -1,7 +1,4 @@
-/* ============================================================
- * E-Logbook GMP — Opérations : équipements, saisie, signatures, vérifications et annulations.
- * Version 9.4 — organisation du code sans changement fonctionnel.
- * ============================================================ */
+/* Opérations : équipements, saisie, signatures, vérifications et annulations. */
 
   function openEquipmentDialog(id=null){
     const existing=id?db.equipment.find(x=>x.id===id):null;
