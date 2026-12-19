@@ -140,13 +140,6 @@
 .landing[data-theme="light"] .brand-orbit-subtitle{color:#43878a}
 
 
-/* Typography: Congenial family (font files to be placed in /assets/fonts/) */
-@font-face{font-family:"Congenial";src:url("/assets/fonts/Congenial.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
-@font-face{font-family:"Congenial Light";src:url("/assets/fonts/Congenial-Light.woff2") format("woff2");font-style:normal;font-weight:300 400;font-display:swap}
-:root{--font-heading:"Congenial",Arial,sans-serif;--font-body:"Congenial Light","Congenial",Arial,sans-serif}
-body{font-family:var(--font-body)}
-h1,h2,h3,h4,h5,h6,.landing-brand b,.landing-nav nav,.landing-login,.cta-primary,.consulting-cta,.product-card strong,.consulting-services strong,.section-tag,.hero-kicker{font-family:var(--font-heading)}
-input,select,textarea,button{font-family:var(--font-body)}
 /* Higher contrast in light mode: readable body copy, labels and secondary text */
 .landing[data-theme="light"]{color:#142b33}
 .landing[data-theme="light"] .hero h1,.landing[data-theme="light"] .section-intro h2,.landing[data-theme="light"] .academy-band h2,.landing[data-theme="light"] .consulting-band h2{color:#102d35}
@@ -163,3 +156,35 @@ input,select,textarea,button{font-family:var(--font-body)}
 .landing[data-theme="light"] .consulting-services small{color:#304b53}
 .landing[data-theme="light"] .regulatory-note{background:#e4eeee}
 .landing[data-theme="light"] .regulatory-note small{color:#405b63}
+
+
+/* Final landing typography and light-theme readability */
+#landingView{font-family:'DM Sans',sans-serif}
+#landingView h1,#landingView h2,#landingView h3,#landingView .landing-brand b,
+#landingView .landing-nav nav,#landingView .landing-login,#landingView .cta-primary,
+#landingView .consulting-cta,#landingView .product-card strong,
+#landingView .consulting-services strong,#landingView .section-tag,#landingView .hero-kicker{
+  font-family:'Manrope',sans-serif
+}
+#landingView button,#landingView input,#landingView select,#landingView textarea{font-family:'DM Sans',sans-serif}
+.landing[data-theme="light"] .hero-copy>p,
+.landing[data-theme="light"] .section-intro>p,
+.landing[data-theme="light"] .product-card p,
+.landing[data-theme="light"] .product-card li,
+.landing[data-theme="light"] .consulting-intro>p,
+.landing[data-theme="light"] .consulting-services small,
+.landing[data-theme="light"] .academy-band p,
+.landing[data-theme="light"] .regulatory-note p{color:#263f47!important}
+.landing[data-theme="light"] .hero-proof,
+.landing[data-theme="light"] .art-caption,
+.landing[data-theme="light"] .trust-strip,
+.landing[data-theme="light"] .product-card .card-foot,
+.landing[data-theme="light"] .landing-footer,
+.landing[data-theme="light"] .regulatory-note small{color:#344f57!important}
+.landing[data-theme="light"] .landing-nav nav a,
+.landing[data-theme="light"] .landing-brand small,
+.landing[data-theme="light"] .cta-quiet{color:#263f47!important}
+.landing[data-theme="light"] .section-tag,
+.landing[data-theme="light"] .hero-kicker{color:#075e59!important}
+.landing[data-theme="light"] .consulting-services strong,
+.landing[data-theme="light"] .product-card strong{color:#142b33!important}
