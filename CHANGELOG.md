@@ -64,3 +64,5 @@
 - E4 : snapshots d’audit débarrassés des données binaires et paramètre `actor` explicite pour les tâches système.
 
 - E4 : chaîne SHA-256 des événements d’audit et bouton de vérification ; les snapshots d’audit excluent les données binaires.
+
+- E4 complément : les modifications utilisateur journalisent l’ancien état sans secret et indiquent explicitement `password_changed` ; les échecs de signature principale sont tracés.
