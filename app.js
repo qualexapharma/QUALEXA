@@ -578,7 +578,7 @@
     setOptions("auditObjectFilter",[...new Set(scoped.map(a=>a.table_name).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"fr")),"Tous les objets");
     const from=$("auditDateFrom")?.value||"",to=$("auditDateTo")?.value||"",user=$("auditUserFilter")?.value||"",action=$("auditActionFilter")?.value||"",object=$("auditObjectFilter")?.value||"",query=($("auditSearch")?.value||"").trim().toLocaleLowerCase("fr");
     const rows=scoped.filter(a=>{
-      const date=new Date(a.timestamp||a.occurred_at||0),day=Number.isNaN(+date)?"":date.toISOString().slice(0,10);
+      const date=new Date(a.timestamp||a.occurred_at||0),day=Number.isNaN(+date)?"":date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
       if(from&&day<from)return false;if(to&&day>to)return false;
       if(user&&a.actor_name!==user)return false;if(action&&(a.action_type||a.action)!==action)return false;if(object&&a.table_name!==object)return false;
       const haystack=[a.audit_ref,a.actor_name,a.action_type,a.action,a.table_name,auditRecordReference(a),a.summary,a.reason,JSON.stringify(a.old_value||{}),JSON.stringify(a.new_value||{})].join(" ").toLocaleLowerCase("fr");
