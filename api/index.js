@@ -435,10 +435,12 @@ app.post('/api/bootstrap', bootstrapLimiter, async (req, res, next) => {
 
       const companyId = randomUUID();
       const adminId = randomUUID();
+      const identifierNumber = Number((await client.query("SELECT nextval('public.company_identifier_seq') AS value")).rows[0].value);
+      const companyIdentifier = `${normalizedCompanyName}-${String(identifierNumber).padStart(3,'0')}`;
 
       await client.query(
-        'INSERT INTO public.companies(id, name, active) VALUES($1, $2, true)',
-        [companyId, normalizedCompanyName]
+        'INSERT INTO public.companies(id, name, company_identifier, active) VALUES($1, $2, $3, true)',
+        [companyId, normalizedCompanyName, companyIdentifier]
       );
 
       const structures = [];
