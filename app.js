@@ -64,7 +64,7 @@
     localStorage.setItem(LOCAL_KEY,JSON.stringify(db));
   }
   // Les règles d’accès de l’interface doivent correspondre aux règles du serveur.
-  const isAdmin = () => currentUser?.role === "admin" && currentUser?.level === "admin" && !currentUser?.company_id;
+  const isAdmin = () => { const role=String(currentUser?.role??"").trim().toLowerCase(); const level=String(currentUser?.level??"").trim().toLowerCase(); const companyId=currentUser?.company_id; return role==="admin" && level==="admin" && (companyId===null || companyId===undefined || String(companyId).trim()===""); };
   const isQA = () => currentUser?.level === "qa" || currentUser?.role === "quality_assurance";
   const isVerifier = () => currentUser?.level === "verifier";
   const isModerator = () => currentUser?.level === "moderator" && !!currentUser?.company_id && !!currentUser?.structure_id;
