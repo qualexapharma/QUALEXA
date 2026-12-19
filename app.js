@@ -5,7 +5,7 @@
   const TYPES = ["Utilisation équipement", "Nettoyage équipement", "Nettoyage local", "Line Clearance", "Fabrication", "Conditionnement", "Intervention maintenance", "Maintenance préventive", "Maintenance corrective", "Étalonnage", "Vérification métrologique", "Utilités – relevé", "Utilisation instrument CQ", "Intervention qualité", "Autre"];
   const LOCAL_KEY = "elogbook_local_gmp_v3";
   let currentMode = "local";
-  const CLOUD_MODE = false;
+
   const MAX_FILE = 1024 * 1024;
   const $all = sel => [...document.querySelectorAll(sel)];
   const $$ = sel => [...document.querySelectorAll(sel)];
@@ -77,40 +77,7 @@
   function showLogin(msg=""){ $("landingView").classList.add("hidden");$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
   function showApp(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("appView").classList.remove("hidden"); }
   function page(name){ if(isCollaborator()&&(name==="equipment"||name==="audit")){toast("Cet onglet n’est pas accessible au niveau Collaborateur.");return;} if(name==="users"&&!canManageUsers()){toast(`Diagnostic accès — mode: ${currentMode||"inconnu"} ; rôle: ${currentUser?.role||"absent"} ; admin reconnu: ${isAdmin()} ; modérateur reconnu: ${isModerator()}.`);return;} if(name==="export"&&!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",export:"Exports & rapports",users:"Paramètres"})[name]; }
-  async function apiFetch(){throw new Error("API désactivée : l’environnement Local-dev fonctionne uniquement avec le stockage local du navigateur.");}
-  async function loadCloudData(){
-    const data=await apiFetch("/api/data");
-    db={
-      users:Array.isArray(data.users)?data.users:[],
-      equipment:Array.isArray(data.equipment)?data.equipment:[],
-      entries:Array.isArray(data.entries)?data.entries:[],
-      audit_events:Array.isArray(data.audit_events)?data.audit_events:[],
-      operation_counters:{},
-      settings:{cleaning_validity_days:7,company_structure:{}},
-      companies:Array.isArray(data.companies)?data.companies:[],
-      structures:Array.isArray(data.structures)?data.structures:[],
-      registers:Array.isArray(data.registers)?data.registers:[],
-      operation_events:Array.isArray(data.operation_events)?data.operation_events:[],
-    };
-    // Reconstitue les informations d'équipement utilisées par l'interface historique.
-    for(const entry of db.entries){
-      const equipment=db.equipment.find(item=>item.id===entry.equipment_id);
-      if(equipment){entry.equipment_code=entry.equipment_code||equipment.code;entry.equipment_name=entry.equipment_name||equipment.name;entry.equipment=equipment;}
-      if(!entry.realizer_name)entry.realizer_name=entry.created_by_name||"Non renseigné";
-    }
-    return db;
-  }
-  async function restoreCloudSession(){
-    try{
-      currentUser=await apiFetch("/api/me");
-      await loadCloudData();
-      showApp();setUserHeader();refreshAll();page("dashboard");
-    }catch(error){
-      currentUser=null;
-      showLanding();
-    }
-  }
-
+  
   function openConsultingModal(){ $("consultingModal").classList.remove("hidden");document.body.classList.add("consulting-modal-open");$("consultingMessage").textContent="";setTimeout(()=>$("consultingForm").querySelector('input[name="lastName"]').focus(),40); }
   function closeConsultingModal(){ $("consultingModal").classList.add("hidden");document.body.classList.remove("consulting-modal-open"); }
   async function submitConsultingRequest(e){
@@ -386,8 +353,7 @@
       });
     }
     showLanding();
-    // Ne jamais appeler l'API Cloud au démarrage lorsque le mode Local est sélectionné.
-    if(currentMode==="cloud") restoreCloudSession();
+
   }
   function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent=currentMode==="local"?"LOCAL · Navigateur":"CLOUD · Neon";$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())));$all('.nav-btn[data-page="equipment"],.nav-btn[data-page="audit"]').forEach(b=>b.classList.toggle("hidden",isCollaborator()));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator()));$("addEntryBtn").classList.toggle("hidden",currentUser.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement"))); }
   function refreshAll(){ synchronizeExpiredCleaningStatuses();renderDashboard();renderEquipment();renderEntries();renderAudit();renderUsers();fillOptions();fillExportEquipmentOptions();renderBusinessRegisters(); }
