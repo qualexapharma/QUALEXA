@@ -16,7 +16,7 @@
       const hidden=document.createElement("input");hidden.type="hidden";hidden.name="id";hidden.value=existing.id;form.appendChild(hidden);
       form.elements.company_id.value=existing.company_id;
       populateEquipmentStructureOptions(existing.company_id,existing.department);
-      for(const k of ["code","name","department","equipment_type","location","manufacturer","serial","status"])if(form.elements[k])form.elements[k].value=existing[k]??"";
+      for(const k of ["code","name","department","equipment_type","location","manufacturer","serial","status","cleaning_max_days","cleaning_max_lots"])if(form.elements[k])form.elements[k].value=existing[k]??"";
     }else{
       const companyId=isAdmin()?(form.elements.company_id.value||db.companies[0]?.id):currentUser.company_id;
       form.elements.company_id.value=companyId||"";
@@ -35,7 +35,7 @@
   async function saveEquipment(e){
     e.preventDefault();
     const form=e.target,d=Object.fromEntries(new FormData(form).entries()),id=d.id||null,existing=id?db.equipment.find(x=>x.id===id):null;
-    d.code=String(d.code||"").trim();d.name=String(d.name||"").trim();d.department=String(d.department||"").trim();
+    d.code=String(d.code||"").trim();d.name=String(d.name||"").trim();d.department=String(d.department||"").trim();d.cleaning_max_days=Number(d.cleaning_max_days||0);d.cleaning_max_lots=Number(d.cleaning_max_lots||0);if(!Number.isInteger(d.cleaning_max_days)||d.cleaning_max_days<0||d.cleaning_max_days>365||!Number.isInteger(d.cleaning_max_lots)||d.cleaning_max_lots<0||d.cleaning_max_lots>9999){toast("Les limites de nettoyage doivent être des nombres entiers positifs (jours : 0–365 ; lots : 0–9999).");return;}
     d.company_id=existing?.company_id||(isAdmin()?d.company_id:(currentUser?.company_id||d.company_id));
     if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}
     if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
@@ -65,7 +65,19 @@
   function openEntryDialog(){const allowed=visibleEquipment().filter(e=>!isQA()||e.equipment_type==="measurement");if(!allowed.length){toast("Aucun équipement n'est encore référencé dans votre structure.");return;}$("entryForm").reset();const nowLocal=toLocalInputValue(new Date());$("entryForm").elements.performed_at.value=nowLocal;$("entryForm").elements.operation_end_at.value="";$("entryOperationEndAt").readOnly=false;$("entryDurationValue").value="";$("entryDurationUnit").value="minutes";$("entryDuration").value="";$("changePreviousProduct").checked=false;$("previousProductOverrideFields").classList.add("hidden");togglePreviousProductOverride();fillOptions();syncEntryDepartment();syncMeasuredValueField();syncCleaningType();toggleLateEntryFields();refreshPreviousProductPreview();$("entryDialog").showModal();}
   function syncEntryDepartment(){const id=$("entryEquipment").value,eq=db.equipment.find(x=>x.id===id);if($("entryDepartment"))$("entryDepartment").value=eq?.department||currentUser?.department||"";syncMeasuredValueField();}
   function syncMeasuredValueField(){const eq=db.equipment.find(x=>x.id===$("entryEquipment").value);const field=$("measuredValueField");if(field)field.classList.toggle("hidden",eq?.equipment_type!=="measurement");}
-  async function saveEntry(e){e.preventDefault();const form=e.target,d=Object.fromEntries(new FormData(form).entries()),eq=db.equipment.find(x=>x.id===d.equipment_id);if(!eq||!canSeeEquipment(eq)){toast("Équipement hors de votre périmètre d'habilitation.");return;}
+  async function saveEntry(e){e.preventDefault();const form=e.target,d=Object.fromEntries(new FormData(form).entries()),eq=db.equipment.find(x=>x.id===d.equipment_id);if(!eq||!canSeeEquipment(eq)){toast("Équipement hors de votre périmètre d’habilitation.");return;}
+    const isProductionOperation=["Fabrication","Conditionnement"].includes(d.type);
+    if(isProductionOperation&&eq.equipment_type==="process"){
+      const cfg=db.settings.company_structure?.[eq.company_id+"::"+eq.department]||{};
+      const rule=cfg.cleaning_limit_action||"alert";
+      const cleanings=db.entries.filter(x=>x.equipment_id===eq.id&&x.type==="Nettoyage équipement"&&x.cleaning_subtype==="major"&&(x.status==="Opération vérifiée AQ"||x.status==="Vérifié AQ"));
+      cleanings.sort((a,b)=>new Date(b.operation_end_at||b.performed_at)-new Date(a.operation_end_at||a.performed_at));
+      const last=cleanings[0],baseline=new Date(last?.operation_end_at||last?.performed_at||eq.created_at||Date.now());
+      const batches=new Set(db.entries.filter(x=>x.equipment_id===eq.id&&["Fabrication","Conditionnement"].includes(x.type)&&x.batch&&x.realization_signed_at&&x.status!=="Annulé"&&!x.deleted&&new Date(x.performed_at||x.created_at)>baseline).map(x=>String(x.batch).trim().toLocaleLowerCase("fr")).filter(Boolean));
+      const days=Number(eq.cleaning_max_days||0),maxLots=Number(eq.cleaning_max_lots||0),elapsed=(Date.now()-baseline.getTime())/86400000;
+      const timeReached=days>0&&elapsed>=days,lotsReached=maxLots>0&&batches.size>=maxLots;
+      if(timeReached||lotsReached){const reason=[timeReached?"limite de "+days+" jour(s) atteinte":"",lotsReached?"limite de "+maxLots+" lots atteinte":""].filter(Boolean).join(" et ");const msg="Nettoyage majeur requis pour "+eq.code+" : "+reason+". ";if(rule==="block"){toast(msg+"Nouvelle opération de production bloquée jusqu’à la validation du nettoyage.");return;}toast(msg+"Alerte : la déclaration reste autorisée.");}
+    }}
     const start=new Date(d.performed_at);let end=d.operation_end_at?new Date(d.operation_end_at):null;const durationRaw=String($("entryDurationValue")?.value??"");const durationMinutes=durationRaw===""?null:Number(d.operation_duration_minutes);if(durationMinutes!==null&&(!Number.isFinite(durationMinutes)||durationMinutes<0)){toast("La durée de l’opération doit être un nombre positif ou égal à zéro.");return;}if(durationMinutes!==null){end=new Date(start.getTime()+durationMinutes*60000);d.operation_end_at=toLocalInputValue(end);}else if(!d.operation_end_at){end=null;}
     if(!d.performed_at||Number.isNaN(+start)||start>new Date()){toast("La date et l’heure de début doivent être renseignées et ne peuvent pas être dans le futur.");return;}if(end&& (Number.isNaN(+end)||end<start||end>new Date())){toast("La date/heure de fin doit être postérieure ou égale au début et ne peut pas être dans le futur. Vérifiez la durée sélectionnée.");return;}
     if(d.type==="Nettoyage équipement"&&!d.cleaning_subtype){toast("La nature du nettoyage doit être sélectionnée : mineur (partiel) ou majeur (complet).");return;}
