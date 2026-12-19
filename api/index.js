@@ -773,12 +773,14 @@ app.post('/api/companies', authenticate, async (req, res, next) => {
 
     const result = await withUserTransaction(auth, async client => {
       const companyId = randomUUID();
+      const identifierNumber = Number((await client.query("SELECT nextval('public.company_identifier_seq') AS value")).rows[0].value);
+      const companyIdentifier = `${name}-${String(identifierNumber).padStart(3,'0')}`;
 
       const companyResult = await client.query(
-        `INSERT INTO public.companies(id, name, active)
-         VALUES($1, $2, true)
-         RETURNING id, name, active, created_at`,
-        [companyId, name]
+        `INSERT INTO public.companies(id, name, company_identifier, active)
+         VALUES($1, $2, $3, true)
+         RETURNING id, name, company_identifier, active, created_at`,
+        [companyId, name, companyIdentifier]
       );
 
       const structures = [];
@@ -1318,9 +1320,6 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         structures,
         auditEvents,
         registers,
-        inventoryItems,
-        inventoryMovements,
-        inventoryMovementSignatures,
         operationEvents
       ] = await Promise.all([
         client.query('SELECT * FROM public.equipment ORDER BY code'),
@@ -1339,7 +1338,7 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         ),
 
         client.query(
-          'SELECT id, name, active FROM public.companies ORDER BY name'
+          'SELECT id, name, company_identifier, active FROM public.companies ORDER BY name'
         ),
 
         client.query(
@@ -1357,18 +1356,6 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         ),
 
         client.query(
-          'SELECT * FROM public.inventory_items WHERE active = true ORDER BY name, lot_number'
-        ),
-
-        client.query(
-          'SELECT * FROM public.inventory_movements ORDER BY declared_at DESC LIMIT 1000'
-        ),
-
-        client.query(
-          'SELECT * FROM public.inventory_movement_signatures ORDER BY signed_at DESC LIMIT 3000'
-        ),
-
-        client.query(
           `SELECT e.*, o.department FROM public.operation_events e
            JOIN public.operations o ON o.id=e.operation_id
            ORDER BY e.declared_at DESC LIMIT 2000`
@@ -1383,9 +1370,6 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         structures: structures.rows,
         audit_events: auditEvents.rows,
         registers: registers.rows,
-        inventory_items: inventoryItems.rows,
-        inventory_movements: inventoryMovements.rows,
-        inventory_movement_signatures: inventoryMovementSignatures.rows,
         operation_events: operationEvents.rows
       };
     });
@@ -2719,121 +2703,6 @@ app.post('/api/operation-events/:id/sign', authenticate, async(req,res,next)=>{
       return {id:e.id,status,workflow_stage:nextStage};
     });
     res.json(updated);
-  }catch(error){next(error);}
-});
-
-// ---------------------------------------------------------
-// CENTRAL INVENTORY — stock belongs to the dedicated structure
-// ---------------------------------------------------------
-
-app.post('/api/inventory/items',authenticate,async(req,res,next)=>{
-  try{
-    const d=req.body??{},name=normalizeText(d.name),code=normalizeText(d.code),unit=normalizeText(d.unit),minimum=Number(d.minimum_quantity??0);
-    if(req.auth.role==='viewer'||isQaUser(req.auth)) throw httpError('Création d’article réservée à la Gestion de stock.',403);
-    if(!name||!code||!unit||name.length>180||code.length>80||unit.length>30) throw httpError('Code, désignation et unité obligatoires (longueurs maximales : 80/180/30).');
-    if(!Number.isFinite(minimum)||minimum<0) throw httpError('Le seuil minimum doit être un nombre positif ou nul.');
-    if(d.expiry_date&&Number.isNaN(new Date(d.expiry_date).getTime())) throw httpError('Date de péremption invalide.');
-    const item=await withUserTransaction(req.auth,async client=>{
-      if(!isGlobalAdmin(req.auth)&&(!req.auth.company_id||req.auth.department!=='Gestion de stock')) throw httpError('Création d’article réservée à la Gestion de stock.',403);
-      const companyId=isGlobalAdmin(req.auth)?d.company_id:req.auth.company_id;
-      if(!companyId) throw httpError('Entreprise obligatoire.');
-      const id=randomUUID();
-      const result=await client.query(
-        `INSERT INTO public.inventory_items(id,company_id,code,name,category,unit,lot_number,expiry_date,quantity,minimum_quantity,location,item_data,created_by_id)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,0,$9,$10,$11::jsonb,$12) RETURNING *`,
-        [id,companyId,code,name,normalizeText(d.category)||null,unit,normalizeText(d.lot_number)||null,d.expiry_date||null,minimum,normalizeText(d.location)||null,JSON.stringify(d.item_data||{}),req.auth.user_id]
-      );
-      await writeAudit(client,req.auth,{action:'INVENTORY_ITEM_CREATED',table:'inventory_items',id,companyId,summary:`Création article stock ${code} – ${name}`,newValue:result.rows[0]});
-      return result.rows[0];
-    });
-    res.status(201).json(item);
-  }catch(error){next(error);}
-});
-
-app.post('/api/inventory/movements',authenticate,async(req,res,next)=>{
-  try{
-    const d=req.body??{},quantity=Number(d.quantity);
-    if(req.auth.role==='viewer'||isQaUser(req.auth)) throw httpError('Ce profil ne peut pas déclarer un mouvement de stock.',403);
-    if(!['reception','issue','return','adjustment'].includes(d.movement_type)||!Number.isFinite(quantity)||quantity<=0||quantity>1000000000000) throw httpError('Type de mouvement et quantité positive valide obligatoires.');
-    if(!normalizeText(d.reason)||normalizeText(d.reason).length>1000) throw httpError('Le motif du mouvement est obligatoire (1 000 caractères maximum).');
-    if(d.movement_type==='adjustment'&&!['increase','decrease'].includes(d.adjustment_direction)) throw httpError('Le sens de l’ajustement doit être précisé.');
-    const movement=await withUserTransaction(req.auth,async client=>{
-      const item=(await client.query('SELECT * FROM public.inventory_items WHERE id=$1 AND active=true',[d.item_id])).rows[0];
-      if(!item) throw httpError('Article introuvable.',404);
-      if(!isGlobalAdmin(req.auth)&&req.auth.company_id!==item.company_id) throw httpError('Article hors entreprise.',403);
-      if(isQaUser(req.auth)) throw httpError('L’Assurance qualité intervient uniquement à l’étape de vérification finale.',403);
-      if(!isGlobalAdmin(req.auth)&&req.auth.department!=='Gestion de stock'){
-        if(!['issue','return'].includes(d.movement_type)) throw httpError('Les autres structures peuvent uniquement déclarer une sortie ou un retour vers le stock.',403);
-        const own=(await client.query('SELECT id FROM public.structures WHERE company_id=$1 AND name=$2 AND active=true',[item.company_id,req.auth.department])).rows[0];
-        const stock=(await client.query('SELECT id FROM public.structures WHERE company_id=$1 AND name=$2 AND active=true',[item.company_id,'Gestion de stock'])).rows[0];
-        if(!own||!stock) throw httpError('Structure source ou Gestion de stock introuvable.',409);
-        if(d.movement_type==='issue'&&(d.source_structure_id!==stock.id||d.destination_structure_id!==own.id)) throw httpError('Une sortie doit partir de Gestion de stock vers votre structure.',403);
-        if(d.movement_type==='return'&&(d.source_structure_id!==own.id||d.destination_structure_id!==stock.id)) throw httpError('Un retour doit partir de votre structure vers Gestion de stock.',403);
-      }
-      if(d.movement_type==='adjustment'&&!isGlobalAdmin(req.auth)&&req.auth.department!=='Gestion de stock') throw httpError('Ajustement réservé à l’administrateur ou à la Gestion de stock.',403);
-      if(!isGlobalAdmin(req.auth)&&req.auth.department==='Gestion de stock'){
-        const stock=(await client.query("SELECT id FROM public.structures WHERE company_id=$1 AND name='Gestion de stock' AND active=true",[item.company_id])).rows[0];
-        if(!stock) throw httpError('Structure Gestion de stock introuvable.',409);
-        if(d.movement_type==='reception'&&d.destination_structure_id!==stock.id) throw httpError('Une réception doit être affectée à la structure Gestion de stock.',400);
-        if(d.movement_type==='issue'&&(d.source_structure_id!==stock.id||!d.destination_structure_id||d.destination_structure_id===stock.id)) throw httpError('Une sortie doit partir du stock central vers une autre structure.',400);
-        if(d.movement_type==='return'&&(d.destination_structure_id!==stock.id||!d.source_structure_id||d.source_structure_id===stock.id)) throw httpError('Un retour doit provenir d’une autre structure vers le stock central.',400);
-        if(d.movement_type==='adjustment'&&(d.source_structure_id||d.destination_structure_id)) throw httpError('Un ajustement de stock ne doit pas être affecté à une structure destinataire.',400);
-      }
-      const id=randomUUID();
-      const result=await client.query(
-       `INSERT INTO public.inventory_movements(id,company_id,item_id,movement_type,quantity,unit,source_structure_id,destination_structure_id,reference,reason,declared_by_id,declared_by_name,status,movement_data)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'Brouillon',$13::jsonb) RETURNING *`,
-       [id,item.company_id,item.id,d.movement_type,quantity,item.unit,d.source_structure_id||null,d.destination_structure_id||null,normalizeText(d.reference)||null,normalizeText(d.reason)||null,req.auth.user_id,req.auth.full_name,JSON.stringify({declared_department:req.auth.department,adjustment_delta:d.movement_type==='adjustment'?(d.adjustment_direction==='decrease'?-quantity:quantity):null})]
-      );
-      await writeAudit(client,req.auth,{action:'INVENTORY_MOVEMENT_DECLARED',table:'inventory_movements',id,companyId:item.company_id,summary:`Mouvement ${d.movement_type} de ${quantity} ${item.unit} – ${item.code}`,newValue:result.rows[0]});
-      return result.rows[0];
-    });
-    res.status(201).json(movement);
-  }catch(error){next(error);}
-});
-
-app.post('/api/inventory/movements/:id/sign',authenticate,async(req,res,next)=>{
-  try{
-    const stage=String(req.body?.stage??''),password=String(req.body?.password??''),comment=normalizeText(req.body?.comment);
-    if(!password) throw httpError('Mot de passe obligatoire.',401);
-    if(!['realization','structure_verification','qa_verification'].includes(stage)) throw httpError('Étape invalide.');
-    const credential=await withUserTransaction(req.auth,async client=>(await client.query('SELECT password_hash FROM public.users WHERE id=$1 AND active=true',[req.auth.user_id])).rows[0]);
-    if(!credential?.password_hash||!(await argon2.verify(credential.password_hash,password))) throw httpError('Mot de passe incorrect.',401);
-    const result=await withUserTransaction(req.auth,async client=>{
-      const found=await client.query('SELECT * FROM public.inventory_movements WHERE id=$1 FOR UPDATE',[req.params.id]);
-      if(!found.rowCount) throw httpError('Mouvement introuvable.',404);
-      const m=found.rows[0];
-      if(m.company_id!==req.auth.company_id&&!isGlobalAdmin(req.auth)) throw httpError('Mouvement hors périmètre.',403);
-      const item=(await client.query('SELECT * FROM public.inventory_items WHERE id=$1 FOR UPDATE',[m.item_id])).rows[0];
-      const sigs=await client.query('SELECT * FROM public.inventory_movement_signatures WHERE movement_id=$1',[m.id]);
-      const prior=sigs.rows,real=prior.find(x=>x.signature_stage==='realization'),sup=prior.find(x=>x.signature_stage==='structure_verification');
-      if(stage==='realization'){
-        if(m.declared_by_id!==req.auth.user_id||real) throw httpError('Seul le déclarant peut signer la réalisation.',403);
-      }else if(stage==='structure_verification'){
-        if(!isVerifierUser(req.auth)||isAdminUser(req.auth)||req.auth.department!=='Gestion de stock'||!real||sup) throw httpError('Vérification réservée au superviseur de la Gestion de stock.',403);
-        if(real.signer_user_id===req.auth.user_id) throw httpError('Auto-vérification interdite.',403);
-      }else{
-        if(!isQaUser(req.auth)||!sup||prior.some(x=>x.signature_stage==='qa_verification')) throw httpError('Vérification finale réservée à l’AQ.',403);
-        if(prior.some(x=>x.signer_user_id===req.auth.user_id)) throw httpError('Séparation des tâches : signature précédente déjà réalisée par ce compte.',403);
-      }
-      const quantityBefore=Number(item.quantity);
-      let quantityAfter=quantityBefore,delta=0;
-      if(stage==='qa_verification'){
-        delta=m.movement_type==='reception'||m.movement_type==='return'?Number(m.quantity):m.movement_type==='issue'?-Number(m.quantity):Number(m.movement_data?.adjustment_delta??0);
-        quantityAfter=quantityBefore+delta;
-        if(quantityAfter<0) throw httpError('Stock insuffisant : validation refusée afin d’éviter un solde négatif.',409);
-        await client.query('UPDATE public.inventory_items SET quantity=$2,updated_at=now() WHERE id=$1',[item.id,quantityAfter]);
-      }
-      const now=new Date().toISOString();
-      await client.query(`INSERT INTO public.inventory_movement_signatures(id,company_id,movement_id,signature_stage,signer_user_id,signer_name,signer_role,signed_at,comment,signature_meaning)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-       [randomUUID(),m.company_id,m.id,stage,req.auth.user_id,req.auth.full_name,req.auth.role,now,comment||null,stage==='realization'?'Attestation de déclaration du mouvement':stage==='structure_verification'?'Vérification du mouvement par la Gestion de stock':'Approbation finale Assurance qualité']);
-      const status=stage==='realization'?'En attente de vérification stock':stage==='structure_verification'?'En attente de vérification AQ':'Mouvement vérifié AQ';
-      await client.query('UPDATE public.inventory_movements SET status=$2,verified_by_id=CASE WHEN $3 THEN $4 ELSE verified_by_id END,verified_by_name=CASE WHEN $3 THEN $5 ELSE verified_by_name END,verified_at=CASE WHEN $3 THEN $6 ELSE verified_at END WHERE id=$1',[m.id,status,stage==='qa_verification',req.auth.user_id,req.auth.full_name,now]);
-      await writeAudit(client,req.auth,{action:`INVENTORY_MOVEMENT_SIGNATURE_${stage.toUpperCase()}`,table:'inventory_movements',id:m.id,companyId:m.company_id,summary:`Signature ${stage} sur mouvement stock`,oldValue:stage==='qa_verification'?{stock_quantity:quantityBefore}:null,newValue:{status,stage,movement_quantity:Number(m.quantity),stock_quantity_after:quantityAfter}});
-      return {id:m.id,status,quantity_before:quantityBefore,quantity_after:quantityAfter};
-    });
-    res.json(result);
   }catch(error){next(error);}
 });
 
