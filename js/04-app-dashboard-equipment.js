@@ -113,9 +113,19 @@
     if(preferred)select.value=preferred.name;
     else select.innerHTML='<option value="">Aucune structure active disponible</option>';
   }
+  function renderEntryOperationTypes(structureName,preferred=""){
+    const select=$("entryType");if(!select)return;
+    const domains=operationDomainsForStructure(structureName||"");
+    select.innerHTML=domains.map(domain=>'<optgroup label="'+esc(domain.name)+'">'+domain.types.map(type=>'<option value="'+esc(type.name)+'">'+esc(type.name)+'</option>').join("")+'</optgroup>').join("");
+    const available=domains.flatMap(domain=>domain.types.map(type=>type.name));
+    if(preferred&&available.includes(preferred))select.value=preferred;
+    else if(available.length)select.value=available[0];
+    else select.innerHTML='<option value="">Aucun type d’opération configuré pour cette structure</option>';
+  }
   function fillOptions(){
     const eq=visibleEquipment().filter(e=>!isQA()||e.equipment_type==="measurement");
-    $("entryType").innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join("");
+    const selectedType=$("entryType").value;
+    renderEntryOperationTypes(eq.find(e=>e.id===$("entryEquipment").value)?.department||eq[0]?.department||currentUser.department,selectedType);
     $("entryTypeFilter").innerHTML='<option value="">Tous les types</option>'+TYPES.map(t=>`<option>${esc(t)}</option>`).join("");
     $("entryEquipment").innerHTML=eq.map(e=>`<option value="${esc(e.id)}">${esc(e.code)} – ${esc(e.name)} (${esc(e.department)})</option>`).join("");
     const companyOptions=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id);
