@@ -67,7 +67,7 @@
   }
   // Les règles d’accès de l’interface doivent correspondre aux règles du serveur.
   // Frontend display recognition only. Global-admin privileges remain enforced by the API using isGlobalAdmin().
-  const isAdmin = () => currentUser?.role === "global_admin" && (currentMode === "local" || !currentUser?.company_id);
+  const isAdmin = () => currentUser?.role === "global_admin" || (currentMode === "local" && currentUser?.id === "local-admin");
   const isQA = () => currentUser?.role === "quality_assurance";
   const isVerifier = () => currentUser?.role === "structure_verifier";
   const isModerator = () => currentUser?.role === "structure_moderator" && !!currentUser?.company_id && !!currentUser?.structure_id;
