@@ -200,7 +200,7 @@
       {label:"Numéro de lot",key:"numero_lot",type:"text",required:true},
       {label:"Quantité",key:"quantite",type:"number",required:true},
       {label:"Unité",key:"unite",type:"select",options:["kg","g","L","mL","unités"],required:true},
-      {label:"Date de fabrication / réception",key:"date_operation",type:"date",required:true},
+      {label:"Date et heure de fabrication / réception",key:"date_operation",type:"datetime-local",required:true},
       {label:"Statut du vrac",key:"statut_vrac",type:"select",options:["En cours","En attente de contrôle","Conforme","Bloqué","Transféré","Consommé"],required:true},
       {label:"Observation",key:"observation",type:"textarea",required:false}
     ]},
@@ -208,9 +208,9 @@
       {label:"Désignation du réactif",key:"designation_reactif",type:"text",required:true},
       {label:"Référence / numéro de lot",key:"reference_lot",type:"text",required:true},
       {label:"Fournisseur",key:"fournisseur",type:"text",required:false},
-      {label:"Date de réception",key:"date_reception",type:"date",required:true},
-      {label:"Date de péremption",key:"date_peremption",type:"date",required:true},
-      {label:"Date d'ouverture",key:"date_ouverture",type:"date",required:false},
+      {label:"Date et heure de réception",key:"date_reception",type:"datetime-local",required:true},
+      {label:"Date et heure de péremption",key:"date_peremption",type:"datetime-local",required:true},
+      {label:"Date et heure d'ouverture",key:"date_ouverture",type:"datetime-local",required:false},
       {label:"Conditions de stockage",key:"conditions_stockage",type:"text",required:false},
       {label:"Statut",key:"statut_reactif",type:"select",options:["Disponible","Ouvert","En quarantaine","Périmé","Épuisé","Éliminé"],required:true},
       {label:"Observation",key:"observation",type:"textarea",required:false}
@@ -223,7 +223,7 @@
       {label:"Emplacement",key:"emplacement",type:"text",required:false},
       {label:"Équipement concerné",key:"equipement_concerne",type:"text",required:false},
       {label:"Fournisseur",key:"fournisseur",type:"text",required:false},
-      {label:"Date de mouvement",key:"date_mouvement",type:"date",required:true},
+      {label:"Date et heure de mouvement",key:"date_mouvement",type:"datetime-local",required:true},
       {label:"Nature du mouvement",key:"nature_mouvement",type:"select",options:["Entrée","Sortie","Inventaire","Ajustement"],required:true},
       {label:"Observation",key:"observation",type:"textarea",required:false}
     ]}
@@ -296,7 +296,7 @@
       $("addEntryBtn")?.classList.toggle("hidden",!mainActive||currentUser?.role==="viewer"||(isQA()&&!db.equipment.some(x=>x.equipment_type==="measurement")));
       $("newBusinessOperationBtn")?.classList.toggle("hidden",mainActive);
       const activeRegister=registers.find(r=>r.id===window.activeBusinessRegisterTab);
-      if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre métier";
+      if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre supplémentaire";
       if($("businessOperationsDescription"))$("businessOperationsDescription").textContent=activeRegister?activeRegister.description||"Registre complémentaire":"Déclarations configurées pour votre entreprise et votre structure.";
     }
     $("businessRegisterTable").innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
@@ -315,7 +315,7 @@
       const eventLabel=mode==="A"?(event?.event_type==="end"?"Fin":"Début"):"Opération complète";
       const action=op.deleted?"Supprimé logiquement":(event?.event_type==="end"?(event.workflow_stage!=="completed"?businessEventAction(event):"Vérifiée AQ"):(endEvent?"Fin déclarée – vérification en cours":'<button class="secondary" data-business-end="'+esc(op.id)+'">Déclarer la fin</button>'));
       return '<tr><td>'+esc(op.operation_code)+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.department)+'</td><td>Mode '+mode+'</td><td>'+eventLabel+'</td><td>'+esc(fmt(op.operation_start_at))+'</td><td>'+esc(end?fmt(end):"En attente")+'</td><td>'+esc(op.realizer_name||op.created_by_name)+'</td><td>'+esc(op.status)+'</td><td>'+esc(event?.status||"—")+'</td><td>'+businessEventSignaturesHtml(mode,events,event)+'</td><td>'+businessValuesHtml(op)+'</td><td>'+action+(isAdmin()&&!op.deleted?'<button class="action-btn danger-btn" data-deleteentry="'+esc(op.id)+'">Supprimer</button>':'')+'</td></tr>';
-    }).join("")+'</tbody></table>':'<div class="empty">Aucune déclaration métier pour le moment.</div>';
+    }).join("")+'</tbody></table>':'<div class="empty">Aucune déclaration de registre supplémentaire pour le moment.</div>';
     $("businessOperationsTable").querySelectorAll("[data-business-end]").forEach(b=>b.onclick=()=>declareBusinessEnd(b.dataset.businessEnd));
     $("businessOperationsTable").querySelectorAll("[data-event-sign]").forEach(b=>b.onclick=()=>signBusinessEvent(b.dataset.eventSign,b.dataset.stage));$("businessOperationsTable").querySelectorAll("[data-deleteentry]").forEach(b=>b.onclick=()=>logicallyDeleteEntry(b.dataset.deleteentry));
     const select=$("businessOperationRegister");
@@ -336,7 +336,7 @@
     if(!fields.length)return '<span class="muted">—</span>';
     return fields.map(f=>{
       const value=op[f.key];
-      const display=f.type==="checkbox"?(value?"Oui":"Non"):(value===null||value===undefined||value===""?"—":String(value));
+      const display=f.type==="checkbox"?(value?"Oui":"Non"):f.type==="datetime-local"?(value?fmt(value):"—"):(value===null||value===undefined||value===""?"—":String(value));
       return `<div><b>${esc(f.label)} :</b> ${esc(display)}</div>`;
     }).join("");
   }
@@ -367,12 +367,12 @@
  audit("SIGN_BUSINESS_EVENT","operation_events",id,`Signature ${stage} – ${ev.operation_id}.`,null,{workflow_stage:ev.workflow_stage,status:ev.status});saveDB();refreshAll();toast("Signature de l’événement enregistrée localement.");
 }
   async function createBusinessOperation(e){
- e.preventDefault();const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);if(!register||!register.active||!register.predefined_key){toast("Sélectionne un registre supplémentaire prédéfini et actif.");return;}if(!isAdmin()&&(register.company_id!==currentUser.company_id||(register.structure_id!==currentUser.structure_id&&register.department!==currentUser.department))){toast("Ce registre n’est pas attribué à ton entreprise et à ta structure.");return;}
- const values={};for(const field of register.fields||[]){const input=$("businessOperationFields").querySelector(`[data-field-key="${CSS.escape(field.key)}"]`);if(input){values[field.key]=field.type==="checkbox"?input.checked:input.value;if(field.required&&(values[field.key]===""||values[field.key]===false)){toast(`Le champ « ${field.label} » est obligatoire.`);return;}}}
+ e.preventDefault();const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);if(!register||!register.active||!register.predefined_key){toast("Sélectionne un registre supplémentaire prédéfini et actif.");return;}if(!isAdmin()&&!canSeeDepartment(register.department,register.company_id,register.structure_id)){toast("Ce registre supplémentaire n’est pas attribué à ton périmètre d’habilitation.");return;}
+ const values={};for(const field of register.fields||[]){const input=$("businessOperationFields").querySelector(`[data-field-key="${CSS.escape(field.key)}"]`);if(input){values[field.key]=field.type==="checkbox"?input.checked:input.value;if(field.required&&(values[field.key]===""||values[field.key]===false)){toast(`Le champ « ${field.label} » est obligatoire.`);return;}if(field.type==="datetime-local"&&values[field.key]){const dateValue=new Date(values[field.key]);if(Number.isNaN(+dateValue)){toast(`La date et l’heure du champ « ${field.label} » sont invalides.`);return;}values[field.key]=dateValue.toISOString();}}}
  const start=new Date($("businessOperationStart").value);if(Number.isNaN(+start)||start>new Date()){toast("Date de début invalide.");return;}
  const equipmentId=$("businessOperationEquipment").value||null,equipment=equipmentId?db.equipment.find(x=>x.id===equipmentId):null;if(register.requires_equipment&&(!equipment||equipment.company_id!==register.company_id||equipment.structure_id!==register.structure_id)){toast("Équipement obligatoire et doit appartenir à la structure du registre.");return;}
  const now=new Date(),id=localId(),code=nextOperationCode(now,register.company_id),entry={id,operation_code:code,register_id:register.id,type:register.name,record_mode:register.record_mode,register_fields_snapshot:register.fields||[],operation_data:values,...values,equipment_id:equipmentId,equipment_code:equipment?.code||"",equipment_name:equipment?.name||"",equipment:equipment||null,company_id:register.company_id,structure_id:register.structure_id,department:register.department,description:$("businessOperationDescription").value.trim(),operation_start_at:start.toISOString(),performed_at:start.toISOString(),declaration_at:now.toISOString(),system_entered_at:now.toISOString(),created_at:now.toISOString(),realizer_name:currentUser.full_name,created_by_name:currentUser.full_name,created_by_id:currentUser.id,status:"Brouillon",workflow_stage:"realization"};
- db.entries.unshift(entry);const ev={id:localId(),operation_id:id,company_id:entry.company_id,department:entry.department,event_type:"start",event_at:start.toISOString(),declared_at:now.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{...values,description:entry.description},created_at:now.toISOString()};db.operation_events.push(ev);audit("CREATE_BUSINESS_OPERATION","entries",id,`Déclaration métier ${code} – ${register.name}.`,null,{...entry});saveDB();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration métier créée localement.");
+ db.entries.unshift(entry);const ev={id:localId(),operation_id:id,company_id:entry.company_id,department:entry.department,event_type:"start",event_at:start.toISOString(),declared_at:now.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{...values,description:entry.description},created_at:now.toISOString()};db.operation_events.push(ev);audit("CREATE_BUSINESS_OPERATION","entries",id,`Déclaration de registre supplémentaire ${code} – ${register.name}.`,null,{...entry});saveDB();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration de registre supplémentaire créée localement.");
 }
   function openBusinessOperationDialog(){
     const regs=availableBusinessRegisters();
@@ -407,14 +407,14 @@
     }
     const header=["Code","Registre","Structure","Mode","Événement","Début / date événement","Fin","Déclarant / réalisateur","Statut","Données"];
     const data=[header,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""').replace(/\\r?\\n/g," ")+'"').join(";")).join("\\r\\n");
-    download(`registres_metier_${new Date().toISOString().slice(0,10)}.csv`,"\\ufeff"+data,"text/csv;charset=utf-8");
+    download(`registres_supplementaires_${new Date().toISOString().slice(0,10)}.csv`,"\\ufeff"+data,"text/csv;charset=utf-8");
     audit("EXPORT_BUSINESS_REGISTERS","register_definitions","all",`Export des registres métier : ${rows.length} ligne(s), modes A/B`);
   }
   function exportBusinessPdf(){
     const ops=window.businessScopeRows(db.entries.filter(x=>x.register_id)),rows=[];
     for(const op of ops){const events=db.operation_events.filter(e=>e.operation_id===op.id);if(op.record_mode==="A")for(const ev of events)rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"A",event:ev.event_type,date:ev.event_at,status:ev.status,data:{...op.operation_data,...(ev.event_data||{})}});else{const end=events.find(e=>e.event_type==="end");rows.push({code:op.operation_code,name:op.type,structure:op.department,mode:"B",event:"Opération complète",date:op.operation_start_at,end:end?.event_at||"",status:`${op.status} / Fin : ${end?.status||"Non déclarée"}`,data:{...op.operation_data,start_event_data:events.find(e=>e.event_type==="start")?.event_data||{},end_event_data:end?.event_data||{},end_event_declared_by:end?.declared_by_name||"",end_event_declared_at:end?.declared_at||"",end_event_status:end?.status||"Non déclarée"}});}}
     const w=window.open("","_blank");if(!w){toast("Autorise les fenêtres contextuelles pour générer le PDF.");return;}
-    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Registres métier</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial;color:#203040}h1{font-size:18px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd5dd;padding:5px;text-align:left;vertical-align:top}th{background:#eaf0f5}</style></head><body><h1>QUALEXA E-Logbook – Registres métier</h1><p>Exporté le ${esc(fmt(new Date()))} · ${rows.length} ligne(s)</p><table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Date début / événement</th><th>Fin</th><th>Statut</th><th>Données</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.structure)}</td><td>${r.mode}</td><td>${esc(r.event)}</td><td>${esc(fmt(r.date))}</td><td>${esc(r.end?fmt(r.end):"—")}</td><td>${esc(r.status)}</td><td>${esc(JSON.stringify(r.data))}</td></tr>`).join("")}</tbody></table><script>window.onload=()=>window.print();</script></body></html>`);
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Registres supplémentaires</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial;color:#203040}h1{font-size:18px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd5dd;padding:5px;text-align:left;vertical-align:top}th{background:#eaf0f5}</style></head><body><h1>QUALEXA E-Logbook – Registres supplémentaires</h1><p>Exporté le ${esc(fmt(new Date()))} · ${rows.length} ligne(s)</p><table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Date début / événement</th><th>Fin</th><th>Statut</th><th>Données</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.structure)}</td><td>${r.mode}</td><td>${esc(r.event)}</td><td>${esc(fmt(r.date))}</td><td>${esc(r.end?fmt(r.end):"—")}</td><td>${esc(r.status)}</td><td>${esc(JSON.stringify(r.data))}</td></tr>`).join("")}</tbody></table><script>window.onload=()=>window.print();</script></body></html>`);
     w.document.close();audit("EXPORT_BUSINESS_REGISTERS_PDF","register_definitions","all",`PDF registres métier : ${rows.length} ligne(s)`);
   }
 
