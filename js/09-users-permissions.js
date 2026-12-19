@@ -11,12 +11,13 @@
   const canManageUsers = () => isAdmin() || isModerator();
   const canManageScopedUser = u => isAdmin() || (isModerator() && u.company_id===currentUser.company_id && !["global_admin","structure_moderator"].includes(u.role));
   function cleaningDays(companyId,department){const cfg=db.settings.company_structure?.[companyId+"::"+department]||{};const value=Number(cfg.cleaning_max_days||0);return Number.isFinite(value)&&value>0?value:0;}
+  function equipmentEntryMatches(entry,equipment){return !!entry&&!!equipment&&entry.company_id===equipment.company_id&&(entry.equipment_id?entry.equipment_id===equipment.id:entry.equipment_code===equipment.code);}
   function getCleaningState(equipment){
     if(!equipment)return {state:"Inconnu",daysRemaining:null,lotsRemaining:null,expired:false,baseline:null,maxDays:0,maxLots:0,latest:null};
     const cfg=db.settings.company_structure?.[equipment.company_id+"::"+equipment.department]||{};
     const maxDays=Math.max(0,Number(cfg.cleaning_max_days)||0);
     const maxLots=Math.max(0,Number(cfg.cleaning_max_lots)||0);
-    const cleanings=db.entries.filter(entry=>!entry.deleted&&entry.equipment_id===equipment.id&&entry.type==="Nettoyage équipement"&&entry.cleaning_subtype==="major"&&(entry.status==="Opération vérifiée AQ"||entry.status==="Vérifié AQ"));
+    const cleanings=db.entries.filter(entry=>!entry.deleted&&equipmentEntryMatches(entry,equipment)&&entry.type==="Nettoyage équipement"&&entry.cleaning_subtype==="major"&&(entry.status==="Opération vérifiée AQ"||entry.status==="Vérifié AQ"));
     cleanings.sort((a,b)=>new Date(b.operation_end_at||b.performed_at)-new Date(a.operation_end_at||a.performed_at));
     const latest=cleanings[0];
     const baselineValue=latest?.operation_end_at||latest?.performed_at||equipment.cleaning_tracking_started_at||equipment.created_at||null;
@@ -31,7 +32,7 @@
       expiry=Number.isNaN(+configuredExpiry)?calculatedExpiry:new Date(Math.min(+configuredExpiry,+calculatedExpiry));
     }
     const daysRemaining=maxDays>0?Math.max(0,(expiry.getTime()-Date.now())/86400000):null;
-    const batches=new Set(db.entries.filter(entry=>!entry.deleted&&entry.equipment_id===equipment.id&&["Fabrication","Conditionnement"].includes(entry.type)&&entry.batch&&entry.realization_signed_at&&entry.status!=="Annulé"&&new Date(entry.performed_at||entry.created_at)>baseline).map(entry=>String(entry.batch).trim().toLocaleLowerCase("fr")).filter(Boolean));
+    const batches=new Set(db.entries.filter(entry=>!entry.deleted&&equipmentEntryMatches(entry,equipment)&&["Fabrication","Conditionnement"].includes(entry.type)&&entry.batch&&entry.realization_signed_at&&entry.status!=="Annulé"&&new Date(entry.performed_at||entry.created_at)>baseline).map(entry=>String(entry.batch).trim().toLocaleLowerCase("fr")).filter(Boolean));
     const lotsRemaining=maxLots>0?Math.max(0,maxLots-batches.size):null;
     const expired=(maxDays>0&&daysRemaining<=0)||(maxLots>0&&lotsRemaining<=0);
     const state=expired?"Nettoyage requis":((daysRemaining!==null&&daysRemaining<=1)||(lotsRemaining!==null&&lotsRemaining<=2)?"À échéance":"Conforme");

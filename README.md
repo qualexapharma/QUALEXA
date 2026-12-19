@@ -36,3 +36,7 @@ npm test
 
 ### Comptes locaux — version 9.31
 Un compte est temporairement bloqué pendant 15 minutes après cinq échecs de connexion consécutifs. L’administrateur global ou le modérateur de l’entreprise peut lever ce blocage. La désactivation/réactivation du compte reste une action distincte et auditée. Les événements de connexion sont tracés sans enregistrer les mots de passe.
+
+
+### Archives locales — schéma v4
+Les archives E-Logbook utilisent le schéma v4 et incluent les structures, registres supplémentaires, événements, paramètres et compteurs. L’import/export est réservé à l’administrateur. Un backup est téléchargé avant import ; les comptes global_admin sont conservés localement et refusés dans un fichier importé. Les mots de passe en clair ne sont jamais exportés. L’audit est fusionné sans écraser les événements existants.

@@ -45,3 +45,8 @@
 - D4 : échappement CSV commun contre l’injection de formules ; valeurs numériques négatives conservées ; guillemets RFC4180 et retours à la ligne préservés.
 
 - D4 correctif : expressions régulières CSV corrigées après contrôle syntaxique ; protection formule et reconnaissance JJ/MM/AAAA HH:MM opérationnelles.
+
+
+### Phase D — Archives et liens (D3, D5)
+- D3 : archive v4 complète (structures, registres, événements, compteurs, paramètres) ; export/import réservé admin ; suppression des mots de passe clairs ; validation du schéma ; rejet des comptes global_admin importés ; backup avant import ; fusion de l’audit et conservation des compteurs.
+- D5 : liens équipement/opérations basés sur équipement_id + company_id, avec repli historique equipment_code + company_id ; aucun rapprochement sur le code seul.

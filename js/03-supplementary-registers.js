@@ -265,7 +265,7 @@ let activeBusinessEventId=null,businessEndOperationId=null;
       }
     }
     const header=["Code","Registre","Structure","Mode","Événement","Début / date événement","Fin","Déclarant / réalisateur","Statut","Données"];
-    const data=[header,...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""').replace(/\\r?\\n/g," ")+'"').join(";")).join("\\r\\n");
+    const data=[header,...rows].map(row=>row.map(csvEscape).join(";")).join("\\r\\n");
     download(`registres_supplementaires_${new Date().toISOString().slice(0,10)}.csv`,"\\ufeff"+data,"text/csv;charset=utf-8");
     audit("EXPORT_BUSINESS_REGISTERS","register_definitions","all",`Export des registres métier : ${rows.length} ligne(s), modes A/B`);
   }
