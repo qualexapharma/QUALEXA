@@ -74,9 +74,9 @@
   function visibleEntries(){return db.entries.filter(canSeeEntry);}
   function renderDashboard(){
     const globalAQ=isQA();
-    const eq=globalAQ?db.equipment.filter(e=>canSeeEquipment(e)):isAdmin()?[]:db.equipment.filter(e=>canSeeEquipment(e));
+    const eq=db.equipment.filter(e=>canSeeEquipment(e));
     const en=globalAQ?db.entries.filter(e=>canSeeEntry(e)):isAdmin()?[]:db.entries.filter(e=>canSeeEntry(e));
-    const scopeText=globalAQ?`Périmètre AQ – ${companyName(currentUser.company_id)} – structures autorisées`:isAdmin()?"Compte administrateur – gestion globale des entreprises, comptes et paramètres ; aucune vue opérationnelle globale":`Vue limitée à ${companyName(currentUser.company_id)} – ${currentUser?.department||"—"}`;
+    const scopeText=globalAQ?`Périmètre AQ – ${companyName(currentUser.company_id)} – structures autorisées`:isAdmin()?"Compte administrateur – vue globale du parc équipements ; les opérations restent hors du tableau de bord global":`Vue limitée à ${companyName(currentUser.company_id)} – ${currentUser?.department||"—"}`;
     $("dashboardPage").querySelector(".welcome p:not(.eyebrow)").textContent=scopeText;
     $("statEquipment").textContent=eq.length;$("statEntries").textContent=en.length;
     $("statRealized").textContent=en.filter(e=>e.realization_signed_at&&!e.verified_at&&!e.verification_exempt&&e.status!=="Annulé").length;
