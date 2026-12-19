@@ -2,8 +2,8 @@
 let pendingCsvImport=null;
 function csvCell(value){const s=String(value??"");return /[",;\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
 function downloadCsvTemplate(kind){
- const headers=kind==="equipment"?["code","name","company","department","location","manufacturer","serial","equipment_type","status","cleaning_max_days","cleaning_max_lots"]:["equipment_code","type","performed_at","operation_completed","duration_minutes","product","batch","initial_status","final_status","description","observation","attachment_ref","cleaning_subtype"];
- const sample=kind==="equipment"?["EQ-001","Cuve de fabrication","QUALEXA","Production","Salle P-01","","","process","Disponible","7","10"]:["EQ-001","Fabrication","2026-12-18T08:00","true","120","Produit X","LOT-001","Disponible","Disponible","Description de l’opération","Observation éventuelle","",""];
+ const headers=kind==="equipment"?["code","name","company","department","location","manufacturer","serial","equipment_type","status"]:["equipment_code","type","performed_at","operation_completed","duration_minutes","product","batch","initial_status","final_status","description","observation","attachment_ref","cleaning_subtype"];
+ const sample=kind==="equipment"?["EQ-001","Cuve de fabrication","QUALEXA","Production","Salle P-01","","","process","Disponible""]:["EQ-001","Fabrication","2026-12-18T08:00","true","120","Produit X","LOT-001","Disponible","Disponible","Description de l’opération","Observation éventuelle","",""];
  const content="\uFEFF"+headers.join(";")+"\r\n"+sample.map(csvCell).join(";")+"\r\n";
  const blob=new Blob([content],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=kind==="equipment"?"modele_import_equipements.csv":"modele_import_registre_principal.csv";a.click();URL.revokeObjectURL(url);
 }
@@ -72,7 +72,7 @@ function confirmCsvImport(){
  const p=pendingCsvImport;if(!p||!p.valid.length)return;const now=new Date().toISOString();let imported=0;
  for(const row of p.valid){const d=row.data;
   if(p.kind==="equipment"){
-   const e={id:localId(),equipment_ref:nextReadableReference("EQ"),code:d.code,name:d.name,company_id:d._company.id,department:d._structure.name,structure_id:d._structure.id,location:d.location||"",manufacturer:d.manufacturer||"",serial:d.serial||"",equipment_type:d.equipment_type||"process",status:d.status||"Disponible",cleaning_max_days:Number(d.cleaning_max_days||0),cleaning_max_lots:Number(d.cleaning_max_lots||0),created_at:now,cleaning_tracking_started_at:now,updated_at:now};
+   const e={id:localId(),equipment_ref:nextReadableReference("EQ"),code:d.code,name:d.name,company_id:d._company.id,department:d._structure.name,structure_id:d._structure.id,location:d.location||"",manufacturer:d.manufacturer||"",serial:d.serial||"",equipment_type:d.equipment_type||"process",status:d.status||"Disponible",created_at:now,cleaning_tracking_started_at:now,updated_at:now};
    db.equipment.push(e);audit("CSV_IMPORT_CREATE","equipment",e.id,"Création par import CSV de l’équipement "+e.code,null,{...e});
   }else{
    const eq=d._equipment,start=d._start,done=String(d.operation_completed||"").toLowerCase()==="true"||String(d.operation_completed||"").toLowerCase()==="oui",duration=d.duration_minutes===""?null:Number(d.duration_minutes);
