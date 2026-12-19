@@ -34,7 +34,7 @@ function buildCsvPreview(kind,rows){
    else if(!code||!name)reason="Code et désignation obligatoires.";
    else if(!company)reason="Entreprise inconnue.";
    else if(!structure)reason="Structure inconnue ou inactive pour cette entreprise.";
-   else if(!isAdmin()&&(company.id!==currentUser.company_id||structure.id!==currentUser.structure_id))reason="Hors du périmètre autorisé.";
+   else if(!isAdmin()&&(company.id!==currentUser.company_id||(!isModerator()&&structure.id!==currentUser.structure_id)))reason="Hors du périmètre autorisé.";
    else if(!["process","measurement"].includes(d.equipment_type||"process"))reason="equipment_type doit être process ou measurement.";
    else if(db.equipment.some(e=>e.company_id===company.id&&e.code.toLowerCase()===code.toLowerCase())||seen.has(company.id+"::"+code.toLowerCase()))reason="Code équipement déjà existant ou répété dans le CSV.";
    else {d._company=company;d._structure=structure;seen.add(company.id+"::"+code.toLowerCase());}
