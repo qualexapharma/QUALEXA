@@ -2493,7 +2493,7 @@ function normalizeRegisterFields(fields) {
     const key = normalizeText(field?.key).toLowerCase().replace(/[^a-z0-9_]/g, '_');
     const label = normalizeText(field?.label);
     const type = String(field?.type ?? 'text');
-    if (!key || !label || !['text','textarea','number','date','datetime-local','select','checkbox'].includes(type)) {
+    if (!key || key.length>80 || !label || label.length>120 || !['text','textarea','number','date','datetime-local','select','checkbox'].includes(type)) {
       throw httpError(`Définition du champ ${index + 1} invalide.`);
     }
     if (keys.has(key)) throw httpError('Les identifiants des champs doivent être uniques.');
@@ -2740,7 +2740,9 @@ app.post('/api/inventory/movements',authenticate,async(req,res,next)=>{
   try{
     const d=req.body??{},quantity=Number(d.quantity);
     if(req.auth.role==='viewer'||isQaUser(req.auth)) throw httpError('Ce profil ne peut pas déclarer un mouvement de stock.',403);
-    if(!['reception','issue','return','adjustment'].includes(d.movement_type)||!Number.isFinite(quantity)||quantity<=0) throw httpError('Type de mouvement et quantité positive obligatoires.');
+    if(!['reception','issue','return','adjustment'].includes(d.movement_type)||!Number.isFinite(quantity)||quantity<=0||quantity>1000000000000) throw httpError('Type de mouvement et quantité positive valide obligatoires.');
+    if(!normalizeText(d.reason)||normalizeText(d.reason).length>1000) throw httpError('Le motif du mouvement est obligatoire (1 000 caractères maximum).');
+    if(d.movement_type==='adjustment'&&!['increase','decrease'].includes(d.adjustment_direction)) throw httpError('Le sens de l’ajustement doit être précisé.');
     const movement=await withUserTransaction(req.auth,async client=>{
       const item=(await client.query('SELECT * FROM public.inventory_items WHERE id=$1 AND active=true',[d.item_id])).rows[0];
       if(!item) throw httpError('Article introuvable.',404);
