@@ -195,7 +195,7 @@
 
 
   // ---------------------------------------------------------
-  // CONFIGURABLE BUSINESS REGISTERS AND CENTRAL INVENTORY UI
+  // CONFIGURABLE BUSINESS REGISTERS UI
   // ---------------------------------------------------------
   function editBusinessRegister(id){
     const r=db.registers.find(x=>x.id===id);if(!r)return;
