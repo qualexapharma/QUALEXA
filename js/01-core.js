@@ -1,0 +1,150 @@
+/* ============================================================
+ * E-Logbook GMP — Socle commun : données locales, références, audit et navigation.
+ * Version 9.4 — organisation du code sans changement fonctionnel.
+ * ============================================================ */
+
+
+  const $ = id => document.getElementById(id);
+  const bindElement = (id,...args) => { const element=$(id); if(!element){console.error(`[E-Logbook] Élément HTML #${id} absent : écouteur ${args[0]} non attaché.`); return false;} element.addEventListener(...args); return true; };
+  const DEPARTMENTS = ["Production", "Maintenance", "Contrôle qualité", "Métrologie", "Utilité", "Gestion de stock"];
+  const USER_DEPARTMENTS = [...DEPARTMENTS, "Assurance qualité"];
+  const TYPES = ["Utilisation équipement", "Nettoyage équipement", "Nettoyage local", "Line Clearance", "Fabrication", "Conditionnement", "Intervention maintenance", "Maintenance préventive", "Maintenance corrective", "Étalonnage", "Vérification métrologique", "Utilités – relevé", "Utilisation instrument CQ", "Intervention qualité", "Autre"];
+  const LOCAL_KEY = "elogbook_local_gmp_v3";
+  let currentMode = "local";
+
+  const MAX_FILE = 1024 * 1024;
+  const $all = sel => [...document.querySelectorAll(sel)];
+  const $$ = sel => [...document.querySelectorAll(sel)];
+  const localId = () => crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = d => d ? new Date(d).toLocaleString("fr-FR") : "—";
+  const datePart = d => d ? new Date(d).toLocaleDateString("fr-FR") : "—";
+  const timePart = d => d ? new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "—";
+  const toast = msg => { const el=$("toast"), modal=document.querySelector("dialog:modal"); if(modal && !modal.contains(el)) modal.appendChild(el); else if(!modal && el.parentElement!==document.body) document.body.appendChild(el); el.textContent=msg; el.classList.add("show"); clearTimeout(el._hideTimer); el._hideTimer=setTimeout(()=>{el.classList.remove("show");if(el.parentElement!==document.body)document.body.appendChild(el);},3800); };
+  let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, reference_counters: {}, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
+  const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"global_admin", department:"Toutes les structures", company_id:null, active:true };
+
+  function loadDB(){
+    try { let raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},reference_counters:saved.reference_counters||{},settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[]}; }
+    catch { db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}]}; }
+    db.users=db.users.filter(u=>u.username!=="admin" && u.id!=="local-admin");
+    db.users.unshift({...adminSeed});
+    // Migrate older local records without changing their content.
+    const normalizeDepartment = d => ({"Production LCQ":"Production","Laboratoire CQ":"Contrôle qualité","Contrôle Qualité":"Contrôle qualité","Utilités":"Utilité","Assurance Qualité":"Assurance qualité"}[d]||d||"Production");
+    db.equipment.forEach(e=>{e.department=normalizeDepartment(e.department);if(!e.equipment_type)e.equipment_type="process";});
+    db.users.forEach(u=>{if(u.role!=="global_admin")u.department=normalizeDepartment(u.department);});
+    db.entries.forEach(e=>{
+      if(!e.department) e.department=e.equipment?.department||"Production";
+      e.department=normalizeDepartment(e.department);
+      if(!e.realizer_name) e.realizer_name=e.created_by_name||"Non renseigné";
+      if(e.status==="Vérifié" && !e.verified_by_qa_at) e.status="En attente de vérification AQ"; if(e.status==="En attente de vérification")e.status="En attente de vérification structure"; if(e.status==="Vérifié AQ")e.status="Opération vérifiée AQ";
+      if(e.cancelled_at && e.status!=="Annulé") e.status="Annulé";
+      if(!e.operation_start_at)e.operation_start_at=e.performed_at||e.created_at||new Date().toISOString();
+      if(!e.declaration_at)e.declaration_at=e.operation_start_at;
+    });
+    db.entries.forEach(e=>{ if(e.late_entry===undefined)e.late_entry=false; if(!e.system_entered_at)e.system_entered_at=e.created_at||new Date().toISOString(); });
+    db.companies=Array.isArray(db.companies)&&db.companies.length?db.companies:[{id:"company-default",name:"Entreprise par défaut"}];
+    const defaultCompany=db.companies[0].id;
+    db.users.forEach(u=>{if(u.role!=="global_admin"&&!u.company_id)u.company_id=defaultCompany;});
+    db.equipment.forEach(e=>{if(!e.company_id)e.company_id=defaultCompany;});
+    db.entries.forEach(e=>{if(!e.company_id)e.company_id=db.equipment.find(q=>q.id===e.equipment_id)?.company_id||defaultCompany;});
+    db.settings=db.settings||{};db.settings.company_structure=db.settings.company_structure||{};
+    if(db.settings.cleaning_validity_days!==undefined&&db.settings.cleaning_validity_days!==null&&!Object.keys(db.settings.company_structure).length){const legacyDays=Number(db.settings.cleaning_validity_days);const migratedDays=Number.isFinite(legacyDays)&&legacyDays>=0?legacyDays:7;for(const co of db.companies)for(const dep of DEPARTMENTS)db.settings.company_structure[`${co.id}::${dep}`]={cleaning_validity_days:migratedDays};}
+    assignMissingOperationCodes();
+    ensurePredefinedRegisters();
+    assignReadableReferences();
+    // Réassocie les équipements historiques à leur structure réelle lorsqu'un identifiant manque ou est incohérent.
+    for(const equipment of db.equipment){
+      const exact=(db.structures||[]).find(s=>s.id===equipment.structure_id&&s.company_id===equipment.company_id&&s.name===equipment.department&&s.active!==false);
+      const byCompanyAndName=(db.structures||[]).find(s=>s.company_id===equipment.company_id&&s.name===equipment.department&&s.active!==false);
+      if(!exact&&byCompanyAndName)equipment.structure_id=byCompanyAndName.id;
+    }
+    saveDB();
+  }
+  function operationMonthKey(dateValue){const d=new Date(dateValue);return `${String(d.getFullYear()).slice(-2)}-${String(d.getMonth()+1).padStart(2,"0")}`;}
+  // Numérotation indépendante par entreprise et par mois.
+  function operationCounterKey(companyId, monthKey){return `${companyId||"company-default"}::${monthKey}`;}
+  function assignMissingOperationCodes(){
+    db.operation_counters=db.operation_counters||{};
+    for(const e of db.entries){
+      const m=String(e.operation_code||"").match(/^(\d{2}-\d{2})-(\d{5})$/);
+      if(m){const key=operationCounterKey(e.company_id,m[1]);db.operation_counters[key]=Math.max(Number(db.operation_counters[key]||0),Number(m[2]));}
+    }
+    const missing=db.entries.filter(e=>!e.operation_code).sort((a,b)=>new Date(a.system_entered_at||a.created_at||a.performed_at)-new Date(b.system_entered_at||b.created_at||b.performed_at));
+    for(const e of missing){const stamp=e.system_entered_at||e.created_at||e.performed_at||new Date().toISOString();const month=operationMonthKey(stamp),key=operationCounterKey(e.company_id,month);db.operation_counters[key]=(Number(db.operation_counters[key])||0)+1;e.operation_code=`${month}-${String(db.operation_counters[key]).padStart(5,"0")}`;}
+  }
+  function nextReadableReference(prefix,dateValue=new Date()){
+    db.reference_counters=db.reference_counters||{};
+    const month=operationMonthKey(dateValue),key=prefix+"::"+month;
+    db.reference_counters[key]=(Number(db.reference_counters[key])||0)+1;
+    return prefix+"-"+month+"-"+String(db.reference_counters[key]).padStart(5,"0");
+  }
+  window.nextReadableReference=nextReadableReference;
+  function assignReadableReferences(){
+    db.reference_counters=db.reference_counters||{};
+    db.companies=Array.isArray(db.companies)?db.companies:[];db.structures=Array.isArray(db.structures)?db.structures:[];db.equipment=Array.isArray(db.equipment)?db.equipment:[];db.users=Array.isArray(db.users)?db.users:[];db.registers=Array.isArray(db.registers)?db.registers:[];db.audit_events=Array.isArray(db.audit_events)?db.audit_events:[];db.operation_events=Array.isArray(db.operation_events)?db.operation_events:[];
+    const collections=[["CO",db.companies,"company_ref"],["STR",db.structures,"structure_ref"],["EQ",db.equipment,"equipment_ref"],["USR",db.users.filter(u=>u.id!=="local-admin"),"user_ref"],["REG",db.registers,"register_ref"],["AT",db.audit_events,"audit_ref"],["EVT",db.operation_events,"event_ref"]];
+    for(const [prefix,items,field] of collections){
+      for(const item of items){
+        const match=String(item[field]||"").match(new RegExp("^"+prefix+"-(\\d{2}-\\d{2})-(\\d{5})$"));
+        if(match){const key=prefix+"::"+match[1];db.reference_counters[key]=Math.max(Number(db.reference_counters[key])||0,Number(match[2]));}
+      }
+    }
+    for(const [prefix,items,field] of collections){
+      const missing=items.filter(item=>!item[field]).sort((a,b)=>new Date(a.created_at||a.timestamp||a.occurred_at||0)-new Date(b.created_at||b.timestamp||b.occurred_at||0));
+      for(const item of missing)item[field]=nextReadableReference(prefix,item.created_at||item.timestamp||item.occurred_at||new Date());
+    }
+  }
+  function readableIdFor(id){
+    if(!id)return "—";
+    if(id==="local-admin")return "ADM-LOCAL";
+    const entry=db.entries.find(x=>x.id===id),equipment=db.equipment.find(x=>x.id===id),user=db.users.find(x=>x.id===id),register=db.registers.find(x=>x.id===id),company=db.companies.find(x=>x.id===id),structure=db.structures.find(x=>x.id===id),event=db.operation_events.find(x=>x.id===id);
+    return entry?.operation_code||equipment?.equipment_ref||user?.user_ref||register?.register_ref||company?.company_ref||structure?.structure_ref||event?.event_ref||"Référence interne";
+  }
+  function auditReadableValue(value){
+    if(Array.isArray(value))return value.map(auditReadableValue);
+    if(value&&typeof value==="object"){
+      const result={};
+      for(const [key,item] of Object.entries(value)){
+        if(key==="id"){result["Référence"]=readableIdFor(item);continue;}
+        if(key.endsWith("_id")){result[key.replace(/_id$/,"_référence")]=readableIdFor(item);continue;}
+        result[key]=auditReadableValue(item);
+      }
+      return result;
+    }
+    return value;
+  }
+  function auditRecordReference(a){
+    const entry=db.entries.find(e=>e.id===a.record_id),equipment=db.equipment.find(e=>e.id===a.record_id),user=db.users.find(u=>u.id===a.record_id),register=db.registers.find(r=>r.id===a.record_id),company=db.companies.find(c=>c.id===a.record_id),structure=db.structures.find(s=>s.id===a.record_id),event=db.operation_events.find(e=>e.id===a.record_id);
+    return a.operation_id||entry?.operation_code||equipment?.equipment_ref||user?.user_ref||register?.register_ref||company?.company_ref||structure?.structure_ref||event?.event_ref||"Référence interne";
+  }
+
+  function nextOperationCode(dateValue=new Date(),companyId="company-default") {db.operation_counters=db.operation_counters||{};const month=operationMonthKey(dateValue),key=operationCounterKey(companyId,month);db.operation_counters[key]=(Number(db.operation_counters[key])||0)+1;return `${month}-${String(db.operation_counters[key]).padStart(5,"0")}`;}
+  function saveDB(){
+    if(currentMode !== "local") return;
+    try { localStorage.setItem(LOCAL_KEY,JSON.stringify(db)); }
+    catch(error) { console.error("Local storage error",error); toast("Stockage local indisponible ou saturé. Exporte une archive avant de continuer."); }
+  }
+  function audit(action, table, id, summary, oldValue=null, newValue=null, reason=""){
+    const entry=table==="entries"?db.entries.find(e=>e.id===id):null;
+    const equipment=table==="equipment"?db.equipment.find(e=>e.id===id):null;
+    const user=table==="users"?db.users.find(u=>u.id===id):null;
+    const companyId=entry?.company_id||equipment?.company_id||user?.company_id||(table==="settings"?String(id).split("::")[0]:null)||(table==="companies"?id:null)||(!isAdmin()?currentUser?.company_id:null);
+    const department=entry?.department||equipment?.department||user?.department||(table==="settings"?String(id).split("::")[1]||null:null)||(!isAdmin()?currentUser?.department:null);
+    db.audit_events.unshift({id:localId(),audit_ref:nextReadableReference("AT"),occurred_at:new Date().toISOString(),timestamp:new Date().toISOString(),actor_id:currentUser?.id,actor_name:currentUser?.full_name||"Système",action,action_type:action,table_name:table,record_id:id,company_id:companyId,department,operation_id:entry?.operation_code||(table==="entries"?id:null),summary,old_value:oldValue,new_value:newValue,reason}); saveDB();
+  }
+  function showLanding(){ $("landingView").classList.remove("hidden");$("loginView").classList.add("hidden");$("appView").classList.add("hidden"); }
+  function showLogin(msg=""){ $("landingView").classList.add("hidden");$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("loginMessage").textContent=msg; }
+  function showApp(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("appView").classList.remove("hidden"); }
+  function page(name){ if(isCollaborator()&&(name==="equipment"||name==="audit")){toast("Cet onglet n’est pas accessible au niveau Collaborateur.");return;} if(name==="users"&&!canManageUsers()){toast(`Diagnostic accès — mode: ${currentMode||"inconnu"} ; rôle: ${currentUser?.role||"absent"} ; admin reconnu: ${isAdmin()} ; modérateur reconnu: ${isModerator()}.`);return;} if(name==="export"&&!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=({dashboard:"Vue générale",equipment:"Équipements",entries:"Registres & opérations",audit:"Audit trail",export:"Exports & rapports",users:"Paramètres"})[name]; }
+  
+  function initDraggableDialogs(){document.querySelectorAll("dialog").forEach(dialog=>{const header=dialog.querySelector(".dialog-head");if(!header||header.dataset.dragReady)return;header.dataset.dragReady="1";header.style.cursor="move";let dragging=false,dx=0,dy=0;header.addEventListener("pointerdown",event=>{if(event.target.closest("button,input,select,textarea,a"))return;const rect=dialog.getBoundingClientRect();dialog.style.position="fixed";dialog.style.margin="0";dialog.style.left=rect.left+"px";dialog.style.top=rect.top+"px";dialog.style.transform="none";dx=event.clientX-rect.left;dy=event.clientY-rect.top;dragging=true;header.setPointerCapture(event.pointerId);});header.addEventListener("pointermove",event=>{if(!dragging)return;const maxLeft=Math.max(0,window.innerWidth-dialog.offsetWidth),maxTop=Math.max(0,window.innerHeight-dialog.offsetHeight);dialog.style.left=Math.min(maxLeft,Math.max(0,event.clientX-dx))+"px";dialog.style.top=Math.min(maxTop,Math.max(0,event.clientY-dy))+"px";});const stop=()=>{dragging=false;};header.addEventListener("pointerup",stop);header.addEventListener("pointercancel",stop);});}
+  function openConsultingModal(){ $("consultingModal").classList.remove("hidden");document.body.classList.add("consulting-modal-open");$("consultingMessage").textContent="";setTimeout(()=>$("consultingForm").querySelector('input[name="lastName"]').focus(),40); }
+  function closeConsultingModal(){ $("consultingModal").classList.add("hidden");document.body.classList.remove("consulting-modal-open"); }
+  async function submitConsultingRequest(e){
+ e.preventDefault();const form=$("consultingForm"),button=form.querySelector('[type="submit"]'),message=$("consultingMessage"),data=Object.fromEntries(new FormData(form).entries());data.consent=form.elements.consent.checked;button.disabled=true;message.textContent="Enregistrement local…";message.className="";
+ try{const queue=JSON.parse(localStorage.getItem("qualexa_consulting_requests")||"[]");queue.push({...data,created_at:new Date().toISOString()});localStorage.setItem("qualexa_consulting_requests",JSON.stringify(queue));form.reset();message.textContent="Demande enregistrée sur ce navigateur uniquement. Aucun envoi serveur en mode Local.";message.className="success";}
+ catch(error){message.textContent="Impossible d’enregistrer la demande localement.";message.className="error";}
+ finally{button.disabled=false;}
+}
+
