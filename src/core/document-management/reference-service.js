@@ -14,8 +14,7 @@ export function createReferenceService({ getDatabase, createId, now = () => new 
   }
   const db = () => getDatabase();
 
-  function assignMissingOperationCodes() {
-    const data = db();
+  function assignMissingOperationCodes(data = db()) {
     data.operation_counters ||= {};
     for (const entry of data.entries || []) {
       const match = String(entry.operation_code || "").match(/^(\d{2}-\d{2})-(\d{5})$/);
@@ -34,16 +33,14 @@ export function createReferenceService({ getDatabase, createId, now = () => new 
     }
   }
 
-  function nextReadableReference(prefix, dateValue = now()) {
-    const data = db();
+  function nextReadableReference(prefix, dateValue = now(), data = db()) {
     data.reference_counters ||= {};
     const month = monthKey(dateValue), key = `${prefix}::${month}`;
     data.reference_counters[key] = (Number(data.reference_counters[key]) || 0) + 1;
     return `${prefix}-${month}-${String(data.reference_counters[key]).padStart(5,"0")}`;
   }
 
-  function assignReadableReferences() {
-    const data = db();
+  function assignReadableReferences(data = db()) {
     data.reference_counters ||= {};
     const collections = [
       ["CO", data.companies ||= [], "company_ref"],
@@ -70,10 +67,9 @@ export function createReferenceService({ getDatabase, createId, now = () => new 
     }
   }
 
-  function readableIdFor(id) {
+  function readableIdFor(id, data = db()) {
     if (!id) return "—";
     if (id === "local-admin") return "ADM-LOCAL";
-    const data = db();
     const entry = data.entries?.find(item => item.id === id);
     const equipment = data.equipment?.find(item => item.id === id);
     const user = data.users?.find(item => item.id === id);
@@ -86,7 +82,6 @@ export function createReferenceService({ getDatabase, createId, now = () => new 
   }
 
   function nextOperationCode(dateValue = now(), companyId = "company-default") {
-    const data = db();
     data.operation_counters ||= {};
     const month = monthKey(dateValue), key = counterKey(companyId, month);
     data.operation_counters[key] = (Number(data.operation_counters[key]) || 0) + 1;
