@@ -63,7 +63,7 @@ export function createReferenceService({ getDatabase, createId, now = () => new 
     for (const [prefix, items, field] of collections) {
       const missing = items.filter(item => !item[field])
         .sort((a,b) => new Date(a.created_at || a.timestamp || a.occurred_at || 0) - new Date(b.created_at || b.timestamp || b.occurred_at || 0));
-      for (const item of missing) item[field] = nextReadableReference(prefix, item.created_at || item.timestamp || item.occurred_at || now());
+      for (const item of missing) item[field] = nextReadableReference(prefix, item.created_at || item.timestamp || item.occurred_at || now(), data);
     }
   }
 
@@ -81,7 +81,7 @@ export function createReferenceService({ getDatabase, createId, now = () => new 
       company?.company_ref || structure?.structure_ref || event?.event_ref || "Référence interne";
   }
 
-  function nextOperationCode(dateValue = now(), companyId = "company-default") {
+  function nextOperationCode(dateValue = now(), companyId = "company-default", data = db()) {
     data.operation_counters ||= {};
     const month = monthKey(dateValue), key = counterKey(companyId, month);
     data.operation_counters[key] = (Number(data.operation_counters[key]) || 0) + 1;
