@@ -196,16 +196,13 @@
     $("businessRegisterForm").scrollIntoView({behavior:"smooth",block:"center"});
   }
   async function createBusinessRegister(e){
-    e.preventDefault();const fields=readRegisterFields();
-    if(!fields.length||fields.some(x=>!x.label||!x.key)){toast("Définis au moins un champ avec son libellé et son identifiant.");return;}
-    try{
-      const id=$("registerEditingId").value;
-      const payload={company_id:$("registerCompany").value,structure_id:$("registerStructure").value,name:$("registerName").value,description:$("registerDescription").value,record_mode:$("registerMode").value,requires_equipment:$("registerRequiresEquipment").checked,active:$("registerActive").checked,fields};
-      if(id)await apiFetch(`/api/registers/${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify(payload)});
-      else await apiFetch("/api/registers",{method:"POST",body:JSON.stringify(payload)});
-      await loadCloudData();$("registerEditingId").value="";$("registerName").value="";$("registerDescription").value="";$("registerRequiresEquipment").checked=false;$("registerActive").checked=true;$("businessRegisterForm").querySelector('button[type="submit"]').textContent="Créer le registre";$("registerFieldsEditor").innerHTML="";addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});refreshAll();toast(id?"Registre métier modifié.":"Registre métier créé.");
-    }catch(error){toast(error.message);}
-  }
+ e.preventDefault();const fields=readRegisterFields();if(!fields.length||fields.some(x=>!x.label||!x.key)){toast("Définis au moins un champ avec son libellé et son identifiant.");return;}
+ const id=$("registerEditingId").value,payload={company_id:$("registerCompany").value,structure_id:$("registerStructure").value,name:$("registerName").value.trim(),description:$("registerDescription").value.trim(),record_mode:$("registerMode").value,requires_equipment:$("registerRequiresEquipment").checked,active:$("registerActive").checked,fields};
+ const structure=db.structures.find(x=>x.id===payload.structure_id);if(!structure||structure.company_id!==payload.company_id){toast("Entreprise ou structure invalide.");return;}payload.department=structure.name;
+ if(id){const existing=db.registers.find(x=>x.id===id);if(!existing){toast("Registre introuvable.");return;}const old={...existing};Object.assign(existing,payload);audit("UPDATE","registers",id,`Modification du registre métier ${payload.name}.`,old,payload);}
+ else{payload.id=localId();payload.created_at=new Date().toISOString();db.registers.push(payload);audit("CREATE","registers",payload.id,`Création du registre métier ${payload.name}.`,null,payload);}
+ saveDB();$("registerEditingId").value="";$("registerName").value="";$("registerDescription").value="";$("registerRequiresEquipment").checked=false;$("registerActive").checked=true;$("businessRegisterForm").querySelector('button[type="submit"]').textContent="Créer le registre";$("registerFieldsEditor").innerHTML="";addRegisterFieldRow({label:"Nom du produit vrac",key:"produit_vrac",type:"text",required:true});addRegisterFieldRow({label:"Numéro de lot",key:"numero_lot",type:"text",required:true});refreshAll();toast(id?"Registre métier modifié localement.":"Registre métier créé localement.");
+}
   function businessScopeRows(rows){return (rows||[]).filter(x=>isAdmin()||x.company_id===currentUser?.company_id);}
   function addRegisterFieldRow(field={}){
     const host=$("registerFieldsEditor");if(!host)return;
@@ -292,32 +289,29 @@
     return allowed?`<button class="secondary" data-event-sign="${esc(event.id)}" data-stage="${next}">Signer : ${next==="realization"?"Réalisation":next==="structure_verification"?"Superviseur":"AQ"}</button>`:"En attente";
   }
   async function declareBusinessEnd(id){
-    const op=db.entries.find(x=>x.id===id);if(!op)return;
-    const entered=prompt("Date et heure réelles de fin (AAAA-MM-JJTHH:MM) :",toLocalInputValue(new Date()));
-    if(entered===null)return;
-    try{await apiFetch(`/api/operations/${encodeURIComponent(id)}/end-event`,{method:"POST",body:JSON.stringify({event_at:new Date(entered).toISOString(),description:"Déclaration différée de fin"})});await loadCloudData();refreshAll();toast("Fin déclarée. Elle suit maintenant son propre circuit de vérification.");}
-    catch(error){toast(error.message);}
-  }
+ const op=db.entries.find(x=>x.id===id);if(!op||op.status==="Annulé")return;
+ const entered=prompt("Date et heure réelles de fin (AAAA-MM-JJTHH:MM) :",toLocalInputValue(new Date()));if(entered===null)return;
+ const date=new Date(entered);if(Number.isNaN(+date)||date>new Date()||date<new Date(op.operation_start_at)){toast("Date de fin invalide : elle doit être comprise entre le début et maintenant.");return;}
+ if(db.operation_events.some(e=>e.operation_id===id&&e.event_type==="end")){toast("La fin de cette opération est déjà déclarée.");return;}
+ const ev={id:localId(),operation_id:id,company_id:op.company_id,department:op.department,event_type:"end",event_at:date.toISOString(),declared_at:new Date().toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{description:"Déclaration différée de fin"},created_at:new Date().toISOString()};
+ db.operation_events.push(ev);op.operation_end_at=ev.event_at;audit("DECLARE_BUSINESS_END","operation_events",ev.id,`Fin déclarée pour ${op.operation_code}.`,null,ev);saveDB();refreshAll();toast("Fin déclarée localement. Elle suit son propre circuit de vérification.");
+}
   async function signBusinessEvent(id,stage){
-    const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;
-    const comment=prompt("Commentaire de signature (facultatif) :")||"";
-    try{await apiFetch(`/api/operation-events/${encodeURIComponent(id)}/sign`,{method:"POST",body:JSON.stringify({stage,password,comment})});await loadCloudData();refreshAll();toast("Signature de l’événement enregistrée.");}
-    catch(error){toast(error.message);}
-  }
+ const ev=db.operation_events.find(x=>x.id===id);if(!ev)return;const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;if(String(currentUser.password||"")!==password){toast("Mot de passe incorrect : signature refusée.");return;}const comment=prompt("Commentaire de signature (facultatif) :")||"",now=new Date().toISOString();
+ if(stage==="realization"){if(ev.declared_by_id!==currentUser.id||ev.workflow_stage!=="realization"){toast("Seul le déclarant peut signer la réalisation.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_realization={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="structure_verification";ev.status="En attente de vérification structure";}
+ else if(stage==="structure_verification"){if(currentUser.role!=="structure_verifier"||currentUser.company_id!==ev.company_id||currentUser.department!==ev.department||ev.workflow_stage!=="structure_verification"||ev.declared_by_id===currentUser.id){toast("Vérification réservée au superviseur habilité de la structure.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_structure_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="qa_verification";ev.status="En attente de vérification AQ";}
+ else if(stage==="qa_verification"){if(!isQA()||currentUser.company_id!==ev.company_id||ev.workflow_stage!=="qa_verification"){toast("Vérification finale réservée à l’Assurance qualité de l’entreprise.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_qa_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="completed";ev.status="Vérifié AQ";}
+ else return;
+ audit("SIGN_BUSINESS_EVENT","operation_events",id,`Signature ${stage} – ${ev.operation_id}.`,null,{workflow_stage:ev.workflow_stage,status:ev.status});saveDB();refreshAll();toast("Signature de l’événement enregistrée localement.");
+}
   async function createBusinessOperation(e){
-    e.preventDefault();const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);
-    if(!register){toast("Sélectionne un registre actif.");return;}
-    const values={};
-    for(const field of register.fields||[]){
-      const input=$("businessOperationFields").querySelector(`[data-field-key="${CSS.escape(field.key)}"]`);
-      if(input)values[field.key]=field.type==="checkbox"?input.checked:input.value;
-    }
-    const start=$("businessOperationStart").value;
-    try{
-      await apiFetch("/api/register-operations",{method:"POST",body:JSON.stringify({register_id:register.id,equipment_id:$("businessOperationEquipment").value||null,event_at:new Date(start).toISOString(),description:$("businessOperationDescription").value,values})});
-      await loadCloudData();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration métier créée dans le registre.");
-    }catch(error){toast(error.message);}
-  }
+ e.preventDefault();const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);if(!register||!register.active){toast("Sélectionne un registre actif.");return;}
+ const values={};for(const field of register.fields||[]){const input=$("businessOperationFields").querySelector(`[data-field-key="${CSS.escape(field.key)}"]`);if(input){values[field.key]=field.type==="checkbox"?input.checked:input.value;if(field.required&&(values[field.key]===""||values[field.key]===false)){toast(`Le champ « ${field.label} » est obligatoire.`);return;}}}
+ const start=new Date($("businessOperationStart").value);if(Number.isNaN(+start)||start>new Date()){toast("Date de début invalide.");return;}
+ const equipmentId=$("businessOperationEquipment").value||null,equipment=equipmentId?db.equipment.find(x=>x.id===equipmentId):null;if(register.requires_equipment&&(!equipment||equipment.company_id!==register.company_id||equipment.structure_id!==register.structure_id)){toast("Équipement obligatoire et doit appartenir à la structure du registre.");return;}
+ const now=new Date(),id=localId(),code=nextOperationCode(now,register.company_id),entry={id,operation_code:code,register_id:register.id,type:register.name,record_mode:register.record_mode,register_fields_snapshot:register.fields||[],operation_data:values,...values,equipment_id:equipmentId,equipment_code:equipment?.code||"",equipment_name:equipment?.name||"",equipment:equipment||null,company_id:register.company_id,structure_id:register.structure_id,department:register.department,description:$("businessOperationDescription").value.trim(),operation_start_at:start.toISOString(),performed_at:start.toISOString(),declaration_at:now.toISOString(),system_entered_at:now.toISOString(),created_at:now.toISOString(),realizer_name:currentUser.full_name,created_by_name:currentUser.full_name,created_by_id:currentUser.id,status:"Brouillon",workflow_stage:"realization"};
+ db.entries.unshift(entry);const ev={id:localId(),operation_id:id,company_id:entry.company_id,department:entry.department,event_type:"start",event_at:start.toISOString(),declared_at:now.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{...values,description:entry.description},created_at:now.toISOString()};db.operation_events.push(ev);audit("CREATE_BUSINESS_OPERATION","entries",id,`Déclaration métier ${code} – ${register.name}.`,null,{...entry});saveDB();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration métier créée localement.");
+}
   function openBusinessOperationDialog(){
     const regs=businessScopeRows(db.registers).filter(r=>r.active&&(isAdmin()||r.structure_id===currentUser.structure_id));
     if(!regs.length){toast("Aucun registre métier actif dans ton périmètre.");return;}
@@ -527,23 +521,14 @@
   }
   function openEquipmentDialog(id=null){const existing=id?db.equipment.find(x=>x.id===id):null;if(existing&&!canManageEquipment(existing)){toast("Modification réservée au vérificateur de la structure ou à l’administrateur.");return;}if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Ajout réservé au vérificateur de structure ou à l’administrateur.");return;}const form=$("equipmentForm");form.reset();fillOptions();$("equipmentDialogTitle").textContent=existing?"Modifier un équipement":"Nouvel équipement";form.elements.id?.remove();if(existing){const hidden=document.createElement("input");hidden.type="hidden";hidden.name="id";hidden.value=existing.id;form.appendChild(hidden);for(const k of ["code","name","department","company_id","equipment_type","location","manufacturer","serial","status"])if(form.elements[k])form.elements[k].value=existing[k]||""; }else {if(currentUser?.role==="structure_verifier"||isModerator())form.elements.department.value=currentUser.department;form.elements.company_id.value=currentUser.company_id||db.companies[0].id;}const companyField=$("equipmentCompanyField");if(isAdmin()){companyField.classList.remove("hidden");form.querySelector('input[type="hidden"][name="company_id"]')?.remove();form.elements.company_id.disabled=false;}else{companyField.classList.add("hidden");form.elements.company_id.disabled=true;let hiddenCompany=form.querySelector('input[type="hidden"][name="company_id"]');if(!hiddenCompany){hiddenCompany=document.createElement("input");hiddenCompany.type="hidden";hiddenCompany.name="company_id";form.appendChild(hiddenCompany);}hiddenCompany.value=existing?.company_id||currentUser.company_id;}$("equipmentDialog").showModal();}
   async function saveEquipment(e){
- e.preventDefault();
- const d=Object.fromEntries(new FormData(e.target).entries()),id=d.id||null,existing=id?db.equipment.find(x=>x.id===id):null;
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries()),id=d.id||null,existing=id?db.equipment.find(x=>x.id===id):null;
  d.company_id=existing?.company_id||(isModerator()?currentUser.company_id:(d.company_id||currentUser.company_id||db.companies[0]?.id));
- if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}
- if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
+ if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
  if((currentUser?.role==="structure_verifier"||isModerator())&&d.department!==currentUser.department){toast("Un vérificateur ne peut gérer que les équipements de sa propre structure.");return;}
  if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&x.code.toLowerCase()===String(d.code||"").toLowerCase())){toast("Ce code équipement existe déjà.");return;}
- try{
-  const payload={...d};delete payload.id;
-   const structure=db.structures.find(s=>s.company_id===payload.company_id&&s.name===payload.department&&s.active!==false);
-   payload.structure_id=existing?.structure_id||structure?.id||(isModerator()?currentUser.structure_id:null);
-   if(!payload.structure_id){toast("Structure introuvable pour cette entreprise. Vérifie le référentiel des structures.");return;}
-   if(existing)await apiFetch(`/api/equipment/${encodeURIComponent(id)}`,{method:"PUT",body:JSON.stringify(payload)});
-   else await apiFetch("/api/equipment",{method:"POST",body:JSON.stringify(payload)});
-  await loadCloudData();$("equipmentDialog").close();e.target.reset();refreshAll();
-  toast(existing?"Équipement modifié dans le Cloud.":"Équipement enregistré dans le Cloud.");
- }catch(error){toast(error.message||"L’équipement n’a pas pu être enregistré.");}
+ const structure=db.structures.find(x=>x.company_id===d.company_id&&x.name===d.department&&x.active!==false);if(!structure){toast("Structure introuvable pour cette entreprise.");return;}
+ const payload={...d,id:existing?.id||localId(),structure_id:existing?.structure_id||structure.id,company_id:d.company_id,created_at:existing?.created_at||new Date().toISOString()};if(existing){const old={...existing};Object.assign(existing,payload);audit("UPDATE","equipment",id,`Modification équipement ${payload.code}.`,old,payload);}else{db.equipment.push(payload);audit("CREATE","equipment",payload.id,`Création équipement ${payload.code}.`,null,payload);}
+ saveDB();$("equipmentDialog").close();e.target.reset();refreshAll();toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
 }
   function toggleLateEntryFields(){const on=$("lateEntryCheckbox")?.checked;$("lateJustificationField")?.classList.toggle("hidden",!on);const reason=$("entryForm")?.elements.late_justification;if(reason)reason.required=!!on;}
   function syncCleaningType(){const show=$("entryType")?.value==="Nettoyage équipement",field=$("cleaningSubtypeField");field?.classList.toggle("hidden",!show);const radios=$$("#entryForm input[name=cleaning_subtype]");radios.forEach((r,i)=>{r.required=show&&i===0;if(!show)r.checked=false;});}
