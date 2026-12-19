@@ -463,7 +463,7 @@
     const co=$("entryCompanyFilter").value,dep=$("entryDeptFilter").value,st=$("entryStatusFilter").value,typ=$("entryTypeFilter").value;
     const sortMode=$("entrySortMode")?.value||"start";
     const sortDate=e=>sortMode==="declaration"?(e.declaration_at||e.system_entered_at):(e.operation_start_at||e.performed_at);
-    const data=visibleEntries().filter(e=>searchCriteriaMatch(e)&&(!co||e.company_id===co)&&(!dep||e.department===dep)&&(!st||e.status===st)&&(!typ||e.type===typ)).sort((a,b)=>new Date(sortDate(b))-new Date(sortDate(a)));
+    const data=visibleEntries().filter(e=>!e.register_id&&searchCriteriaMatch(e)&&(!co||e.company_id===co)&&(!dep||e.department===dep)&&(!st||e.status===st)&&(!typ||e.type===typ)).sort((a,b)=>new Date(sortDate(b))-new Date(sortDate(a)));
     const records=data.map(e=>{
       const actions=[];
       if(!e.realization_signed_at&&e.status!=="Annulé"&&e.created_by_id===currentUser.id)actions.push(`<button class="action-btn" data-realize="${e.id}">Signer réalisation</button>`);
