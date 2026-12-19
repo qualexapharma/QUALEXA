@@ -17,7 +17,7 @@ function parseCsvText(textValue){
  return rows.map((values,index)=>({line:index+2,data:Object.fromEntries(headers.map((h,i)=>[h,String(values[i]??"").trim()]))}));
 }
 function csvCompany(value){return db.companies.find(c=>c.id===value||c.name.toLocaleLowerCase("fr")===String(value).toLocaleLowerCase("fr"));}
-function csvDate(value){if(!value)return null;const text=String(value).trim(),match=text.match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})(?:\\s+(\\d{2}):(\\d{2}))?$/);let d;if(match)d=new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),Number(match[4]||0),Number(match[5]||0));else d=new Date(text);if(Number.isNaN(+d))return null;if(match&&(d.getFullYear()!==Number(match[3])||d.getMonth()!==Number(match[2])-1||d.getDate()!==Number(match[1])))return null;return d;}
+function csvDate(value){if(!value)return null;const text=String(value).trim(),match=text.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);let d;if(match)d=new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),Number(match[4]||0),Number(match[5]||0));else d=new Date(text);if(Number.isNaN(+d))return null;if(match&&(d.getFullYear()!==Number(match[3])||d.getMonth()!==Number(match[2])-1||d.getDate()!==Number(match[1])))return null;return d;}
 function csvBoolean(value){return ["true","oui","1","yes"].includes(String(value||"").trim().toLowerCase());}
 function handleCsvFile(event,kind){
  const file=event.target.files?.[0];event.target.value="";if(!file)return;

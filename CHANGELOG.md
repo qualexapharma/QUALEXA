@@ -43,3 +43,5 @@
 
 - D3 : import CSV des opérations utilise le même validateur que le formulaire ; entreprise + code identifient l’équipement ; provenance et lot d’import enregistrés ; import historique systématiquement tardif.
 - D4 : échappement CSV commun contre l’injection de formules ; valeurs numériques négatives conservées ; guillemets RFC4180 et retours à la ligne préservés.
+
+- D4 correctif : expressions régulières CSV corrigées après contrôle syntaxique ; protection formule et reconnaissance JJ/MM/AAAA HH:MM opérationnelles.
