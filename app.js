@@ -19,7 +19,7 @@
   const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"global_admin", department:"Toutes les structures", company_id:null, active:true };
 
   function loadDB(){
-    try { let raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}]}; }
+    try { let raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[]}; }
     catch { db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}]}; }
     db.users=db.users.filter(u=>u.username!=="admin" && u.id!=="local-admin");
     db.users.unshift({...adminSeed});
@@ -67,7 +67,7 @@
   }
   // Les règles d’accès de l’interface doivent correspondre aux règles du serveur.
   // Frontend display recognition only. Global-admin privileges remain enforced by the API using isGlobalAdmin().
-  const isAdmin = () => currentUser?.role === "global_admin" && !currentUser?.company_id;
+  const isAdmin = () => currentMode === "local" ? currentUser?.id === "local-admin" && currentUser?.role === "global_admin" : currentUser?.role === "global_admin" && !currentUser?.company_id;
   const isQA = () => currentUser?.role === "quality_assurance";
   const isVerifier = () => currentUser?.role === "structure_verifier";
   const isModerator = () => currentUser?.role === "structure_moderator" && !!currentUser?.company_id && !!currentUser?.structure_id;
