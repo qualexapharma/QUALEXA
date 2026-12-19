@@ -35,3 +35,8 @@
 
 - C5 : files d’attente des événements supplémentaires ajoutées au tableau de bord ; statut opération recalculé à l’affichage et après chaque signature.
 - C6 : le mode A est retiré des exports et de l’affichage actif ; les données historiques ne sont pas réécrites.
+
+
+### Phase D — Import/export CSV (D1–D2)
+- D1 : fonction commune `validateEntryInput` pour le formulaire et l’import CSV : matrice de types par structure, statuts équipement, nettoyage et dates.
+- D2 : saisie tardive calculée automatiquement selon un seuil configurable par structure ; justification obligatoire ; suppression de la case manuelle.
