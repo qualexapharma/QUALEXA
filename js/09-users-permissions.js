@@ -1,8 +1,7 @@
-/* E-Logbook GMP — Comptes, rôles, entreprises et habilitations. Version 9.4. */
+/* Comptes, rôles, entreprises et habilitations. */
 
 // Rôles, habilitations, comptes utilisateurs, entreprises et paramètres associés.
-// Les règles d’accès de l’interface doivent correspondre aux règles du serveur.
-  // Frontend display recognition only. Global-admin privileges remain enforced by the API using isGlobalAdmin().
+// Les fonctions suivantes définissent le périmètre d’accès appliqué par l’interface locale.
   const isAdmin = () => currentUser?.role === "global_admin" || (currentMode === "local" && currentUser?.id === "local-admin");
   const isQA = () => currentUser?.role === "quality_assurance";
   const isVerifier = () => currentUser?.role === "structure_verifier";
