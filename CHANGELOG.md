@@ -55,3 +55,5 @@
 ### Phase E — Intégrité et suppression logique (E1, E7)
 - E1 : suppression logique des registres et équipements ; motif et mot de passe obligatoires ; `all_data` limité à DEV_MODE avec backup préalable ; audit et compteurs conservés.
 - E7 : KPI « Réalisées » exclut les opérations retournées pour correction ; éléments supprimés exclus des vues.
+
+- E6 : migration idempotente des structure_id sur équipements, opérations, registres et événements ; les nouveaux enregistrements portent structure_id ; les habilitations utilisent l’identifiant de structure plutôt que le seul libellé.

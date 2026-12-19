@@ -11,6 +11,18 @@
   const canManageUsers = () => isAdmin() || isModerator();
   const canManageScopedUser = u => isAdmin() || (isModerator() && u.company_id===currentUser.company_id && !["global_admin","structure_moderator"].includes(u.role));
   function cleaningDays(companyId,department){const cfg=db.settings.company_structure?.[companyId+"::"+department]||{};const value=Number(cfg.cleaning_max_days||0);return Number.isFinite(value)&&value>0?value:0;}
+function migrateEntryStructureIds(){
+  if(Number(db.schema_version||0)>=4)return false;
+  db.structures=Array.isArray(db.structures)?db.structures:[];
+  const ensureStructure=(companyId,department)=>{if(!companyId||!department)return null;let structure=db.structures.find(item=>item.company_id===companyId&&item.name===department);if(!structure){structure={id:companyId+"::"+department,company_id:companyId,name:department,active:true,legacy_migrated:true};db.structures.push(structure);}return structure.id;};
+  for(const equipment of db.equipment||[]){if(!equipment.company_id){const company=db.companies.find(item=>item.name===equipment.company||item.company_ref===equipment.company);if(company)equipment.company_id=company.id;}if(!equipment.structure_id)equipment.structure_id=ensureStructure(equipment.company_id,equipment.department);}
+  for(const entry of db.entries||[]){const linked=entry.equipment_id?db.equipment.find(item=>item.id===entry.equipment_id&&(!entry.company_id||item.company_id===entry.company_id)):db.equipment.find(item=>item.company_id===entry.company_id&&item.code===entry.equipment_code);if(!entry.company_id&&linked)entry.company_id=linked.company_id;if(!entry.department&&linked)entry.department=linked.department;if(!entry.structure_id)entry.structure_id=linked?.structure_id||ensureStructure(entry.company_id,entry.department);}
+  for(const event of db.operation_events||[]){if(event.structure_id)continue;const operation=db.entries.find(entry=>entry.id===event.operation_id);if(operation)event.structure_id=operation.structure_id||ensureStructure(operation.company_id,operation.department);}
+  for(const register of db.registers||[]){if(!register.structure_id)register.structure_id=ensureStructure(register.company_id,register.department);}
+  db.schema_version=4;
+  audit("MIGRATE_STRUCTURE_IDS","database","v4","Migration des identifiants de structure appliquée aux équipements, opérations, registres et événements.",{schema_version:3},{schema_version:4},"Migration locale idempotente");
+  return true;
+}
   function equipmentEntryMatches(entry,equipment){return !!entry&&!!equipment&&entry.company_id===equipment.company_id&&(entry.equipment_id?entry.equipment_id===equipment.id:entry.equipment_code===equipment.code);}
   function getCleaningState(equipment){
     if(!equipment)return {state:"Inconnu",daysRemaining:null,lotsRemaining:null,expired:false,baseline:null,maxDays:0,maxLots:0,latest:null};
@@ -55,7 +67,7 @@
     const structure=(db.structures||[]).find(s=>s.company_id===companyId&&(s.id===structureId||s.name===department));
     return !!structure&&allowed.includes(structure.id);
   };
-  const canSeeDepartment = (d,companyId=null,structureId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isModerator() || (isQA()?qaCanAccessStructure(structureId,d,companyId):String(currentUser?.department||"").trim()===String(d||"").trim())));
+  const canSeeDepartment = (department,companyId=null,structureId=null) => {if(isAdmin())return true;if(!sameCompany({company_id:companyId}))return false;if(isModerator())return true;if(isQA())return qaCanAccessStructure(structureId,department,companyId);const userStructure=String(currentUser?.structure_id||"").trim(),targetStructure=String(structureId||"").trim();if(userStructure&&targetStructure)return userStructure===targetStructure;return String(currentUser?.department||"").trim()===String(department||"").trim();};
   const canSeeEquipment = e => {
     if (!e||e.deleted) return false;
     // L'administrateur global doit voir tout le parc, indépendamment de sa structure de profil.
@@ -69,7 +81,7 @@
     return String(currentUser?.department||"").trim() === String(e?.department||"").trim();
   };
   const canSeeEntry = e => !!e&&!e.deleted&&sameCompany(e)&&canSeeDepartment(e.department||e.equipment?.department,e.company_id,e.structure_id||e.equipment?.structure_id);
-  const canVerifyStructure = e => !!e && currentUser?.role==="structure_verifier" && sameCompany(e) && currentUser.company_id===e.company_id && currentUser.department===e.department && e.status==="En attente de vérification structure" && !!e.realization_signed_at && !e.verified_at && e.realization_signed_by_id!==currentUser.id;
+  const canVerifyStructure = e => !!e&&currentUser?.role==="structure_verifier"&&sameCompany(e)&&currentUser.company_id===e.company_id&&((currentUser.structure_id&&e.structure_id)?currentUser.structure_id===e.structure_id:currentUser.department===e.department)&&e.status==="En attente de vérification structure"&&!!e.realization_signed_at&&!e.verified_at&&e.realization_signed_by_id!==currentUser.id;
   const roleLabel = u => u.role==="global_admin" ? "Administrateur global" : u.role==="quality_assurance" ? "Assurance qualité – Vérificateur AQ" : u.role==="structure_moderator" ? `Modérateur entreprise – ${companyName(u.company_id)}` : u.role==="structure_verifier" ? `Vérificateur – ${u.department} – ${companyName(u.company_id)}` : `Collaborateur – ${u.department} – ${companyName(u.company_id)}`;
 
 function renderUsers(){if(!canManageUsers())return;updateDangerControls();

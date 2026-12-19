@@ -24,6 +24,7 @@ async function login(e){
   db.structures=Array.isArray(db.structures)&&db.structures.length?db.structures:db.companies.flatMap(company=>DEPARTMENTS.map((name,index)=>({id:company.id+"-"+(index+1),company_id:company.id,name,active:true})));
   db.registers=Array.isArray(db.registers)?db.registers:[];
   db.operation_events=Array.isArray(db.operation_events)?db.operation_events:[];
+  migrateEntryStructureIds();
   audit("LOGIN_SUCCESS","users",user.id,"Connexion réussie pour "+username,null,{username},"Connexion locale");
   saveDB();$("loginPassword").value="";showModuleHub();
  }catch(error){currentUser=null;showLogin(error.message||"Échec de l’initialisation de la session.");}
