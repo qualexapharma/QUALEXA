@@ -69,3 +69,9 @@ test("conserve les références et la date de création lors d'une modification"
 test("exige les métadonnées techniques pour construire un nouvel équipement", () => {
   assert.throws(() => buildEquipmentRecord(base, {}), /EQUIPMENT_ID_REQUIRED/);
 });
+
+test("autorise le rôle historique structure_moderator à créer un équipement", () => {
+  const moderator = { id: "m1", role: "structure_moderator", company_id: "co-1" };
+  const result = validateEquipmentInput(base, { ...context, user: moderator });
+  assert.equal(result.valid, true);
+});
