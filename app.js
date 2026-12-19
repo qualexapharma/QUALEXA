@@ -361,7 +361,7 @@
     $("movementSource").innerHTML=structureOptions;$("movementDestination").innerHTML=structureOptions;
     if(currentUser?.department==="Gestion de stock"){$("movementSource").value="";$("movementDestination").value=stockStructure?.id||"";}
     else{$("movementSource").value=stockStructure?.id||"";$("movementDestination").value=ownStructure?.id||"";}
-    const canManageStockItems=isAdmin()||currentUser?.department==="Gestion de stock";
+    const canManageStockItems=isAdmin()||(currentUser?.department==="Gestion de stock"&&currentUser?.role!=="viewer");
     $("inventoryItemForm").classList.toggle("hidden",!canManageStockItems);
     $("inventoryMovementForm").classList.toggle("hidden",isQA()||currentUser?.role==="viewer");
     const movementType=$("movementType");
