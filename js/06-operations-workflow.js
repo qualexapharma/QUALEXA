@@ -49,7 +49,7 @@
     if(d.status&&!validStatuses.includes(d.status)){toast("Statut d’équipement invalide.");return;}
     if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&String(x.code||"").trim().toLocaleLowerCase("fr")===d.code.toLocaleLowerCase("fr"))){toast("Ce code équipement existe déjà dans cette entreprise.");return;}
     const now=new Date().toISOString();
-    const payload={...d,id:existing?.id||localId(),equipment_ref:existing?.equipment_ref||nextReadableReference("EQ"),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,updated_at:now};
+    const payload={...d,id:existing?.id||localId(),equipment_ref:existing?.equipment_ref||nextReadableReference("EQ"),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,cleaning_tracking_started_at:existing?.cleaning_tracking_started_at||now,updated_at:now};
     if(existing){const old={...existing};Object.assign(existing,payload);audit("UPDATE","equipment",id,`Modification équipement ${payload.code}.`,old,payload);}
     else{db.equipment.push(payload);audit("CREATE","equipment",payload.id,`Création équipement ${payload.code}.`,null,payload);}
     saveDB();$("equipmentDialog").close();form.reset();refreshAll();toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
