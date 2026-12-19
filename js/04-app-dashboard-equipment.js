@@ -69,7 +69,7 @@
     const scopeText=globalAQ?`Périmètre AQ – ${companyName(currentUser.company_id)} – structures autorisées`:isAdmin()?"Compte administrateur – vue globale du parc équipements ; les opérations restent hors du tableau de bord global":`Vue limitée à ${companyName(currentUser.company_id)} – ${currentUser?.department||"—"}`;
     $("dashboardPage").querySelector(".welcome p:not(.eyebrow)").textContent=scopeText;
     $("statEquipment").textContent=eq.length;$("statEntries").textContent=en.length;
-    $("statRealized").textContent=en.filter(e=>e.realization_signed_at&&!e.verified_at&&!e.verification_exempt&&e.status!=="Annulé").length;
+    $("statRealized").textContent=en.filter(e=>e.realization_signed_at&&!e.verified_at&&!e.verification_exempt&&e.status!=="Annulé"&&e.status!=="Retourné pour correction").length;
     $("statStructurePending").textContent=en.filter(e=>e.status==="En attente de vérification structure").length;
     $("statQAPending").textContent=en.filter(e=>e.status==="En attente de vérification AQ").length;
     $("statVerified").textContent=en.filter(e=>e.status==="Opération vérifiée AQ"||e.status==="Vérifié AQ").length;

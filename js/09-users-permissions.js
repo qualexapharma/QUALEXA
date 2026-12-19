@@ -57,7 +57,7 @@
   };
   const canSeeDepartment = (d,companyId=null,structureId=null) => isAdmin() || (sameCompany({company_id:companyId}) && (isModerator() || (isQA()?qaCanAccessStructure(structureId,d,companyId):String(currentUser?.department||"").trim()===String(d||"").trim())));
   const canSeeEquipment = e => {
-    if (!e) return false;
+    if (!e||e.deleted) return false;
     // L'administrateur global doit voir tout le parc, indépendamment de sa structure de profil.
     if (isAdmin()) return true;
     if (!sameCompany(e)) return false;
@@ -68,7 +68,7 @@
     if (userStructure && equipmentStructure) return userStructure === equipmentStructure;
     return String(currentUser?.department||"").trim() === String(e?.department||"").trim();
   };
-  const canSeeEntry = e => sameCompany(e) && canSeeDepartment(e.department || e.equipment?.department,e.company_id,e.structure_id||e.equipment?.structure_id);
+  const canSeeEntry = e => !!e&&!e.deleted&&sameCompany(e)&&canSeeDepartment(e.department||e.equipment?.department,e.company_id,e.structure_id||e.equipment?.structure_id);
   const canVerifyStructure = e => !!e && currentUser?.role==="structure_verifier" && sameCompany(e) && currentUser.company_id===e.company_id && currentUser.department===e.department && e.status==="En attente de vérification structure" && !!e.realization_signed_at && !e.verified_at && e.realization_signed_by_id!==currentUser.id;
   const roleLabel = u => u.role==="global_admin" ? "Administrateur global" : u.role==="quality_assurance" ? "Assurance qualité – Vérificateur AQ" : u.role==="structure_moderator" ? `Modérateur entreprise – ${companyName(u.company_id)}` : u.role==="structure_verifier" ? `Vérificateur – ${u.department} – ${companyName(u.company_id)}` : `Collaborateur – ${u.department} – ${companyName(u.company_id)}`;
 
@@ -125,30 +125,23 @@ function updateDangerControls(){
   }
   function executeDangerAction(){
     if(!isAdmin()){toast("Action réservée à l’administrateur.");return;}
-    const action=$("dangerAction").value,eqId=$("dangerEquipmentSelect").value,eq=db.equipment.find(x=>x.id===eqId);
-    if(!action||(action==="entries_equipment"&&!eq)){toast("Sélectionne une action et, si nécessaire, un équipement.");return;}
-    const config={entries_all:{phrase:"SUPPRIMER TOUS LES REGISTRES",label:"tous les registres"},entries_equipment:{phrase:eq?`SUPPRIMER REGISTRE ${eq.code}`:"",label:eq?`les registres de ${eq.code}`:""},equipment_all:{phrase:"SUPPRIMER ÉQUIPEMENTS ET REGISTRES",label:"tous les équipements et leurs registres"},all_data:{phrase:"REINITIALISER E-LOGBOOK",label:"toutes les données applicatives"}}[action];
-    if(!config)return;
-    const typed=prompt(`ATTENTION : cette action supprimera ${config.label}.\n\nPour confirmer, saisissez exactement :\n${config.phrase}`);
-    if(typed!==config.phrase){if(typed!==null)toast("Confirmation incorrecte. Aucune donnée n’a été supprimée.");return;}
-    let removedEntries=0,removedEquipment=0;
-    if(action==="entries_all"){
-      removedEntries=db.entries.length;db.entries=[];
-      audit("DANGER_DELETE_ALL_REGISTERS","entries","all",`${removedEntries} registre(s) supprimé(s). Équipements et comptes conservés.`,{entries:removedEntries},{entries:0},"Suppression demandée par l’administrateur");
-    }else if(action==="entries_equipment"){
-      const before=db.entries.length;db.entries=db.entries.filter(e=>e.equipment_id!==eq.id&&e.equipment_code!==eq.code);removedEntries=before-db.entries.length;
-      audit("DANGER_DELETE_EQUIPMENT_REGISTERS","equipment",eq.id,`${removedEntries} registre(s) supprimé(s) pour ${eq.code}. Équipement conservé.`,{entries:removedEntries},{entries:0},"Suppression demandée par l’administrateur");
-    }else if(action==="equipment_all"){
-      removedEntries=db.entries.length;removedEquipment=db.equipment.length;db.entries=[];db.equipment=[];
-      audit("DANGER_DELETE_EQUIPMENT_AND_REGISTERS","application","all",`${removedEquipment} équipement(s) et ${removedEntries} registre(s) supprimés. Comptes conservés.`,{equipment:removedEquipment,entries:removedEntries},{equipment:0,entries:0},"Suppression demandée par l’administrateur");
-    }else if(action==="all_data"){
-      removedEntries=db.entries.length;removedEquipment=db.equipment.length;const removedUsers=db.users.filter(u=>u.role!=="global_admin").length;
-      db.entries=[];db.equipment=[];db.users=[{...adminSeed}];db.audit_events=[];db.operation_counters={};
-      audit("DANGER_RESET_ALL_DATA","application","all",`Réinitialisation complète : ${removedEquipment} équipement(s), ${removedEntries} registre(s), ${removedUsers} compte(s) utilisateur supprimés. Compte administrateur système conservé.`,null,{equipment:0,entries:0,users:1},"Réinitialisation demandée par l’administrateur");
-    }
-    saveDB();refreshAll();$("dangerAction").value="";updateDangerControls();toast(`Suppression effectuée : ${removedEntries} registre(s)${removedEquipment?`, ${removedEquipment} équipement(s)`:""}.`);
+    const action=$("dangerAction").value,eqId=$("dangerEquipmentSelect").value,equipment=db.equipment.find(item=>item.id===eqId);
+    if(!action||(action==="entries_equipment"&&!equipment)){toast("Sélectionne une action et, si nécessaire, un équipement.");return;}
+    if(action==="all_data"&&!(typeof DEV_MODE!=="undefined"&&DEV_MODE===true)){toast("La réinitialisation globale est désactivée hors DEV_MODE.");return;}
+    const config={entries_all:{phrase:"SUPPRIMER TOUS LES REGISTRES",label:"tous les registres"},entries_equipment:{phrase:equipment?"SUPPRIMER REGISTRE "+equipment.code:"",label:equipment?"les registres de "+equipment.code:""},equipment_all:{phrase:"SUPPRIMER ÉQUIPEMENTS ET REGISTRES",label:"tous les équipements et leurs registres"},all_data:{phrase:"REINITIALISER E-LOGBOOK",label:"toutes les données applicatives"}}[action];if(!config)return;
+    const typed=prompt("ATTENTION : "+config.label+".\n\nPour confirmer, saisissez exactement :\n"+config.phrase);if(typed!==config.phrase){if(typed!==null)toast("Confirmation incorrecte. Aucune donnée n’a été modifiée.");return;}
+    const reason=String(prompt("Motif obligatoire de cette suppression logique :")||"").trim();if(!reason){toast("Le motif est obligatoire. Aucune donnée n’a été modifiée.");return;}
+    const password=prompt("Mot de passe administrateur pour confirmer :");if(password===null||String(currentUser.password||"")!==String(password)){audit("FAILED_DANGER_ACTION","application",action,"Échec de confirmation mot de passe pour une action de suppression.",null,{action},"Mot de passe absent ou incorrect");toast("Mot de passe incorrect. Aucune donnée n’a été modifiée.");return;}
+    const now=new Date().toISOString(),actor=currentUser.id;let removedEntries=0,removedEquipment=0;
+    const markEntry=entry=>{if(entry.deleted)return false;entry.deleted=true;entry.deleted_at=now;entry.deleted_by=actor;entry.deletion_reason=reason;return true;};
+    const markEquipment=item=>{if(item.deleted)return false;item.deleted=true;item.deleted_at=now;item.deleted_by=actor;item.deletion_reason=reason;return true;};
+    if(action==="entries_all"){for(const entry of db.entries)if(markEntry(entry))removedEntries++;}
+    else if(action==="entries_equipment"){for(const entry of db.entries)if(equipmentEntryMatches(entry,equipment)&&markEntry(entry))removedEntries++;}
+    else if(action==="equipment_all"){for(const entry of db.entries)if(markEntry(entry))removedEntries++;for(const item of db.equipment)if(markEquipment(item))removedEquipment++;}
+    else if(action==="all_data"){const backup=getArchive();download("backup_dev_avant_reinitialisation_"+now.replace(/[:.]/g,"-")+".json",JSON.stringify(backup,null,2),"application/json");audit("DEV_BACKUP_BEFORE_RESET","archive","local","Backup complet avant réinitialisation DEV.",null,{schema_version:backup.schema_version,reason},"Backup téléchargé avant action DEV_MODE");for(const entry of db.entries)if(markEntry(entry))removedEntries++;for(const item of db.equipment)if(markEquipment(item))removedEquipment++;for(const user of db.users)if(user.role!=="global_admin"&&user.active!==false){user.active=false;user.deactivated_at=now;user.deactivation_reason=reason;}}
+    audit("DANGER_LOGICAL_DELETE","application",action,"Suppression logique : "+removedEntries+" opération(s), "+removedEquipment+" équipement(s). Motif : "+reason,null,{action,entries:removedEntries,equipment:removedEquipment,reason},"Suppression logique demandée par administrateur");
+    saveDB();refreshAll();$("dangerAction").value="";updateDangerControls();toast("Suppression logique effectuée : "+removedEntries+" opération(s) et "+removedEquipment+" équipement(s). Les historiques et compteurs sont conservés.");
   }
-
 function openUserDialog(id){if(!canManageUsers())return;const form=$("userForm");form.reset();const user=id?db.users.find(u=>u.id===id):null;if(user&&!canManageScopedUser(user)){toast("Compte hors de votre périmètre d’administration.");return;}const companyChoices=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id);$("userCompany").innerHTML=companyChoices.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");const companyId=user?.company_id||currentUser.company_id||companyChoices[0]?.id;form.elements.company_id.value=companyId||"";const structures=db.structures.filter(s=>s.company_id===companyId&&s.active!==false);$("userDepartment").innerHTML=structures.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");form.elements.department.value=user?.department||currentUser.department||structures[0]?.name||"";$("userDialogTitle").textContent=user?"Modifier un compte":"Créer un compte";form.elements.id.value=user?.id||"";form.elements.full_name.value=user?.full_name||"";form.elements.username.value=user?.username||"";form.elements.password.value="";form.elements.password.required=!user;form.elements.password.minLength=12;form.elements.role.value=user?.role||"collaborator";form.elements.active.value=String(user?.active!==false);refreshRoleOptions();if(user)form.elements.role.value=user.role;refreshRoleOptions();if(user?.role==="quality_assurance"){const ids=Array.isArray(user.authorized_structure_ids)?user.authorized_structure_ids:(user.structure_id?[user.structure_id]:[]);for(const checkbox of $("userQAStructures").querySelectorAll("input[name=\"authorized_structure_ids\"]"))checkbox.checked=ids.includes(checkbox.value);}form.elements.username.readOnly=!!user;const moderator=isModerator();$("userCompany").disabled=moderator;$("userDepartment").disabled=false;$("userActiveField").classList.toggle("hidden",moderator);if(moderator){const roleField=form.elements.role;for(const option of [...roleField.options])option.hidden=option.value==="structure_moderator";if(user&&user.role==="structure_moderator")roleField.disabled=true;}$("userDialog").showModal();}
 function refreshRoleOptions(){
   const field=$("userQAStructuresField"),host=$("userQAStructures"),role=$("userRoleSelect"),company=$("userCompany");

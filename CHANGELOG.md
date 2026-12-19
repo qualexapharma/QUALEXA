@@ -50,3 +50,8 @@
 ### Phase D — Archives et liens (D3, D5)
 - D3 : archive v4 complète (structures, registres, événements, compteurs, paramètres) ; export/import réservé admin ; suppression des mots de passe clairs ; validation du schéma ; rejet des comptes global_admin importés ; backup avant import ; fusion de l’audit et conservation des compteurs.
 - D5 : liens équipement/opérations basés sur équipement_id + company_id, avec repli historique equipment_code + company_id ; aucun rapprochement sur le code seul.
+
+
+### Phase E — Intégrité et suppression logique (E1, E7)
+- E1 : suppression logique des registres et équipements ; motif et mot de passe obligatoires ; `all_data` limité à DEV_MODE avec backup préalable ; audit et compteurs conservés.
+- E7 : KPI « Réalisées » exclut les opérations retournées pour correction ; éléments supprimés exclus des vues.
