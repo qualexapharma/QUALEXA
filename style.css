@@ -192,3 +192,36 @@
 /* Sélecteur d'environnement Cloud / Local */
 #loginForm select#connectionMode{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line-strong,#cbd5df);border-radius:8px;background:var(--panel,#fff);color:inherit;font:inherit}
 #loginModeHint{margin:-4px 0 10px;line-height:1.5}
+
+/* Version 8.5 – barre latérale compacte, icônes et transitions */
+@media(min-width:651px){
+  .sidebar{width:76px;padding:22px 10px;overflow:visible;z-index:1000;transition:width .22s ease,box-shadow .22s ease}
+  .sidebar:hover,.sidebar:focus-within{width:248px;box-shadow:12px 0 32px #0c203633}
+  .main{margin-left:76px;width:calc(100% - 76px);transition:margin-left .22s ease,width .22s ease;padding-left:26px;padding-right:26px}
+  .brand{padding:0 7px 30px;white-space:nowrap;overflow:hidden}
+  .brand>div{opacity:0;max-width:0;transition:opacity .15s ease}
+  .sidebar:hover .brand>div,.sidebar:focus-within .brand>div{opacity:1;max-width:180px}
+  .sidebar nav{gap:8px}
+  .nav-btn{display:flex;align-items:center;gap:14px;min-height:44px;padding:10px 13px;white-space:nowrap;overflow:hidden;transition:background .18s ease,transform .18s ease}
+  .nav-btn:hover{transform:translateX(2px)}
+  .nav-icon{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;font-size:19px;line-height:1}
+  .nav-label{opacity:0;transition:opacity .15s ease}
+  .sidebar:hover .nav-label,.sidebar:focus-within .nav-label{opacity:1}
+  .sidebar-bottom{white-space:nowrap;overflow:hidden}
+  #connectionLabel,.logout{opacity:0;max-height:0;overflow:hidden;transition:opacity .15s ease}
+  .sidebar:hover #connectionLabel,.sidebar:focus-within #connectionLabel,.sidebar:hover .logout,.sidebar:focus-within .logout{opacity:1;max-height:40px}
+}
+.nav-btn .nav-icon{color:#9db8cd}
+.nav-btn.active .nav-icon,.nav-btn:hover .nav-icon{color:#fff}
+.register-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;margin-bottom:10px}
+.register-tab{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#496176;font-size:12px;transition:all .18s ease}
+.register-tab:hover{border-color:#8baac2;transform:translateY(-1px)}
+.register-tab.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.register-admin-panel{display:grid;gap:16px}
+.register-admin-selectors{max-width:760px}
+.register-choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.register-choice{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.register-choice input{margin-top:3px}
+.register-choice b,.register-choice small{display:block}
+.register-choice small{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5}
+@media(max-width:650px){.sidebar{width:100%;padding:12px}.brand>div{opacity:1;max-width:none}.nav-btn{display:flex;align-items:center;gap:8px}.nav-icon{font-size:17px}.nav-label{opacity:1}.sidebar-bottom{display:flex}#connectionLabel,.logout{opacity:1;max-height:40px}}
