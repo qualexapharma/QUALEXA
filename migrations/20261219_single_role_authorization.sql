@@ -17,6 +17,8 @@ SET role = CASE
 END;
 
 ALTER TABLE public.users ADD CONSTRAINT users_check CHECK ((role = 'global_admin') OR company_id IS NOT NULL);
+ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE public.users ADD CONSTRAINT users_role_check CHECK (role IN ('global_admin', 'structure_moderator', 'structure_verifier', 'collaborator', 'quality_assurance'));
 
 CREATE OR REPLACE FUNCTION public.app_is_admin()
 RETURNS boolean
