@@ -81,3 +81,55 @@
 
 /* Consulting page refinements */
 .consulting-band{position:relative;overflow:hidden}.consulting-band:before{content:"";position:absolute;width:430px;height:430px;border:1px solid #42c8bf22;border-radius:50%;right:-170px;top:-190px;pointer-events:none}.consulting-intro{position:relative;z-index:1}.consulting-intro h2{max-width:650px}.consulting-services>div{transition:transform .2s ease,border-color .2s ease}.consulting-services>div:hover{transform:translateX(5px)}.consulting-services>div b{font-size:12px;min-width:28px}.consulting-services strong{font-size:15px;letter-spacing:.1px}.consulting-services small{max-width:410px}.consulting-cta{box-shadow:0 9px 25px #31c8bd22}.consulting-dialog{border-top:4px solid #31bfb5}.consulting-dialog h2{letter-spacing:-.8px}.consulting-form-grid input:not([type=checkbox]),.consulting-form-grid textarea{transition:border-color .2s,box-shadow .2s}.consulting-form-grid input::placeholder,.consulting-form-grid textarea::placeholder{color:#9aabb0}
+
+
+/* QUALEXA landing: quality positioning, accessible controls and motion */
+.landing-nav{gap:18px}
+.landing-tools{display:flex;align-items:center;gap:10px}
+.language-switch{display:flex;align-items:center;padding:3px;border:1px solid #ffffff24;border-radius:30px;gap:2px}
+.language-switch button{padding:6px 9px;border-radius:20px;background:transparent;color:#9db5bb;font-size:10px;font-weight:800}
+.language-switch button.active{background:#35c9be;color:#06232b}
+.theme-toggle{width:34px;height:34px;border:1px solid #ffffff2a;border-radius:50%;background:#ffffff0c;color:#e9ffff;font-size:17px}
+.landing-brand .q-mark{display:none}
+.hero-kicker{color:#69d9cf}
+.hero-art{isolation:isolate}
+.hero-emblem{position:relative}
+.consulting-band{padding-top:105px;padding-bottom:105px;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(40px,7vw,110px);background:linear-gradient(115deg,#10333d 0%,#0b222c 58%,#102f38 100%)}
+.consulting-intro{max-width:650px}
+.consulting-intro .section-tag{display:inline-block;margin-bottom:12px}
+.consulting-band h2{font-size:clamp(42px,4.4vw,58px);line-height:1.08}
+.consulting-intro>p{font-size:15px;line-height:1.95;color:#c0d0d3}
+.consulting-services{padding:8px 28px;border:1px solid #ffffff1b;border-radius:16px;background:#061a2270;box-shadow:0 25px 65px #0002}
+.consulting-services>div{padding:25px 0}
+.consulting-services strong{font-size:15px}
+.consulting-services small{font-size:12px;line-height:1.8}
+.product-card,.academy-band,.regulatory-note,.consulting-intro,.consulting-services{animation:qualityRise .7s both}
+.product-card:nth-child(2){animation-delay:.06s}.product-card:nth-child(3){animation-delay:.12s}.product-card:nth-child(4){animation-delay:.18s}.product-card:nth-child(5){animation-delay:.24s}
+@keyframes qualityRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.landing a:focus-visible,.landing button:focus-visible{outline:2px solid #70e7dc;outline-offset:4px}
+.landing[data-theme="light"]{background:#f4f8f8;color:#17313a;--muted:#61777d}
+.landing[data-theme="light"] .landing-nav{border-color:#17313a1c}
+.landing[data-theme="light"] .landing-brand{color:#12323b}
+.landing[data-theme="light"] .landing-brand small,.landing[data-theme="light"] .landing-nav nav a,.landing[data-theme="light"] .cta-quiet{color:#536d74}
+.landing[data-theme="light"] .theme-toggle{color:#17313a;border-color:#17313a33;background:#fff}
+.landing[data-theme="light"] .hero-copy>p,.landing[data-theme="light"] .section-intro p,.landing[data-theme="light"] .product-card p,.landing[data-theme="light"] .product-card ul{color:#526970}
+.landing[data-theme="light"] .hero-proof,.landing[data-theme="light"] .art-caption{color:#58757c}
+.landing[data-theme="light"] .trust-strip{border-color:#17313a20;color:#5e747b}
+.landing[data-theme="light"] .trust-strip b{color:#315c64}
+.landing[data-theme="light"] .product-card{background:linear-gradient(145deg,#fff,#edf5f5);border-color:#d4e2e3;color:#17313a}
+.landing[data-theme="light"] .product-featured{background:radial-gradient(circle at 85% 28%,#d5f1ed,#f6fbfa 60%);border-color:#a8dcd5}
+.landing[data-theme="light"] .product-card .card-foot{border-color:#d7e4e5;color:#607980}
+.landing[data-theme="light"] .consulting-band{background:linear-gradient(115deg,#e5f3f1,#f3f8f7 60%,#e4f1f0);border-color:#d5e6e3}
+.landing[data-theme="light"] .consulting-band h2,.landing[data-theme="light"] .consulting-services strong{color:#17313a}
+.landing[data-theme="light"] .consulting-band p,.landing[data-theme="light"] .consulting-services small{color:#526970}
+.landing[data-theme="light"] .consulting-services{background:#ffffffb8;border-color:#d3e4e1}
+.landing[data-theme="light"] .consulting-services>div{border-color:#d6e5e2}
+.landing[data-theme="light"] .academy-band p{color:#526970}
+.landing[data-theme="light"] .regulatory-note{background:#e8f1f1}
+.landing[data-theme="light"] .regulatory-note p{color:#203f48}
+.landing[data-theme="light"] .regulatory-note small{color:#617980}
+.landing[data-theme="light"] .landing-footer{border-color:#17313a20;color:#5c7379}
+.landing[data-theme="light"] .landing-footer .landing-brand{color:#17313a}
+@media(max-width:850px){.landing-tools{gap:6px}.consulting-band{padding-top:70px;padding-bottom:70px}}
+@media(max-width:560px){.landing-tools{gap:5px}.language-switch button{padding:5px 7px}.theme-toggle{width:30px;height:30px}.landing-login{font-size:0;padding:11px}.consulting-services{padding:8px 18px}}
+@media(prefers-reduced-motion:reduce){.landing *, .landing *:before,.landing *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
