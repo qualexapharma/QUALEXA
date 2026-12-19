@@ -23,3 +23,5 @@
 - B3 : annulation avec motif et confirmation du mot de passe ; annulation d’une opération déjà vérifiée AQ réservée à l’AQ.
 - B4 : correction réservée au déclarant initial ; historique conserve les trois niveaux de signatures ; dates et durées revalidées.
 - B5 : modérateur autorisé à gérer les équipements de toutes les structures de son entreprise.
+
+- B6 : actions de compte fusionnées en Désactiver/Réactiver ; blocage temporaire après cinq échecs et déblocage par administrateur/modérateur.

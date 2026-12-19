@@ -32,3 +32,7 @@ Le mode local actuel repose sur le stockage du navigateur. Il ne constitue pas u
 ```bash
 npm test
 ```
+
+
+### Comptes locaux — version 9.31
+Un compte est temporairement bloqué pendant 15 minutes après cinq échecs de connexion consécutifs. L’administrateur global ou le modérateur de l’entreprise peut lever ce blocage. La désactivation/réactivation du compte reste une action distincte et auditée. Les événements de connexion sont tracés sans enregistrer les mots de passe.
