@@ -25,7 +25,7 @@
     // Migrate older local records without changing their content.
     const normalizeDepartment = d => ({"Production LCQ":"Production","Laboratoire CQ":"Contrôle qualité","Contrôle Qualité":"Contrôle qualité","Utilités":"Utilité","Assurance Qualité":"Assurance qualité"}[d]||d||"Production");
     db.equipment.forEach(e=>{e.department=normalizeDepartment(e.department);if(!e.equipment_type)e.equipment_type="process";});
-    db.users.forEach(u=>{const oldLevel=u.level;if(u.role==="global_admin"||oldLevel==="admin")u.role="global_admin";else if(u.role==="quality_assurance"||oldLevel==="qa"||u.department==="Assurance qualité")u.role="quality_assurance";else if(oldLevel==="moderator")u.role="structure_moderator";else if(oldLevel==="verifier")u.role="structure_verifier";else u.role="collaborator";delete u.level;if(u.role!=="global_admin")u.department=normalizeDepartment(u.department);});
+    db.users.forEach(u=>{if(u.role!=="global_admin")u.department=normalizeDepartment(u.department);});
     db.entries.forEach(e=>{
       if(!e.department) e.department=e.equipment?.department||"Production";
       e.department=normalizeDepartment(e.department);
