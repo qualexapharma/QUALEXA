@@ -68,7 +68,7 @@
     return String(currentUser?.department||"").trim() === String(e?.department||"").trim();
   };
   const canSeeEntry = e => sameCompany(e) && canSeeDepartment(e.department || e.equipment?.department,e.company_id,e.structure_id||e.equipment?.structure_id);
-  const canVerifyStructure = e => !!e && currentUser?.role==="structure_verifier" && sameCompany(e) && currentUser.company_id===e.company_id && currentUser.department===e.department && e.status==="En attente de vérification structure" && !!e.realization_signed_at && !e.verified_at && e.realization_signed_by_id!==currentUser.id && !e.verification_exempt;
+  const canVerifyStructure = e => !!e && currentUser?.role==="structure_verifier" && sameCompany(e) && currentUser.company_id===e.company_id && currentUser.department===e.department && e.status==="En attente de vérification structure" && !!e.realization_signed_at && !e.verified_at && e.realization_signed_by_id!==currentUser.id;
   const roleLabel = u => u.role==="global_admin" ? "Administrateur global" : u.role==="quality_assurance" ? "Assurance qualité – Vérificateur AQ" : u.role==="structure_moderator" ? `Modérateur entreprise – ${companyName(u.company_id)}` : u.role==="structure_verifier" ? `Vérificateur – ${u.department} – ${companyName(u.company_id)}` : `Collaborateur – ${u.department} – ${companyName(u.company_id)}`;
 
 function renderUsers(){if(!canManageUsers())return;updateDangerControls();

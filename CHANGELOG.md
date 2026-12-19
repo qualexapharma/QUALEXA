@@ -15,3 +15,11 @@
 - A12 : date de début du suivi nettoyage disponible dans le modèle et l’import CSV équipement.
 - A13 : date de validité ajustée par AQ prise en compte dans le calcul d’état, sans dépasser le plafond de jours configuré.
 - A14 : correction de validation du format de date dans la fonction de modification de validité.
+
+
+### Phase B — Rôles, signatures et comptes
+- B1 : signature de réalisation limitée au déclarant initial par une fonction commune utilisée par les contrôles d’accès.
+- B2 : déclaration limitée aux collaborateurs et AQ ; parcours AQ avec signature par mot de passe et contrôle de deux AQ actifs habilités sur la structure.
+- B3 : annulation avec motif et confirmation du mot de passe ; annulation d’une opération déjà vérifiée AQ réservée à l’AQ.
+- B4 : correction réservée au déclarant initial ; historique conserve les trois niveaux de signatures ; dates et durées revalidées.
+- B5 : modérateur autorisé à gérer les équipements de toutes les structures de son entreprise.
