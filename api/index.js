@@ -18,7 +18,8 @@ const DEFAULT_STRUCTURES = [
   'Maintenance',
   'Contrôle qualité',
   'Métrologie',
-  'Utilité'
+  'Utilité',
+  'Gestion de stock'
 ];
 
 const PASSWORD_MIN_LENGTH = 12;
@@ -1281,6 +1282,32 @@ app.patch('/api/users/:id', authenticate, async (req, res, next) => {
 app.get('/api/data', authenticate, async (req, res, next) => {
   try {
     const data = await withUserTransaction(req.auth, async client => {
+      // Provisionne la structure de stock aux entreprises existantes sans doublon.
+      const existingCompanies = await client.query(
+        'SELECT id, name FROM public.companies WHERE active = true ORDER BY name'
+      );
+      for (const company of existingCompanies.rows) {
+        const existingStockStructure = await client.query(
+          'SELECT id FROM public.structures WHERE company_id = $1 AND name = $2 LIMIT 1',
+          [company.id, 'Gestion de stock']
+        );
+        if (existingStockStructure.rowCount === 0) {
+          const structureId = randomUUID();
+          await client.query(
+            'INSERT INTO public.structures(id, company_id, name, active) VALUES($1, $2, $3, true)',
+            [structureId, company.id, 'Gestion de stock']
+          );
+          await writeAudit(client, req.auth, {
+            action: 'STRUCTURE_CREATED',
+            table: 'structures',
+            id: structureId,
+            companyId: company.id,
+            summary: 'Ajout de la structure Gestion de stock',
+            newValue: { name: 'Gestion de stock', company_name: company.name }
+          });
+        }
+      }
+
       const [
         equipment,
         operations,
