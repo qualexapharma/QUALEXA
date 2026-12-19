@@ -137,17 +137,19 @@
     const old={...entry},now=new Date().toISOString();entry.status_before_deletion=entry.status;entry.deleted=true;entry.deleted_at=now;entry.deleted_by=currentUser.full_name;entry.deleted_by_id=currentUser.id;entry.deletion_reason=detail;entry.status="Supprimé logiquement";entry.workflow_stage="deleted";
     audit("LOGICAL_DELETE_OPERATION","entries",entry.id,"Suppression logique de "+(entry.operation_code||entry.id)+".",old,{...entry},detail);saveDB();refreshAll();toast("Opération supprimée logiquement. L’enregistrement et son historique sont conservés.");
   }
+  function canCancelEntry(entry){
+    return !!entry&&!entry.deleted&&entry.status!=="Annulé"&&sameCompany(entry)&&canSeeEntry(entry)&&
+      (isQA()||(currentUser?.role==="structure_verifier"&&canVerifyStructure(entry)&&!!entry.realization_signed_at));
+  }
   function openCancelDialog(id){
-    if(!isQA()){toast("L’annulation est réservée à l’Assurance qualité.");return;}
     activeEntry=db.entries.find(e=>e.id===id);
-    if(!activeEntry||activeEntry.status==="Annulé"||!sameCompany(activeEntry)||!canSeeEntry(activeEntry)){toast("Opération inaccessible ou hors de ton périmètre.");return;}
+    if(!canCancelEntry(activeEntry)){toast("L’annulation est réservée à l’AQ ou au vérificateur habilité pour cette opération déclarée.");return;}
     $("cancelEntryInfo").textContent=`${activeEntry.equipment_code} · ${activeEntry.type} · ${activeEntry.department}`;
     $("cancelForm").reset();$("cancelDialog").showModal();
   }
   async function submitCancellation(e){
     e.preventDefault();
-    if(!isQA()){toast("Seule l’Assurance qualité peut annuler une opération.");return;}
-    if(!activeEntry||activeEntry.status==="Annulé"||!sameCompany(activeEntry)||!canSeeEntry(activeEntry)){toast("Tu n’es pas habilité à annuler cette opération.");return;}
+    if(!canCancelEntry(activeEntry)){toast("Tu n’es pas habilité à annuler cette opération.");return;}
     const reason=String(e.target.elements.reason.value||"").trim(),detail=String(e.target.elements.detail.value||"").trim();
     if(!reason){toast("Sélectionne un motif d’annulation.");return;}
     const old={...activeEntry},now=new Date().toISOString();
