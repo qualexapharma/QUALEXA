@@ -1,4 +1,5 @@
 /* Registres supplémentaires : catalogue, affichage, opérations et exports. */
+let activeBusinessEventId=null,businessEndOperationId=null;
 
   const PREDEFINED_REGISTERS = [
     {key:"bulk_tracking",name:"Suivi des vracs",description:"Traçabilité des produits vracs et de leurs lots.",fields:[
@@ -107,7 +108,7 @@
     const mainActive=window.activeBusinessRegisterTab==="main";
     $("entriesTable")?.closest(".panel")?.classList.toggle("hidden",!mainActive);
     $("businessOperationsPanel")?.classList.toggle("hidden",mainActive);
-    $("addEntryBtn")?.classList.toggle("hidden",!mainActive||currentUser?.role==="viewer"||(isQA()&&!visibleEquipment().length));
+    $("addEntryBtn")?.classList.toggle("hidden",!mainActive||(!isCollaborator()&&!isQA())||(isQA()&&!visibleEquipment().length));
     $("newBusinessOperationBtn")?.classList.toggle("hidden",mainActive);
     const activeRegister=registers.find(r=>r.id===window.activeBusinessRegisterTab);
     if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre complémentaire";
@@ -126,14 +127,13 @@
     const rows=[];
     for(const op of visible){
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
-      if(op.record_mode==="A"){for(const event of events)rows.push({op,event,mode:"A"});}
-      else rows.push({op,event:events.find(e=>e.event_type==="end")||null,mode:"B"});
+      rows.push({op,event:events.find(e=>e.event_type==="end")||null,mode:"B"});
     }
     $("businessOperationsTable").innerHTML=rows.length?'<table><thead><tr><th>Code</th><th>Registre</th><th>Structure</th><th>Mode</th><th>Événement</th><th>Début</th><th>Fin</th><th>Déclarant</th><th>Statut opération</th><th>Statut événement</th><th>Signatures</th><th>Données métier</th><th>Action</th></tr></thead><tbody>'+rows.map(({op,event,mode})=>{
       const events=db.operation_events.filter(e=>e.operation_id===op.id);
       const endEvent=events.find(e=>e.event_type==="end");
       const end=event?.event_type==="end"?event.event_at:(endEvent?.event_at||op.operation_end_at);
-      const eventLabel=mode==="A"?(event?.event_type==="end"?"Fin":"Début"):"Opération complète";
+      const eventLabel="Opération complète";
       const action=op.deleted?"Supprimé logiquement":(event?.event_type==="end"?(event.workflow_stage!=="completed"?businessEventAction(event):"Vérifiée AQ"):(endEvent?"Fin déclarée – vérification en cours":'<button class="secondary" data-business-end="'+esc(op.id)+'">Déclarer la fin</button>'));
       return '<tr><td>'+esc(op.operation_code)+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.department)+'</td><td>Mode '+mode+'</td><td>'+eventLabel+'</td><td>'+esc(fmt(op.operation_start_at))+'</td><td>'+esc(end?fmt(end):"En attente")+'</td><td>'+esc(op.realizer_name||op.created_by_name)+'</td><td>'+esc(op.status)+'</td><td>'+esc(event?.status||"—")+'</td><td>'+businessEventSignaturesHtml(mode,events,event)+'</td><td>'+businessValuesHtml(op)+'</td><td><button type="button" class="action-btn" data-business-detail="'+esc(op.id)+'">Détails</button> '+action+(isAdmin()&&!op.deleted?'<button class="action-btn danger-btn" data-deleteentry="'+esc(op.id)+'">Supprimer</button>':'')+'</td></tr>';
     }).join("")+'</tbody></table>':'<div class="empty">Aucune déclaration de registre supplémentaire pour le moment.</div>';
@@ -144,7 +144,7 @@
     if(select){select.innerHTML=registers.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' – '+esc(r.department)+'</option>').join("");if(window.activeBusinessRegisterTab!=="main"&&registers.some(r=>r.id===window.activeBusinessRegisterTab))select.value=window.activeBusinessRegisterTab;}
   }
   function businessEventSignaturesHtml(mode,events,event){
-    const source=mode==="A"?(event?[event]:[]):events;
+    const source=events;
     const labels={realization:"Réalisation",structure_verification:"Superviseur",qa_verification:"AQ"};
     const rows=[];
     for(const ev of source)for(const stage of Object.keys(labels)){
@@ -163,23 +163,59 @@
     }).join("");
   }
   function eventsDate(value){return value?fmt(value):"—";}
+  function recomputeBusinessOperationStatus(operation){
+    if(!operation||operation.deleted||operation.status==="Annulé")return;
+    const events=db.operation_events.filter(event=>event.operation_id===operation.id&&!event.deleted);
+    if(!events.length)return;
+    if(events.every(event=>event.workflow_stage==="completed"&&event.status==="Vérifié AQ"))operation.status="Vérifiée AQ";
+    else if(events.some(event=>event.workflow_stage==="qa_verification"))operation.status="En attente de vérification AQ";
+    else if(events.some(event=>event.workflow_stage==="structure_verification"))operation.status="En attente de vérification structure";
+    else operation.status="Brouillon";
+  }
   function businessEventAction(event){
     const operation=db.entries.find(x=>x.id===event.operation_id);if(!operation||!canSeeEntry(operation))return "En attente";
     const stage=event.workflow_stage;
     let allowed=false,next="";
     if(stage==="realization"&&event.declared_by_id===currentUser?.id){allowed=true;next="realization";}
-    else if(stage==="structure_verification"&&currentUser?.role==="structure_verifier"&&currentUser.department===event.department){allowed=true;next="structure_verification";}
-    else if(stage==="qa_verification"&&isQA()){allowed=true;next="qa_verification";}
+    else if(stage==="structure_verification"&&currentUser?.role==="structure_verifier"&&currentUser.department===event.department&&event.declared_by_id!==currentUser.id&&event.event_data?.signature_realization?.signer_id!==currentUser.id){allowed=true;next="structure_verification";}
+    else if(stage==="qa_verification"&&isQA()&&event.event_data?.signature_realization?.signer_id!==currentUser.id&&event.event_data?.signature_structure_verification?.signer_id!==currentUser.id){allowed=true;next="qa_verification";}
     return allowed?`<button class="secondary" data-event-sign="${esc(event.id)}" data-stage="${next}">Signer : ${next==="realization"?"Réalisation":next==="structure_verification"?"Superviseur":"AQ"}</button>`:"En attente";
   }
-  async function declareBusinessEnd(id){
- const op=db.entries.find(x=>x.id===id);if(!op||op.deleted||!canSeeEntry(op)||op.status==="Annulé")return;
- const entered=prompt("Date et heure réelles de fin (AAAA-MM-JJTHH:MM) :",toLocalInputValue(new Date()));if(entered===null)return;
- const date=new Date(entered);if(Number.isNaN(+date)||date>new Date()||date<new Date(op.operation_start_at)){toast("Date de fin invalide : elle doit être comprise entre le début et maintenant.");return;}
- if(db.operation_events.some(e=>e.operation_id===id&&e.event_type==="end")){toast("La fin de cette opération est déjà déclarée.");return;}
- const ev={id:localId(),operation_id:id,company_id:op.company_id,department:op.department,event_type:"end",event_at:date.toISOString(),declared_at:new Date().toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{description:"Déclaration différée de fin"},created_at:new Date().toISOString()};
- db.operation_events.push(ev);op.operation_end_at=ev.event_at;audit("DECLARE_BUSINESS_END","operation_events",ev.id,`Fin déclarée pour ${op.operation_code}.`,null,ev);saveDB();refreshAll();toast("Fin déclarée localement. Elle suit son propre circuit de vérification.");
-}
+  function declareBusinessEnd(id){
+    const operation=db.entries.find(x=>x.id===id);
+    if(!operation||operation.deleted||!canSeeEntry(operation)||operation.status==="Annulé")return;
+    if(!isCollaborator()&&!isQA()){toast("Déclaration de fin réservée aux collaborateurs et à l’AQ.");return;}
+    if(db.operation_events.some(event=>event.operation_id===id&&event.event_type==="end"&&!event.deleted)){toast("La fin de cette opération est déjà déclarée.");return;}
+    businessEndOperationId=id;$("businessEndForm").reset();$("businessEndAt").value=toLocalInputValue(new Date());$("businessEndDialog").showModal();
+  }
+  function submitBusinessEndForm(e){
+    e.preventDefault();const operation=db.entries.find(x=>x.id===businessEndOperationId),raw=$("businessEndAt").value;if(!operation||!raw)return;
+    const date=new Date(raw),start=new Date(operation.operation_start_at||operation.performed_at);
+    if(Number.isNaN(+date)||date>new Date()||date<start){toast("Date de fin invalide : elle doit être comprise entre le début et maintenant.");return;}
+    if(db.operation_events.some(event=>event.operation_id===operation.id&&event.event_type==="end"&&!event.deleted)){toast("La fin de cette opération est déjà déclarée.");return;}
+    const now=new Date(),event={id:localId(),operation_id:operation.id,company_id:operation.company_id,department:operation.department,event_type:"end",event_at:date.toISOString(),declared_at:now.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{description:"Déclaration différée de fin"},created_at:now.toISOString()};
+    db.operation_events.push(event);operation.operation_end_at=event.event_at;recomputeBusinessOperationStatus(operation);audit("DECLARE_BUSINESS_END","operation_events",event.id,"Fin déclarée pour "+operation.operation_code+".",null,event);saveDB();$("businessEndDialog").close();refreshAll();toast("Fin déclarée. Confirme maintenant la signature de réalisation.");signBusinessEvent(event.id,"realization");businessEndOperationId=null;
+  }
+  function signBusinessEvent(id,stage){
+    const event=db.operation_events.find(x=>x.id===id);if(!event)return;const operation=db.entries.find(x=>x.id===event.operation_id);
+    if(!operation||operation.deleted||!canSeeEntry(operation)){toast("Opération hors de ton périmètre d’habilitation.");return;}
+    activeBusinessEventId=id;signatureAction=stage;const titles={realization:"Signer le début / la fin",structure_verification:"Vérification de structure",qa_verification:"Vérification finale AQ"};
+    $("signatureTitle").textContent=titles[stage]||"Signature événement";$("signatureEntryInfo").textContent=operation.operation_code+" · "+(event.event_type==="end"?"Déclaration de fin":"Déclaration de début")+" · "+operation.department;
+    $("signatureForm").reset();$("signatureDialog").showModal();
+  }
+  async function submitBusinessEventSignature(e){
+    e.preventDefault();const event=db.operation_events.find(x=>x.id===activeBusinessEventId),operation=event&&db.entries.find(x=>x.id===event.operation_id);
+    if(!event||!operation||operation.deleted||!canSeeEntry(operation)){toast("Événement introuvable ou hors périmètre.");activeBusinessEventId=null;return;}
+    const password=String(e.target.elements.password.value||""),comment=String(e.target.elements.comment.value||"").trim();
+    if(!password||String(currentUser.password||"")!==password){audit("FAILED_BUSINESS_SIGNATURE","operation_events",event.id,"Échec de confirmation de signature d’un événement.",null,{actor_id:currentUser.id},"Mot de passe absent ou incorrect");toast("Mot de passe incorrect : signature refusée.");return;}
+    const now=new Date().toISOString(),old={workflow_stage:event.workflow_stage,status:event.status};event.event_data=event.event_data||{};
+    if(signatureAction==="realization"){if(event.declared_by_id!==currentUser.id||event.workflow_stage!=="realization"){toast("Seul le déclarant initial peut signer la réalisation.");return;}event.event_data.signature_realization={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};event.workflow_stage="structure_verification";event.status="En attente de vérification structure";}
+    else if(signatureAction==="structure_verification"){if(currentUser.role!=="structure_verifier"||currentUser.company_id!==event.company_id||currentUser.department!==event.department||event.workflow_stage!=="structure_verification"||event.declared_by_id===currentUser.id||event.event_data.signature_realization?.signer_id===currentUser.id){toast("Vérification réservée à un superviseur distinct du déclarant et du réalisateur.");return;}event.event_data.signature_structure_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};event.workflow_stage="qa_verification";event.status="En attente de vérification AQ";}
+    else if(signatureAction==="qa_verification"){if(!isQA()||currentUser.company_id!==event.company_id||event.workflow_stage!=="qa_verification"||event.event_data.signature_realization?.signer_id===currentUser.id||event.event_data.signature_structure_verification?.signer_id===currentUser.id){toast("La vérification AQ doit être effectuée par un AQ distinct du réalisateur et du vérificateur de structure.");return;}event.event_data.signature_qa_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};event.workflow_stage="completed";event.status="Vérifié AQ";}
+    else return;
+    recomputeBusinessOperationStatus(operation);audit("SIGN_BUSINESS_EVENT","operation_events",event.id,"Signature "+signatureAction+" – "+event.operation_id+".",old,{workflow_stage:event.workflow_stage,status:event.status});
+    saveDB();activeBusinessEventId=null;$("signatureDialog").close();refreshAll();toast("Signature de l’événement enregistrée localement.");
+  }
   async function signBusinessEvent(id,stage){
  const ev=db.operation_events.find(x=>x.id===id);if(!ev)return;const operation=db.entries.find(x=>x.id===ev.operation_id);if(!operation||operation.deleted||!canSeeEntry(operation)){toast("Opération hors de ton périmètre d’habilitation.");return;}const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;if(String(currentUser.password||"")!==password){toast("Mot de passe incorrect : signature refusée.");return;}const comment=prompt("Commentaire de signature (facultatif) :")||"",now=new Date().toISOString();
  if(stage==="realization"){if(ev.declared_by_id!==currentUser.id||ev.workflow_stage!=="realization"){toast("Seul le déclarant peut signer la réalisation.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_realization={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="structure_verification";ev.status="En attente de vérification structure";}
@@ -189,11 +225,11 @@
  audit("SIGN_BUSINESS_EVENT","operation_events",id,`Signature ${stage} – ${ev.operation_id}.`,null,{workflow_stage:ev.workflow_stage,status:ev.status});saveDB();refreshAll();toast("Signature de l’événement enregistrée localement.");
 }
   async function createBusinessOperation(e){
- e.preventDefault();const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);if(!register||!register.active||!register.predefined_key){toast("Sélectionne un registre supplémentaire prédéfini et actif.");return;}if(!isAdmin()&&!canSeeDepartment(register.department,register.company_id,register.structure_id)){toast("Ce registre supplémentaire n’est pas attribué à ton périmètre d’habilitation.");return;}
+ e.preventDefault();if(!isCollaborator()&&!isQA()){toast("Déclaration réservée aux collaborateurs et à l’Assurance qualité.");return;}const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);if(!register||!register.active||!register.predefined_key){toast("Sélectionne un registre supplémentaire prédéfini et actif.");return;}if(!isAdmin()&&!canSeeDepartment(register.department,register.company_id,register.structure_id)){toast("Ce registre supplémentaire n’est pas attribué à ton périmètre d’habilitation.");return;}
  const values={};for(const field of register.fields||[]){const input=$("businessOperationFields").querySelector(`[data-field-key="${CSS.escape(field.key)}"]`);if(input){values[field.key]=field.type==="checkbox"?input.checked:input.value;if(field.required&&(values[field.key]===""||values[field.key]===false)){toast(`Le champ « ${field.label} » est obligatoire.`);return;}if(field.type==="datetime-local"&&values[field.key]){const dateValue=new Date(values[field.key]);if(Number.isNaN(+dateValue)){toast(`La date et l’heure du champ « ${field.label} » sont invalides.`);return;}values[field.key]=dateValue.toISOString();}}}
  const start=new Date($("businessOperationStart").value);if(Number.isNaN(+start)||start>new Date()){toast("Date de début invalide.");return;}
  const equipmentId=$("businessOperationEquipment").value||null,equipment=equipmentId?db.equipment.find(x=>x.id===equipmentId):null;if(register.requires_equipment&&(!equipment||equipment.company_id!==register.company_id||equipment.structure_id!==register.structure_id)){toast("Équipement obligatoire et doit appartenir à la structure du registre.");return;}
- const now=new Date(),id=localId(),code=nextOperationCode(now,register.company_id),entry={id,operation_code:code,register_id:register.id,type:register.name,record_mode:register.record_mode,register_fields_snapshot:register.fields||[],operation_data:values,...values,equipment_id:equipmentId,equipment_code:equipment?.code||"",equipment_name:equipment?.name||"",equipment:equipment||null,company_id:register.company_id,structure_id:register.structure_id,department:register.department,description:$("businessOperationDescription").value.trim(),operation_start_at:start.toISOString(),performed_at:start.toISOString(),declaration_at:now.toISOString(),system_entered_at:now.toISOString(),created_at:now.toISOString(),realizer_name:currentUser.full_name,created_by_name:currentUser.full_name,created_by_id:currentUser.id,status:"Brouillon",workflow_stage:"realization"};
+ const now=new Date(),id=localId(),code=nextOperationCode(now,register.company_id),entry={id,operation_code:code,register_id:register.id,type:register.name,record_mode:"B",register_fields_snapshot:register.fields||[],operation_data:values,...values,equipment_id:equipmentId,equipment_code:equipment?.code||"",equipment_name:equipment?.name||"",equipment:equipment||null,company_id:register.company_id,structure_id:register.structure_id,department:register.department,description:$("businessOperationDescription").value.trim(),operation_start_at:start.toISOString(),performed_at:start.toISOString(),declaration_at:now.toISOString(),system_entered_at:now.toISOString(),created_at:now.toISOString(),realizer_name:currentUser.full_name,created_by_name:currentUser.full_name,created_by_id:currentUser.id,status:"Brouillon",workflow_stage:"realization"};
  db.entries.unshift(entry);const ev={id:localId(),operation_id:id,company_id:entry.company_id,department:entry.department,event_type:"start",event_at:start.toISOString(),declared_at:now.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{...values,description:entry.description},created_at:now.toISOString()};db.operation_events.push(ev);audit("CREATE_BUSINESS_OPERATION","entries",id,`Déclaration de registre supplémentaire ${code} – ${register.name}.`,null,{...entry});saveDB();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration de registre supplémentaire créée localement.");
 }
   function openBusinessOperationDialog(){

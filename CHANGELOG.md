@@ -25,3 +25,10 @@
 - B5 : modérateur autorisé à gérer les équipements de toutes les structures de son entreprise.
 
 - B6 : actions de compte fusionnées en Désactiver/Réactiver ; blocage temporaire après cinq échecs et déblocage par administrateur/modérateur.
+
+
+### Phase C — Registres supplémentaires
+- C1 : statut de l’opération dérivé des événements ; « Vérifiée AQ » uniquement lorsque tous les événements sont vérifiés AQ.
+- C2 : séparation des rôles réalisateur, vérificateur structure et AQ final sur chaque événement.
+- C3 : signatures d’événements réutilisant la modale de signature masquée ; déclaration de fin via une modale date/heure.
+- C4 : mode A supprimé du parcours actif ; mode B conservé comme mode unique.
