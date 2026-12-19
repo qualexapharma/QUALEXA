@@ -68,7 +68,7 @@
     return (Array.isArray(rows)?rows:[]).filter(entry=>canSeeEntry(entry));
   };
   function availableBusinessRegisters(){
-    return (db.registers||[]).filter(r=>r.predefined_key&&r.active&&
+    return (db.registers||[]).filter(r=>r.predefined_key&&r.active&&r.display_status!=="hidden"&&
       (isAdmin()||(r.company_id===currentUser?.company_id&&
       canSeeDepartment(r.department,r.company_id,r.structure_id))));
   }
@@ -110,7 +110,13 @@
     if($("businessOperationsDescription"))$("businessOperationsDescription").textContent=activeRegister?activeRegister.description||"Registre complémentaire":"Déclarations configurées pour votre entreprise et votre structure.";
     if(!$("entriesPage")?.classList.contains("hidden"))$("pageTitle").textContent=activeRegister?activeRegister.name:"Registre principal";
     const businessRegisterTable=$("businessRegisterTable");
-    if(businessRegisterTable)businessRegisterTable.innerHTML=registers.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+registers.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td><span class="badge green">Actif</span></td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire n’est activé pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
+    if(businessRegisterTable){
+      const scopedRegisters=(db.registers||[]).filter(r=>r.predefined_key&&(isAdmin()?(r.company_id===companyId&&r.structure_id===structureId):(r.company_id===currentUser?.company_id&&canSeeDepartment(r.department,r.company_id,r.structure_id))));
+      const statusOf=r=>!r.active?"disabled":r.display_status==="hidden"?"hidden":"displayed";
+      const statusLabel={displayed:"Affiché",hidden:"Masqué",disabled:"Désactivé"};
+      businessRegisterTable.innerHTML=scopedRegisters.length?'<table><thead><tr><th>Registre supplémentaire</th><th>Structure</th><th>Champs prédéfinis</th><th>Statut</th></tr></thead><tbody>'+scopedRegisters.map(r=>'<tr><td><b>'+esc(r.name)+'</b><small>'+esc(r.description||"")+'</small></td><td>'+esc(r.department)+'</td><td>'+(r.fields||[]).length+'</td><td>'+(isAdmin()?'<select class="register-status-select" data-register-status="'+esc(r.id)+'"><option value="displayed" '+(statusOf(r)==="displayed"?"selected":"")+'>Affiché</option><option value="hidden" '+(statusOf(r)==="hidden"?"selected":"")+'>Masqué</option><option value="disabled" '+(statusOf(r)==="disabled"?"selected":"")+'>Désactivé</option></select>':'<span class="badge '+(statusOf(r)==="displayed"?"green":statusOf(r)==="hidden"?"yellow":"red")+'">'+statusLabel[statusOf(r)]+'</span>')+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">Aucun registre supplémentaire configuré pour ton entreprise et ta structure. Le registre principal reste disponible.</div>';
+      businessRegisterTable.querySelectorAll("[data-register-status]").forEach(select=>select.addEventListener("change",()=>{if(!isAdmin())return;const r=db.registers.find(x=>x.id===select.dataset.registerStatus);if(!r)return;const previous={active:!!r.active,display_status:r.display_status||"displayed"},next=select.value;r.active=next!=="disabled";r.display_status=next==="hidden"?"hidden":"displayed";if(next==="disabled")r.display_status="disabled";audit("CONFIGURE_REGISTER_VISIBILITY","register_definitions",r.id,"Statut du registre "+r.name+" modifié : "+statusLabel[next]+".",previous,{active:r.active,display_status:r.display_status},"Modification du statut d’affichage du registre supplémentaire.");saveDB();renderBusinessRegisters();toast("Statut du registre mis à jour : "+statusLabel[next]+".");}));
+    }
     const ops=window.businessScopeRows(db.entries.filter(x=>x.register_id));
     const visible=ops.filter(x=>(isAdmin()||canSeeEntry(x))&&(x.register_id===window.activeBusinessRegisterTab));
     const rows=[];
