@@ -2017,6 +2017,20 @@ app.post('/api/operations/:id/sign', authenticate, async (req, res, next) => {
         sqlPatch
       );
 
+      if (op.register_id) {
+        await client.query(
+          `UPDATE public.operation_events
+           SET status = $2, workflow_stage = $3,
+               event_data = event_data || $4::jsonb
+           WHERE operation_id = $1 AND event_type = 'start'`,
+          [op.id, patch.status, patch.workflow_stage, JSON.stringify({
+            last_signature_stage: stage,
+            last_signed_by: auth.full_name,
+            last_signed_at: now
+          })]
+        );
+      }
+
       if (
         stage === 'qa_verification' &&
         op.type === 'Nettoyage équipement' &&
