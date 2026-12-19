@@ -2580,6 +2580,7 @@ app.patch('/api/registers/:id', authenticate, async (req, res, next) => {
 app.post('/api/register-operations', authenticate, async (req,res,next) => {
   try {
     const d=req.body??{};
+    if(req.auth.role==='viewer'||isQaUser(req.auth)) throw httpError('Ce profil ne peut pas déclarer une opération dans ce registre.',403);
     const result=await withUserTransaction(req.auth,async client=>{
       const reg=await client.query('SELECT * FROM public.register_definitions WHERE id=$1 AND active=true',[d.register_id]);
       if(!reg.rowCount) throw httpError('Registre métier introuvable ou inactif.',404);
@@ -2642,6 +2643,7 @@ app.post('/api/operations/:id/end-event', authenticate, async (req,res,next)=>{
       const op=await loadOperationForUpdate(client,req.params.id);
       if(op.status==='Annulé') throw httpError('La fin ne peut plus être ajoutée à une opération annulée.',409);
       if(!isGlobalAdmin(req.auth)&&(req.auth.company_id!==op.company_id||req.auth.department!==op.department)) throw httpError('Opération hors de votre périmètre.',403);
+      if(!isGlobalAdmin(req.auth)&&op.created_by_id!==req.auth.user_id&&req.auth.level!=='moderator') throw httpError('La déclaration de fin est réservée au déclarant initial ou à un modérateur habilité.',403);
       const startSignature=await client.query("SELECT id FROM public.operation_signatures WHERE operation_id=$1 AND signature_stage='realization' LIMIT 1",[op.id]);
       if(!startSignature.rowCount) throw httpError('La réalisation du début doit être signée avant de déclarer la fin.',409);
       if(op.operation_end_at) throw httpError('Une date de fin est déjà déclarée. Toute correction doit passer par une procédure tracée.',409);
@@ -2715,6 +2717,7 @@ app.post('/api/operation-events/:id/sign', authenticate, async(req,res,next)=>{
 app.post('/api/inventory/items',authenticate,async(req,res,next)=>{
   try{
     const d=req.body??{},name=normalizeText(d.name),code=normalizeText(d.code),unit=normalizeText(d.unit);
+    if(req.auth.role==='viewer'||isQaUser(req.auth)) throw httpError('Création d’article réservée à la Gestion de stock.',403);
     if(!name||!code||!unit) throw httpError('Code, désignation et unité obligatoires.');
     const item=await withUserTransaction(req.auth,async client=>{
       if(!isGlobalAdmin(req.auth)&&(!req.auth.company_id||req.auth.department!=='Gestion de stock')) throw httpError('Création d’article réservée à la Gestion de stock.',403);
@@ -2736,6 +2739,7 @@ app.post('/api/inventory/items',authenticate,async(req,res,next)=>{
 app.post('/api/inventory/movements',authenticate,async(req,res,next)=>{
   try{
     const d=req.body??{},quantity=Number(d.quantity);
+    if(req.auth.role==='viewer'||isQaUser(req.auth)) throw httpError('Ce profil ne peut pas déclarer un mouvement de stock.',403);
     if(!['reception','issue','return','adjustment'].includes(d.movement_type)||!Number.isFinite(quantity)||quantity<=0) throw httpError('Type de mouvement et quantité positive obligatoires.');
     const movement=await withUserTransaction(req.auth,async client=>{
       const item=(await client.query('SELECT * FROM public.inventory_items WHERE id=$1 AND active=true',[d.item_id])).rows[0];
