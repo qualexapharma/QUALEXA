@@ -46,3 +46,8 @@ ALTER TABLE public.operation_event_signatures ENABLE ROW LEVEL SECURITY;
 CREATE POLICY register_definitions_scope ON public.register_definitions USING (app_same_company(company_id) AND app_same_department(department)) WITH CHECK (app_same_company(company_id) AND app_same_department(department));
 CREATE POLICY operation_events_scope ON public.operation_events USING (app_same_company(company_id) AND EXISTS (SELECT 1 FROM public.operations o WHERE o.id = operation_events.operation_id AND o.company_id = operation_events.company_id AND app_same_department(o.department))) WITH CHECK (app_same_company(company_id) AND EXISTS (SELECT 1 FROM public.operations o WHERE o.id = operation_events.operation_id AND o.company_id = operation_events.company_id AND app_same_department(o.department)));
 CREATE POLICY operation_event_signatures_scope ON public.operation_event_signatures USING (app_same_company(company_id) AND EXISTS (SELECT 1 FROM public.operation_events e JOIN public.operations o ON o.id=e.operation_id AND o.company_id=e.company_id WHERE e.id=operation_event_signatures.operation_event_id AND app_same_department(o.department))) WITH CHECK (app_same_company(company_id) AND EXISTS (SELECT 1 FROM public.operation_events e JOIN public.operations o ON o.id=e.operation_id AND o.company_id=e.company_id WHERE e.id=operation_event_signatures.operation_event_id AND app_same_department(o.department)));
+
+-- Explicit privileges for the restricted application role (RLS remains enforced).
+GRANT SELECT, INSERT, UPDATE ON public.register_definitions TO elogbook_app;
+GRANT SELECT, INSERT, UPDATE ON public.operation_events TO elogbook_app;
+GRANT SELECT, INSERT ON public.operation_event_signatures TO elogbook_app;
