@@ -32,3 +32,6 @@
 - C2 : séparation des rôles réalisateur, vérificateur structure et AQ final sur chaque événement.
 - C3 : signatures d’événements réutilisant la modale de signature masquée ; déclaration de fin via une modale date/heure.
 - C4 : mode A supprimé du parcours actif ; mode B conservé comme mode unique.
+
+- C5 : files d’attente des événements supplémentaires ajoutées au tableau de bord ; statut opération recalculé à l’affichage et après chaque signature.
+- C6 : le mode A est retiré des exports et de l’affichage actif ; les données historiques ne sont pas réécrites.
