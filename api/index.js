@@ -647,6 +647,8 @@ function publicOperation(row) {
     structure_id: row.structure_id,
     department: row.department,
     equipment_id: row.equipment_id,
+    register_id: row.register_id ?? null,
+    record_mode: row.record_mode ?? 'B',
     operation_code: row.operation_code,
     declaration_at: row.declaration_at,
     system_entered_at: row.system_entered_at,
@@ -1314,7 +1316,11 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         users,
         companies,
         structures,
-        auditEvents
+        auditEvents,
+        registers,
+        inventoryItems,
+        inventoryMovements,
+        operationEvents
       ] = await Promise.all([
         client.query('SELECT * FROM public.equipment ORDER BY code'),
 
@@ -1343,6 +1349,22 @@ app.get('/api/data', authenticate, async (req, res, next) => {
 
         client.query(
           'SELECT * FROM public.audit_events ORDER BY occurred_at DESC LIMIT 500'
+        ),
+
+        client.query(
+          'SELECT * FROM public.register_definitions WHERE active = true ORDER BY department, name'
+        ),
+
+        client.query(
+          'SELECT * FROM public.inventory_items WHERE active = true ORDER BY name, lot_number'
+        ),
+
+        client.query(
+          'SELECT * FROM public.inventory_movements ORDER BY declared_at DESC LIMIT 1000'
+        ),
+
+        client.query(
+          'SELECT * FROM public.operation_events ORDER BY declared_at DESC LIMIT 2000'
         )
       ]);
 
@@ -1352,7 +1374,11 @@ app.get('/api/data', authenticate, async (req, res, next) => {
         users: users.rows,
         companies: companies.rows,
         structures: structures.rows,
-        audit_events: auditEvents.rows
+        audit_events: auditEvents.rows,
+        registers: registers.rows,
+        inventory_items: inventoryItems.rows,
+        inventory_movements: inventoryMovements.rows,
+        operation_events: operationEvents.rows
       };
     });
 
@@ -2427,6 +2453,306 @@ app.post('/api/operations/:id/cancel', authenticate, async (req, res, next) => {
 // ---------------------------------------------------------
 // LOGOUT
 // ---------------------------------------------------------
+
+
+// ---------------------------------------------------------
+// CONFIGURABLE BUSINESS REGISTERS, EVENT END DECLARATIONS
+// AND CENTRAL INVENTORY — development branch implementation
+// ---------------------------------------------------------
+
+function normalizeRegisterFields(fields) {
+  if (!Array.isArray(fields) || fields.length < 1 || fields.length > 40) {
+    throw httpError('Le registre doit contenir entre 1 et 40 champs.');
+  }
+  const keys = new Set();
+  return fields.map((field, index) => {
+    const key = normalizeText(field?.key).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    const label = normalizeText(field?.label);
+    const type = String(field?.type ?? 'text');
+    if (!key || !label || !['text','textarea','number','date','datetime-local','select','checkbox'].includes(type)) {
+      throw httpError(`Définition du champ ${index + 1} invalide.`);
+    }
+    if (keys.has(key)) throw httpError('Les identifiants des champs doivent être uniques.');
+    keys.add(key);
+    const options = Array.isArray(field.options) ? field.options.map(normalizeText).filter(Boolean).slice(0,50) : [];
+    if (type === 'select' && !options.length) throw httpError(`Ajoute au moins une option pour « ${label} ».`);
+    return { key, label, type, required: !!field.required, options };
+  });
+}
+
+function canManageRegister(auth, companyId, structureId) {
+  if (isGlobalAdmin(auth)) return true;
+  return isStructureModerator(auth) &&
+    auth.company_id === companyId &&
+    auth.structure_id === structureId;
+}
+
+function assertCompanyStructure(auth, companyId, structureId) {
+  if (!companyId || !structureId) throw httpError('Entreprise et structure obligatoires.');
+  if (!isGlobalAdmin(auth) && auth.company_id !== companyId) {
+    throw httpError('Entreprise hors de votre périmètre.', 403);
+  }
+}
+
+app.post('/api/registers', authenticate, async (req, res, next) => {
+  try {
+    const d = req.body ?? {};
+    const name = normalizeText(d.name);
+    const description = normalizeText(d.description);
+    const mode = d.record_mode === 'A' ? 'A' : d.record_mode === 'B' ? 'B' : '';
+    const fields = normalizeRegisterFields(d.fields);
+    if (!name || name.length > 120 || description.length > 1000 || !mode) {
+      throw httpError('Nom, description et mode A/B valides obligatoires.');
+    }
+    const created = await withUserTransaction(req.auth, async client => {
+      assertCompanyStructure(req.auth, d.company_id, d.structure_id);
+      if (!canManageRegister(req.auth, d.company_id, d.structure_id)) {
+        throw httpError('Seul l’administrateur global ou le modérateur de cette structure peut configurer ses registres.', 403);
+      }
+      const structure = await client.query(
+        'SELECT id, name FROM public.structures WHERE id=$1 AND company_id=$2 AND active=true',
+        [d.structure_id, d.company_id]
+      );
+      if (!structure.rowCount) throw httpError('Structure introuvable.');
+      const id = randomUUID();
+      const result = await client.query(
+        `INSERT INTO public.register_definitions
+          (id, company_id, structure_id, department, name, description, record_mode, requires_equipment, fields, active, created_by_id)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,true,$10)
+         RETURNING *`,
+        [id,d.company_id,d.structure_id,structure.rows[0].name,name,description||null,mode,!!d.requires_equipment,JSON.stringify(fields),req.auth.user_id]
+      );
+      await writeAudit(client, req.auth, {action:'REGISTER_CREATED',table:'register_definitions',id,companyId:d.company_id,department:structure.rows[0].name,summary:`Création du registre métier « ${name} »`,newValue:result.rows[0]});
+      return result.rows[0];
+    });
+    res.status(201).json(created);
+  } catch (error) { next(error); }
+});
+
+app.patch('/api/registers/:id', authenticate, async (req, res, next) => {
+  try {
+    const updated = await withUserTransaction(req.auth, async client => {
+      const found = await client.query('SELECT * FROM public.register_definitions WHERE id=$1 FOR UPDATE',[req.params.id]);
+      if (!found.rowCount) throw httpError('Registre introuvable.',404);
+      const old = found.rows[0], d = req.body ?? {};
+      if (!canManageRegister(req.auth,old.company_id,old.structure_id)) throw httpError('Modification non autorisée.',403);
+      const name = d.name === undefined ? old.name : normalizeText(d.name);
+      const description = d.description === undefined ? old.description : normalizeText(d.description);
+      const mode = d.record_mode === undefined ? old.record_mode : d.record_mode;
+      const fields = d.fields === undefined ? old.fields : normalizeRegisterFields(d.fields);
+      if (!name || name.length>120 || !['A','B'].includes(mode)) throw httpError('Paramètres du registre invalides.');
+      const result = await client.query(
+        `UPDATE public.register_definitions SET name=$2, description=$3, record_mode=$4, fields=$5::jsonb, requires_equipment=$6, active=$7, updated_at=now()
+         WHERE id=$1 RETURNING *`,
+        [old.id,name,description||null,mode,JSON.stringify(fields),d.requires_equipment===undefined?old.requires_equipment:!!d.requires_equipment,d.active===undefined?old.active:!!d.active]
+      );
+      await writeAudit(client,req.auth,{action:'REGISTER_UPDATED',table:'register_definitions',id:old.id,companyId:old.company_id,department:old.department,summary:`Modification du registre « ${name} »`,oldValue:old,newValue:result.rows[0]});
+      return result.rows[0];
+    });
+    res.json(updated);
+  } catch(error){next(error);}
+});
+
+app.post('/api/register-operations', authenticate, async (req,res,next) => {
+  try {
+    const d=req.body??{};
+    const result=await withUserTransaction(req.auth,async client=>{
+      const reg=await client.query('SELECT * FROM public.register_definitions WHERE id=$1 AND active=true',[d.register_id]);
+      if(!reg.rowCount) throw httpError('Registre métier introuvable ou inactif.',404);
+      const r=reg.rows[0];
+      if(!isGlobalAdmin(req.auth) && (req.auth.company_id!==r.company_id || req.auth.department!==r.department)) throw httpError('Registre hors de votre périmètre.',403);
+      let equipment=null;
+      if(r.requires_equipment){
+        const eq=await client.query('SELECT id FROM public.equipment WHERE id=$1 AND company_id=$2',[d.equipment_id,r.company_id]);
+        if(!eq.rowCount) throw httpError('Ce registre exige un équipement valide.');
+        equipment=eq.rows[0].id;
+      }
+      const values=d.values&&typeof d.values==='object'&&!Array.isArray(d.values)?d.values:{};
+      const fields=Array.isArray(r.fields)?r.fields:[];
+      for(const field of fields){
+        const value=values[field.key];
+        if(field.required && (value===undefined || value===null || String(value).trim()==='')) throw httpError(`Le champ « ${field.label} » est obligatoire.`);
+        if(field.type==='select' && value && !field.options.includes(String(value))) throw httpError(`Valeur non autorisée pour « ${field.label} ».`);
+        if(field.type==='number' && value!==undefined && value!=='' && !Number.isFinite(Number(value))) throw httpError(`Valeur numérique invalide pour « ${field.label} ».`);
+      }
+      const start=new Date(d.event_at??d.operation_start_at??'');
+      if(Number.isNaN(+start)||start>new Date()) throw httpError('Date et heure de début valides obligatoires.');
+      const id=randomUUID(),now=new Date().toISOString();
+      const code=(await client.query('SELECT public.next_operation_code($1,$2) AS code',[r.company_id,now])).rows[0].code;
+      const payload={...values,register_name:r.name,register_description:r.description,record_mode:r.record_mode,realizer_name:req.auth.full_name,created_by_id:req.auth.user_id,created_by_name:req.auth.full_name,declared_by_id:req.auth.user_id,declared_by_name:req.auth.full_name,operation_start_at:start.toISOString(),operation_end_at:null};
+      const op=await client.query(
+        `INSERT INTO public.operations
+          (id,company_id,structure_id,department,equipment_id,register_id,record_mode,operation_code,declaration_at,system_entered_at,operation_start_at,type,description,realizer_name,created_by_id,created_by_name,declared_by_id,declared_by_name,status,workflow_stage,operation_data)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'Brouillon','realization',$19::jsonb)
+         RETURNING *`,
+        [id,r.company_id,r.structure_id,r.department,equipment,r.id,r.record_mode,code,now,now,start.toISOString(),r.name,normalizeText(d.description)||r.description||r.name,req.auth.full_name,req.auth.user_id,req.auth.full_name,req.auth.user_id,req.auth.full_name,JSON.stringify(payload)]
+      );
+      const eventId=randomUUID();
+      await client.query(
+        `INSERT INTO public.operation_events(id,company_id,operation_id,event_type,event_at,declared_by_id,declared_by_name,description,status,workflow_stage,event_data)
+         VALUES($1,$2,$3,'start',$4,$5,$6,$7,'Brouillon','realization',$8::jsonb)`,
+        [eventId,r.company_id,id,start.toISOString(),req.auth.user_id,req.auth.full_name,normalizeText(d.description)||r.name,JSON.stringify({values,register_name:r.name,record_mode:r.record_mode})]
+      );
+      await writeAudit(client,req.auth,{action:'REGISTER_OPERATION_CREATED',table:'operations',id,companyId:r.company_id,department:r.department,operationCode:code,summary:`Déclaration « ${r.name} » – ${code}`,newValue:{register_id:r.id,record_mode:r.record_mode,values,event_id:eventId}});
+      return publicOperation(op.rows[0]);
+    });
+    res.status(201).json(result);
+  }catch(error){next(error);}
+});
+
+app.post('/api/operations/:id/end-event', authenticate, async (req,res,next)=>{
+  try{
+    const event=await withUserTransaction(req.auth,async client=>{
+      const op=await loadOperationForUpdate(client,req.params.id);
+      if(op.status==='Annulé'||op.status==='Opération vérifiée AQ') throw httpError('La fin ne peut plus être ajoutée à cette opération.',409);
+      if(!isGlobalAdmin(req.auth)&&(req.auth.company_id!==op.company_id||req.auth.department!==op.department)) throw httpError('Opération hors de votre périmètre.',403);
+      if(op.operation_end_at) throw httpError('Une date de fin est déjà déclarée. Toute correction doit passer par une procédure tracée.',409);
+      const eventAt=new Date(req.body?.event_at??'');
+      if(Number.isNaN(+eventAt)||eventAt<new Date(op.operation_start_at)||eventAt>new Date()) throw httpError('La date de fin doit être comprise entre le début et maintenant.');
+      const id=randomUUID();
+      const result=await client.query(
+        `INSERT INTO public.operation_events(id,company_id,operation_id,event_type,event_at,declared_by_id,declared_by_name,description,status,workflow_stage,event_data)
+         VALUES($1,$2,$3,'end',$4,$5,$6,$7,'Brouillon','realization',$8::jsonb) RETURNING *`,
+        [id,op.company_id,op.id,eventAt.toISOString(),req.auth.user_id,req.auth.full_name,normalizeText(req.body?.description)||'Déclaration de fin',JSON.stringify({record_mode:op.record_mode||'B'})]
+      );
+      await writeAudit(client,req.auth,{action:'OPERATION_END_DECLARED',table:'operation_events',id,companyId:op.company_id,department:op.department,summary:`Fin déclarée pour ${op.operation_code}`,newValue:{event_at:eventAt.toISOString(),record_mode:op.record_mode||'B'}});
+      return result.rows[0];
+    });
+    res.status(201).json(event);
+  }catch(error){next(error);}
+});
+
+app.post('/api/operation-events/:id/sign', authenticate, async(req,res,next)=>{
+  try{
+    const stage=String(req.body?.stage??''),password=String(req.body?.password??''),comment=normalizeText(req.body?.comment);
+    if(!password) throw httpError('Mot de passe obligatoire pour signer.',401);
+    if(!['realization','structure_verification','qa_verification'].includes(stage)) throw httpError('Étape de signature invalide.');
+    const credential=await withUserTransaction(req.auth,async client=>(await client.query('SELECT password_hash FROM public.users WHERE id=$1 AND active=true',[req.auth.user_id])).rows[0]);
+    if(!credential?.password_hash||!(await argon2.verify(credential.password_hash,password))) throw httpError('Mot de passe incorrect.',401);
+    const updated=await withUserTransaction(req.auth,async client=>{
+      const found=await client.query(`SELECT e.*,o.department,o.status AS operation_status,o.workflow_stage AS operation_stage FROM public.operation_events e JOIN public.operations o ON o.id=e.operation_id WHERE e.id=$1 FOR UPDATE OF e`,[req.params.id]);
+      if(!found.rowCount) throw httpError('Événement introuvable.',404);
+      const e=found.rows[0];
+      if(e.company_id!==req.auth.company_id&&!isGlobalAdmin(req.auth)) throw httpError('Événement hors périmètre.',403);
+      if(e.status==='Annulé') throw httpError('Événement annulé.',409);
+      const previous=await client.query('SELECT signature_stage,signer_user_id FROM public.operation_event_signatures WHERE operation_event_id=$1',[e.id]);
+      const stages=previous.rows.map(x=>x.signature_stage);
+      const realization=previous.rows.find(x=>x.signature_stage==='realization');
+      const structure=previous.rows.find(x=>x.signature_stage==='structure_verification');
+      if(stage==='realization'){
+        if(e.declared_by_id!==req.auth.user_id||stages.includes(stage)) throw httpError('Seul le déclarant peut signer cette réalisation.',403);
+      }else if(stage==='structure_verification'){
+        if(!isVerifierUser(req.auth)||isAdminUser(req.auth)||req.auth.department!==e.department||!realization||stages.includes(stage)) throw httpError('Vérification réservée au superviseur habilité de la structure.',403);
+        if(realization.signer_user_id===req.auth.user_id) throw httpError('Séparation des tâches : auto-vérification interdite.',403);
+      }else{
+        if(!isQaUser(req.auth)||!structure||stages.includes(stage)) throw httpError('Vérification finale réservée à l’Assurance qualité après vérification structure.',403);
+        if(previous.rows.some(x=>x.signer_user_id===req.auth.user_id)) throw httpError('Séparation des tâches : l’AQ ne peut signer un événement déjà réalisé ou vérifié par elle.',403);
+      }
+      const now=new Date().toISOString();
+      await client.query(`INSERT INTO public.operation_event_signatures(id,company_id,operation_event_id,signature_stage,signer_user_id,signer_name,signer_role,signed_at,comment,signature_meaning)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+       [randomUUID(),e.company_id,e.id,stage,req.auth.user_id,req.auth.full_name,req.auth.role,now,comment||null,stage==='realization'?'Attestation de déclaration':stage==='structure_verification'?'Vérification par le superviseur de structure':'Vérification finale Assurance qualité']);
+      const nextStage=stage==='realization'?'structure_verification':stage==='structure_verification'?'qa_verification':'completed';
+      const status=stage==='realization'?'En attente de vérification structure':stage==='structure_verification'?'En attente de vérification AQ':'Événement vérifié AQ';
+      await client.query('UPDATE public.operation_events SET status=$2,workflow_stage=$3 WHERE id=$1',[e.id,status,nextStage]);
+      if(stage==='qa_verification'&&e.event_type==='end'){
+        await client.query('UPDATE public.operations SET operation_end_at=$2,updated_at=now() WHERE id=$1',[e.operation_id,e.event_at]);
+      }
+      await writeAudit(client,req.auth,{action:`EVENT_SIGNATURE_${stage.toUpperCase()}`,table:'operation_events',id:e.id,companyId:e.company_id,department:e.department,summary:`Signature ${stage} sur événement ${e.event_type}`,newValue:{stage,status,signer:req.auth.full_name}});
+      return {id:e.id,status,workflow_stage:nextStage};
+    });
+    res.json(updated);
+  }catch(error){next(error);}
+});
+
+// ---------------------------------------------------------
+// CENTRAL INVENTORY — stock belongs to the dedicated structure
+// ---------------------------------------------------------
+
+app.post('/api/inventory/items',authenticate,async(req,res,next)=>{
+  try{
+    const d=req.body??{},name=normalizeText(d.name),code=normalizeText(d.code),unit=normalizeText(d.unit);
+    if(!name||!code||!unit) throw httpError('Code, désignation et unité obligatoires.');
+    const item=await withUserTransaction(req.auth,async client=>{
+      if(!isGlobalAdmin(req.auth)&&(!req.auth.company_id||req.auth.department!=='Gestion de stock')) throw httpError('Création d’article réservée à la Gestion de stock.',403);
+      const companyId=isGlobalAdmin(req.auth)?d.company_id:req.auth.company_id;
+      if(!companyId) throw httpError('Entreprise obligatoire.');
+      const id=randomUUID();
+      const result=await client.query(
+        `INSERT INTO public.inventory_items(id,company_id,code,name,category,unit,lot_number,expiry_date,quantity,minimum_quantity,location,item_data,created_by_id)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,0,$9,$10,$11::jsonb,$12) RETURNING *`,
+        [id,companyId,code,name,normalizeText(d.category)||null,unit,normalizeText(d.lot_number)||null,d.expiry_date||null,Number(d.minimum_quantity)||0,normalizeText(d.location)||null,JSON.stringify(d.item_data||{}),req.auth.user_id]
+      );
+      await writeAudit(client,req.auth,{action:'INVENTORY_ITEM_CREATED',table:'inventory_items',id,companyId,summary:`Création article stock ${code} – ${name}`,newValue:result.rows[0]});
+      return result.rows[0];
+    });
+    res.status(201).json(item);
+  }catch(error){next(error);}
+});
+
+app.post('/api/inventory/movements',authenticate,async(req,res,next)=>{
+  try{
+    const d=req.body??{},quantity=Number(d.quantity);
+    if(!['reception','issue','return','adjustment'].includes(d.movement_type)||!Number.isFinite(quantity)||quantity<=0) throw httpError('Type de mouvement et quantité positive obligatoires.');
+    const movement=await withUserTransaction(req.auth,async client=>{
+      const item=(await client.query('SELECT * FROM public.inventory_items WHERE id=$1 AND active=true',[d.item_id])).rows[0];
+      if(!item) throw httpError('Article introuvable.',404);
+      if(!isGlobalAdmin(req.auth)&&req.auth.company_id!==item.company_id) throw httpError('Article hors entreprise.',403);
+      if(d.movement_type==='adjustment'&&!isGlobalAdmin(req.auth)&&req.auth.department!=='Gestion de stock') throw httpError('Ajustement réservé à l’administrateur ou à la Gestion de stock.',403);
+      const id=randomUUID();
+      const result=await client.query(
+       `INSERT INTO public.inventory_movements(id,company_id,item_id,movement_type,quantity,unit,source_structure_id,destination_structure_id,reference,reason,declared_by_id,declared_by_name,status,movement_data)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'Brouillon',$13::jsonb) RETURNING *`,
+       [id,item.company_id,item.id,d.movement_type,quantity,item.unit,d.source_structure_id||null,d.destination_structure_id||null,normalizeText(d.reference)||null,normalizeText(d.reason)||null,req.auth.user_id,req.auth.full_name,JSON.stringify({declared_department:req.auth.department})]
+      );
+      await writeAudit(client,req.auth,{action:'INVENTORY_MOVEMENT_DECLARED',table:'inventory_movements',id,companyId:item.company_id,summary:`Mouvement ${d.movement_type} de ${quantity} ${item.unit} – ${item.code}`,newValue:result.rows[0]});
+      return result.rows[0];
+    });
+    res.status(201).json(movement);
+  }catch(error){next(error);}
+});
+
+app.post('/api/inventory/movements/:id/sign',authenticate,async(req,res,next)=>{
+  try{
+    const stage=String(req.body?.stage??''),password=String(req.body?.password??''),comment=normalizeText(req.body?.comment);
+    if(!password) throw httpError('Mot de passe obligatoire.',401);
+    if(!['realization','structure_verification','qa_verification'].includes(stage)) throw httpError('Étape invalide.');
+    const credential=await withUserTransaction(req.auth,async client=>(await client.query('SELECT password_hash FROM public.users WHERE id=$1 AND active=true',[req.auth.user_id])).rows[0]);
+    if(!credential?.password_hash||!(await argon2.verify(credential.password_hash,password))) throw httpError('Mot de passe incorrect.',401);
+    const result=await withUserTransaction(req.auth,async client=>{
+      const found=await client.query('SELECT * FROM public.inventory_movements WHERE id=$1 FOR UPDATE',[req.params.id]);
+      if(!found.rowCount) throw httpError('Mouvement introuvable.',404);
+      const m=found.rows[0];
+      if(m.company_id!==req.auth.company_id&&!isGlobalAdmin(req.auth)) throw httpError('Mouvement hors périmètre.',403);
+      const item=(await client.query('SELECT * FROM public.inventory_items WHERE id=$1 FOR UPDATE',[m.item_id])).rows[0];
+      const sigs=await client.query('SELECT * FROM public.inventory_movement_signatures WHERE movement_id=$1',[m.id]);
+      const prior=sigs.rows,real=prior.find(x=>x.signature_stage==='realization'),sup=prior.find(x=>x.signature_stage==='structure_verification');
+      if(stage==='realization'){
+        if(m.declared_by_id!==req.auth.user_id||real) throw httpError('Seul le déclarant peut signer la réalisation.',403);
+      }else if(stage==='structure_verification'){
+        if(!isVerifierUser(req.auth)||isAdminUser(req.auth)||req.auth.department!=='Gestion de stock'||!real||sup) throw httpError('Vérification réservée au superviseur de la Gestion de stock.',403);
+        if(real.signer_user_id===req.auth.user_id) throw httpError('Auto-vérification interdite.',403);
+      }else{
+        if(!isQaUser(req.auth)||!sup||prior.some(x=>x.signature_stage==='qa_verification')) throw httpError('Vérification finale réservée à l’AQ.',403);
+        if(prior.some(x=>x.signer_user_id===req.auth.user_id)) throw httpError('Séparation des tâches : signature précédente déjà réalisée par ce compte.',403);
+      }
+      if(stage==='qa_verification'){
+        const delta=m.movement_type==='reception'||m.movement_type==='return'?Number(m.quantity):m.movement_type==='issue'?-Number(m.quantity):Number(m.movement_data?.adjustment_delta??0);
+        if(Number(item.quantity)+delta<0) throw httpError('Stock insuffisant : validation refusée afin d’éviter un solde négatif.',409);
+        await client.query('UPDATE public.inventory_items SET quantity=quantity+$2,updated_at=now() WHERE id=$1',[item.id,delta]);
+      }
+      const now=new Date().toISOString();
+      await client.query(`INSERT INTO public.inventory_movement_signatures(id,company_id,movement_id,signature_stage,signer_user_id,signer_name,signer_role,signed_at,comment,signature_meaning)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+       [randomUUID(),m.company_id,m.id,stage,req.auth.user_id,req.auth.full_name,req.auth.role,now,comment||null,stage==='realization'?'Attestation de déclaration du mouvement':stage==='structure_verification'?'Vérification du mouvement par la Gestion de stock':'Approbation finale Assurance qualité']);
+      const status=stage==='realization'?'En attente de vérification stock':stage==='structure_verification'?'En attente de vérification AQ':'Mouvement vérifié AQ';
+      await client.query('UPDATE public.inventory_movements SET status=$2,verified_by_id=CASE WHEN $3 THEN $4 ELSE verified_by_id END,verified_by_name=CASE WHEN $3 THEN $5 ELSE verified_by_name END,verified_at=CASE WHEN $3 THEN $6 ELSE verified_at END WHERE id=$1',[m.id,status,stage==='qa_verification',req.auth.user_id,req.auth.full_name,now]);
+      await writeAudit(client,req.auth,{action:`INVENTORY_MOVEMENT_SIGNATURE_${stage.toUpperCase()}`,table:'inventory_movements',id:m.id,companyId:m.company_id,summary:`Signature ${stage} sur mouvement stock`,newValue:{status,stage,quantity:m.quantity}});
+      return {id:m.id,status,quantity_after:stage==='qa_verification'?Number(item.quantity)+(m.movement_type==='reception'||m.movement_type==='return'?Number(m.quantity):m.movement_type==='issue'?-Number(m.quantity):Number(m.movement_data?.adjustment_delta??0)):Number(item.quantity)};
+    });
+    res.json(result);
+  }catch(error){next(error);}
+});
 
 app.post('/api/logout', authenticate, async (req, res, next) => {
   try {
