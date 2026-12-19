@@ -2472,7 +2472,7 @@ app.post('/api/operations/:id/cancel', authenticate, async (req, res, next) => {
 
 // ---------------------------------------------------------
 // CONFIGURABLE BUSINESS REGISTERS, EVENT END DECLARATIONS
-// AND CENTRAL INVENTORY — development branch implementation
+// CONFIGURABLE BUSINESS REGISTERS — development branch implementation
 // ---------------------------------------------------------
 
 function normalizeRegisterFields(fields) {
