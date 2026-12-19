@@ -1,4 +1,4 @@
-/* QUALEXA E-Logbook — Import CSV équipements et registre principal — v9.12 */
+/* Import CSV des équipements et du registre principal. */
 let pendingCsvImport=null;
 function csvCell(value){const s=String(value??"");return /[",;\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
 function downloadCsvTemplate(kind){
