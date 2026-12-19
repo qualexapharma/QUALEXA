@@ -37,7 +37,6 @@ function buildCsvPreview(kind,rows){
    else if(!isAdmin()&&(company.id!==currentUser.company_id||structure.id!==currentUser.structure_id))reason="Hors du périmètre autorisé.";
    else if(!["process","measurement"].includes(d.equipment_type||"process"))reason="equipment_type doit être process ou measurement.";
    else if(db.equipment.some(e=>e.company_id===company.id&&e.code.toLowerCase()===code.toLowerCase())||seen.has(company.id+"::"+code.toLowerCase()))reason="Code équipement déjà existant ou répété dans le CSV.";
-   else if(d.cleaning_max_days&&!/^\d+$/.test(d.cleaning_max_days)||d.cleaning_max_lots&&!/^\d+$/.test(d.cleaning_max_lots))reason="Limites de nettoyage invalides.";
    else {d._company=company;d._structure=structure;seen.add(company.id+"::"+code.toLowerCase());}
   }else{
    const eq=db.equipment.find(e=>e.code.toLocaleLowerCase("fr")===String(d.equipment_code||"").toLocaleLowerCase("fr")&&canSeeEquipment(e));
@@ -52,7 +51,6 @@ function buildCsvPreview(kind,rows){
    else if(duration!==null&&(!Number.isFinite(duration)||duration<0))reason="Durée invalide.";
    else if(duplicate)reason="Opération potentiellement déjà présente (équipement, type, date et lot identiques).";
    else if(d.type==="Nettoyage équipement"&&!["major","minor"].includes(d.cleaning_subtype))reason="cleaning_subtype doit être major ou minor.";
-   else if(isQA()&&eq.equipment_type!=="measurement")reason="L’AQ ne peut importer que des opérations sur équipement de mesure.";
    else if(["Hors service","En maintenance","En attente de qualification"].includes(eq.status)&&d.type.toLowerCase().includes("utilisation"))reason="Utilisation interdite selon le statut de l’équipement.";
    else {d._equipment=eq;d._start=start;}
   }
