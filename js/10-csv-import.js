@@ -2,8 +2,8 @@
 let pendingCsvImport=null;
 function csvCell(value){const s=String(value??"");return /[",;\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
 function downloadCsvTemplate(kind){
- const headers=kind==="equipment"?["code","name","company","department","location","manufacturer","serial","equipment_type","status"]:["equipment_code","type","performed_at","operation_completed","duration_minutes","product","batch","initial_status","final_status","description","observation","attachment_ref","cleaning_subtype"];
- const sample=kind==="equipment"?["EQ-001","Cuve de fabrication","QUALEXA","Production","Salle P-01","","","process","Disponible"]:["EQ-001","Fabrication","2026-12-18T08:00","true","120","Produit X","LOT-001","Disponible","Disponible","Description de l’opération","Observation éventuelle","",""];
+ const headers=kind==="equipment"?["code","name","company","department","location","manufacturer","serial","equipment_type","status","cleaning_tracking_started_at"]:["equipment_code","type","performed_at","operation_completed","duration_minutes","product","batch","initial_status","final_status","description","observation","attachment_ref","cleaning_subtype"];
+ const sample=kind==="equipment"?["EQ-001","Cuve de fabrication","QUALEXA","Production","Salle P-01","","","process","Disponible","2026-12-18T07:00"]:["EQ-001","Fabrication","2026-12-18T08:00","true","120","Produit X","LOT-001","Disponible","Disponible","Description de l’opération","Observation éventuelle","",""];
  const content="\uFEFF"+headers.join(";")+"\r\n"+sample.map(csvCell).join(";")+"\r\n";
  const blob=new Blob([content],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=kind==="equipment"?"modele_import_equipements.csv":"modele_import_registre_principal.csv";a.click();URL.revokeObjectURL(url);
 }
@@ -36,6 +36,7 @@ function buildCsvPreview(kind,rows){
    else if(!structure)reason="Structure inconnue ou inactive pour cette entreprise.";
    else if(!isAdmin()&&(company.id!==currentUser.company_id||(!isModerator()&&structure.id!==currentUser.structure_id)))reason="Hors du périmètre autorisé.";
    else if(!["process","measurement"].includes(d.equipment_type||"process"))reason="equipment_type doit être process ou measurement.";
+   else if(d.cleaning_tracking_started_at&&(!csvDate(d.cleaning_tracking_started_at)||csvDate(d.cleaning_tracking_started_at)>new Date()))reason="cleaning_tracking_started_at doit être une date valide non future.";
    else if(db.equipment.some(e=>e.company_id===company.id&&e.code.toLowerCase()===code.toLowerCase())||seen.has(company.id+"::"+code.toLowerCase()))reason="Code équipement déjà existant ou répété dans le CSV.";
    else {d._company=company;d._structure=structure;seen.add(company.id+"::"+code.toLowerCase());}
   }else{
@@ -51,7 +52,7 @@ function buildCsvPreview(kind,rows){
    else if(duration!==null&&(!Number.isFinite(duration)||duration<0))reason="Durée invalide.";
    else if(duplicate)reason="Opération potentiellement déjà présente (équipement, type, date et lot identiques).";
    else if(d.type==="Nettoyage équipement"&&!["major","minor"].includes(d.cleaning_subtype))reason="cleaning_subtype doit être major ou minor.";
-   else if(["Hors service","En maintenance","En attente de qualification"].includes(eq.status)&&d.type.toLowerCase().includes("utilisation"))reason="Utilisation interdite selon le statut de l’équipement.";
+   else if(["Hors service","En maintenance","En attente de qualification"].includes(eq.status)&&["Pesée","Fabrication","Conditionnement","Utilisation équipement","Utilisation instrument CQ"].includes(d.type))reason="Opération interdite selon le statut de l’équipement.";
    else {d._equipment=eq;d._start=start;}
   }
   (reason?errors:valid).push({line:row.line,data:d,reason});
@@ -70,7 +71,7 @@ function confirmCsvImport(){
  const p=pendingCsvImport;if(!p||!p.valid.length)return;const now=new Date().toISOString();let imported=0;
  for(const row of p.valid){const d=row.data;
   if(p.kind==="equipment"){
-   const e={id:localId(),equipment_ref:nextReadableReference("EQ"),code:d.code,name:d.name,company_id:d._company.id,department:d._structure.name,structure_id:d._structure.id,location:d.location||"",manufacturer:d.manufacturer||"",serial:d.serial||"",equipment_type:d.equipment_type||"process",status:d.status||"Disponible",created_at:now,cleaning_tracking_started_at:now,updated_at:now};
+   const e={id:localId(),equipment_ref:nextReadableReference("EQ"),code:d.code,name:d.name,company_id:d._company.id,department:d._structure.name,structure_id:d._structure.id,location:d.location||"",manufacturer:d.manufacturer||"",serial:d.serial||"",equipment_type:d.equipment_type||"process",status:d.status||"Disponible",created_at:now,cleaning_tracking_started_at:(d.cleaning_tracking_started_at?csvDate(d.cleaning_tracking_started_at):new Date(now)).toISOString(),updated_at:now};
    db.equipment.push(e);audit("CSV_IMPORT_CREATE","equipment",e.id,"Création par import CSV de l’équipement "+e.code,null,{...e});
   }else{
    const eq=d._equipment,start=d._start,done=String(d.operation_completed||"").toLowerCase()==="true"||String(d.operation_completed||"").toLowerCase()==="oui",duration=d.duration_minutes===""?null:Number(d.duration_minutes);

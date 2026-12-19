@@ -87,8 +87,8 @@
   function syncEntryDepartment(){const id=$("entryEquipment").value,eq=db.equipment.find(x=>x.id===id);if($("entryDepartment"))$("entryDepartment").value=eq?.department||currentUser?.department||"";renderEntryOperationTypes(eq?.department||currentUser?.department,$("entryType")?.value||"");syncMeasuredValueField();}
   function syncMeasuredValueField(){const eq=db.equipment.find(x=>x.id===$("entryEquipment").value);const field=$("measuredValueField");if(field)field.classList.toggle("hidden",eq?.equipment_type!=="measurement");}
   async function saveEntry(e){e.preventDefault();const form=e.target,d=Object.fromEntries(new FormData(form).entries()),eq=db.equipment.find(x=>x.id===d.equipment_id);if(!eq||!canSeeEquipment(eq)){toast("Équipement hors de votre périmètre d’habilitation.");return;}
-    const isProductionOperation=["Fabrication","Conditionnement"].includes(d.type);
-    if(isProductionOperation&&eq.equipment_type==="process"){
+    const isCleaningControlledOperation=["Pesée","Fabrication","Conditionnement","Utilisation équipement","Utilisation instrument CQ"].includes(d.type);
+    if(isCleaningControlledOperation&&eq.equipment_type==="process"){
       const cfg=db.settings.company_structure?.[eq.company_id+"::"+eq.department]||{};
       const rule=cfg.cleaning_limit_action||"alert";
       const cleaning=getCleaningState(eq);
@@ -105,7 +105,7 @@
     const late=!!form.elements.late_entry.checked;if(late&&!String(d.late_justification||"").trim()){toast("La justification de l’enregistrement tardif est obligatoire.");return;}if(!late)d.late_justification="";
     const measuredText=String(d.measured_value||"").trim().replace(",",".");const numericWithOptionalUnit=measuredText.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(?:\s*[^\d].*)?$/i);if(numericWithOptionalUnit&&Number(numericWithOptionalUnit[1])<0){toast("La valeur mesurée numérique ne peut pas être inférieure à 0.");return;}
     if(eq.equipment_type!=="measurement")delete d.measured_value;
-    if(["Hors service","En maintenance","En attente de qualification"].includes(eq.status)&&d.type.toLowerCase().includes("utilisation")){toast("Utilisation bloquée : statut équipement incompatible.");return;}
+    if(["Hors service","En maintenance","En attente de qualification"].includes(eq.status)&&["Pesée","Fabrication","Conditionnement","Utilisation équipement","Utilisation instrument CQ"].includes(d.type)){toast("Opération bloquée : équipement "+eq.status.toLowerCase()+".");return;}
     delete d.attachment_file;delete d.actual_performed_at;const file=$("attachmentFile").files[0];let attachment=null;if(file){if(file.size>MAX_FILE){toast("Fichier trop volumineux : taille maximale 1 Mo.");return;}attachment={name:file.name,type:file.type||"application/octet-stream",size:file.size,data:await readFile(file)};}
     const enteredAt=new Date(),startISO=start.toISOString(),endISO=end?end.toISOString():null,qaDeclaration=isQA();const item={id:localId(),operation_code:nextOperationCode(enteredAt,eq.company_id||currentUser.company_id||db.companies[0].id),...d,operation_completed:completed,operation_duration_minutes:completed?durationMinutes:null,realizer_name:currentUser.full_name,department:eq.department,equipment_code:eq.code,equipment_name:eq.name,equipment_type:eq.equipment_type||"process",performed_at:startISO,operation_start_at:startISO,operation_end_at:endISO,declaration_at:new Date(d.declaration_at||enteredAt).toISOString(),actual_performed_at:startISO,late_entry:late,late_justification:d.late_justification||"",system_entered_at:enteredAt.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,created_by_id:currentUser.id,created_by_name:currentUser.full_name,created_at:enteredAt.toISOString(),cleaning_subtype:d.cleaning_subtype||"",company_id:eq.company_id||currentUser.company_id||db.companies[0].id,status:qaDeclaration?"En attente de vérification structure":"Brouillon",workflow_stage:qaDeclaration?"structure_verification":"realization",verification_exempt:false,equipment_status_before:eq.status,attachment};
     if(qaDeclaration){item.realization_signed_at=enteredAt.toISOString();item.realization_signed_by_id=currentUser.id;item.realization_signed_by=currentUser.full_name;item.realization_comment="Déclaration et signature de réalisation effectuées par un utilisateur Assurance qualité habilité sur cette structure. Vérification de la structure et vérification finale AQ requises."; }
@@ -142,7 +142,7 @@
     const entry=db.entries.find(x=>x.id===id);if(!entry||entry.deleted)return;
     const reason=prompt("Motif obligatoire de suppression logique de l’opération "+(entry.operation_code||id)+" :");
     if(reason===null)return;const detail=String(reason).trim();if(!detail){toast("Le motif est obligatoire. Aucune modification effectuée.");return;}
-    const old={...entry},now=new Date().toISOString();entry.status_before_deletion=entry.status;entry.deleted=true;entry.deleted_at=now;entry.deleted_by=currentUser.full_name;entry.deleted_by_id=currentUser.id;entry.deletion_reason=detail;entry.status="Supprimé logiquement";entry.workflow_stage="deleted";
+    restoreEquipmentStatusFromEntry(entry);const old={...entry},now=new Date().toISOString();entry.status_before_deletion=entry.status;entry.deleted=true;entry.deleted_at=now;entry.deleted_by=currentUser.full_name;entry.deleted_by_id=currentUser.id;entry.deletion_reason=detail;entry.status="Supprimé logiquement";entry.workflow_stage="deleted";
     audit("LOGICAL_DELETE_OPERATION","entries",entry.id,"Suppression logique de "+(entry.operation_code||entry.id)+".",old,{...entry},detail);saveDB();refreshAll();toast("Opération supprimée logiquement. L’enregistrement et son historique sont conservés.");
   }
   function canCancelEntry(entry){

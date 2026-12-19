@@ -9,3 +9,7 @@
 - A6 : bandeau permanent « Mode local – non conforme GMP » et documentation des limites.
 - A7 : date de début du suivi nettoyage saisissable à la création/modification d’un équipement, avec valeur initiale proposée et audit via l’historique de l’équipement.
 - A8 : statut maintenance/hors service appliqué immédiatement pour les déclarations AQ dont la réalisation est signée à la création.
+- A9 : blocage explicite des opérations Pesée, Fabrication, Conditionnement, Utilisation équipement et Utilisation instrument CQ selon les statuts opérationnels.
+- A10 : modification de validité AQ avec motif, confirmation mot de passe et plafond de la structure.
+- A11 : restauration conditionnelle du statut équipement également lors d’une suppression logique.
+- A12 : date de début du suivi nettoyage disponible dans le modèle et l’import CSV équipement.
