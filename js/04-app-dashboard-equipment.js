@@ -29,7 +29,7 @@
     if($("refreshAudit"))$("refreshAudit").onclick=renderAudit;["auditDateFrom","auditDateTo","auditUserFilter","auditActionFilter","auditObjectFilter"].forEach(id=>bindElement(id,"change",renderAudit));bindElement("auditSearch","input",renderAudit);bindElement("resetAuditFilters","click",()=>{["auditDateFrom","auditDateTo","auditUserFilter","auditActionFilter","auditObjectFilter","auditSearch"].forEach(id=>{const el=$(id);if(el)el.value="";});renderAudit();});$("exportJsonBtn").onclick=exportJson;$("exportCsvBtn").onclick=exportCsv;
     bindElement("archiveFileInput","change",importLocalFile);
     bindElement("dangerAction","change",updateDangerControls);bindElement("dangerEquipmentSelect","change",updateDangerControls);bindElement("executeDangerAction","click",executeDangerAction);
-    bindElement("entryEquipment","change",syncMeasuredValueField);bindElement("saveCleaningValidityBtn","click",saveCleaningValiditySetting);initDraggableDialogs();
+    bindElement("entryEquipment","change",syncMeasuredValueField);initDraggableDialogs();
     bindElement("businessOperationForm","submit",createBusinessOperation);
     bindElement("businessOperationRegister","change",renderBusinessOperationFields);
     bindElement("newBusinessOperationBtn","click",openBusinessOperationDialog);
