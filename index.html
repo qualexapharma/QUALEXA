@@ -35,7 +35,6 @@
       <button class="nav-btn active" data-page="dashboard">Vue générale</button>
       <button class="nav-btn" data-page="equipment">Équipements</button>
       <button class="nav-btn" data-page="entries">Registres & opérations</button>
-      <button id="stockNavBtn" class="nav-btn hidden" data-page="stock">Gestion de stock</button>
       <button class="nav-btn" data-page="audit">Audit trail</button>
       <button class="nav-btn export-access hidden" data-page="export">Exports & rapports</button>
       <button class="nav-btn moderator-or-admin hidden" data-page="users">Paramètres</button>
@@ -59,32 +58,6 @@
       <div class="advanced-search-panel"><div class="advanced-search-title"><div><b>Recherche multicritère</b><small>Les critères sont combinés avec la logique ET (AND).</small></div><button id="addEntrySearchCriterion" class="secondary" type="button">+ Ajouter un critère</button></div><div id="entryAdvancedSearch" class="advanced-search"><div class="search-row"><select class="entry-criterion"><option value="operation_code">Identification de l’opération</option><option value="product">Nom du produit</option><option value="batch">N° de lot</option><option value="equipment">Équipement (nom ou codification)</option><option value="type">Type d’opération</option><option value="realizer">Nom du réalisateur</option><option value="status">Statut</option><option value="department">Structure</option><option value="description">Description</option><option value="attachment_ref">Référence document</option></select><input class="entry-criterion-value" type="search" placeholder="Saisir une valeur…"><button class="remove-criterion" type="button" disabled aria-label="Supprimer le critère">×</button></div></div></div>
       <div class="filters"><label>Trier les opérations<select id="entrySortMode"><option value="start">Par date de début</option><option value="declaration">Par date de déclaration</option></select></label><select id="entryCompanyFilter"><option value="">Toutes les entreprises autorisées</option></select><select id="entryDeptFilter"><option value="">Toutes les structures autorisées</option></select><select id="entryStatusFilter"><option value="">Tous les statuts</option><option>Brouillon</option><option>En attente de vérification structure</option><option>En attente de vérification AQ</option><option>Retourné pour correction</option><option>Opération vérifiée AQ</option><option>Réalisation signée – vérification non requise</option><option>Annulé</option></select><select id="entryTypeFilter"><option value="">Tous les types</option></select></div>
       <div class="panel"><div class="panel-head"><div><h3>Registres métier sans équipement</h3><p>Déclarations configurées pour votre entreprise et votre structure.</p></div><button type="button" class="primary" id="newBusinessOperationBtn">+ Nouvelle déclaration métier</button></div><div id="businessOperationsTable" class="table-wrap"></div></div><div class="panel"><div id="entriesTable" class="table-wrap"></div></div></section>
-
-    <section id="stockPage" class="page hidden"><div class="section-head"><div><h3>Gestion centralisée du stock</h3><p>Le stock est tenu par la structure Gestion de stock. Les autres structures déclarent leurs demandes et sorties.</p></div></div><div class="panel" id="inventorySettings">
-        <div class="panel-head"><div><h3>Gestion centralisée du stock</h3><p>Le stock est tenu par la structure Gestion de stock. Les autres structures déclarent leurs demandes et sorties.</p></div></div>
-        <form id="inventoryItemForm" class="form-grid">
-          <label>Entreprise *<select id="inventoryCompany" required></select></label><label>Code article *<input id="inventoryCode" required maxlength="80"></label>
-          <label>Désignation *<input id="inventoryName" required></label><label>Catégorie<input id="inventoryCategory"></label>
-          <label>Unité *<input id="inventoryUnit" required placeholder="kg, L, unité…"></label><label>N° de lot<input id="inventoryLot"></label>
-          <label>Date de péremption<input id="inventoryExpiry" type="date"></label><label>Seuil minimum<input id="inventoryMinimum" type="number" min="0" step="0.001" value="0"></label>
-          <label class="span-2">Emplacement<input id="inventoryLocation"></label>
-          <div class="span-2"><button type="submit" class="primary">Créer l’article (stock initial à zéro)</button></div>
-        </form>
-        <div id="inventoryItemsTable" class="table-wrap"></div>
-        <hr>
-        <h4>Déclarer un mouvement</h4>
-        <form id="inventoryMovementForm" class="form-grid">
-          <label>Article *<select id="movementItem" required></select></label><label>Type *<select id="movementType"><option value="reception">Réception</option><option value="issue">Sortie / demande</option><option value="return">Retour</option><option value="adjustment">Ajustement</option></select></label>
-          <label>Quantité *<input id="movementQuantity" type="number" min="0.001" step="0.001" required></label>
-          <label>Direction ajustement<select id="movementAdjustmentDirection"><option value="increase">Augmentation</option><option value="decrease">Diminution</option></select></label>
-          <label>Structure source<select id="movementSource"></select></label><label>Structure destinataire<select id="movementDestination"></select></label><label>Référence<input id="movementReference" placeholder="Bon, demande, document…"></label>
-          <label class="span-2">Motif / justification *<textarea id="movementReason" required rows="2"></textarea></label>
-          <div class="span-2"><button type="submit" class="primary">Déclarer le mouvement</button></div>
-        </form>
-        <div id="inventoryMovementsTable" class="table-wrap"></div>
-      </div></section>
-
-    <section id="auditPage" class="page hidden"><div class="section-head"><div><h3>Audit trail</h3><p>Historique horodaté des déclarations, signatures, vérifications structure/AQ et annulations.</p></div><button id="refreshAudit" class="secondary">Actualiser</button></div><div class="panel"><div id="auditTable" class="table-wrap"></div></div></section>
 
     <section id="exportPage" class="page hidden"><div class="section-head"><div><h3>Exports & rapports</h3><p>Extraction locale des registres et transfert d’archives par fichier.</p></div></div>
       <div class="panel"><h3>Extraction des registres par équipement</h3><p class="muted">Choisir un intervalle de dates. Les dates de début et de fin sont incluses.</p>
