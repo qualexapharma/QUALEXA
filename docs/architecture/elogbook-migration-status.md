@@ -88,3 +88,18 @@ L'inspection de l'inventaire source a révélé que l'adaptateur chargeait les s
 - Cette première extraction métier raccordée ne migre pas encore les autres responsabilités de `js/01-core.js` (persistance, audit, références, navigation, pièces jointes et dialogues).
 
 **État de cette étape :** code et tests ajoutés sur `Local-dev`. L'exécution CI n'est pas confirmée à ce stade ; les tests ne sont donc pas déclarés passants.
+
+
+## Mise à jour — 20 décembre 2026 : audit de parité de la persistance locale
+
+L'adaptateur `src/infrastructure/database/local-database.js` a été comparé au `loadDB()` et au `saveDB()` historiques. Cette comparaison a identifié des écarts concrets, corrigés dans le module parallèle :
+
+- ajout de `db_revision` à la base vide et incrément de révision lors de chaque sauvegarde, comme dans le runtime historique ;
+- migration de `settings.cleaning_validity_days` vers `settings.company_structure[*].cleaning_max_days` ;
+- conversion des anciennes propriétés `cleaning_validity_days` par structure, puis suppression de l'ancienne propriété ;
+- restauration de l'objet en mémoire à son état précédent lorsque l'écriture échoue ;
+- conservation des clés localStorage historiques et des collections métier.
+
+Des tests supplémentaires couvrent la migration des paramètres, les révisions et le rollback après échec de stockage. Le module reste non raccordé à l'interface : aucune donnée réelle n'a été migrée et aucun ancien comportement n'a été remplacé.
+
+**Vérification CI du commit de code : en attente au moment de cette mise à jour.** La phase persistance ne peut pas encore être déclarée validée ; la comparaison exhaustive et les tests navigateur restent requis.
