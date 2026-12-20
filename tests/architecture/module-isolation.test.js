@@ -29,11 +29,11 @@ test("les boutons d'ouverture de connexion restent gérés par le script d'authe
   assert.match(auth, /\[data-open-login\]/);
   assert.match(auth, /showLogin\(" "\)|showLogin\(" "\)|showLogin\(""\)/);
 });
-
+  assert.match(source, /dialog\.innerHTML=['`]/);
 test("DEVI utilise une chaîne template sûre pour son HTML dynamique", async () => {
   const source = await read("../../src/solutions/devi/devi-app.js");
   assert.match(source, /dialog\\.innerHTML=\`/);
-});
+  assert.equal((source.match(/function signBusinessEvent\s*\(/g) || []).length, 1);
 
 test("les fonctions de signature métier ne sont pas déclarées deux fois", async () => {
   const source = await read("../../js/03-supplementary-registers.js");
