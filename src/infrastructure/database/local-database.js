@@ -19,6 +19,8 @@ export function createLocalDatabase({
 }) {
   if (!storage || !adminSeed) throw new TypeError("storage et adminSeed sont obligatoires.");
 
+  let lastPersistedSnapshot = null;
+
   const emptyDatabase = () => ({
     users: [], equipment: [], entries: [], audit_events: [], operation_counters: {},
     reference_counters: {}, db_revision: 0,
@@ -126,16 +128,19 @@ export function createLocalDatabase({
         structure.company_id === equipment.company_id && structure.name === equipment.department && structure.active !== false);
       if (!exact && byCompanyAndName) equipment.structure_id = byCompanyAndName.id;
     }
+    lastPersistedSnapshot = JSON.stringify(data);
     save(data);
     return data;
   }
 
   function save(data) {
     if (!data || typeof data !== "object") throw new TypeError("Une base de données valide est obligatoire.");
-    const previous = JSON.stringify(data);
+    const previous = lastPersistedSnapshot || storage.getItem(key) || JSON.stringify(data);
     try {
       data.db_revision = (Number(data.db_revision) || 0) + 1;
-      storage.setItem(key, JSON.stringify(data));
+      const serialized = JSON.stringify(data);
+      storage.setItem(key, serialized);
+      lastPersistedSnapshot = serialized;
       return true;
     } catch (error) {
       try {
