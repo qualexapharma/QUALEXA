@@ -76,7 +76,7 @@ Le premier workflow `QUALEXA automated tests` a été exécuté par GitHub Actio
 ## État de sécurité
 
 - Les fichiers historiques ne sont ni supprimés ni débranchés.
-- `src/main.js` reste non raccordé à `index.html`.
+- `index.html` utilise `src/main.js` comme point d’entrée ; celui-ci charge encore les scripts historiques E-Logbook comme runtime de compatibilité.
 - Aucun accès Neon/Vercel et aucun déploiement.
 - L'application locale historique ne constitue pas à elle seule un système GMP validé.
 
@@ -112,3 +112,22 @@ Le service modulaire d'habilitations a été raccordé au script historique apr�
 CI du commit `1c89240b486ab22cb1f3ab3293a0706d35cff794` : run `50601401812`, **94/94 tests réussis**.
 
 Les tests restent unitaires Node. Les tests navigateur/E2E, la revue de sécurité, la validation GMP et le retrait progressif des fallbacks ne sont pas encore réalisés.
+
+
+## Clarification du périmètre — portail QUALEXA
+
+L'objectif de la phase actuelle n'est pas de réécrire intégralement E-Logbook. Il est de disposer d'une plateforme QUALEXA cohérente dont le portail principal donne accès aux solutions métier indépendantes.
+
+- Le portail public présente QUALEXA, ses activités et son catalogue de solutions.
+- Après authentification locale, l'espace QUALEXA présente les six solutions : E-Logbook, DEVI, CAPA, RISKI, QA Academy et CLEAN.
+- E-Logbook est la solution actuellement disponible ; les autres solutions restent affichées comme projets/en préparation et ne doivent pas être présentées comme opérationnelles.
+- Le runtime E-Logbook historique est conservé comme moteur de compatibilité. Sa refactorisation interne exhaustive n'est pas une condition préalable à la mise en place du portail.
+- Les comptes, mots de passe et habilitations restent administrés en interne par QUALEXA.
+- Cette phase reste locale : aucun changement Neon, Vercel ou déploiement volontaire.
+
+### Ajustements du catalogue — 20 décembre 2026
+
+- Ajout de QUALEXA CLEAN au catalogue public, en complément des cinq solutions déjà présentées.
+- Ajout de la description CLEAN en français et en anglais.
+- Correction de l'affichage de la version de référence dans l'écran de connexion : 9.3.
+- Ces ajustements ne modifient pas le moteur métier E-Logbook.
