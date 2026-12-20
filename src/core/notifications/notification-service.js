@@ -1,0 +1,73 @@
+/**
+ * QUALEXA CORE — service transverse de notifications et de tâches.
+ * Prototype local partagé par les solutions ; aucun moteur métier par solution.
+ */
+const KEY = "qualexa.core.notifications.v1";
+const read = () => {
+  try {
+    const value = JSON.parse(globalThis.localStorage?.getItem(KEY) || "{}");
+    return { notifications: Array.isArray(value.notifications) ? value.notifications : [], tasks: Array.isArray(value.tasks) ? value.tasks : [] };
+  } catch {
+    return { notifications: [], tasks: [] };
+  }
+};
+const write = state => globalThis.localStorage?.setItem(KEY, JSON.stringify(state));
+const clean = value => String(value ?? "").trim();
+
+export function createNotificationService({ getContext = () => null, now = () => new Date() } = {}) {
+  function assignTask(input = {}) {
+    const context = getContext() || {};
+    const assigneeId = clean(input.assigneeId);
+    if (!assigneeId) throw new Error("Un utilisateur responsable doit être sélectionné.");
+    const state = read();
+    const at = now().toISOString();
+    const task = {
+      id: input.id || globalThis.crypto?.randomUUID?.() || `task-${Date.now()}`,
+      solution: clean(input.solution) || "QUALEXA",
+      entityType: clean(input.entityType) || "Action",
+      entityId: clean(input.entityId),
+      title: clean(input.title) || "Nouvelle tâche",
+      description: clean(input.description),
+      assigneeId,
+      assigneeName: clean(input.assigneeName),
+      companyId: clean(input.companyId || context.company?.id),
+      createdById: clean(input.createdById || context.user?.id),
+      createdByName: clean(input.createdByName || context.user?.full_name || context.user?.username),
+      dueAt: clean(input.dueAt),
+      status: "À faire",
+      createdAt: at,
+      updatedAt: at
+    };
+    state.tasks.push(task);
+    state.notifications.push({
+      id: globalThis.crypto?.randomUUID?.() || `notification-${Date.now()}`,
+      userId: assigneeId,
+      type: "TASK_ASSIGNED",
+      title: "Nouvelle tâche attribuée",
+      message: task.title,
+      taskId: task.id,
+      solution: task.solution,
+      readAt: null,
+      createdAt: at
+    });
+    write(state);
+    return structuredClone(task);
+  }
+  function listTasks(userId) {
+    const id = clean(userId);
+    return read().tasks.filter(task => !id || task.assigneeId === id).map(task => structuredClone(task));
+  }
+  function listNotifications(userId) {
+    const id = clean(userId);
+    return read().notifications.filter(item => !id || item.userId === id).map(item => structuredClone(item));
+  }
+  function markNotificationRead(id, userId) {
+    const state = read();
+    const item = state.notifications.find(x => x.id === id && (!userId || x.userId === userId));
+    if (!item) return null;
+    item.readAt = now().toISOString();
+    write(state);
+    return structuredClone(item);
+  }
+  return Object.freeze({ assignTask, listTasks, listNotifications, markNotificationRead });
+}
