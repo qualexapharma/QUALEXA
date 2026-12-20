@@ -166,3 +166,23 @@
  .dv-deviation-register-print th{font-size:7pt!important;line-height:1.15!important;padding:4px 3px!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important}
  .dv-deviation-register-print td{font-size:6.5pt!important;padding:4px 3px!important;overflow-wrap:anywhere!important}
 }
+
+
+/* Sélecteur de colonnes du registre PDF */
+.dv-column-picker{width:min(760px,94vw);max-height:90vh}
+.dv-column-picker .dv-dialog-inner{max-height:90vh;overflow:auto;padding:24px}
+.dv-column-picker h1{margin:10px 0 6px;font-size:21px;color:var(--navy)}
+.dv-column-picker-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.dv-column-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dv-column-picker-grid label{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;font-size:11px;font-weight:650;color:#344b60;cursor:pointer}
+.dv-column-picker-grid label:has(input:checked){border-color:#8bbbd0;background:#edf6fa}
+.dv-column-picker-grid input{accent-color:#2764a5;width:16px;height:16px}
+.dv-deviation-register-print{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse}
+@media(max-width:560px){.dv-column-picker-grid{grid-template-columns:1fr}}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ .dv-deviation-register-print-wrap{overflow:visible!important;width:100%!important}
+ .dv-deviation-register-print{width:100%!important;min-width:0!important;table-layout:fixed!important}
+ .dv-deviation-register-print th{font-size:7pt!important;line-height:1.15!important;padding:4px 3px!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important}
+ .dv-deviation-register-print td{font-size:6.5pt!important;padding:4px 3px!important;overflow-wrap:anywhere!important}
+}
