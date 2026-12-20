@@ -22,6 +22,11 @@
   const LOCAL_KEY = "elogbook_local_gmp_v3";
   let currentMode = "local";
 
+  // DEV ONLY: la zone de danger est volontairement disponible pendant le développement local.
+  // Avant tout passage en production, définir DEV_MODE à false et réévaluer explicitement
+  // les actions destructives ainsi que leur exposition dans l’interface.
+  const DEV_MODE = true;
+
   const MAX_FILE = 1024 * 1024;
   const $all = sel => [...document.querySelectorAll(sel)];
   const $$ = sel => [...document.querySelectorAll(sel)];
