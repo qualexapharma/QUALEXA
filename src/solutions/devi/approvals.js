@@ -15,6 +15,19 @@ export function submitSectionApproval(dossier,sectionKey,{actor,rationale,at=new
  const section=DEVIATION_APPROVAL_SECTIONS.find(x=>x.key===sectionKey);
  if(!section)throw new Error("Rubrique d’approbation inconnue.");
  if(!clean(actor)||!clean(rationale))throw new Error("Auteur et justification de soumission obligatoires.");
+ if(sectionKey==="risk"&&!dossier.riskAssessment)throw new Error("Enregistre d’abord l’évaluation G × O × D.");
+ if(sectionKey==="impact"&&!dossier.impactAssessment)throw new Error("Enregistre d’abord l’évaluation d’impact.");
+ if(sectionKey==="investigation"){
+  const completed=(dossier.investigations||[]).some(x=>clean(x.conclusion));
+  if(!dossier.rcaConclusion&&!completed)throw new Error("Enregistre une conclusion RCA ou la conclusion d’au moins une investigation.");
+  if(["Majeure","Critique"].includes(dossier.finalClassification||dossier.risk?.severity)&&!(dossier.investigations||[]).length)throw new Error("Une méthode d’investigation structurée est obligatoire pour cette classification.");
+ }
+ if(sectionKey==="containment"&&(dossier.containment||[]).some(x=>!["Vérifiée — efficace","Vérifiée — inefficace"].includes(x.status)))throw new Error("Toutes les actions immédiates doivent être vérifiées avant la soumission AQ.");
+ if(sectionKey==="effectiveness"){
+  const pending=(dossier.actions||[]).filter(x=>["Terminée — vérification requise"].includes(x.status)&&!x.effectiveness?.conclusion);
+  if(pending.length&&!/non applicable|sans objet/i.test(clean(rationale)))throw new Error("Documente les vérifications d’efficacité ou justifie explicitement leur non-applicabilité.");
+ }
+ if(sectionKey==="actionPlan"&&!(dossier.actions||[]).length&&!/aucune action|non applicable|sans objet/i.test(clean(rationale)))throw new Error("Ajoute les actions ou justifie explicitement qu’aucune action n’est nécessaire.");
  const d=structuredClone(dossier);d.approvals??={};d.approvalHistory??={};
  const prior=d.approvals[sectionKey];
  if(prior?.status==="En attente AQ")throw new Error("Cette rubrique est déjà en attente d’approbation AQ.");
