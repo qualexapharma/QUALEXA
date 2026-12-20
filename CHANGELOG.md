@@ -1,3 +1,11 @@
+## Version 9.40
+
+- Clarification du cycle de vie des opérations non terminées et de leur déclaration de fin, avec codifications métier explicites : `operation_in_progress` et `operation_end`.
+- Regroupement des fonctions de déclaration initiale non terminée et de déclaration de fin dans `js/06-operations-workflow.js`, avec commentaires explicites et codification de la déclaration de fin `-F01`.
+- La déclaration de fin est créée comme un enregistrement distinct lié à la déclaration initiale ; aucune donnée de l'enregistrement initial n'est modifiée.
+- Correction du registre principal : les colonnes Date fin et Heure fin de la déclaration initiale affichent toujours « En cours », même après la déclaration de fin. La ligne de déclaration de fin affiche ses propres date et heure.
+- Correction de l'export CSV pour conserver la même séparation entre déclaration initiale et déclaration de fin.
+
 ## Version 9.39
 
 - Suppression du champ « Date de début du suivi nettoyage » du formulaire de création d’équipement.
