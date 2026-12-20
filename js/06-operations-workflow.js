@@ -208,6 +208,7 @@
       parent_entry_id:parent.id,declaration_kind:OPERATION_DECLARATION_KIND.END,
       operation_completed:true,operation_end_at:end.toISOString(),
       operation_duration_minutes:Math.round((end-start)/60000),
+      observation:[String(parent.observation||"").trim(),"Fin de l'opération"].filter(Boolean).join("\n"),
       performed_at:parent.performed_at,realizer_name:currentUser.full_name,
       created_by_id:currentUser.id,created_by_name:currentUser.full_name,
       declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,
