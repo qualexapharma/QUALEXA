@@ -313,3 +313,9 @@
 #dv-ws-saved-list{display:flex;flex-wrap:wrap;gap:8px}
 .dv-investigation-card .dv-workspace-svg{min-width:680px;max-height:520px}
 .dv-investigation-card .dv-workspace-canvas{margin:12px 0}
+
+.dv-workspace-entry-list{display:grid;gap:8px;margin:12px 0}
+.dv-workspace-entry-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--dv-border,#d9e0e8);border-radius:9px;background:var(--dv-surface,#fff)}
+.dv-workspace-entry-list article p{margin:4px 0 0;overflow-wrap:anywhere}
+.dv-workspace-entry-list article>div{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+@media(max-width:650px){.dv-workspace-entry-list article{align-items:flex-start;flex-direction:column}.dv-workspace-entry-list article>div{justify-content:flex-start}}
