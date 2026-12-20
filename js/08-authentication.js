@@ -48,3 +48,36 @@ async function login(e){
  finally{if(submit)submit.disabled=false;}
 }
 async function logout(){if(currentUser)audit("LOGOUT","users",currentUser.id,"Déconnexion de "+currentUser.username,null,{username:currentUser.username},"Déconnexion utilisateur");currentUser=null;showLogin("Session QUALEXA fermée.");$("loginPassword").value="";}
+
+
+// Fenêtre d'authentification flottante QUALEXA.
+(function initQualexaLoginModal(){
+ if(window.__QUALEXA_LOGIN_MODAL_READY__)return;
+ window.__QUALEXA_LOGIN_MODAL_READY__=true;
+ const closeLogin=()=>{
+  const modal=document.getElementById("loginView");
+  if(!modal||modal.classList.contains("hidden"))return;
+  modal.classList.add("hidden");
+  document.body.classList.remove("qx-login-open");
+  const message=document.getElementById("loginMessage");if(message)message.textContent="";
+  document.querySelector("[data-open-login]")?.focus();
+ };
+ document.addEventListener("click",event=>{
+  const opener=event.target.closest("[data-open-login]");
+  if(opener){event.preventDefault();if(typeof showLogin==="function")showLogin("");return;}
+  if(event.target.closest("[data-back-landing]")){event.preventDefault();closeLogin();return;}
+  if(event.target.id==="loginView")closeLogin();
+  if(event.target.closest("#toggleLoginPassword")){
+   const input=document.getElementById("loginPassword"),button=document.getElementById("toggleLoginPassword");
+   if(!input||!button)return;
+   const visible=input.type==="password";input.type=visible?"text":"password";
+   button.textContent=visible?"Masquer":"Afficher";
+   button.setAttribute("aria-label",visible?"Masquer le mot de passe":"Afficher le mot de passe");
+   button.setAttribute("aria-pressed",String(visible));
+  }
+ });
+ document.addEventListener("keydown",event=>{
+  const modal=document.getElementById("loginView");
+  if(event.key==="Escape"&&modal&&!modal.classList.contains("hidden"))closeLogin();
+ });
+})();
