@@ -55,7 +55,7 @@ function render(root,page){
 }
 function nav(root,p){root.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render(root,p)}
 function coreContext(){return window.QUALEXA_CORE_CONTEXT?.()||null}
-function currentActor(){const u=coreContext()?.user;return u?.full_name||u?.username||"Utilisateur connecté"}
+function currentActor(){const u=coreContext()?.user;return u?.username||u?.full_name||"Utilisateur connecté"}
 function companyUsers(){return coreContext()?.users||[]}
 function userOptions(){return companyUsers().map(u=>'<option value="'+esc(u.full_name||u.username)+'"></option><option value="'+esc(u.username)+'"></option>').join("")}
 function declaration(host,root){
@@ -71,8 +71,8 @@ function declaration(host,root){
  '<div class="dv-section-heading"><span>01</span><div><b>Nature de l’événement</b><small>Incident ou déviation</small></div></div>'+
  '<div class="dv-orientation"><label><input type="radio" name="orientation" value="incident" '+(draft.orientation!=="deviation"?"checked":"")+'> <span><b>Incident</b><small>Déclaration simplifiée, puis évaluation AQ.</small></span></label>'+
  '<label><input type="radio" name="orientation" value="deviation" '+(draft.orientation==="deviation"?"checked":"")+'> <span><b>Déviation</b><small>Ouverture directe d’un dossier complet.</small></span></label></div>'+
- '<div class="dv-callout"><b>'+esc(company.name||"Entreprise non définie dans CORE")+'</b> · '+esc(structure.name||"Structure non définie dans CORE")+'<br><small>Déclarant : '+esc(user.full_name||user.username||"Session non identifiée")+'</small></div>'+
- '<input type="hidden" name="companyId" value="'+esc(companyId)+'"><input type="hidden" name="structureId" value="'+esc(structureId)+'"><input type="hidden" name="reporter" value="'+esc(user.full_name||user.username||"")+'">'+
+ '<div class="dv-callout"><b>'+esc(company.name||"Entreprise non définie dans CORE")+'</b> · '+esc(structure.name||"Structure non définie dans CORE")+'<br><small>Déclarant : '+esc(user.username||user.full_name||"Session non identifiée")+'</small></div>'+
+ '<input type="hidden" name="companyId" value="'+esc(companyId)+'"><input type="hidden" name="structureId" value="'+esc(structureId)+'"><input type="hidden" name="reporter" value="'+esc(user.username||user.full_name||"")+'">'+
  '<div class="dv-section-heading"><span>02</span><div><b>Identification</b><small>Contexte de l’événement</small></div></div>'+
  '<div class="dv-form-grid"><label>Date et heure d’observation *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'" required></label>'+
  '<label>Source de l’événement<select name="source">'+sources.map(x=>'<option'+(draft.source===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'+
@@ -105,7 +105,7 @@ function declaration(host,root){
   if(!companyId||!structureId)errors.push("L’entreprise et la structure doivent être renseignées dans ton profil CORE.");
   if(errors.length){$("#dv-form-error",host).textContent=errors.join(" ");return}
   const createdAt=new Date().toISOString(),orientation=data.orientation;
-  const e={id:crypto.randomUUID(),number:nextNumber("EVT",db.events),createdAt,observedAt:data.observedAt,observedDate:data.observedAt.slice(0,10),observedTime:data.observedAt.slice(11,16),companyId,companyName:company.name||"",structureId,structureName:structure.name||"",reporter:user.full_name||user.username||"",reporterId:user.id||"",source:data.source,type:data.type,description:data.description.trim(),affectedElement:String(data.affectedElement||"").trim(),initialClassification:orientation==="deviation"?data.initialClassification:"",documentReference:orientation==="deviation"?String(data.documentReference||"").trim():"",orientation,attachments:[...fileInput.files].map(f=>({name:f.name,size:f.size,type:f.type,lastModified:f.lastModified})),status:"Soumis"};
+  const e={id:crypto.randomUUID(),number:nextNumber("EVT",db.events),createdAt,observedAt:data.observedAt,observedDate:data.observedAt.slice(0,10),observedTime:data.observedAt.slice(11,16),companyId,companyName:company.name||"",structureId,structureName:structure.name||"",reporter:user.username||user.full_name||"",reporterId:user.id||"",source:data.source,type:data.type,description:data.description.trim(),affectedElement:String(data.affectedElement||"").trim(),initialClassification:orientation==="deviation"?data.initialClassification:"",documentReference:orientation==="deviation"?String(data.documentReference||"").trim():"",orientation,attachments:[...fileInput.files].map(f=>({name:f.name,size:f.size,type:f.type,lastModified:f.lastModified})),status:"Soumis"};
   db.events.push(e);
   if(orientation==="incident"){db.incidents.push({id:crypto.randomUUID(),number:nextNumber("INC",db.incidents),eventId:e.id,eventNumber:e.number,description:e.description,status:"En attente AQ",createdAt});e.status="En attente AQ"}
   else{const d=makeDev(e);d.initialClassification=e.initialClassification;db.deviations.push(d);e.deviationId=d.id;e.status="Déviation initiée"}
