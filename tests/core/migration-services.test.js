@@ -170,3 +170,49 @@ test("local database save increments revision and restores data after storage fa
   assert.equal(data.settings.example, "before");
   assert.deepEqual(notices, ["quota exceeded"]);
 });
+
+test("audit service derives company and structure from the audited record and snapshots attachments", () => {
+  const database = {
+    entries: [{ id: "op1", company_id: "c1", department: "Production", operation_code: "26-12-00001" }],
+    equipment: [], users: [], audit_events: []
+  };
+  const audit = createAuditService({
+    getDatabase: () => database,
+    getCurrentUser: () => ({ id: "u1", full_name: "QA User", role: "quality_assurance", company_id: "c1" }),
+    createId: () => "audit-2",
+    nextReadableReference: () => "AT-2",
+    snapshotForAudit: value => value && typeof value === "object"
+      ? { attachment: { name: value.attachment?.name || "", sha256: value.attachment?.sha256 || null } }
+      : value,
+    save: () => true
+  });
+  const saved = audit("UPDATE", "entries", "op1", "Mise à jour", null, {
+    attachment: { name: "preuve.pdf", size: 1024, sha256: "abc" }
+  });
+  assert.equal(saved, true);
+  assert.equal(database.audit_events[0].company_id, "c1");
+  assert.equal(database.audit_events[0].department, "Production");
+  assert.equal(database.audit_events[0].operation_id, "26-12-00001");
+  assert.deepEqual(database.audit_events[0].new_value, {
+    attachment: { name: "preuve.pdf", sha256: "abc" }
+  });
+});
+
+test("audit service supports explicit actor attribution and propagates failed persistence", () => {
+  const database = { entries: [], equipment: [], users: [], audit_events: [] };
+  const audit = createAuditService({
+    getDatabase: () => database,
+    getCurrentUser: () => ({ id: "admin", full_name: "Admin", role: "global_admin" }),
+    createId: () => "audit-3",
+    nextReadableReference: () => "AT-3",
+    save: () => false
+  });
+  const saved = audit("SYSTEM_ACTION", "settings", "c1::Production", "Action système", null, null, "", {
+    id: "system", full_name: "Service automatisé"
+  });
+  assert.equal(saved, false);
+  assert.equal(database.audit_events[0].actor_id, "system");
+  assert.equal(database.audit_events[0].actor_name, "Service automatisé");
+  assert.equal(database.audit_events[0].company_id, "c1");
+  assert.equal(database.audit_events[0].department, "Production");
+});
