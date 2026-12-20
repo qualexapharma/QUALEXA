@@ -1,4 +1,5 @@
 import {DEFAULT_GOD,INVESTIGATION_TOOLS,calculateRisk,nextNumber,validateEventDeclaration} from "./devi-domain.js";
+import {createDeviationDossier} from "./deviation-workflow.js";
 const KEY="qualexa.devi.local.v1";
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -9,7 +10,16 @@ const now=()=>new Date().toISOString().slice(0,16);
 const badge=s=>'<span class="dv-badge '+(s==="Critique"?"critical":s==="Majeure"?"major":s==="Mineure"?"minor":"neutral")+'">'+esc(s)+'</span>';
 const table=(heads,rows)=>rows.length?'<div class="dv-table-wrap"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>':'<div class="dv-empty">Aucun enregistrement.</div>';
 const card=(title,content)=>'<section class="dv-card"><h2>'+title+'</h2>'+content+'</section>';
-function makeDev(e){return {id:crypto.randomUUID(),number:nextNumber("DEV",db.deviations),eventId:e.id,eventNumber:e.number,description:e.description,companyId:e.companyId,structureId:e.structureId,reference:e.reference,createdAt:new Date().toISOString(),status:"À compléter",risk:null,riskValidated:false,investigations:[],actions:[]}}
+// Centralise la création des dossiers afin que toutes les voies de qualification
+// produisent la même structure métier et conservent le lien avec l'événement source.
+function makeDev(e){
+ return createDeviationDossier(e,{
+  id:crypto.randomUUID(),
+  number:nextNumber("DEV",db.deviations),
+  createdAt:new Date().toISOString(),
+  origin:e.orientation==="incident"?"Requalification AQ d'un incident":"Déclaration directe"
+ });
+}
 function render(root,page){
  const host=$("#dv-content",root);if(!host)return;
  const open=db.deviations.filter(d=>!["Clôturée","Annulée"].includes(d.status));

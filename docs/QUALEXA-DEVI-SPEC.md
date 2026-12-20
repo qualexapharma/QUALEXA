@@ -56,3 +56,25 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - La séparation effective des rôles AQ, déclarant et approbateur n'est pas garantie par le prototype local.
 - La persistance et le journal d'événements restent dans le stockage navigateur ; ils ne constituent pas un audit trail réglementaire.
 - La clôture non-déviation possède une étape distincte d'approbation dans le prototype, mais la séparation des personnes et la signature électronique ne sont pas encore garanties.
+
+
+## Version 1.14 — Structuration du dossier de déviation (socle métier)
+
+- Introduction d'un modèle de dossier homogène, utilisé pour les déviations déclarées directement et celles issues d'une requalification AQ d'incident.
+- Conservation de la référence et de l'identifiant de l'événement source, ainsi que des informations organisationnelles et opérationnelles disponibles.
+- Initialisation de sections distinctes : qualification AQ, évaluation du risque, évaluation d'impact, confinement, investigation, causes, actions et approbations.
+- Ajout d'une version de workflow portée par le dossier et d'un historique métier local des transitions.
+- Ajout de règles de validation des informations minimales du dossier.
+- La qualification AQ exige une décision, une justification et un évaluateur identifié.
+- L'évaluation d'impact distingue explicitement « Impact identifié », « Aucun impact », « À déterminer » et « Non applicable ».
+- Les mesures de confinement nécessitent une description, un responsable et une échéance ; leur création ne signifie pas qu'elles sont exécutées ou vérifiées.
+- Les transitions de workflow sont séquentielles. La clôture finale ne peut pas être obtenue par une simple transition et reste soumise à une approbation distincte.
+- Le modèle est isolé dans un module métier sans dépendance au navigateur pour faciliter les tests et une future intégration CORE.
+
+### Limites de l'implémentation 1.14
+
+- Les données restent enregistrées dans le stockage local du navigateur du prototype.
+- Les identités d'acteurs passées au modèle sont des valeurs de prototype et ne constituent pas une authentification ni une habilitation CORE.
+- Les sections d'impact et de confinement sont préparées dans le modèle métier ; leur interface complète et leurs circuits de vérification seront développés dans les tranches fonctionnelles suivantes.
+- L'historique ajouté par ce module n'est pas un audit trail réglementaire inviolable.
+- Le modèle n'est pas validé pour un usage GxP.
