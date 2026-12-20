@@ -12,7 +12,7 @@ export const INVESTIGATION_TOOLS=[
 ];
 export function calculateRisk(c,grid=DEFAULT_GOD){
  const vals=[c.G,c.O,c.D].map(Number);
- if(vals.some(v=>!Number.isInteger(v)||v<1||v>5))throw new Error("Cotations G, O et D invalides.");
+ if(vals.some((v,i)=>!Number.isInteger(v)||!grid.scales[["G","O","D"][i]]?.some(level=>Number(level.value)===v)))throw new Error("Cotations G, O et D invalides.");
  const npr=vals[0]*vals[1]*vals[2],rule=grid.thresholds.find(t=>npr>=t.min&&npr<=t.max);
  return {G:vals[0],O:vals[1],D:vals[2],npr,severity:rule?.severity??"À classifier"};
 }
