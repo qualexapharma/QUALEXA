@@ -7,7 +7,6 @@ import { createArchiveSnapshot, normalizeArchiveForRestore } from "./solutions/e
 import { normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord } from "./solutions/elogbook/services/equipment-domain.js";
 import { canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility } from "./solutions/elogbook/services/operation-workflow-policy.js";
 import { prepareOperationRejection, prepareOperationCorrection } from "./solutions/elogbook/services/operation-transitions.js";
-import { parseCsvText, parseCsvDate, parseCsvBoolean } from "./solutions/elogbook/services/csv-import-parsing.js";
 import { DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure } from "./solutions/elogbook/services/operation-catalog.js";
 
 // Le catalogue métier extrait est injecté avant le chargement du runtime classique.
@@ -20,7 +19,6 @@ window.QUALEXA_ARCHIVE_SERVICE = Object.freeze({ createArchiveSnapshot, normaliz
 window.QUALEXA_EQUIPMENT_DOMAIN = Object.freeze({ normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord });
 window.QUALEXA_OPERATION_WORKFLOW_POLICY = Object.freeze({ canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility });
 window.QUALEXA_OPERATION_TRANSITIONS = Object.freeze({ prepareOperationRejection, prepareOperationCorrection });
-window.QUALEXA_CSV_PARSING = Object.freeze({ parseCsvText, parseCsvDate, parseCsvBoolean });
 /**
  * Point d'entrée QUALEXA.
  * Le runtime historique reste chargé comme adaptateur de compatibilité.
