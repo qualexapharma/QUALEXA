@@ -44,12 +44,13 @@ Neon, Vercel et tout déploiement volontaire restent hors périmètre. Les éven
 
 ## Version applicative de référence
 
-La version applicative actuelle est **9.35**. La numérotation évolue à chaque mise à jour : 9.3 (référence initiale), 9.31, 9.32, 9.33, 9.34, 9.35, etc. Chaque nouvelle livraison doit être inscrite en tête du CHANGELOG.md et affichée dans l’interface ainsi que dans les métadonnées des exports. Les changements métier de la version 9.3 incluent notamment la centralisation des paramètres de nettoyage par entreprise et structure, la gestion de validité après vérification AQ, les règles de statuts opérationnels, la date de début du suivi nettoyage, le blocage des opérations selon le statut équipement et la modification AQ contrôlée de la validité.
+La version applicative actuelle est **9.36**. La numérotation évolue à chaque mise à jour : 9.3 (référence initiale), 9.31, 9.32, 9.33, 9.34, 9.35, 9.36, etc. Chaque nouvelle livraison doit être inscrite en tête du CHANGELOG.md et affichée dans l’interface ainsi que dans les métadonnées des exports. Les changements métier de la version 9.3 incluent notamment la centralisation des paramètres de nettoyage par entreprise et structure, la gestion de validité après vérification AQ, les règles de statuts opérationnels, la date de début du suivi nettoyage, le blocage des opérations selon le statut équipement et la modification AQ contrôlée de la validité.
 
-## E-Logbook v9.35 — formulaires de catalogue et registres de stock
+## E-Logbook v9.36 — registres directs des réactifs et pièces de rechange
 
-- Le catalogue des réactifs et le catalogue des pièces de rechange sont distincts de leurs registres de mouvements.
-- La création d’un article utilise une fenêtre de saisie intégrée à l’application, avec validation des champs et sélection de la structure.
+- Les registres de suivi des réactifs et des pièces de rechange acceptent directement les déclarations, sans création préalable d’un article.
+- Chaque déclaration identifie la désignation, la référence / le lot et l’unité, puis renseigne le type de mouvement, la quantité et sa justification.
+- Le stock est calculé par identité de produit/lot/unité et structure à partir des mouvements vérifiés AQ.
 - Un article doit être créé avant toute déclaration. Son unité de gestion est reprise en lecture seule dans les mouvements.
 - Le stock est calculé depuis le stock initial et les mouvements vérifiés AQ ; les brouillons et mouvements en attente ne sont pas comptabilisés.
 - Les sorties sont contrôlées par rapport au stock disponible, y compris lors de la vérification AQ.
