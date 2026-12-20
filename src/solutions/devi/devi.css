@@ -122,3 +122,34 @@
 .dv-ishikawa-branch li{font-size:10px;line-height:1.45;margin:6px 0;color:#30465b}.dv-ishikawa-branch li small{display:block;color:#8a6a24;font-size:9px}.dv-ishikawa-branch>p{font-size:10px;margin:0}
 @media(max-width:760px){.dv-ishikawa-branches{grid-template-columns:repeat(2,minmax(0,1fr))}.dv-investigation-heading{flex-direction:column}}
 @media print{body *{visibility:hidden!important}.dv-print-dialog[open],.dv-print-dialog[open] *{visibility:visible!important}.dv-print-dialog[open]{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important}.dv-print-dialog .dv-dialog-inner{max-height:none!important;overflow:visible!important;padding:0!important}.dv-print-actions{display:none!important}.dv-print-dialog h1{font-size:18pt}.dv-print-table th,.dv-print-table td{font-size:7pt}@page{size:A3 landscape;margin:10mm}}
+
+/* Investigation interactive et rapports individuels */
+.dv-ishikawa-branches{align-items:start}
+.dv-ishikawa-branch{min-width:0}
+.dv-ishikawa-tree{list-style:none;padding:0!important;margin:0}
+.dv-ishikawa-node{margin:7px 0 7px calc(var(--node-level)*9px);padding-left:8px;border-left:2px solid #a9c5d5}
+.dv-ishikawa-node-main{padding:8px;background:#fff;border:1px solid #dce6ee;border-radius:7px;overflow-wrap:anywhere}
+.dv-ishikawa-node-main>span{display:block;font-size:10px;color:#30465b;line-height:1.45}
+.dv-ishikawa-node-main>small{display:block;margin-top:4px;color:#8292a2;font-size:8px}
+.dv-ishikawa-node-actions{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.dv-ishikawa-node-actions .dv-btn{font-size:9px;padding:5px 7px}
+.dv-ishikawa-node ul{list-style:none;padding-left:10px;margin:5px 0 0}
+.dv-investigation-card .dv-form{margin-top:12px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:9px}
+.dv-investigation-card .dv-form-actions{gap:7px}
+.dv-investigation-card .dv-form-actions .dv-btn{font-size:10px}
+.dv-report{color:#1c2c3b;font:12px/1.55 Arial,sans-serif}
+.dv-report-header{border-bottom:3px solid #2764a5;padding-bottom:12px;margin-bottom:18px}
+.dv-report-header>span{font-size:10px;letter-spacing:2px;color:#52728a;font-weight:700}
+.dv-report-header h1{margin:8px 0;color:#163b5a;font-size:24px}
+.dv-report-header h2{margin:0;color:#2764a5;font-size:15px}
+.dv-report h2{margin:18px 0 7px;color:#163b5a;font-size:15px}
+.dv-report-meta{width:100%;border-collapse:collapse;margin:12px 0}
+.dv-report-meta th,.dv-report-meta td{border:1px solid #cbd5df;padding:7px;text-align:left;vertical-align:top}
+.dv-report-meta th{background:#edf3f8;width:17%}
+.dv-report-fishbone{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.dv-report-fishbone section{border:1px solid #cbd5df;border-radius:7px;padding:9px;break-inside:avoid}
+.dv-report-fishbone h3{margin:0 0 6px;color:#2764a5;font-size:12px}
+.dv-report-fishbone ul{padding-left:16px;margin:0}
+.dv-report footer{margin-top:28px;padding-top:10px;border-top:1px solid #cbd5df;color:#68798a;font-size:9px}
+@media(max-width:760px){.dv-report-fishbone{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.dv-report-fishbone section{break-inside:avoid}}
