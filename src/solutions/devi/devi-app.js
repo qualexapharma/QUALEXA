@@ -59,12 +59,40 @@ function exportDeviationsCSV(){
 }
 function exportDeviationsPDF(){
  const rows=deviationExportRows();if(!rows.length){alert("Aucune déviation à exporter.");return}
- const headers=Object.keys(rows[0]),body=rows.map(row=>"<tr>"+headers.map(key=>"<td>"+esc(row[key])+"</td>").join("")+"</tr>").join("");
- const printHeaders=["Référence","Date d’initiation<br>(système)","Date d’acceptation<br>AQ","Désignation","N° de lot","Description de la<br>déviation","Quantité<br>impactée","Causes<br>définies","Type","Classification<br>finale","Statut"];
- const widths=["8%","9%","9%","9%","6%","16%","7%","13%","6%","9%","8%"];
- const colgroup="<colgroup>"+widths.map(w=>'<col style="width:'+w+'">').join("")+"</colgroup>";
- const tableHtml='<div class="dv-table-wrap dv-deviation-register-print-wrap"><table class="dv-print-table dv-deviation-register-print">'+colgroup+'<thead><tr>'+printHeaders.map(h=>"<th>"+h+"</th>").join("")+'</tr></thead><tbody>'+body+'</tbody></table></div>';
- openPrintDialog(document.querySelector(".dv-app"),{title:"QUALEXA DEVI — Registre de suivi des déviations",subtitle:"Extraction générée le "+new Date().toLocaleString("fr-FR")+" · "+rows.length+" dossier(s)",tableHtml});save("DEVIATIONS_EXPORTED_PDF",rows.length+" dossier(s)");
+ const columns=[
+  {key:"Référence",label:"Référence",width:8},
+  {key:"Date d’initiation (système)",label:"Date d’initiation<br>(système)",width:9},
+  {key:"Date d’acceptation AQ",label:"Date d’acceptation<br>AQ",width:9},
+  {key:"Désignation",label:"Désignation",width:10},
+  {key:"N° de lot",label:"N° de lot",width:7},
+  {key:"Description de la déviation",label:"Description de la<br>déviation",width:16},
+  {key:"Quantité impactée",label:"Quantité<br>impactée",width:7},
+  {key:"Causes définies",label:"Causes<br>définies",width:12},
+  {key:"Type",label:"Type",width:6},
+  {key:"Classification finale",label:"Classification<br>finale",width:9},
+  {key:"Statut",label:"Statut",width:7}
+ ];
+ const root=document.querySelector(".dv-app");if(!root)return;
+ const chooser=document.createElement("dialog");chooser.className="dv-dialog dv-column-picker";
+ chooser.innerHTML='<div class="dv-dialog-inner"><div class="dv-print-actions"><button type="button" class="dv-btn dv-btn-secondary" data-picker-close>Annuler</button><button type="button" class="dv-btn dv-btn-primary" data-picker-export>Générer le PDF</button></div><h1>Sélection des colonnes</h1><p class="dv-muted">Choisis les colonnes à inclure dans le registre PDF. Au moins une colonne doit être sélectionnée.</p><div class="dv-column-picker-actions"><button type="button" class="dv-btn dv-btn-secondary" data-picker-all>Tout sélectionner</button><button type="button" class="dv-btn dv-btn-secondary" data-picker-none>Tout désélectionner</button></div><div class="dv-column-picker-grid">'+columns.map((col,i)=>'<label><input type="checkbox" value="'+i+'" checked><span>'+esc(col.key)+'</span></label>').join("")+'</div><p class="dv-form-error" data-picker-error hidden>Sélectionne au moins une colonne.</p></div>';
+ root.append(chooser);chooser.showModal();
+ const checks=()=>Array.from(chooser.querySelectorAll('.dv-column-picker-grid input:checked')).map(input=>columns[Number(input.value)]);
+ chooser.querySelector("[data-picker-close]").onclick=()=>chooser.close();
+ chooser.querySelector("[data-picker-all]").onclick=()=>chooser.querySelectorAll('input[type="checkbox"]').forEach(input=>input.checked=true);
+ chooser.querySelector("[data-picker-none]").onclick=()=>chooser.querySelectorAll('input[type="checkbox"]').forEach(input=>input.checked=false);
+ chooser.querySelector("[data-picker-export]").onclick=()=>{
+  const selected=checks(),error=chooser.querySelector("[data-picker-error]");
+  if(!selected.length){error.hidden=false;return}
+  chooser.close();
+  const total=selected.reduce((sum,col)=>sum+col.width,0);
+  const colgroup="<colgroup>"+selected.map(col=>'<col style="width:'+((col.width/total)*100).toFixed(2)+'%">').join("")+"</colgroup>";
+  const headerHtml=selected.map(col=>"<th>"+col.label+"</th>").join("");
+  const body=rows.map(row=>"<tr>"+selected.map(col=>"<td>"+esc(row[col.key])+"</td>").join("")+"</tr>").join("");
+  const tableHtml='<div class="dv-table-wrap dv-deviation-register-print-wrap"><table class="dv-print-table dv-deviation-register-print">'+colgroup+'<thead><tr>'+headerHtml+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+  openPrintDialog(root,{title:"QUALEXA DEVI — Registre de suivi des déviations",subtitle:"Extraction générée le "+new Date().toLocaleString("fr-FR")+" · "+rows.length+" dossier(s) · "+selected.length+" colonne(s)",tableHtml});
+  save("DEVIATIONS_EXPORTED_PDF",rows.length+" dossier(s), "+selected.length+" colonne(s)");
+ };
+ chooser.onclose=()=>chooser.remove();
 }
 
 const card=(title,content)=>'<section class="dv-card"><h2>'+title+'</h2>'+content+'</section>';
