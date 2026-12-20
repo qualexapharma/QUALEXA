@@ -294,3 +294,44 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - Cette version fournit un socle de préparation et ne constitue pas une validation du système informatisé.
 - Le plan de validation, l'analyse de risques GxP, les URS/FS/DS, les protocoles approuvés, les environnements maîtrisés, les preuves signées, les tests de sécurité, les tests de restauration et le rapport final restent à établir et approuver.
 - Les tests automatisés du dépôt ne remplacent pas les tests de validation formels ni les preuves d'exécution contrôlées.
+
+## Version 1.32 — Sauvegarde et continuité d'activité
+
+- Définition d'un plan de continuité avec périmètre, propriétaire, RPO, RTO, fréquence, durée de conservation et emplacement de sauvegarde.
+- Approbation distincte du propriétaire du plan.
+- Enregistrement des exercices de restauration avec résultat, exécutant, RPO/RTO observés, preuve et commentaire.
+- La préparation à la continuité n'est considérée satisfaisante qu'après approbation du plan et exercice de restauration réussi.
+- Les exigences de sauvegarde, restauration, réplication, chiffrement, séparation des environnements, surveillance et conservation doivent être détaillées dans l'architecture cible.
+
+### Limites 1.32
+- Le module est un registre de planification et de preuves ; il n'exécute ni sauvegarde, ni restauration, ni réplication.
+- Les RPO/RTO et la politique de rétention sont à définir par l'organisation et à approuver selon l'analyse de risques.
+- Les sauvegardes devront être protégées, testées, surveillées et séparées des données de production.
+
+## Version 1.33 — Formation et assistance utilisateurs
+
+- Définition de formations initiales, périodiques, après changement et de remise à niveau.
+- Chaque formation comporte objectif, rôle cible, responsable et échéance.
+- Affectation nominative des participants et suivi de leur état.
+- Enregistrement du résultat, de l'évaluateur, de la preuve et de l'horodatage ; un résultat « À renouveler » ne clôture pas la formation.
+- Création de demandes d'assistance avec priorité et statut.
+- Les données de formation sont destinées à être reliées à QA Academy et aux habilitations gérées par CORE.
+
+### Limites 1.33
+- L'affectation ou la réussite d'une formation dans ce prototype ne confère aucune habilitation applicative.
+- Les notifications, évaluations de compétences, signatures, preuves documentaires sécurisées et intégrations QA Academy/CORE restent à réaliser.
+- Les tickets ne sont pas encore reliés à un service de support externe.
+
+## Version 1.34 — Stabilisation et revue de sortie
+
+- Création d'une revue de stabilisation versionnée et attribuée à un responsable.
+- Critères de sortie couvrant exigences, tests critiques, sécurité, migration, restauration, audit, formation, anomalies connues, documentation et approbation du propriétaire.
+- Chaque critère exige un statut, une preuve et un commentaire.
+- Décision finale distincte par un approbateur différent du responsable de revue.
+- Le statut « Prêt pour étape de qualification » est refusé tant qu'un critère reste à évaluer ou non conforme.
+- La décision de stabilisation ne vaut pas validation GxP ni autorisation de mise en production.
+
+### Limites 1.34 et état global du programme
+- Les modules 1.12 à 1.34 constituent des incréments de spécification et des socles de prototype ; leur présence dans le dépôt ne prouve pas leur intégration complète dans l'interface.
+- Les intégrations CORE, sécurité serveur, signatures électroniques, stockage documentaire sécurisé, sauvegardes exécutées, notifications, synchronisation multi-postes et validation formelle restent des prérequis avant usage opérationnel GxP.
+- La stabilisation doit être suivie d'une revue technique et fonctionnelle, d'une analyse de risques, d'une validation du système informatisé et d'une approbation organisationnelle formelle.
