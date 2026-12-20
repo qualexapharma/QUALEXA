@@ -94,3 +94,8 @@ L'adaptateur local a été corrigé pour restaurer le dernier snapshot persisté
 ### Mise à jour — authentification locale
 
 La politique de connexion a été extraite dans un module ES et raccordée au script historique par injection depuis le point d'entrée. Le fallback historique reste disponible. Les tests de connexion (compte inconnu/désactivé, verrouillage, expiration et succès) sont passés dans GitHub Actions : 72/72. Le stockage des mots de passe et le cycle de vie complet des sessions ne sont pas encore migrés ni validés.
+
+
+### Mise à jour — habilitations raccordées
+
+Le service modulaire d'habilitations a été raccordé au script historique après correction des écarts de périmètre identifiés par comparaison. Le workflow du commit `11acde51fd97dd8f0d0f4ad9b72798243c64634f` est réussi : 77/77 tests. La gestion des utilisateurs, sociétés, structures et sessions reste à migrer.
