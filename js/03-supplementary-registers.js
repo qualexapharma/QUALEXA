@@ -11,29 +11,8 @@ let activeBusinessEventId=null,businessEndOperationId=null;
       {label:"Statut du vrac",key:"statut_vrac",type:"select",options:["En cours","En attente de contrôle","Conforme","Bloqué","Transféré","Consommé"],required:true},
       {label:"Observation",key:"observation",type:"textarea",required:false}
     ]},
-    {key:"reagent_tracking",name:"Suivi des réactifs",description:"Réception, ouverture, péremption et statut des réactifs.",fields:[
-      {label:"Désignation du réactif",key:"designation_reactif",type:"text",required:true},
-      {label:"Référence / numéro de lot",key:"reference_lot",type:"text",required:true},
-      {label:"Fournisseur",key:"fournisseur",type:"text",required:false},
-      {label:"Date et heure de réception",key:"date_reception",type:"datetime-local",required:true},
-      {label:"Date et heure de péremption",key:"date_peremption",type:"datetime-local",required:true},
-      {label:"Date et heure d'ouverture",key:"date_ouverture",type:"datetime-local",required:false},
-      {label:"Conditions de stockage",key:"conditions_stockage",type:"text",required:false},
-      {label:"Statut",key:"statut_reactif",type:"select",options:["Disponible","Ouvert","En quarantaine","Périmé","Épuisé","Éliminé"],required:true},
-      {label:"Observation",key:"observation",type:"textarea",required:false}
-    ]},
-    {key:"spare_parts_tracking",name:"Suivi des pièces de rechange",description:"Suivi du stock, de la disponibilité et de l'affectation des pièces.",fields:[
-      {label:"Désignation de la pièce",key:"designation_piece",type:"text",required:true},
-      {label:"Référence de la pièce",key:"reference_piece",type:"text",required:true},
-      {label:"Quantité en stock",key:"quantite_stock",type:"number",required:true},
-      {label:"Seuil minimum",key:"seuil_minimum",type:"number",required:false},
-      {label:"Emplacement",key:"emplacement",type:"text",required:false},
-      {label:"Équipement concerné",key:"equipement_concerne",type:"text",required:false},
-      {label:"Fournisseur",key:"fournisseur",type:"text",required:false},
-      {label:"Date et heure de mouvement",key:"date_mouvement",type:"datetime-local",required:true},
-      {label:"Nature du mouvement",key:"nature_mouvement",type:"select",options:["Entrée","Sortie","Inventaire","Ajustement"],required:true},
-      {label:"Observation",key:"observation",type:"textarea",required:false}
-    ]}
+    {key:"reagent_tracking",name:"Registre de suivi des réactifs",description:"Mouvements des réactifs préalablement créés dans le catalogue.",fields:[{label:"Type de mouvement",key:"movement_type",type:"select",options:["Réception","Consommation","Retour de consommation","Transfert entrant","Transfert sortant","Inventaire","Ajustement positif","Ajustement négatif","Mise en quarantaine","Libération","Élimination"],required:true},{label:"Quantité mouvementée",key:"movement_quantity",type:"number",required:true},{label:"Motif / justification",key:"movement_reason",type:"textarea",required:true},{label:"Référence documentaire",key:"movement_reference",type:"text",required:false}]},
+    {key:"spare_parts_tracking",name:"Registre de suivi des pièces de rechange",description:"Mouvements des pièces préalablement créées dans le catalogue.",fields:[{label:"Type de mouvement",key:"movement_type",type:"select",options:["Réception","Sortie pour intervention","Installation sur équipement","Retour de pièce non utilisée","Transfert entrant","Transfert sortant","Inventaire","Ajustement positif","Ajustement négatif","Mise au rebut"],required:true},{label:"Quantité mouvementée",key:"movement_quantity",type:"number",required:true},{label:"Motif / intervention",key:"movement_reason",type:"textarea",required:true},{label:"Référence intervention",key:"movement_reference",type:"text",required:false}]}
   ];
   function ensurePredefinedRegisters(){
     db.registers=Array.isArray(db.registers)?db.registers:[];
