@@ -1,12 +1,12 @@
-/** QUALEXA DEVI — Outils structurés d’investigation, version 1.18. */
+/** QUALEXA DEVI — Outils structurés d’investigation, version 1.19. */
 export const INVESTIGATION_METHODS = Object.freeze([
- {id:"ishikawa",label:"Ishikawa 5M / 6M",kind:"category",groups:["Matière","Matériel","Méthode","Main-d’œuvre","Milieu","Mesure"]},
- {id:"five-why",label:"5 Why — profondeur libre",kind:"why"},
- {id:"causal-tree",label:"Arbre des causes",kind:"tree"},
- {id:"qqoqccp",label:"QQOQCCP",kind:"qqoqccp"},
- {id:"timeline",label:"Chronologie",kind:"timeline"},
- {id:"brainstorming",label:"Brainstorming",kind:"free"},
- {id:"documentary-analysis",label:"Analyse documentaire / preuves",kind:"evidence"}
+ {id:"ishikawa",label:"Ishikawa 5M / 6M",kind:"category",description:"Organise les hypothèses par familles de causes sans présumer de la cause racine.",guidance:"Matière · Matériel · Méthode · Main-d’œuvre · Milieu · Mesure",groups:["Matière","Matériel","Méthode","Main-d’œuvre","Milieu","Mesure"]},
+ {id:"five-why",label:"5 Why — profondeur libre",kind:"why",description:"Remonte d’un fait observé vers les causes successives en s’appuyant sur des éléments vérifiables.",guidance:"Un pourquoi par niveau ; rattacher les réponses aux faits et preuves disponibles."},
+ {id:"causal-tree",label:"Arbre des causes",kind:"tree",description:"Représente plusieurs enchaînements et combinaisons de facteurs ayant contribué à l’événement.",guidance:"Créer des branches distinctes et relier chaque facteur à son élément parent."},
+ {id:"qqoqccp",label:"QQOQCCP",kind:"qqoqccp",description:"Structure la collecte des faits avant toute analyse causale.",guidance:"Qui · Quoi · Où · Quand · Comment · Combien · Pourquoi."},
+ {id:"timeline",label:"Chronologie",kind:"timeline",description:"Reconstitue la séquence des opérations, décisions, contrôles et constats.",guidance:"Renseigner date et heure pour chaque fait ; distinguer faits établis et hypothèses."},
+ {id:"brainstorming",label:"Brainstorming",kind:"free",description:"Collecte les hypothèses de l’équipe avant leur tri et leur vérification.",guidance:"Enregistrer les propositions séparément ; aucune hypothèse n’est une cause confirmée."},
+ {id:"documentary-analysis",label:"Analyse documentaire / preuves",kind:"evidence",description:"Examine les enregistrements, procédures, données et pièces associées à l’événement.",guidance:"Associer chaque élément à une référence documentaire et à une conclusion vérifiable."}
 ]);
 const txt=v=>String(v??"").trim();
 export function createInvestigation(methodId,{title,problem,createdBy,at=new Date().toISOString()}={}){
