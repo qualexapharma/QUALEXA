@@ -8,7 +8,6 @@ import { normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord }
 import { canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility } from "./solutions/elogbook/services/operation-workflow-policy.js";
 import { prepareOperationRejection, prepareOperationCorrection } from "./solutions/elogbook/services/operation-transitions.js";
 import { DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure } from "./solutions/elogbook/services/operation-catalog.js";
-import { mountDevi } from "./solutions/devi/devi-app.js";
 
 // Le catalogue métier extrait est injecté avant le chargement du runtime classique.
 window.QUALEXA_OPERATION_CATALOG = Object.freeze({ DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure });
@@ -63,7 +62,7 @@ function renderModuleWorkspace() {
   detail.setAttribute("aria-live", "polite");
   hub.append(detail);
 
-  grid.addEventListener("click", event => {
+  grid.addEventListener("click", async event => {
     const button = event.target.closest("[data-open-module]");
     if (!button) return;
     const id = button.dataset.openModule;
@@ -77,9 +76,33 @@ function renderModuleWorkspace() {
       detail.classList.add("hidden");
       let workspace = hub.querySelector("#deviWorkspace");
       if (!workspace) { workspace = document.createElement("section"); workspace.id = "deviWorkspace"; hub.append(workspace); }
-      mountDevi(workspace);
-      workspace.addEventListener("devi:back", () => { workspace.replaceChildren(); grid.classList.remove("hidden"); }, { once: true });
       workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+      try {
+        // DEVI est chargé à la demande : une erreur dans ce module ne doit
+        // jamais empêcher le portail, E-Logbook ou l'authentification de démarrer.
+        const { mountDevi } = await import("./solutions/devi/devi-app.js");
+        mountDevi(workspace);
+        workspace.addEventListener("devi:back", () => {
+          workspace.replaceChildren();
+          grid.classList.remove("hidden");
+        }, { once: true });
+      } catch (error) {
+        console.error("[QUALEXA DEVI] Échec du chargement du module.", error);
+        workspace.replaceChildren();
+        const panel = document.createElement("div");
+        panel.className = "local-mode-banner";
+        panel.setAttribute("role", "alert");
+        panel.textContent = "QUALEXA DEVI n’a pas pu être chargé. Le portail et les autres modules restent disponibles.";
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "secondary";
+        back.textContent = "← Retour aux modules";
+        back.addEventListener("click", () => {
+          workspace.replaceChildren();
+          grid.classList.remove("hidden");
+        }, { once: true });
+        workspace.append(panel, back);
+      }
       return;
     }
     const module = modules.find(item => item[0] === id);
