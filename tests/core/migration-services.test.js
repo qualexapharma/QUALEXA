@@ -59,6 +59,7 @@ test("local database adapter reads legacy v2 data and retains business records",
   assert.equal(loaded.users[0].id, "local-admin");
   assert.equal(loaded.entries[0].id, "op1");
   assert.ok(storage.getItem("elogbook_local_gmp_v3"));
+  assert.equal(loaded.db_revision, 1, "load persists one revision like the legacy runtime");
 });
 
 test("permission service enforces company and structure scope", () => {
@@ -98,4 +99,74 @@ test("signature policy blocks missing identity and allows eligible realization",
   const permissions = { canVerifyStructure: () => false, canSeeEntry: () => false };
   assert.equal(getSignatureEligibility(entry, null, permissions).allowed, false);
   assert.deepEqual(getSignatureEligibility(entry, { id: "u1" }, permissions), { allowed: true, stage: "realization", reason: "" });
+});
+
+
+test("local database adapter migrates cleaning settings to the legacy target shape", () => {
+  const storage = memoryStorage({
+    elogbook_local_gmp_v3: JSON.stringify({
+      users: [], equipment: [], entries: [], audit_events: [],
+      companies: [{ id: "c1", name: "Site A" }],
+      settings: { cleaning_validity_days: 5, company_structure: {} }
+    })
+  });
+  const adapter = createLocalDatabase({
+    storage,
+    adminSeed: { id: "local-admin", username: "admin", role: "global_admin" },
+    departments: ["Production", "Contrôle qualité"],
+    now: () => new Date("2026-12-20T08:00:00Z")
+  });
+  const loaded = adapter.load();
+
+  assert.deepEqual(loaded.settings.company_structure, {
+    "c1::Production": { cleaning_max_days: 5 },
+    "c1::Contrôle qualité": { cleaning_max_days: 5 }
+  });
+  assert.equal(Object.hasOwn(loaded.settings, "cleaning_validity_days"), false);
+  assert.equal(loaded.db_revision, 1);
+});
+
+test("local database adapter converts legacy per-structure cleaning setting names", () => {
+  const storage = memoryStorage({
+    elogbook_local_gmp_v3: JSON.stringify({
+      settings: { company_structure: { "c1::Production": { cleaning_validity_days: "12" } } }
+    })
+  });
+  const adapter = createLocalDatabase({
+    storage,
+    adminSeed: { id: "local-admin", username: "admin", role: "global_admin" },
+    departments: ["Production"]
+  });
+  const loaded = adapter.load();
+  assert.deepEqual(loaded.settings.company_structure["c1::Production"], { cleaning_max_days: 12 });
+});
+
+test("local database save increments revision and restores data after storage failure", () => {
+  let failWrites = false;
+  const storage = {
+    value: null,
+    getItem() { return this.value; },
+    setItem(key, value) {
+      if (failWrites) throw new Error("quota exceeded");
+      this.value = value;
+    }
+  };
+  const notices = [];
+  const adapter = createLocalDatabase({
+    storage,
+    adminSeed: { id: "local-admin", username: "admin", role: "global_admin" },
+    saveNotice: error => notices.push(error.message)
+  });
+  const data = adapter.load();
+  assert.equal(data.db_revision, 1);
+  data.settings.example = "before";
+  assert.equal(adapter.save(data), true);
+  assert.equal(data.db_revision, 2);
+
+  data.settings.example = "uncommitted";
+  failWrites = true;
+  assert.equal(adapter.save(data), false);
+  assert.equal(data.db_revision, 2);
+  assert.equal(data.settings.example, "before");
+  assert.deepEqual(notices, ["quota exceeded"]);
 });
