@@ -1,7 +1,7 @@
 /**
  * Adaptateur de persistance localStorage pour la migration E-Logbook.
- * Reproduit les règles de normalisation de l'ancien loadDB sans changer
- * la clé ni le format des données. Il n'est pas encore branché à l'UI.
+ * Les règles de chargement sont alignées sur loadDB() historique.
+ * Ce module reste parallèle au runtime historique jusqu'à validation complète.
  */
 export const LEGACY_LOCAL_KEY = "elogbook_local_gmp_v3";
 export const LEGACY_KEYS = ["elogbook_local_gmp_v2", "elogbook_local_gmp_v1"];
@@ -21,7 +21,8 @@ export function createLocalDatabase({
 
   const emptyDatabase = () => ({
     users: [], equipment: [], entries: [], audit_events: [], operation_counters: {},
-    reference_counters: {}, settings: { cleaning_validity_days: 7, company_structure: {} },
+    reference_counters: {}, db_revision: 0,
+    settings: { cleaning_validity_days: 7, company_structure: {} },
     companies: [{ id: "company-default", name: "Entreprise par défaut" }],
     structures: [], registers: [], operation_events: []
   });
@@ -51,6 +52,7 @@ export function createLocalDatabase({
           audit_events: Array.isArray(saved.audit_events) ? saved.audit_events : [],
           operation_counters: saved.operation_counters || {},
           reference_counters: saved.reference_counters || {},
+          db_revision: Number(saved.db_revision) || 0,
           settings: { ...empty.settings, ...(saved.settings || {}) },
           companies: Array.isArray(saved.companies) && saved.companies.length ? saved.companies : empty.companies,
           structures: Array.isArray(saved.structures) ? saved.structures : [],
@@ -85,7 +87,8 @@ export function createLocalDatabase({
       if (!entry.system_entered_at) entry.system_entered_at = entry.created_at || now().toISOString();
     });
 
-    data.companies = Array.isArray(data.companies) && data.companies.length ? data.companies : [{ id: "company-default", name: "Entreprise par défaut" }];
+    data.companies = Array.isArray(data.companies) && data.companies.length
+      ? data.companies : [{ id: "company-default", name: "Entreprise par défaut" }];
     const defaultCompany = data.companies[0].id;
     data.users.forEach(user => { if (user.role !== "global_admin" && !user.company_id) user.company_id = defaultCompany; });
     data.equipment.forEach(item => { if (!item.company_id) item.company_id = defaultCompany; });
@@ -100,9 +103,16 @@ export function createLocalDatabase({
       const legacyDays = Number(data.settings.cleaning_validity_days);
       const migratedDays = Number.isFinite(legacyDays) && legacyDays >= 0 ? legacyDays : 7;
       for (const company of data.companies) for (const department of departments) {
-        data.settings.company_structure[`${company.id}::${department}`] = { cleaning_validity_days: migratedDays };
+        data.settings.company_structure[`${company.id}::${department}`] = { cleaning_max_days: migratedDays };
       }
     }
+    for (const config of Object.values(data.settings.company_structure)) {
+      if (config && config.cleaning_max_days === undefined && config.cleaning_validity_days !== undefined) {
+        config.cleaning_max_days = Number(config.cleaning_validity_days) || 0;
+      }
+      if (config) delete config.cleaning_validity_days;
+    }
+    delete data.settings.cleaning_validity_days;
 
     assignMissingOperationCodes(data);
     ensurePredefinedRegisters(data);
@@ -121,10 +131,20 @@ export function createLocalDatabase({
   }
 
   function save(data) {
+    if (!data || typeof data !== "object") throw new TypeError("Une base de données valide est obligatoire.");
+    const previous = JSON.stringify(data);
     try {
+      data.db_revision = (Number(data.db_revision) || 0) + 1;
       storage.setItem(key, JSON.stringify(data));
       return true;
     } catch (error) {
+      try {
+        const restored = JSON.parse(previous);
+        for (const property of Object.keys(data)) delete data[property];
+        Object.assign(data, restored);
+      } catch (restoreError) {
+        saveNotice(restoreError);
+      }
       saveNotice(error);
       return false;
     }
