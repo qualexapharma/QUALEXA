@@ -76,3 +76,25 @@
 .dv-plan-progress span{display:block;height:100%;background:#16877e;border-radius:20px}
 .dv-plan-dialog .dv-form select[multiple]{min-height:75px}
 @media(max-width:650px){.dv-plan-summary{grid-template-columns:1fr}.dv-plan-dialog .dv-title{align-items:flex-start}}
+
+/* Plan d'action : tableau de pilotage et extraction */
+.dv-plan-dialog{width:min(1500px,98vw);max-height:96vh}
+.dv-plan-dialog .dv-dialog-inner{max-height:96vh;padding:22px}
+.dv-plan-dialog .dv-title{align-items:center}
+.dv-plan-dialog .dv-card{padding:18px;margin:14px 0}
+.dv-plan-dialog .dv-card h3{font-size:14px;color:var(--navy);margin:0 0 14px}
+.dv-plan-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.dv-plan-summary article{display:flex;flex-direction:column;gap:5px;background:#f1f6fa;border:1px solid var(--line);border-radius:10px;padding:13px}
+.dv-plan-summary b{font-size:23px;color:var(--navy)}
+.dv-plan-summary span{font-size:10px;color:var(--muted)}
+.dv-plan-table-wrap{max-height:48vh;border:1px solid var(--line);border-radius:9px}
+.dv-plan-table{min-width:1500px!important}
+.dv-plan-table th{position:sticky;top:0;background:#edf3f8;z-index:1}
+.dv-plan-table td{max-width:220px;min-width:90px;vertical-align:top}
+.dv-plan-table .dv-plan-action-cell{min-width:220px;max-width:300px}
+.dv-plan-table select{max-width:190px;min-width:155px;border:1px solid #dce4ec;border-radius:7px;padding:7px;background:white;font:inherit;font-size:10px}
+.dv-plan-late{color:#b42318;font-weight:800}
+.dv-plan-progress{height:7px;min-width:75px;background:#e8edf2;border-radius:20px;overflow:hidden;margin:3px 0 5px}
+.dv-plan-progress span{display:block;height:100%;background:#16877e;border-radius:20px}
+.dv-plan-dialog .dv-form select[multiple]{min-height:75px}
+@media(max-width:650px){.dv-plan-summary{grid-template-columns:1fr}.dv-plan-dialog .dv-title{align-items:flex-start}}
