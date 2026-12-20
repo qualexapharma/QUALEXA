@@ -1,0 +1,8 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {requestStageTransition,decideStageTransition,approveFinalClosure} from "../../src/solutions/devi/workflow-approval.js";
+const base=()=>({stage:"À compléter",status:"À compléter",history:[],actions:[],containment:[]});
+test("transition séquentielle obligatoire",()=>{assert.throws(()=>requestStageTransition(base(),"Investigation",{actor:"AQ",reason:"Avancer"}),/sautée/);assert.equal(requestStageTransition(base(),"Qualification AQ",{actor:"AQ",reason:"Revue"}).pendingTransition.to,"Qualification AQ")});
+test("auto-approbation interdite",()=>{const d=requestStageTransition(base(),"Qualification AQ",{actor:"AQ1",reason:"Revue"});assert.throws(()=>decideStageTransition(d,{decision:"Approuvée",approver:"AQ1",comment:"OK"}),/auto-approbation/)});
+test("approbation de transition",()=>{const d=requestStageTransition(base(),"Qualification AQ",{actor:"AQ1",reason:"Revue"}),u=decideStageTransition(d,{decision:"Approuvée",approver:"AQ2",comment:"Conforme"});assert.equal(u.stage,"Qualification AQ");assert.equal(u.history.at(-1).action,"STAGE_TRANSITION_APPROVED")});
+test("clôture refuse action ouverte",()=>{const d=base();d.stage="Approbation finale";d.actions=[{status:"Terminée — vérification requise"}];assert.throws(()=>approveFinalClosure(d,{approver:"AQ",comment:"Clôture"}),/actions restent/)});
+test("clôture finale avec contrôles terminés",()=>{const d=base();d.stage="Approbation finale";d.actions=[{status:"Vérifiée"}];assert.equal(approveFinalClosure(d,{approver:"AQ",comment:"Dossier complet"}).status,"Clôturée")});

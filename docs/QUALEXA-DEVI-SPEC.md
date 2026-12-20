@@ -187,3 +187,15 @@ Le prototype local comprend une première interface de navigation, déclaration 
 
 ### Limites 1.21
 - Le suivi de réinvestigation est enregistré mais sa création automatique reste à intégrer au workflow. Les signatures CORE et les contrôles d'accès ne sont pas encore intégrés. Prototype local non validé GxP.
+
+
+## Version 1.22 — Workflow et approbations
+
+- Transitions séquentielles : aucune étape ne peut être sautée et la clôture est exclue des transitions ordinaires.
+- Toute transition fait l'objet d'une demande avec étape source/cible, demandeur, motif et horodatage.
+- Approbation ou refus distinct, commenté et horodaté ; le demandeur ne peut pas approuver sa propre transition.
+- Clôture finale distincte, réservée à l'étape « Approbation finale » et conditionnée au traitement des actions, confinements et approbations des évaluations de risque/impact lorsqu'elles existent.
+- Les étapes standard sont protégées ; tout paramétrage futur doit être contrôlé et versionné.
+
+### Limites 1.22
+- Les habilitations réelles, délégations, signatures et notifications nécessitent QUALEXA CORE. Prototype local non validé GxP.
