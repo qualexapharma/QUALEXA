@@ -84,3 +84,8 @@ Le premier workflow `QUALEXA automated tests` a été exécuté par GitHub Actio
 ## Mise à jour — 20 décembre 2026 : persistance locale
 
 Une revue comparative de l'adaptateur local a permis de corriger trois écarts avec le runtime historique : forme cible des paramètres de validité de nettoyage, gestion de `db_revision` et rollback en cas d'échec d'écriture. Des tests de régression correspondants ont été ajoutés. Le module demeure parallèle et non raccordé à l'interface ; le résultat du workflow GitHub Actions associé doit être confirmé avant de valider cette étape.
+
+
+### Mise à jour — validation de la persistance locale
+
+L'adaptateur local a été corrigé pour restaurer le dernier snapshot persisté après échec d'écriture. Le workflow GitHub Actions du commit `6246beb8a5658c82116df18eceb45e9c3f43d3f6` est terminé avec succès : 66 tests réussis, 0 échec. Cette preuve couvre la suite Node, pas encore les tests navigateur ni la parité fonctionnelle exhaustive.
