@@ -58,3 +58,5 @@
 - [ ] Raccorder après validation, puis exécuter les tests navigateur.
 
 **Statut : en cours — extraction et corrections de parité réalisées, intégration et validation non réalisées.**
+
+- [x] CI du commit `6246beb8a5658c82116df18eceb45e9c3f43d3f6` : run `50599930006`, 66/66 tests réussis.
