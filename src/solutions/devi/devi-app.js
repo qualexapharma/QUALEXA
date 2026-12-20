@@ -128,7 +128,7 @@ function aqDecision(id,choice,root){
   db.deviations.push(d);i.deviationId=d.id;i.status="Demande envoyée au déclarant";
   i.aqDecision={decision:"Déviation",at:new Date().toISOString(),by:"AQ"};
   e.deviationId=d.id;e.status="Requalifié en déviation — complétion demandée";
- }}
+ }
  save("AQ_INCIDENT_DECISION",i.number);render(root,"incidents");
 }
 function completeIncidentRequest(id,root){
