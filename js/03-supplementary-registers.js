@@ -287,7 +287,8 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     const unit=prompt("Unité de gestion (ex. L, mL, kg, g, pièce, unité) :")?.trim();if(!unit)return;
     const raw=prompt("Quantité initiale (nombre positif ou nul) :","0");if(raw===null)return;
     const opening=Number(raw);if(!Number.isFinite(opening)||opening<0){toast("Quantité initiale invalide.");return;}
-    const selectedCompany=$("registerAdminCompany")?.value||currentUser.company_id;const selectedStructure=$("registerAdminStructure")?.value||currentUser.structure_id;const companyId=isAdmin()?selectedCompany:currentUser.company_id;const structureId=isAdmin()?selectedStructure:currentUser.structure_id;
+    const selectedCompany=$("registerAdminCompany")?.value||currentUser.company_id;const selectedStructure=$("registerAdminStructure")?.value||currentUser.structure_id;const companyId=isAdmin()?selectedCompany:currentUser.company_id;let structureId=isAdmin()?selectedStructure:currentUser.structure_id;
+    if(isModerator()&&!structureId){const options=(db.structures||[]).filter(x=>x.company_id===companyId&&x.active!==false);const choice=prompt("Numéro de la structure :\n"+options.map((x,i)=>(i+1)+". "+x.name).join("\n"));if(choice===null)return;const index=Number(choice)-1;if(!Number.isInteger(index)||!options[index]){toast("Structure invalide.");return;}structureId=options[index].id;}
     const structure=(db.structures||[]).find(x=>x.id===structureId&&x.company_id===companyId);
     if(!isAdmin()&&!structure){toast("Structure du compte introuvable.");return;}
     const item={id:localId(),code:nextReadableReference(kind==="reagent"?"REA":"PDR"),designation:designation.trim(),reference:reference.trim(),unit,opening_quantity:opening,company_id:companyId,structure_id:structureId,department:structure?.name||currentUser.department,status:"Disponible",active:true,created_at:new Date().toISOString(),created_by_id:currentUser.id,created_by_name:currentUser.full_name};
