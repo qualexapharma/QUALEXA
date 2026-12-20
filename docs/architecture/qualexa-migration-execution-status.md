@@ -89,3 +89,8 @@ Une revue comparative de l'adaptateur local a permis de corriger trois écarts a
 ### Mise à jour — validation de la persistance locale
 
 L'adaptateur local a été corrigé pour restaurer le dernier snapshot persisté après échec d'écriture. Le workflow GitHub Actions du commit `6246beb8a5658c82116df18eceb45e9c3f43d3f6` est terminé avec succès : 66 tests réussis, 0 échec. Cette preuve couvre la suite Node, pas encore les tests navigateur ni la parité fonctionnelle exhaustive.
+
+
+### Mise à jour — authentification locale
+
+La politique de connexion a été extraite dans un module ES et raccordée au script historique par injection depuis le point d'entrée. Le fallback historique reste disponible. Les tests de connexion (compte inconnu/désactivé, verrouillage, expiration et succès) sont passés dans GitHub Actions : 72/72. Le stockage des mots de passe et le cycle de vie complet des sessions ne sont pas encore migrés ni validés.
