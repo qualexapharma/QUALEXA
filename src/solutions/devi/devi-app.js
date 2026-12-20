@@ -20,8 +20,8 @@ const table=(heads,rows)=>rows.length?'<div class="dv-table-wrap"><table><thead>
 const dateLabel=value=>value?new Date(value).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"—";
 const deviationExportRows=()=>db.deviations.map(d=>({
  "Référence":d.number||"",
- "Date d’initiation (système)":dateLabel(d.createdAt),
- "Date d’acceptation AQ":dateLabel(d.aqAcceptedAt),
+ "Date d’initiation (système)":d.createdAt||"",
+ "Date d’acceptation AQ":d.aqAcceptedAt||"",
  "Désignation":d.designation||d.product||d.affectedElement||"",
  "N° de lot":d.lots||"",
  "Description de la déviation":d.description||"",
@@ -35,7 +35,7 @@ const csvCell=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
 function exportDeviationsCSV(){
  const rows=deviationExportRows(),headers=Object.keys(rows[0]||{"Référence":"","Date d’initiation (système)":"","Date d’acceptation AQ":"","Désignation":"","N° de lot":"","Description de la déviation":"","Quantité impactée":"","Causes définies":"","Type":"","Classification finale":"","Statut":""});
  const csv="\uFEFF"+[headers.map(csvCell).join(";"),...rows.map(row=>headers.map(key=>csvCell(row[key])).join(";"))].join("\r\n");
- const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="QUALEXA_DEVI_suivi_deviations_"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);save("DEVIATIONS_EXPORTED_CSV",rows.length+" dossier(s)");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="QUALEXA_DEVI_suivi_deviations_"+new Date().toISOString().slice(0,10)+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);save("DEVIATIONS_EXPORTED_CSV",rows.length+" dossier(s)");
 }
 function exportDeviationsPDF(){
  const rows=deviationExportRows();if(!rows.length){alert("Aucune déviation à exporter.");return}
