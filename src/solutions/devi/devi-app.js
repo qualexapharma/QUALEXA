@@ -126,7 +126,7 @@ function workspaceSvg(workspace){
   let svg='<svg class="dv-workspace-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Diagramme Ishikawa 6M"><defs><marker id="w-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#39718e"/></marker></defs><path d="M'+spineStart+' '+spineY+' H'+spineEnd+'" stroke="#39718e" stroke-width="4" marker-end="url(#w-arrow)"/><rect x="'+effectX+'" y="'+(spineY-54)+'" width="175" height="108" rx="12" fill="#e8f2f8" stroke="#39718e" stroke-width="2"/><text x="'+(effectX+12)+'" y="'+(spineY-23)+'" class="ws-label">EFFET / PROBLÈME</text>';
   svg+='<text x="'+(effectX+12)+'" y="'+(spineY+5)+'" class="ws-text">'+esc((workspace.problem||"Problème à analyser").slice(0,25))+'</text>';
   groups.forEach((group,i)=>{
-   const upper=i<3,x=220+i*235,y=upper?110:430,branchX=x+65;
+   const upper=i<3,x=220+(i%3)*235,y=upper?110:430,branchX=x+65;
    svg+='<path d="M'+branchX+' '+y+' L'+(branchX+90)+' '+spineY+'" stroke="#39718e" stroke-width="2.5"/><text x="'+branchX+'" y="'+(upper?y-18:y+25)+'" text-anchor="middle" class="ws-label">'+esc(group.toUpperCase())+'</text>';
    const causes=entries.filter(e=>e.group===group);
    causes.slice(0,5).forEach((e,j)=>{const ty=upper?y+25+j*27:y-65-j*27;svg+='<circle cx="'+branchX+'" cy="'+ty+'" r="4" fill="#0e7490"/><text x="'+(branchX+10)+'" y="'+(ty+4)+'" class="ws-text">'+esc(e.content.slice(0,27))+'</text>'});
@@ -145,7 +145,7 @@ function workspaceSvg(workspace){
   let svg='<svg class="dv-workspace-svg" viewBox="0 0 '+width+' '+H+'" role="img" aria-label="Arbre des cinq pourquoi">';
   for(let d=0;d<=5;d++)if(d<=maxDepth||d===0)svg+='<text x="'+(16+d*(NW+CG)+NW/2)+'" y="24" text-anchor="middle" class="ws-label">'+(d===0?"PROBLÈME":"POURQUOI "+d)+'</text>';
   entries.forEach(e=>{const p=positions.get(e.parentId||"problem"),q=positions.get(e.id);if(p&&q)svg+='<path d="M'+(p.x+NW)+' '+p.y+' C'+(p.x+NW+CG/2)+' '+p.y+' '+(q.x-CG/2)+' '+q.y+' '+q.x+' '+q.y+'" fill="none" stroke="#6475c7" stroke-width="2"/>'});
-  [root,...entries].forEach(n=>{const p=positions.get(n.id);if(!p)return;const depth=n.id==="problem"?0:n.depth||1,fill=n.rootCause?"#fff0f0":"#f5f7ff",stroke=n.rootCause?"#e05a68":"#6475c7";svg+='<rect x="'+p.x+'" y="'+(p.y-30)+'" width="'+NW+'" height="60" rx="9" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/><text x="'+(p.x+10)+'" y="'+(p.y-5)+'" class="ws-text">'+esc(n.content.slice(0,24))+'</text><text x="'+(p.x+10)+'" y="'+(p.y+15)+'" class="ws-muted">'+(n.rootCause?"CAUSE RACINE":depth===0?"EFFET":"POURQUOI "+depth)+'</text>'});
+  [root,...entries].forEach(n=>{const p=positions.get(n.id);if(!p)return;const depth=n.id==="problem"?0:n.depth||1,fill=n.rootCause?"#fff0f0":"#f5f7ff",stroke=n.rootCause?"#e05a68":"#6475c7";svg+='<rect x="'+p.x+'" y="'+(p.y-30)+'" width="'+NW+'" height="60" rx="9" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/><text x="'+(p.x+10)+'" y="'+(p.y-5)+'" class="ws-text">'+('<title>'+esc(n.content)+'</title>')+esc(n.content.length>22?n.content.slice(0,21)+"…":n.content)+'</text><text x="'+(p.x+10)+'" y="'+(p.y+15)+'" class="ws-muted">'+(n.rootCause?"CAUSE RACINE":depth===0?"EFFET":"POURQUOI "+depth)+'</text>'});
   return svg+'</svg>';
  }
  return '<div class="dv-workspace-list">'+entries.map(e=>'<article><b>'+esc(e.dimension||e.date||"Élément")+'</b><p>'+esc(e.content)+'</p></article>').join("")+'</div>';
