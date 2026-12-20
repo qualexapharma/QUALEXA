@@ -1,3 +1,10 @@
+## Version 9.37
+
+- Mise à jour du sous-titre du registre principal : « Registre des équipements et des opérations générales ».
+- Renommage du domaine « Autres opérations historiques » en « Autres opérations ».
+- Retrait du type « Line Clearance » de la liste des types d’opération.
+- Mise à jour des tests du catalogue d’opérations et de la version affichée.
+
 ## Version 9.36
 
 - Suppression du principe de catalogue préalable pour les réactifs et les pièces de rechange : les déclarations sont désormais créées directement dans leur registre de mouvements.
