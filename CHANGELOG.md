@@ -1,3 +1,12 @@
+## Version 9.34
+
+- Ajout des catalogues distincts des réactifs et des pièces de rechange, avec création préalable des articles et stock initial.
+- Ajout des registres de mouvements réactifs et pièces : article obligatoire, unité reprise de la fiche, quantité, motif et référence documentaire/intervention.
+- Contrôle du stock disponible avant les sorties/consommations ; le stock restant est calculé à partir du stock initial et des mouvements vérifiés AQ.
+- Les mouvements en brouillon ou non vérifiés AQ ne modifient pas le stock calculé. Les opérations annulées ne sont plus comptabilisées.
+- Modification de l’unité bloquée après l’existence d’un mouvement afin de préserver l’historique des quantités.
+- Ajout d’un paramètre d’accès indépendant au registre principal par entreprise et structure.
+
 ## Version 9.33
 
 - Revue de cohérence v9.32 : création/modification d’équipement réservée au modérateur entreprise et à l’administrateur ; code équipement immuable.
