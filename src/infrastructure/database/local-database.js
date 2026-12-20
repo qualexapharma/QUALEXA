@@ -20,6 +20,7 @@ export function createLocalDatabase({
   if (!storage || !adminSeed) throw new TypeError("storage et adminSeed sont obligatoires.");
 
   let lastPersistedSnapshot = null;
+  let lastLoadError = null;
 
   const emptyDatabase = () => ({
     users: [], equipment: [], entries: [], audit_events: [], operation_counters: {},
@@ -39,6 +40,7 @@ export function createLocalDatabase({
 
   function load() {
     let data;
+    lastLoadError = null;
     try {
       let raw = storage.getItem(key);
       if (!raw) for (const legacyKey of LEGACY_KEYS) { raw = storage.getItem(legacyKey); if (raw) break; }
@@ -62,7 +64,9 @@ export function createLocalDatabase({
           operation_events: Array.isArray(saved.operation_events) ? saved.operation_events : []
         };
       } else data = emptyDatabase();
-    } catch {
+    } catch (error) {
+      // Fail closed: ne jamais remplacer silencieusement une sauvegarde illisible.
+      lastLoadError = { code: "DATABASE_JSON_INVALID", message: "La sauvegarde locale est illisible ; aucune donnée existante n'a été écrasée.", cause: error?.name || "Error" };
       data = emptyDatabase();
     }
 
@@ -128,8 +132,8 @@ export function createLocalDatabase({
         structure.company_id === equipment.company_id && structure.name === equipment.department && structure.active !== false);
       if (!exact && byCompanyAndName) equipment.structure_id = byCompanyAndName.id;
     }
-    lastPersistedSnapshot = JSON.stringify(data);
-    save(data);
+    lastPersistedSnapshot = lastLoadError ? null : JSON.stringify(data);
+    if (!lastLoadError) save(data);
     return data;
   }
 
@@ -155,5 +159,5 @@ export function createLocalDatabase({
     }
   }
 
-  return { load, save, emptyDatabase, normalizeDepartment };
+  return { load, save, emptyDatabase, normalizeDepartment, getLastLoadError: () => lastLoadError };
 }
