@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {buildTrendSeries,findSimilarityCandidates} from "../../src/solutions/devi/trends.js";
+test("agrège les déviations par mois et criticité",()=>{const r=buildTrendSeries([{createdAt:"2026-02-01",risk:{severity:"Majeure"}},{createdAt:"2026-02-20",risk:{severity:"Majeure"}}]);assert.equal(r[0].count,2)});
+test("propose des similarités sans confirmer la récurrence",()=>{const r=findSimilarityCandidates([{id:"a",product:"X",description:"écart température mélange cuve"},{id:"b",product:"X",description:"écart température mélange cuve"}]);assert.equal(r[0].status,"À examiner — récurrence non confirmée")});

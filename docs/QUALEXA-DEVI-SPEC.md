@@ -222,3 +222,34 @@ Le prototype local comprend une première interface de navigation, déclaration 
 
 ### Limites 1.24
 - Le module enregistre les métadonnées uniquement. Le stockage binaire sécurisé, antivirus, empreinte cryptographique, contrôle d'accès, signature, conservation légale et archivage électronique pérenne restent à intégrer. Prototype non validé GxP.
+
+
+## Version 1.25 — Tableau de bord et indicateurs
+- Calcul centralisé des KPI : événements, incidents ouverts, déviations ouvertes, déviations critiques ouvertes, déviations clôturées, actions en retard et confinements en retard.
+- Filtres de périmètre par entreprise, structure, département, produit, criticité, statut et période pour les déviations ; périmètre entreprise/structure/période pour les événements.
+- Comptage des déviations par criticité, y compris les dossiers non évalués.
+- Les calculs sont en lecture seule et ne modifient aucun dossier.
+- Limite : les KPI incidents ne sont pas encore tous filtrés par le même périmètre que les déviations ; le tableau de bord reste un module métier non raccordé à CORE ni à une source de production validée.
+
+## Version 1.26 — Tendances et similarités candidates
+- Séries temporelles par mois, trimestre ou année, groupables par criticité, produit, département, équipement ou type.
+- Recherche de dossiers potentiellement similaires par description et attributs partagés (produit, équipement, département, lots).
+- Score de similarité indicatif et dimensions concordantes restitués pour revue humaine.
+- Aucun rapprochement ne confirme automatiquement une récidive, une cause ou une déviation liée.
+- Comparaison de tendances normalisées par volume de production à connecter ultérieurement à une source fiable ; aucun taux ne doit être calculé sans dénominateur documenté.
+- Limite : les séries et scores sont des fonctions de calcul ; interface analytique, filtres complets et validation de la méthode de détection restent à réaliser.
+
+## Version 1.27 — Configuration AQ versionnée
+- Validation de la structure de la grille G×O×D : cinq niveaux par dimension, cotations uniques de 1 à 5, libellés requis et trois seuils continus couvrant NPR 1 à 125.
+- Création d'une version brouillon avec identifiant de version, auteur, motif et instantané de configuration.
+- Approbation séparée par une personne différente de l'auteur, avec commentaire et horodatage.
+- Activation uniquement après approbation, avec conservation de la version précédente remplacée.
+- Les dossiers existants conservent leur instantané de grille et ne sont pas recalculés automatiquement.
+- Limite : ce module constitue le socle métier ; il n'est pas encore branché à l'écran de configuration existant ni à l'identité/habilitation CORE. Les seuils de démonstration restent non approuvés.
+
+## Version 1.28 — Sécurité et matrice des habilitations
+- Matrice de permissions par profils DEVI : déclarant, responsable, investigateur, responsable d'action, AQ opérationnel, AQ manager, AQ administrateur et administrateur QUALEXA.
+- Contrôle de permission explicite pour chaque opération métier sensible.
+- Vérification du périmètre entreprise et des structures autorisées avant accès à une ressource.
+- Séparation des tâches pour les approbations : le demandeur ne peut pas approuver sa propre demande.
+- Limite critique : cette matrice est une référence métier locale, non un mécanisme de sécurité effectif. Les rôles, sessions, contrôles serveur, isolation multi-tenant et signatures doivent être fournis par QUALEXA CORE avant tout usage réel.

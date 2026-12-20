@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {authorize,canApprove} from "../../src/solutions/devi/permissions.js";
+test("applique rôle et périmètre entreprise/structure",()=>{assert.equal(authorize({roles:["aq-operationnel"],permission:"risk:assess",companyId:"C1",resourceCompanyId:"C1",allowedStructures:["M1"],resourceStructureId:"M1"}).allowed,true);assert.equal(authorize({roles:["aq-operationnel"],permission:"risk:assess",companyId:"C1",resourceCompanyId:"C2"}).allowed,false)});
+test("empêche l'auto-approbation",()=>{assert.equal(canApprove({actorId:"u1",requesterId:"u1",roles:["aq-manager"]}),false);assert.equal(canApprove({actorId:"u2",requesterId:"u1",roles:["aq-manager"]}),true)});

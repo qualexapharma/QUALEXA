@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {buildDashboard,filterDeviations} from "../../src/solutions/devi/dashboard.js";
+test("filtre les déviations par site et criticité",()=>{const d=[{id:"1",structureId:"M1",risk:{severity:"Critique"}},{id:"2",structureId:"M2",risk:{severity:"Mineure"}}];assert.equal(filterDeviations(d,{structureId:"M1",severity:"Critique"}).length,1)});
+test("calcule les KPI sans modifier les dossiers",()=>{const d=[{id:"d",status:"Ouverte",risk:{severity:"Critique"},actions:[{dueDate:"2020-01-01",status:"À faire"}]}];const r=buildDashboard({deviations:d,today:"2026-01-01"});assert.equal(r.kpis.criticalOpen,1);assert.equal(r.kpis.overdueActions,1);assert.equal(d[0].actions[0].status,"À faire")});
