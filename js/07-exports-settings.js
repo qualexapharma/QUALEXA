@@ -3,14 +3,14 @@
   function getArchive(){
     const createSnapshot=window.QUALEXA_ARCHIVE_SERVICE?.createArchiveSnapshot;
     if(typeof createSnapshot==="function")return createSnapshot(db,{
-      application:"E-Logbook GMP",version:"9.42",schemaVersion:4,
+      application:"E-Logbook GMP",version:"10.01",schemaVersion:4,
       mode:"Local – stockage navigateur",
       exportedAt:new Date().toISOString(),
       exportedBy:currentUser?.full_name||"—",
       notice:"Export généré depuis QUALEXA E-Logbook."
     });
     const users=(db.users||[]).filter(user=>user.role!=="global_admin").map(user=>{const copy={...user};delete copy.password;return copy;});
-    return {application:"E-Logbook GMP",version:"9.42",schema_version:4,mode:"Local – stockage navigateur",exported_at:new Date().toISOString(),exported_by:currentUser?.full_name||"—",notice:"Export généré depuis QUALEXA E-Logbook.",users,companies:db.companies||[],equipment:db.equipment||[],entries:db.entries||[],audit_events:db.audit_events||[],operation_counters:db.operation_counters||{},reference_counters:db.reference_counters||{},settings:db.settings||{company_structure:{}},structures:db.structures||[],registers:db.registers||[],operation_events:db.operation_events||[],reagents:db.reagents||[],spare_parts:db.spare_parts||[]};
+    return {application:"E-Logbook GMP",version:"10.01",schema_version:4,mode:"Local – stockage navigateur",exported_at:new Date().toISOString(),exported_by:currentUser?.full_name||"—",notice:"Export généré depuis QUALEXA E-Logbook.",users,companies:db.companies||[],equipment:db.equipment||[],entries:db.entries||[],audit_events:db.audit_events||[],operation_counters:db.operation_counters||{},reference_counters:db.reference_counters||{},settings:db.settings||{company_structure:{}},structures:db.structures||[],registers:db.registers||[],operation_events:db.operation_events||[],reagents:db.reagents||[],spare_parts:db.spare_parts||[]};
   }
   function csvEscape(value){const raw=String(value??"");const numericNegative=/^-(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim());const safe=/^[=+\-@\t]/.test(raw)&&!numericNegative?"'"+raw:raw;return /[",;\r\n]/.test(safe)?'"'+safe.replace(/"/g,'""')+'"':safe;}
   function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
