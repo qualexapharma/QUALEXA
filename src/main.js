@@ -69,7 +69,8 @@ function renderModuleWorkspace() {
     if (!button) return;
     const id = button.dataset.openModule;
     if (id === "elogbook") {
-      if (typeof window.enterElogbook === "function") window.enterElogbook();
+      if (typeof window.enterElogbook === "function") { window.enterElogbook(); }
+      else { console.error("[QUALEXA] Le point d’entrée E-Logbook n’est pas exposé."); }
       return;
     }
     const module = modules.find(item => item[0] === id);
