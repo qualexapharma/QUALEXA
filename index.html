@@ -116,14 +116,7 @@
   <dialog id="detailDialog" class="detail-dialog"><div class="detail-dialog-inner"><div class="dialog-head"><div><p class="eyebrow">REGISTRE ÉLECTRONIQUE</p><h3>Détails de l’opération</h3></div><button type="button" class="icon-btn" data-close="detailDialog">×</button></div><div id="detailContent" class="detail-content"></div><div id="detailActions" class="dialog-actions"></div><div class="dialog-actions"><button type="button" class="secondary" data-close="detailDialog">Fermer</button></div></div></dialog>
   <dialog id="csvImportDialog" class="detail-dialog"><div class="detail-dialog-inner"><div class="dialog-head"><div><p class="eyebrow">IMPORTATION CSV</p><h3 id="csvImportTitle">Prévisualisation</h3></div><button type="button" class="icon-btn" id="closeCsvImport">×</button></div><p id="csvImportSummary" class="muted"></p><div id="csvImportPreview" class="table-wrap"></div><div class="notice warning">Les opérations importées restent non signées (Brouillon). Elles devront suivre le circuit normal : réalisation, vérification de la structure, puis Assurance qualité.</div><div class="dialog-actions"><button type="button" class="secondary" id="cancelCsvImport">Annuler</button><button type="button" class="primary" id="confirmCsvImport">Importer les lignes valides</button></div></div></dialog>
   <div id="toast" class="toast"></div><!-- Chargement ordonné des modules : socle, fonctionnalités, authentification et habilitations. -->
-<script src="js/01-core.js"></script>
-<script src="js/02-landing.js"></script>
-<script src="js/03-supplementary-registers.js"></script>
-<script src="js/04-app-dashboard-equipment.js"></script>
-<script src="js/05-audit.js"></script>
-<script src="js/06-operations-workflow.js"></script>
-<script src="js/07-exports-settings.js"></script>
-<script src="js/08-authentication.js"></script>
-<script src="js/10-csv-import.js"></script>
-<script src="js/09-users-permissions.js"></script>
+<!-- Point d'entrée modulaire. src/main.js conserve temporairement le runtime historique
+     comme adaptateur de compatibilité, chargé dans l'ordre d'origine. -->
+<script type="module" src="src/main.js"></script>
 </body></html>
