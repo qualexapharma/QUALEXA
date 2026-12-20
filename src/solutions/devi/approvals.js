@@ -15,8 +15,8 @@ export function submitSectionApproval(dossier,sectionKey,{actor,rationale,at=new
  const section=DEVIATION_APPROVAL_SECTIONS.find(x=>x.key===sectionKey);
  if(!section)throw new Error("Rubrique d’approbation inconnue.");
  if(!clean(actor)||!clean(rationale))throw new Error("Auteur et justification de soumission obligatoires.");
- if(sectionKey==="risk"&&!dossier.riskAssessment)throw new Error("Enregistre d’abord l’évaluation G × O × D.");
- if(sectionKey==="impact"&&!dossier.impactAssessment)throw new Error("Enregistre d’abord l’évaluation d’impact.");
+ if(sectionKey==="risk"&&!dossier.riskValidated)throw new Error("La validation AQ de l’évaluation G × O × D doit d’abord être enregistrée.");
+ if(sectionKey==="impact"&&!(dossier.impactAssessment?.approval||dossier.impactValidated))throw new Error("L’approbation AQ de l’évaluation d’impact doit d’abord être enregistrée.");
  if(sectionKey==="investigation"){
   const completed=(dossier.investigations||[]).some(x=>clean(x.conclusion));
   if(!dossier.rcaConclusion&&!completed)throw new Error("Enregistre une conclusion RCA ou la conclusion d’au moins une investigation.");
@@ -47,8 +47,13 @@ export function decideSectionApproval(dossier,sectionKey,{decision,approver,comm
  d.updatedAt=at;d.history??=[];d.history.push({at,action:"SECTION_AQ_"+decision.toUpperCase().replaceAll(" ","_"),actor:clean(approver),details:record.label+" — "+clean(comment)});
  return d;
 }
+export function isSectionApproved(dossier,sectionKey){
+ if(sectionKey==="risk"&&dossier?.riskValidated)return true;
+ if(sectionKey==="impact"&&(dossier?.impactValidated||dossier?.impactAssessment?.approval))return true;
+ return dossier?.approvals?.[sectionKey]?.status==="Approuvée";
+}
 export function canCloseDeviation(dossier){
- const missing=DEVIATION_APPROVAL_SECTIONS.filter(s=>dossier?.approvals?.[s.key]?.status!=="Approuvée").map(s=>s.label);
+ const missing=DEVIATION_APPROVAL_SECTIONS.filter(s=>!isSectionApproved(dossier,s.key)).map(s=>s.label);
  return {allowed:missing.length===0,missing};
 }
 export function closeDeviation(dossier,{actor,comment,at=new Date().toISOString()}={}){
