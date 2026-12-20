@@ -174,12 +174,28 @@
     }
     return output;
   }
+  const modularAuditRecorder = typeof window.QUALEXA_AUDIT_SERVICE?.createAuditService === "function"
+    ? window.QUALEXA_AUDIT_SERVICE.createAuditService({
+        getDatabase: () => db,
+        getCurrentUser: () => currentUser,
+        getMode: () => currentMode,
+        createId: localId,
+        nextReadableReference,
+        save: saveDB,
+        snapshotForAudit
+      })
+    : null;
   window.addEventListener("storage",event=>{
     if(event.key!==LOCAL_KEY||!event.newValue)return;
     try{const other=JSON.parse(event.newValue);if(Number(other.db_revision)>Number(db.db_revision)){dbWriteConflict=true;toast("Conflit multi-fenêtre détecté : une autre fenêtre a enregistré des données. Recharge la page avant toute nouvelle écriture.");}}
     catch(error){console.warn("Storage event ignored",error);}
   });
   function audit(action,table,id,summary,oldValue=null,newValue=null,reason="",actor=null){
+    if(modularAuditRecorder){
+      const saved=modularAuditRecorder(action,table,id,summary,oldValue,newValue,reason,actor);
+      if(saved)queueAuditHashChain();
+      return saved;
+    }
     const entry=table==="entries"?db.entries.find(e=>e.id===id):null;
     const equipment=table==="equipment"?db.equipment.find(e=>e.id===id):null;
     const user=table==="users"?db.users.find(u=>u.id===id):null;
