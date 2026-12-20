@@ -60,7 +60,10 @@ function exportDeviationsCSV(){
 function exportDeviationsPDF(){
  const rows=deviationExportRows();if(!rows.length){alert("Aucune déviation à exporter.");return}
  const headers=Object.keys(rows[0]),body=rows.map(row=>"<tr>"+headers.map(key=>"<td>"+esc(row[key])+"</td>").join("")+"</tr>").join("");
- const tableHtml='<div class="dv-table-wrap"><table class="dv-print-table"><thead><tr>'+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+ const printHeaders=["Référence","Date d’initiation<br>(système)","Date d’acceptation<br>AQ","Désignation","N° de lot","Description de la<br>déviation","Quantité<br>impactée","Causes<br>définies","Type","Classification<br>finale","Statut"];
+ const widths=["8%","9%","9%","9%","6%","16%","7%","13%","6%","9%","8%"];
+ const colgroup="<colgroup>"+widths.map(w=>'<col style="width:'+w+'">').join("")+"</colgroup>";
+ const tableHtml='<div class="dv-table-wrap dv-deviation-register-print-wrap"><table class="dv-print-table dv-deviation-register-print">'+colgroup+'<thead><tr>'+printHeaders.map(h=>"<th>"+h+"</th>").join("")+'</tr></thead><tbody>'+body+'</tbody></table></div>';
  openPrintDialog(document.querySelector(".dv-app"),{title:"QUALEXA DEVI — Registre de suivi des déviations",subtitle:"Extraction générée le "+new Date().toLocaleString("fr-FR")+" · "+rows.length+" dossier(s)",tableHtml});save("DEVIATIONS_EXPORTED_PDF",rows.length+" dossier(s)");
 }
 
