@@ -132,3 +132,17 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - Les identités sont encore saisies / simulées dans le prototype et ne sont pas contrôlées par CORE ; les preuves sont des métadonnées métier et ne constituent pas encore un dépôt documentaire sécurisé.
 - Les notifications, escalades, signatures électroniques, contrôles d'habilitation et audit trail réglementaire restent à développer.
 - Aucun blocage réel d'un lot ou d'un équipement n'est transmis à un ERP / MES ; DEVI ne réalise aucune action opérationnelle externe automatiquement.
+
+
+## Version 1.18 — Outils structurés d’investigation
+
+- Espaces distincts par méthode, titre, problème, investigateur, statut et éléments collectés.
+- Ishikawa 5M/6M avec branches catégorisées ; 5 Why à profondeur libre et arbre des causes avec liens parent-enfant.
+- QQOQCCP classé par Qui, Quoi, Où, Quand, Comment, Combien et Pourquoi.
+- Chronologie avec date/heure ; brainstorming et analyse documentaire pour la collecte structurée.
+- Auteur et horodatage conservés pour chaque contribution ; conclusion obligatoire pour terminer l’analyse.
+- AMDEC reste réservée à l’évaluation du risque et ne constitue pas une méthode RCA.
+
+### Limites 1.18
+- L’interface présente des cartes structurées et des branches liées ; l’édition graphique avancée, l’export PDF des diagrammes, les pièces jointes sécurisées et les signatures CORE restent à développer.
+- Stockage local du navigateur ; prototype non validé GxP.
