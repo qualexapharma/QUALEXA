@@ -8,7 +8,7 @@ const exports = await readFile(new URL("../../js/07-exports-settings.js", import
 
 test("la déclaration de fin est un enregistrement distinct et ne modifie pas la déclaration initiale", () => {
   assert.match(workflow, /declaration_kind:completed\?"operation_complete":"operation_in_progress"/);
-  assert.match(workflow, /operation_code:parent\.operation_code\+"-F01"/);
+  assert.match(workflow, /operation_code:nextOperationCode\(now,parent\.company_id\|\|currentUser\.company_id\|\|db\.companies\[0\]\.id\)/);\n  assert.doesNotMatch(workflow, /operation_code:parent\.operation_code\+"-F01"/);
   assert.match(workflow, /parent_entry_id:parent\.id,declaration_kind:OPERATION_DECLARATION_KIND\.END/);
   assert.match(workflow, /Déclaration distincte ; déclaration initiale conservée sans modification/);
 });
