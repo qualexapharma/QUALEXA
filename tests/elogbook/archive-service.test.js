@@ -52,7 +52,7 @@ test("la restauration d'une archive complète conserve structures et registres",
   assert.deepEqual(restored.registers, [{ id: "r1" }]);
   assert.deepEqual(restored.operation_events, [{ id: "ev1" }]);
   assert.deepEqual(restored.reference_counters, { EQ: 2 });
-  assert.equal(restored.users[0].id, "admin");
+  assert.equal(restored.users.at(-1).id, "admin");
 });
 
 test("les anciennes archives restent importables avec des collections facultatives absentes", () => {
@@ -67,5 +67,69 @@ test("les anciennes archives restent importables avec des collections facultativ
 });
 
 test("refuse une archive sans les collections minimales historiques", () => {
-  assert.throws(() => normalizeArchiveForRestore({ equipment: [] }), /ARCHIVE_EQUIPMENT_AND_ENTRIES_REQUIRED/);
+  assert.throws(() => normalizeArchiveForRestore({ equipment: [] }), /INVALID_OR_UNSUPPORTED_ARCHIVE_SCHEMA/);
+});
+
+test("l'export exclut le compte administrateur global et le mot de passe en clair", () => {
+  const archive = createArchiveSnapshot({
+    users: [
+      { id: "admin", username: "admin", role: "global_admin", password: "secret" },
+      { id: "u1", username: "alice", role: "collaborator", password: "legacy-secret", password_hash: "hash" }
+    ],
+    equipment: [], entries: []
+  });
+  assert.deepEqual(archive.users, [{ id: "u1", username: "alice", role: "collaborator", password_hash: "hash" }]);
+  assert.equal(archive.schema_version, 4);
+  assert.equal(archive.version, "9.3");
+});
+
+test("la restauration fusionne l'audit et conserve les compteurs les plus élevés", () => {
+  const currentDatabase = {
+    audit_events: [{ id: "old-audit" }, { id: "shared-audit", summary: "local" }],
+    operation_counters: { "c1::2026-12": 8, "c1::2026-11": 2 },
+    reference_counters: { "EQ::c1": 10 }
+  };
+  const archive = {
+    schema_version: 4,
+    users: [{ id: "u1", username: "alice" }],
+    equipment: [{ id: "eq1", company_id: "c1", code: "EQ-1", name: "Cuve", department: "Production" }],
+    entries: [{ id: "op1", company_id: "c1", equipment_id: "eq1", signed_at: "2026-01-01T00:00:00Z" }],
+    audit_events: [{ id: "shared-audit", summary: "archive" }, { id: "new-audit" }],
+    operation_counters: { "c1::2026-12": 4, "c1::2026-10": 5 },
+    reference_counters: { "EQ::c1": 12, "OP::c1": 3 }
+  };
+  const restored = normalizeArchiveForRestore(archive, { currentDatabase });
+  assert.deepEqual(restored.audit_events.map(event => event.id), ["old-audit", "shared-audit", "new-audit"]);
+  assert.deepEqual(restored.operation_counters, { "c1::2026-12": 8, "c1::2026-11": 2, "c1::2026-10": 5 });
+  assert.deepEqual(restored.reference_counters, { "EQ::c1": 12, "OP::c1": 3 });
+  assert.equal(restored.entries[0].realization_signed_at, "2026-01-01T00:00:00Z");
+  assert.equal(restored.entries[0].equipment_code, "EQ-1");
+});
+
+test("la restauration retire les mots de passe en clair et exige une réinitialisation si hash absent", () => {
+  const restored = normalizeArchiveForRestore({
+    schema_version: 4,
+    users: [{ id: "u1", username: "alice", password: "plaintext" }],
+    equipment: [], entries: []
+  });
+  assert.equal("password" in restored.users[0], false);
+  assert.equal(restored.users[0].password_reset_required, true);
+});
+
+test("la normalisation ne modifie jamais l'archive source", () => {
+  const archive = {
+    schema_version: 4, users: [{ id: "u1", username: "alice", password: "secret" }],
+    equipment: [{ id: "eq1" }], entries: [{ id: "op1" }]
+  };
+  const before = structuredClone(archive);
+  normalizeArchiveForRestore(archive);
+  assert.deepEqual(archive, before);
+});
+
+test("refuse explicitement un compte global administrateur dans l'archive", () => {
+  assert.throws(() => normalizeArchiveForRestore({
+    schema_version: 4,
+    users: [{ id: "admin", role: "global_admin" }],
+    equipment: [], entries: []
+  }), /ARCHIVE_GLOBAL_ADMIN_FORBIDDEN/);
 });
