@@ -1,3 +1,11 @@
+## Version 9.39
+
+- Suppression du champ « Date de début du suivi nettoyage » du formulaire de création d’équipement.
+- Le statut initial de l’équipement reste sélectionné librement par l’utilisateur ; aucune échéance de nettoyage n’est calculée à la création.
+- Le suivi de validité commence uniquement après un nettoyage majeur déclaré et vérifié AQ, à partir de sa date de fin (ou de sa date de réalisation si l’heure de fin est absente).
+- Conservation des anciennes dates de suivi dans les enregistrements historiques, sans les utiliser comme point de départ pour les nouveaux équipements.
+- Mise à jour des tests du domaine équipement et du calcul de validité nettoyage.
+
 ## Version 9.38
 
 - Rétablissement de la zone de danger en mode développement uniquement, visible pour l’administrateur global.
