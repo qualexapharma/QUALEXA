@@ -37,6 +37,17 @@
   const timePart = d => d ? new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "—";
   const toast = msg => { const el=$("toast"), modal=document.querySelector("dialog:modal"); if(modal && !modal.contains(el)) modal.appendChild(el); else if(!modal && el.parentElement!==document.body) document.body.appendChild(el); el.textContent=msg; el.classList.add("show"); clearTimeout(el._hideTimer); el._hideTimer=setTimeout(()=>{el.classList.remove("show");if(el.parentElement!==document.body)document.body.appendChild(el);},3800); };
   let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, reference_counters: {}, db_revision:0, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
+  // Pont de lecture unique vers l'identité et l'organisation CORE pour les solutions.
+  window.QUALEXA_CORE_CONTEXT = () => {
+    if (!currentUser) return null;
+    const user = {...currentUser};
+    delete user.password; delete user.password_hash;
+    const company = db.companies.find(item => item.id === currentUser.company_id) || null;
+    const structure = db.structures.find(item => item.id === currentUser.structure_id) || null;
+    const users = (db.users || []).filter(item => item.active !== false && item.company_id === currentUser.company_id)
+      .map(item => { const copy = {...item}; delete copy.password; delete copy.password_hash; return copy; });
+    return {user, company: company ? {...company} : null, structure: structure ? {...structure} : null, users};
+  };
   let dbWriteConflict=false,lastPersistedSnapshot=null,auditHashQueue=Promise.resolve();
   const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"global_admin", department:"Toutes les structures", company_id:null, active:true };
 
