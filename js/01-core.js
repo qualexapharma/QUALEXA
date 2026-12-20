@@ -44,7 +44,7 @@
     delete user.password; delete user.password_hash;
     const company = db.companies.find(item => item.id === currentUser.company_id) || null;
     const structure = db.structures.find(item => item.id === currentUser.structure_id) || null;
-    const users = (db.users || []).filter(item => item.active !== false && item.company_id === currentUser.company_id)
+    const users = (db.users || []).filter(item => item.active !== false && (currentUser.company_id ? item.company_id === currentUser.company_id : item.role !== "global_admin"))
       .map(item => { const copy = {...item}; delete copy.password; delete copy.password_hash; return copy; });
     return {user, company: company ? {...company} : null, structure: structure ? {...structure} : null, users};
   };
