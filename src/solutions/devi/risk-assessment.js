@@ -1,7 +1,4 @@
-/**
- * QUALEXA DEVI — Évaluation G × O × D avec échelles configurables.
- * Chaque évaluation conserve le snapshot de la grille utilisée.
- */
+/** QUALEXA DEVI — Évaluation G × O × D : le critère justificatif est intégré à chaque niveau de cotation. */
 const DIMENSIONS = ["G", "O", "D"];
 export function validateRiskGrid(grid) {
   const errors = [];
@@ -15,6 +12,7 @@ export function validateRiskGrid(grid) {
     const values = scale.map(item => Number(item.value)).sort((a,b)=>a-b);
     if (values.some((value,index)=>value !== index + 1)) errors.push("Les niveaux de " + dimension + " doivent être uniques et continus à partir de 1.");
     if (scale.some(item => !String(item.label ?? "").trim())) errors.push("Chaque niveau de " + dimension + " doit avoir un libellé.");
+    if (scale.some(item => !String(item.criterion ?? "").trim())) errors.push("Chaque niveau de " + dimension + " doit comporter un critère justificatif intégré à la cotation.");
   }
   const maxNpr = DIMENSIONS.reduce((product, dimension) =>
     product * Math.max(0, ...(grid?.scales?.[dimension] || []).map(item => Number(item.value) || 0)), 1);
@@ -33,26 +31,28 @@ export function validateRiskGrid(grid) {
   if (expectedMin !== maxNpr + 1) errors.push("Les seuils NPR doivent couvrir toutes les valeurs de 1 à " + maxNpr + ".");
   return errors;
 }
-export function assessRisk(cotations, grid, {rationales = {}, assessedBy, at = new Date().toISOString()} = {}) {
+export function assessRisk(cotations, grid, {assessedBy, at = new Date().toISOString()} = {}) {
   const errors = validateRiskGrid(grid);
   if (errors.length) throw new Error(errors.join(" "));
   const values = {};
+  const criteria = {};
+  const labels = {};
   for (const dimension of DIMENSIONS) {
     const value = Number(cotations?.[dimension]);
-    if (!Number.isInteger(value) || !grid.scales[dimension].some(item => Number(item.value) === value)) {
+    const selected = grid.scales[dimension].find(item => Number(item.value) === value);
+    if (!Number.isInteger(value) || !selected) {
       throw new Error("Cotation " + dimension + " invalide : choisir un niveau configuré.");
     }
-    if (!String(rationales?.[dimension] ?? "").trim()) throw new Error("La justification de la cotation " + dimension + " est obligatoire.");
     values[dimension] = value;
+    labels[dimension] = String(selected.label).trim();
+    criteria[dimension] = String(selected.criterion).trim();
   }
   if (!String(assessedBy ?? "").trim()) throw new Error("L'évaluateur de risque doit être identifié.");
   const npr = values.G * values.O * values.D;
   const threshold = grid.thresholds.find(item => npr >= item.min && npr <= item.max);
   if (!threshold) throw new Error("Le NPR calculé ne correspond à aucun seuil configuré.");
   return {
-    ...values, npr, severity: threshold.severity,
-    rationales: Object.fromEntries(DIMENSIONS.map(key => [key, String(rationales[key]).trim()])),
-    labels: Object.fromEntries(DIMENSIONS.map(key => [key, grid.scales[key].find(item => Number(item.value) === values[key]).label])),
+    ...values, npr, severity: threshold.severity, criteria, labels,
     gridVersion: grid.version, gridSnapshot: structuredClone(grid), assessedBy: assessedBy.trim(), assessedAt: at, validation: null
   };
 }
