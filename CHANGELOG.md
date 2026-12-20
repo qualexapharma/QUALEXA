@@ -1,3 +1,10 @@
+## Version 9.38
+
+- Rétablissement de la zone de danger en mode développement uniquement, visible pour l’administrateur global.
+- Réactivation des contrôles de sélection et d’exécution des actions de la zone de danger.
+- Maintien d’un garde-fou dans la fonction d’exécution : aucune action destructive hors mode développement.
+- Ajout de commentaires DEV ONLY demandant une réévaluation explicite de la zone avant le passage en production.
+
 ## Version 9.37
 
 - Mise à jour du sous-titre du registre principal : « Registre des équipements et des opérations générales ».
