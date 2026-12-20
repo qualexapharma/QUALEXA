@@ -191,7 +191,6 @@ function render(root,page){
  if(page==="my-tasks"){const context=coreContext(),tasks=window.QUALEXA_NOTIFICATIONS?.listTasks(context?.user?.id)||[];host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ESPACE PERSONNEL</span><h2>Mes tâches attribuées</h2><p>Tâches reçues depuis les solutions QUALEXA via le service CORE partagé.</p></div></div>'+card("Tâches",table(["Solution","Objet","Description","Échéance","Statut"],tasks.map(t=>'<tr><td>'+esc(t.solution)+'</td><td>'+esc(t.title)+'</td><td>'+esc(t.description||"—")+'</td><td>'+esc(t.dueAt||"—")+'</td><td>'+esc(t.status)+'</td></tr>')))}
  if(page==="settings")settings(host,root);
  host.querySelectorAll("[data-page-go]").forEach(b=>b.onclick=()=>nav(root,b.dataset.pageGo));
- host.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>detail(b.dataset.open,root));
  host.querySelectorAll("[data-aq]").forEach(b=>b.onclick=()=>aqDecision(b.dataset.id,b.dataset.aq,root));
  host.querySelectorAll("[data-incident-complete]").forEach(b=>b.onclick=()=>completeIncidentRequest(b.dataset.incidentComplete,root));
  host.querySelectorAll("[data-incident-close]").forEach(b=>b.onclick=()=>approveIncidentClosure(b.dataset.incidentClose,root));
