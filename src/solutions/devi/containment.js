@@ -34,7 +34,7 @@ export function addContainmentMeasure(dossier, measure, {
 } = {}) {
   if (!dossier || typeof dossier !== "object") throw new Error("Dossier de déviation obligatoire.");
   if (!CONTAINMENT_TYPES.includes(measure?.type)) throw new Error("Type de confinement invalide.");
-  if (!String(measure?.description ?? "").trim()) throw new Error("La description du confinement est obligatoire.");
+  
   if (!String(measure?.owner ?? "").trim()) throw new Error("Un responsable du confinement est obligatoire.");
   if (!isoDate(measure?.dueDate)) throw new Error("Une échéance de confinement valide est obligatoire.");
   if (!String(actor ?? "").trim()) throw new Error("L'auteur de la mesure doit être identifié.");
@@ -44,7 +44,7 @@ export function addContainmentMeasure(dossier, measure, {
   const entry = {
     id: measure.id ?? globalThis.crypto?.randomUUID?.() ?? `cnt-${Date.now()}`,
     type: measure.type,
-    description: measure.description.trim(),
+    description: String(measure.description ?? "").trim(),
     owner: measure.owner.trim(),
     dueDate: measure.dueDate,
     status: "À réaliser",
@@ -62,7 +62,7 @@ export function addContainmentMeasure(dossier, measure, {
   updated.stage = "Confinement";
   updated.status = "Confinement à réaliser";
   updated.history ??= [];
-  updated.history.push({at,action:"CONTAINMENT_CREATED",actor:actor.trim(),details:entry.description});
+  updated.history.push({at,action:"CONTAINMENT_CREATED",actor:actor.trim(),details:entry.description || entry.type});
   return updated;
 }
 
