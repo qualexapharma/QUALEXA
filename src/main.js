@@ -2,6 +2,7 @@ import { loadLegacyRuntime } from "./infrastructure/legacy/legacy-runtime.js";
 import { authenticateLocalUser } from "./core/authentication/local-authentication.js";
 import { createPermissionService } from "./core/permissions/permission-service.js";
 import { createOrganizationService } from "./core/companies/organization-service.js";
+import { createArchiveSnapshot, normalizeArchiveForRestore } from "./solutions/elogbook/services/archive-service.js";
 import { DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure } from "./solutions/elogbook/services/operation-catalog.js";
 
 // Le catalogue métier extrait est injecté avant le chargement du runtime classique.
@@ -9,6 +10,7 @@ window.QUALEXA_OPERATION_CATALOG = Object.freeze({ DEPARTMENTS, USER_DEPARTMENTS
 window.QUALEXA_AUTHENTICATION = Object.freeze({ authenticateLocalUser });
 window.QUALEXA_PERMISSION_SERVICE = Object.freeze({ createPermissionService });
 window.QUALEXA_ORGANIZATION_SERVICE = Object.freeze({ createOrganizationService });
+window.QUALEXA_ARCHIVE_SERVICE = Object.freeze({ createArchiveSnapshot, normalizeArchiveForRestore });
 /**
  * Point d'entrée QUALEXA.
  * Le runtime historique reste chargé comme adaptateur de compatibilité.
