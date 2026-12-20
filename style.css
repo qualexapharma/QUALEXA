@@ -531,3 +531,39 @@ body.qx-login-open{overflow:auto}body.qx-login-open #landingView{display:block!i
 .qx-overview-note{margin:16px 0 0;padding:12px 14px;border-left:3px solid #d1a35b;background:#fff7e9;color:#765b32;font-size:11px;line-height:1.6}
 @media(max-width:620px){.qx-overview-modal{padding:12px}.qx-overview-dialog{padding:27px 18px 20px;border-radius:15px}.qx-overview-screens{grid-template-columns:1fr}.qx-overview-placeholder{aspect-ratio:16/8}}
 @media(prefers-reduced-motion:reduce){.qx-overview-modal,.qx-overview-dialog{transition:none!important}}
+
+
+/* Présentation fonctionnelle E-Logbook — aperçu registre + extraction PDF */
+.qx-overview-dialog{width:min(980px,100%);padding:32px 34px}
+.qx-overview-visual{position:relative;min-height:300px;margin:12px 0 0;border:1px solid #dce8ec;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 18% 12%,#e3f5f3,transparent 38%),linear-gradient(135deg,#eaf1f5,#dce8ed)}
+.qx-mock-window{position:absolute;border:1px solid #d6e2e8;border-radius:10px;background:#fff;box-shadow:0 15px 35px #17324724;overflow:hidden}
+.qx-mock-register{left:4%;top:30px;width:67%;height:235px}
+.qx-mock-top{height:34px;display:flex;align-items:center;gap:5px;padding:0 12px;background:#17384e;color:#d9f4f1}
+.qx-mock-dot{width:6px;height:6px;border-radius:50%;background:#71cfc6}
+.qx-mock-top b{margin-left:10px;font-size:8px;letter-spacing:1px}
+.qx-mock-body{display:flex;height:calc(100% - 34px)}
+.qx-mock-sidebar{width:42px;flex:none;padding:18px 12px;background:#edf3f6;display:grid;align-content:start;gap:14px}
+.qx-mock-sidebar i{height:5px;border-radius:4px;background:#9ab0bd}
+.qx-mock-content{padding:14px 16px;min-width:0;flex:1}
+.qx-mock-content strong,.qx-mock-content small{display:block}
+.qx-mock-content strong{font-size:11px;color:#17384e}.qx-mock-content small{font-size:8px;color:#8295a0;margin-top:4px}
+.qx-mock-table{display:grid;grid-template-columns:.9fr 1.4fr .8fr;gap:0;margin-top:13px;border:1px solid #e2e9ed;border-radius:5px;overflow:hidden;font-size:8px}
+.qx-mock-table>*{padding:7px 6px;border-bottom:1px solid #e9eff2;color:#526b79;font-style:normal}
+.qx-mock-table>b{background:#eff5f7;color:#547080;font-size:7px}
+.qx-mock-table em{color:#16866f;font-style:normal;font-weight:700}
+.qx-mock-pdf{right:4%;bottom:20px;width:37%;height:205px;padding:0 0 10px}
+.qx-mock-pdf-head{height:32px;background:#dce9ee;display:flex;align-items:center;gap:8px;padding:0 10px;color:#37586a;font-size:8px}
+.qx-mock-pdf-head span{padding:4px 6px;border-radius:3px;background:#d64f4f;color:#fff;font-weight:900}
+.qx-mock-paper{width:76%;height:155px;margin:8px auto;padding:10px 12px;background:#fff;box-shadow:0 2px 8px #17324713;color:#254456}
+.qx-mock-paper>strong{font-size:8px;letter-spacing:1px;color:#159c91}.qx-mock-paper h4{margin:6px 0 3px;font-size:10px}.qx-mock-paper small{font-size:7px;color:#81929b}
+.qx-pdf-lines{display:grid;gap:5px;margin-top:12px}.qx-pdf-lines i{height:3px;background:#e4ebef;border-radius:3px}.qx-pdf-lines i:nth-child(2){width:83%}.qx-pdf-lines i:nth-child(3){width:91%}.qx-pdf-lines i:nth-child(4){width:65%}
+.qx-pdf-sign{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:7px;border-top:1px solid #e7edf0;font-size:7px;color:#637d8b}.qx-pdf-sign b{color:#149b79}
+.qx-visual-caption{margin:8px 0 22px;text-align:right;color:#83949c;font-size:9px}
+.qx-overview-subtitle{margin:18px 0 12px;color:#18384d;font-size:16px}
+.qx-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.qx-feature-grid article{position:relative;min-width:0;padding:12px 13px 12px 43px;border:1px solid #e1e9ed;border-radius:9px;background:#fff}
+.qx-feature-grid article>span{position:absolute;left:12px;top:13px;color:#169c92;font-size:10px;font-weight:900}
+.qx-feature-grid article>b{display:block;color:#24475a;font-size:11px}
+.qx-feature-grid article>p{margin:5px 0 0;color:#718590;font-size:10px;line-height:1.5}
+.qx-overview-note{margin-top:15px}
+@media(max-width:620px){.qx-overview-dialog{padding:27px 18px 20px}.qx-overview-visual{min-height:245px}.qx-mock-register{left:3%;top:25px;width:83%;height:190px}.qx-mock-pdf{right:3%;bottom:13px;width:48%;height:165px}.qx-mock-paper{height:120px;padding:7px}.qx-mock-content{padding:10px 8px}.qx-mock-table>*{padding:5px 3px;font-size:7px}.qx-feature-grid{grid-template-columns:1fr}}
