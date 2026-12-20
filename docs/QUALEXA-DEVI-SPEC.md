@@ -253,3 +253,44 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - Vérification du périmètre entreprise et des structures autorisées avant accès à une ressource.
 - Séparation des tâches pour les approbations : le demandeur ne peut pas approuver sa propre demande.
 - Limite critique : cette matrice est une référence métier locale, non un mécanisme de sécurité effectif. Les rôles, sessions, contrôles serveur, isolation multi-tenant et signatures doivent être fournis par QUALEXA CORE avant tout usage réel.
+
+## Version 1.29 — Contrats d'intégration avec l'écosystème QUALEXA
+
+- Définition de cibles d'intégration contrôlées : CORE, E-Logbook, CAPA, RISKI, CLEAN et QA Academy.
+- Définition des types de données autorisés par cible et des directions entrant / sortant / bidirectionnel.
+- Chaque contrat comporte une finalité, un responsable, un état, une trace de création et une approbation distincte.
+- L'approbation autorise la conception détaillée, mais n'active aucune connexion.
+- Liste de préparation technique : mapping, authentification, autorisation, gestion des erreurs, réconciliation, audit, validation et surveillance.
+- Les intégrations restent des contrats documentés ; aucun échange externe réel n'est activé par cette version.
+
+### Limites 1.29
+- Les adaptateurs, API, files d'attente, mécanismes de reprise, chiffrement, supervision et tests de bout en bout restent à implémenter.
+- Les autorisations et identités devront provenir de QUALEXA CORE.
+- Aucun transfert vers CAPA, RISKI ou un autre module n'est considéré opérationnel à ce stade.
+
+## Version 1.30 — Cadre d'assistance IA contrôlée
+
+- Tâches autorisées : aide à la rédaction, contrôle de complétude, questions d'investigation, détection d'incohérences, suggestions de similarité, brouillons de rapports et synthèses de tendances.
+- Toute suggestion conserve la tâche, le dossier concerné, le demandeur, le modèle utilisé, le résultat, les limites et l'horodatage.
+- Revue humaine obligatoire avant toute réutilisation ; l'acceptation d'une suggestion ne l'insère pas automatiquement dans le dossier.
+- Interdiction de déléguer à l'IA la criticité, la confirmation d'une cause racine, l'approbation, la signature, la clôture, la libération d'un lot ou une décision CAPA.
+- Les suggestions doivent rester identifiables comme contenu généré et être vérifiées sur la base de preuves documentées.
+
+### Limites 1.30
+- Aucun fournisseur ou modèle IA n'est connecté dans le prototype.
+- Confidentialité, minimisation des données, localisation, conservation, contrôle d'accès et évaluation des performances devront être définis avant tout usage.
+- L'IA ne constitue ni une autorité AQ ni une preuve autonome.
+
+## Version 1.31 — Préparation à la validation du système informatisé
+
+- Création de cas de test reliés à une exigence, avec objectif, étapes, résultat attendu, criticité et responsable.
+- Enregistrement distinct du résultat observé, de l'exécutant, de l'horodatage et des preuves.
+- Un test réussi exige une preuve ; un test échoué doit être relié à une anomalie ou déviation.
+- Revue indépendante documentée des résultats d'exécution.
+- Synthèse des tests par statut, avec identification des tests non résolus.
+- Le modèle de données prépare une matrice de traçabilité exigences → cas de test → résultats → preuves → anomalies.
+
+### Limites 1.31
+- Cette version fournit un socle de préparation et ne constitue pas une validation du système informatisé.
+- Le plan de validation, l'analyse de risques GxP, les URS/FS/DS, les protocoles approuvés, les environnements maîtrisés, les preuves signées, les tests de sécurité, les tests de restauration et le rapport final restent à établir et approuver.
+- Les tests automatisés du dépôt ne remplacent pas les tests de validation formels ni les preuves d'exécution contrôlées.
