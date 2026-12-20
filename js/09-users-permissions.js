@@ -47,8 +47,11 @@ function migrateEntryStructureIds(){
     const cleanings=db.entries.filter(entry=>!entry.deleted&&equipmentEntryMatches(entry,equipment)&&entry.type==="Nettoyage équipement"&&entry.cleaning_subtype==="major"&&(entry.status==="Opération vérifiée AQ"||entry.status==="Vérifié AQ"));
     cleanings.sort((a,b)=>new Date(b.operation_end_at||b.performed_at)-new Date(a.operation_end_at||a.performed_at));
     const latest=cleanings[0];
-    const baselineValue=latest?.operation_end_at||equipment.cleaning_tracking_started_at||equipment.created_at||null;
-    const baseline=baselineValue?new Date(baselineValue):new Date();
+    // Le suivi de validité ne démarre qu'après un nettoyage majeur déclaré et vérifié AQ.
+    if(!latest)return {state:"Non suivi",daysRemaining:null,lotsRemaining:null,expired:false,baseline:null,latest:null,maxDays,maxLots};
+    const baselineValue=latest.operation_end_at||latest.performed_at||null;
+    if(!baselineValue)return {state:"Non suivi",daysRemaining:null,lotsRemaining:null,expired:false,baseline:null,latest,maxDays,maxLots};
+    const baseline=new Date(baselineValue);
     const elapsed=Math.max(0,(Date.now()-baseline.getTime())/86400000);
     let expiry=null;
     if(maxDays>0){
@@ -68,6 +71,7 @@ function migrateEntryStructureIds(){
     if(!equipment)return null;
     const previous=equipment.cleaning_status||"";
     const state=getCleaningState(equipment);
+    if(!state.latest||!state.baseline)return {previous,state};
     equipment.cleaning_status=state.expired?"Sale":state.state==="Conforme"?"Propre":state.state;
     if(state.expired&&!["En maintenance","Hors service","En attente de qualification"].includes(equipment.status)&&equipment.status!=="Sale"){equipment.cleaning_status_applied=true;equipment.status="Sale";}
     else if(!state.expired&&equipment.status==="Sale"&&equipment.cleaning_status_applied){equipment.status="Propre";equipment.cleaning_status_applied=false;}
