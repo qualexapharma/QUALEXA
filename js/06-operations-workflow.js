@@ -190,7 +190,7 @@
     $("finishOperationDialog").showModal();
   }
 
-  // Création de OP-...-F01 : aucune propriété de la déclaration initiale n'est modifiée.
+  // Création d’une nouvelle déclaration avec le prochain numéro séquentiel du registre ; l’initiale reste inchangée.
   function submitFinishOperation(ev){
     ev.preventDefault();
     const parent=db.entries.find(x=>x.id===finishingEntryId),raw=$("finishOperationAt").value;
@@ -204,7 +204,7 @@
     }
     const now=new Date();
     const child={
-      ...parent,id:localId(),operation_code:parent.operation_code+"-F01",
+      ...parent,id:localId(),operation_code:nextOperationCode(now,parent.company_id||currentUser.company_id||db.companies[0].id),
       parent_entry_id:parent.id,declaration_kind:OPERATION_DECLARATION_KIND.END,
       operation_completed:true,operation_end_at:end.toISOString(),
       operation_duration_minutes:Math.round((end-start)/60000),
