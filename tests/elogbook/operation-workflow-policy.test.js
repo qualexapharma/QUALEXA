@@ -50,14 +50,19 @@ test("seul le déclarant initial peut corriger une opération retournée", () =>
   assert.equal(canCorrectOperation(returned, collaborator), true);
   assert.equal(canCorrectOperation(returned, { ...collaborator, id: "u2" }), false);
 });
-test("l'annulation est limitée à l'AQ ou au vérificateur habilité", () => {
-  assert.equal(canCancelOperation(entry, qa, permissions), true);
-  assert.equal(canCancelOperation(entry, verifier, permissions), true);
-  assert.equal(canCancelOperation(entry, collaborator, permissions), false);
-  assert.equal(canCancelOperation(entry, qa, { ...permissions, sameCompany: () => false }), false);
+test("annulation avant signature par le déclarant, après signature par l'AQ uniquement", () => {
+  assert.equal(canCancelOperation(entry, collaborator, permissions), true);
+  assert.equal(canCancelOperation(entry, { ...collaborator, id: "u2" }, permissions), false);
+  assert.equal(canCancelOperation(entry, verifier, permissions), false);
+  assert.equal(canCancelOperation(entry, qa, permissions), false);
+  const signed = { ...entry, realization_signed_at: "2026-01-01T10:00:00Z" };
+  assert.equal(canCancelOperation(signed, qa, permissions), true);
+  assert.equal(canCancelOperation(signed, verifier, permissions), false);
+  assert.equal(canCancelOperation(signed, collaborator, permissions), false);
+  assert.equal(canCancelOperation(signed, qa, { ...permissions, sameCompany: () => false }), false);
 });
-test("la suppression logique est réservée à l'administrateur et garde l'entrée", () => {
-  assert.equal(canLogicallyDeleteOperation(entry, admin), true);
+test("suppression logique d'une opération interdite pour tous les rôles", () => {
+  assert.equal(canLogicallyDeleteOperation(entry, admin), false);
   assert.equal(canLogicallyDeleteOperation(entry, qa), false);
   assert.equal(canLogicallyDeleteOperation({ ...entry, deleted: true }, admin), false);
 });

@@ -59,15 +59,14 @@ export function canCorrectOperation(entry, user) {
     entry.declared_by_id === user.id;
 }
 export function canCancelOperation(entry, user, permissions) {
-  return !!entry && !!user && !entry.deleted &&
-    entry.status !== OPERATION_STATUSES.CANCELLED &&
-    !!permissions?.sameCompany?.(entry) && !!permissions?.canSeeEntry?.(entry) &&
-    (user.role === "quality_assurance" || canVerifyStructure(entry, user, permissions));
+  if (!entry || !user || entry.deleted || entry.status === OPERATION_STATUSES.CANCELLED ||
+      !permissions?.sameCompany?.(entry) || !permissions?.canSeeEntry?.(entry)) return false;
+  const realizationStarted = !!entry.realization_signed_at || !!entry.verified_at || !!entry.verified_by_qa_at;
+  if (!realizationStarted) return user.role === "collaborator" && entry.declared_by_id === user.id;
+  return user.role === "quality_assurance";
 }
-export function canLogicallyDeleteOperation(entry, user) {
-  return !!entry && !!user && user.role === "global_admin" && !entry.deleted &&
-    entry.status !== OPERATION_STATUSES.DELETED;
-}
+/** Les opérations ne sont jamais supprimables ; utiliser l'annulation tracée. */
+export function canLogicallyDeleteOperation() { return false; }
 export function getOperationActionEligibility(entry, user, permissions) {
   return {
     signRealization: canSignRealization(entry, user, permissions),

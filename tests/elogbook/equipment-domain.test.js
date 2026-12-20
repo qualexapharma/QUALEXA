@@ -70,6 +70,15 @@ test("exige les métadonnées techniques pour construire un nouvel équipement",
   assert.throws(() => buildEquipmentRecord(base, {}), /EQUIPMENT_ID_REQUIRED/);
 });
 
+test("refuse au vérificateur de structure la création d'un équipement", () => {
+  const result = validateEquipmentInput(base, { ...context, user: verifier });
+  assert.ok(result.errors.includes("CREATE_FORBIDDEN"));
+});
+test("refuse la modification du code équipement existant", () => {
+  const existing = { id: "eq-1", code: "EQ-01" };
+  const result = validateEquipmentInput({ ...base, code: "EQ-02" }, { ...context, existing });
+  assert.ok(result.errors.includes("CODE_IMMUTABLE"));
+});
 test("autorise le rôle historique structure_moderator à créer un équipement", () => {
   const moderator = { id: "m1", role: "structure_moderator", company_id: "co-1" };
   const result = validateEquipmentInput(base, { ...context, user: moderator });

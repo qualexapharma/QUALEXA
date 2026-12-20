@@ -1,3 +1,11 @@
+## Version 9.33
+
+- Revue de cohérence v9.32 : création/modification d’équipement réservée au modérateur entreprise et à l’administrateur ; code équipement immuable.
+- Annulation limitée au déclarant avant signature et à l’Assurance qualité après signature.
+- Suppression logique des opérations désactivée ; suppressions globales des registres et équipements bloquées afin de préserver les données et leur historique.
+- Import CSV d’opérations réservé à une migration qualifiée sous protocole approuvé ; le parcours de migration n’est pas encore disponible.
+- Les exigences nécessitant une architecture serveur restent identifiées dans le plan d’actions de revue de cohérence.
+
 ## Version 9.32
 
 - Enrichissement de la présentation E-Logbook : périmètre étendu aux registres des équipements, au suivi des réactifs, des produits vrac et aux autres opérations pharmaceutiques.

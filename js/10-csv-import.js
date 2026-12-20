@@ -16,6 +16,7 @@ function csvBoolean(value){return window.QUALEXA_CSV_PARSING?.parseCsvBoolean(va
 
 function handleCsvFile(event,kind){
  const file=event.target.files?.[0];event.target.value="";if(!file)return;
+ if(kind!=="equipment"){toast("L’import d’opérations est réservé à une migration qualifiée sous protocole approuvé. Le parcours de migration et son rapport ne sont pas encore disponibles dans cette version.");return;}
  if(file.size>5*1024*1024){toast("Fichier CSV trop volumineux (maximum 5 Mo).");return;}
  const reader=new FileReader();reader.onload=()=>{try{const rows=parseCsvText(reader.result);pendingCsvImport=buildCsvPreview(kind,rows);renderCsvPreview();$("csvImportDialog").showModal();}catch(error){toast("Import impossible : "+error.message);}};reader.onerror=()=>toast("Lecture du fichier CSV impossible.");reader.readAsText(file,"UTF-8");
 }

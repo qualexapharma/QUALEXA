@@ -26,11 +26,11 @@ export function validateEquipmentInput(input, context = {}) {
   const { existing = null, user = null, companies = [], structures = [], equipment = [] } = context;
   const isAdmin = user?.role === "global_admin" || (context.mode === "local" && user?.id === "local-admin");
   const isModerator = user?.role === "structure_moderator";
-  const isStructureVerifier = user?.role === "structure_verifier";
 
   if (!d.code || !d.name || !d.company_id || !d.department) errors.push("REQUIRED_FIELDS");
-  if (existing && !(isAdmin || isStructureVerifier || isModerator)) errors.push("EDIT_FORBIDDEN");
-  if (!existing && !(isAdmin || isStructureVerifier || isModerator)) errors.push("CREATE_FORBIDDEN");
+  if (existing && !(isAdmin || isModerator)) errors.push("EDIT_FORBIDDEN");
+  if (!existing && !(isAdmin || isModerator)) errors.push("CREATE_FORBIDDEN");
+  if (existing && String(existing.code ?? "").trim() !== d.code) errors.push("CODE_IMMUTABLE");
   if (d.company_id && !companies.some(company => company.id === d.company_id)) errors.push("UNKNOWN_COMPANY");
   if (d.equipment_type && !EQUIPMENT_TYPES.includes(d.equipment_type)) errors.push("INVALID_EQUIPMENT_TYPE");
 

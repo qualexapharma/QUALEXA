@@ -4,7 +4,7 @@
     const existing=id?db.equipment.find(x=>x.id===id):null;
     if(id&&!existing){toast("Équipement introuvable. Actualise la liste puis réessaie.");return;}
     if(existing&&!canManageEquipment(existing)){toast("Modification réservée au vérificateur de la structure ou à l’administrateur.");return;}
-    if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Ajout réservé au vérificateur de structure ou à l’administrateur.");return;}
+    if(!existing&&!(isAdmin()||isModerator())){toast("Ajout réservé au modérateur entreprise ou à l’administrateur.");return;}
     const form=$("equipmentForm");
     form.querySelector('input[type="hidden"][name="id"]')?.remove();
     form.querySelector('input[type="hidden"][name="company_id"]')?.remove();
@@ -55,7 +55,8 @@
     d.code=String(d.code||"").trim();d.name=String(d.name||"").trim();d.department=String(d.department||"").trim();
     d.company_id=existing?.company_id||(isAdmin()?d.company_id:(currentUser?.company_id||d.company_id));
     if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}
-    if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
+    if(!existing&&!(isAdmin()||isModerator())){toast("Droit d’ajout insuffisant : modérateur entreprise ou administrateur requis.");return;}
+    if(existing&&String(existing.code||"").trim()!==d.code){toast("Le code de référence d’un équipement est immuable et ne peut pas être réutilisé.");return;}
     const now=new Date().toISOString();
     const trackingRaw=String(d.cleaning_tracking_started_at||"").trim();
     const trackingDate=trackingRaw?new Date(trackingRaw):new Date(now);
@@ -189,19 +190,17 @@
  audit("SIGN_OPERATION","entries",activeEntry.id,`Signature ${stage} – ${activeEntry.operation_code}.`,old,{...activeEntry});saveDB();$("signatureDialog").close();refreshAll();toast(stage==="qa_verification"?"Opération vérifiée par l’Assurance qualité.":stage==="structure_verification"?"Vérification de la structure effectuée. En attente de l’AQ.":"Réalisation signée, en attente de vérification.");
 }
   function logicallyDeleteEntry(id){
-    if(!isAdmin()){toast("Suppression réservée à l’administrateur.");return;}
-    const entry=db.entries.find(x=>x.id===id);if(!entry||entry.deleted)return;
-    const reason=prompt("Motif obligatoire de suppression logique de l’opération "+(entry.operation_code||id)+" :");
-    if(reason===null)return;const detail=String(reason).trim();if(!detail){toast("Le motif est obligatoire. Aucune modification effectuée.");return;}
-    restoreEquipmentStatusFromEntry(entry);const old={...entry},now=new Date().toISOString();entry.status_before_deletion=entry.status;entry.deleted=true;entry.deleted_at=now;entry.deleted_by=currentUser.full_name;entry.deleted_by_id=currentUser.id;entry.deletion_reason=detail;entry.status="Supprimé logiquement";entry.workflow_stage="deleted";
-    audit("LOGICAL_DELETE_OPERATION","entries",entry.id,"Suppression logique de "+(entry.operation_code||entry.id)+".",old,{...entry},detail);saveDB();refreshAll();toast("Opération supprimée logiquement. L’enregistrement et son historique sont conservés.");
+    const entry=db.entries.find(x=>x.id===id);
+    if(!entry)return;
+    toast("La suppression des opérations est désactivée. Utilise uniquement l’annulation tracée avec motif et signature.");
   }
   function canCancelEntry(entry){
     const policy=window.QUALEXA_OPERATION_WORKFLOW_POLICY?.canCancelOperation;
     if(typeof policy==="function")return policy(entry,currentUser,{sameCompany,canSeeEntry,canVerifyStructure});
     if(!entry||entry.deleted||entry.status==="Annulé"||!sameCompany(entry)||!canSeeEntry(entry))return false;
-    if(entry.status==="Opération vérifiée AQ"||entry.status==="Vérifié AQ")return isQA();
-    return isQA()||(currentUser?.role==="structure_verifier"&&canVerifyStructure(entry)&&!!entry.realization_signed_at);
+    const realizationStarted=!!entry.realization_signed_at||!!entry.verified_at||!!entry.verified_by_qa_at;
+    if(!realizationStarted)return currentUser?.role==="collaborator"&&entry.declared_by_id===currentUser.id;
+    return isQA();
   }
   function openCancelDialog(id){
     activeEntry=db.entries.find(e=>e.id===id);
