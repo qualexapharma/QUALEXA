@@ -1,3 +1,9 @@
+## Version 9.41
+
+- La déclaration de fin reçoit désormais le prochain identifiant séquentiel normal du même registre, via le compteur commun des opérations (même format que toute nouvelle déclaration).
+- Suppression du suffixe spécifique « -F01 » : la déclaration de fin reste un enregistrement distinct, avec son propre identifiant, ses signatures et son workflow, tout en conservant le lien technique `parent_entry_id` vers la déclaration initiale.
+- Le compteur séquentiel est incrémenté lors de la création de la déclaration de fin ; la déclaration initiale reste strictement inchangée.
+
 ## Version 9.40
 
 - Clarification du cycle de vie des opérations non terminées et de leur déclaration de fin, avec codifications métier explicites : `operation_in_progress` et `operation_end`.
