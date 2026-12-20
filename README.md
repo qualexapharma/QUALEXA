@@ -46,7 +46,7 @@ Neon, Vercel et tout déploiement volontaire restent hors périmètre. Les éven
 
 La version applicative de référence est désormais **QUALEXA 10.01** pour l’ensemble de l’écosystème et de ses solutions, y compris E-Logbook. Les anciennes numérotations propres aux modules (notamment 9.x pour E-Logbook) sont conservées uniquement dans l’historique du CHANGELOG ; elles ne constituent plus des versions applicatives actives. La version QUALEXA 10.01 doit être utilisée dans l’interface et dans les métadonnées des nouveaux exports. Les versions de schéma des archives et les versions internes des composants restent distinctes de la version applicative.
 
-## E-Logbook v9.36 — registres directs des réactifs et pièces de rechange
+## Historique — E-Logbook v9.36 : registres directs des réactifs et pièces de rechange
 
 - Les registres de suivi des réactifs et des pièces de rechange acceptent directement les déclarations, sans création préalable d’un article.
 - Chaque déclaration identifie la désignation, la référence / le lot et l’unité, puis renseigne le type de mouvement, la quantité et sa justification.
