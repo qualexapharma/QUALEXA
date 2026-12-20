@@ -24,7 +24,7 @@ test("E-Logbook provides navigation back to the central QUALEXA workspace", () =
 });
 
 test("the E-Logbook version is consistently displayed as 9.3", () => {
-  assert.match(html, /Version : 9\.33/);
+  assert.match(html, /id="appVersion">QUALEXA · 9\.33/);
   assert.match(html, /V9\.33 – Version locale/);
   assert.doesNotMatch(html, /9\.31/);
 });
