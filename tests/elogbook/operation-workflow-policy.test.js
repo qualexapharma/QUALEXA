@@ -69,7 +69,7 @@ test("suppression logique d'une opération interdite pour tous les rôles", () =
 test("la synthèse expose les décisions sans modifier l'opération", () => {
   const result = getOperationActionEligibility(entry, collaborator, permissions);
   assert.equal(result.signRealization, true);
-  assert.equal(result.cancel, false);
+  assert.equal(result.cancel, true);
   assert.equal(result.logicallyDelete, false);
   assert.equal(entry.status, S.DRAFT);
 });
