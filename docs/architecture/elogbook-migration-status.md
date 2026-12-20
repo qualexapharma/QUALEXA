@@ -103,3 +103,8 @@ L'adaptateur `src/infrastructure/database/local-database.js` a été comparé au
 Des tests supplémentaires couvrent la migration des paramètres, les révisions et le rollback après échec de stockage. Le module reste non raccordé à l'interface : aucune donnée réelle n'a été migrée et aucun ancien comportement n'a été remplacé.
 
 **Vérification CI du commit de code : en attente au moment de cette mise à jour.** La phase persistance ne peut pas encore être déclarée validée ; la comparaison exhaustive et les tests navigateur restent requis.
+
+
+### Résultat de validation CI — 20 décembre 2026
+
+Le commit correctif `6246beb8a5658c82116df18eceb45e9c3f43d3f6` a été vérifié par GitHub Actions : **66 tests réussis, 0 échec, 0 test ignoré** (run `50599930006`). Un premier test ajouté avait révélé que le rollback devait restaurer le dernier snapshot persisté, et non l'état en mémoire juste avant l'appel à `save`. Ce comportement a été corrigé puis vérifié. Cela valide les tests unitaires ciblés de l'adaptateur, mais ne valide ni son raccordement UI ni la migration réelle de données.
