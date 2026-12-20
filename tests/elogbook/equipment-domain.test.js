@@ -75,3 +75,15 @@ test("autorise le rôle historique structure_moderator à créer un équipement"
   const result = validateEquipmentInput(base, { ...context, user: moderator });
   assert.equal(result.valid, true);
 });
+
+test("applique la date de début du suivi nettoyage explicitement saisie", () => {
+  const existing = {
+    id: "eq-1", equipment_ref: "EQ-26-12-00001",
+    created_at: "2026-01-01T00:00:00.000Z",
+    cleaning_tracking_started_at: "2026-01-02T00:00:00.000Z"
+  };
+  const record = buildEquipmentRecord({
+    ...base, cleaning_tracking_started_at: "2026-12-01T08:00:00.000Z"
+  }, { existing, structure, now: "2026-12-20T10:00:00.000Z" });
+  assert.equal(record.cleaning_tracking_started_at, "2026-12-01T08:00:00.000Z");
+});
