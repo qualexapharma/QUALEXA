@@ -44,7 +44,7 @@ Neon, Vercel et tout déploiement volontaire restent hors périmètre. Les éven
 
 ## Version applicative de référence
 
-La version applicative actuelle est **9.42**. La numérotation évolue à chaque mise à jour : 9.3 (référence initiale), 9.31, 9.32, 9.33, 9.34, 9.35, 9.36, 9.37, etc. Chaque nouvelle livraison doit être inscrite en tête du CHANGELOG.md et affichée dans l’interface ainsi que dans les métadonnées des exports. Les changements métier de la version 9.3 incluent notamment la centralisation des paramètres de nettoyage par entreprise et structure, la gestion de validité après vérification AQ, les règles de statuts opérationnels, le démarrage du suivi de validité après nettoyage majeur vérifié AQ, le blocage des opérations selon le statut équipement et la modification AQ contrôlée de la validité.
+La version applicative de référence est désormais **QUALEXA 10.01** pour l’ensemble de l’écosystème et de ses solutions, y compris E-Logbook. Les anciennes numérotations propres aux modules (notamment 9.x pour E-Logbook) sont conservées uniquement dans l’historique du CHANGELOG ; elles ne constituent plus des versions applicatives actives. La version QUALEXA 10.01 doit être utilisée dans l’interface et dans les métadonnées des nouveaux exports. Les versions de schéma des archives et les versions internes des composants restent distinctes de la version applicative.
 
 ## E-Logbook v9.36 — registres directs des réactifs et pièces de rechange
 
