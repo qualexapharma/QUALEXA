@@ -79,3 +79,8 @@ Le premier workflow `QUALEXA automated tests` a été exécuté par GitHub Actio
 - `src/main.js` reste non raccordé à `index.html`.
 - Aucun accès Neon/Vercel et aucun déploiement.
 - L'application locale historique ne constitue pas à elle seule un système GMP validé.
+
+
+## Mise à jour — 20 décembre 2026 : persistance locale
+
+Une revue comparative de l'adaptateur local a permis de corriger trois écarts avec le runtime historique : forme cible des paramètres de validité de nettoyage, gestion de `db_revision` et rollback en cas d'échec d'écriture. Des tests de régression correspondants ont été ajoutés. Le module demeure parallèle et non raccordé à l'interface ; le résultat du workflow GitHub Actions associé doit être confirmé avant de valider cette étape.
