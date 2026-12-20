@@ -21,5 +21,5 @@ test("la recherche retourne une solution ou null", () => {
 });
 
 test("le catalogue n'active pas les modules encore planifiés", () => {
-  assert.deepEqual(getAvailableSolutions().map(item => item.id), ["elogbook"]);
+  assert.deepEqual(getAvailableSolutions().map(item => item.id), ["elogbook", "devi"]);
 });
