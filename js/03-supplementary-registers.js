@@ -93,7 +93,10 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=activeRegister?activeRegister.name:"Registre complémentaire";
     if($("businessOperationsDescription"))$("businessOperationsDescription").textContent=activeRegister?activeRegister.description||"Registre complémentaire":"Déclarations configurées pour votre entreprise et votre structure.";
     if(!$("entriesPage")?.classList.contains("hidden"))$("pageTitle").textContent=window.activeBusinessRegisterTab==="catalog:reagent"?"Réactifs":window.activeBusinessRegisterTab==="catalog:spare"?"Pièces de rechange":activeRegister?activeRegister.name:"Registre principal";
-    renderInventoryCatalog(window.activeBusinessRegisterTab);\n    const catalogMode=window.activeBusinessRegisterTab==="catalog:reagent"||window.activeBusinessRegisterTab==="catalog:spare";\n    $("businessOperationsTable")?.classList.toggle("hidden",catalogMode);\n    const businessRegisterTable=$("businessRegisterTable");
+    renderInventoryCatalog(window.activeBusinessRegisterTab);
+    const catalogMode=window.activeBusinessRegisterTab==="catalog:reagent"||window.activeBusinessRegisterTab==="catalog:spare";
+    $("businessOperationsTable")?.classList.toggle("hidden",catalogMode);
+    const businessRegisterTable=$("businessRegisterTable");
     if(businessRegisterTable){
       const selectedCompanyId=$("registerAdminCompany")?.value||currentUser?.company_id,selectedStructureId=$("registerAdminStructure")?.value;const scopedRegisters=(db.registers||[]).filter(r=>r.predefined_key&&(isAdmin()?(r.company_id===selectedCompanyId&&(!selectedStructureId||r.structure_id===selectedStructureId)):(r.company_id===currentUser?.company_id&&canSeeDepartment(r.department,r.company_id,r.structure_id))));
       const statusOf=r=>!predefinedRegisterIsActive(r)?"disabled":r.display_status==="hidden"?"hidden":"displayed";
@@ -313,7 +316,8 @@ let activeBusinessEventId=null,businessEndOperationId=null;
       }
     }
     const header=["Code","Registre","Structure","Mode","Événement","Début / date événement","Fin","Déclarant / réalisateur","Statut","Données"];
-    const data=[header,...rows].map(row=>row.map(csvEscape).join(";")).join("\\r\\n");
+    const data=[header,...rows].map(row=>row.map(csvEscape).join(";")).join("\\r\
+");
     download(`registres_supplementaires_${new Date().toISOString().slice(0,10)}.csv`,"\\ufeff"+data,"text/csv;charset=utf-8");
     audit("EXPORT_BUSINESS_REGISTERS","register_definitions","all",`Export des registres métier : ${rows.length} ligne(s), modes A/B`);
   }
