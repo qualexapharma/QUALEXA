@@ -64,3 +64,43 @@ test("organization service prevents disabling structures still in use", () => {
   });
   assert.equal(service.toggleStructure("missing", { isManager: true }).reason, "not_found");
 });
+
+test("organization service initializes optional collections and settings without losing existing data", () => {
+  const database = { companies: [{ id: "c1", name: "Site A" }], structures: [{ id: "s1", company_id: "c1", name: "Prod" }] };
+  const service = createOrganizationService({
+    getDatabase: () => database, createId: () => "s2",
+    nextReadableReference: prefix => prefix + "-2", departments: ["Prod"]
+  });
+  const result = service.createStructure({ companyId: "c1", name: "Maintenance", isManager: true });
+  assert.equal(result.ok, true);
+  assert.equal(database.structures.length, 2);
+  assert.deepEqual(database.settings.company_structure["c1::Maintenance"], {
+    cleaning_validity_days: 7, cleaning_max_days: 7, cleaning_max_lots: 0
+  });
+  assert.deepEqual(database.users, []);
+  assert.deepEqual(database.equipment, []);
+  assert.deepEqual(database.entries, []);
+});
+
+test("organization service refuses to create a structure for an unknown company", () => {
+  const { service } = setup();
+  assert.equal(service.createStructure({ companyId: "missing", name: "Production", isManager: true }).reason, "company_not_found");
+});
+
+test("organization service keeps existing data unchanged when a structure cannot be disabled", () => {
+  const { database, service } = setup();
+  database.structures.push({ id: "s2", company_id: "c1", name: "Maintenance", active: true });
+  database.entries.push({ id: "entry-1", structure_id: "s2" });
+  const result = service.toggleStructure("s2", { isManager: true });
+  assert.equal(result.reason, "structure_in_use");
+  assert.equal(database.structures.at(-1).active, true);
+});
+
+test("organization service enforces moderator company scope when toggling", () => {
+  const { database, service } = setup();
+  database.structures.push({ id: "s3", company_id: "c1", name: "Maintenance", active: false });
+  assert.equal(service.toggleStructure("s3", {
+    isManager: true, isModerator: true, currentCompanyId: "c2"
+  }).reason, "company_scope");
+  assert.equal(database.structures.at(-1).active, false);
+});
