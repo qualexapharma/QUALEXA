@@ -137,7 +137,7 @@ function workspaceSvg(workspace){
  if(method?.kind==="why"){
   const W=1240,NW=175,CG=28,HEAD=54,ROW=100,levels=[[],[],[],[],[],[]];
   const root={id:"problem",content:workspace.problem||"Décrire le problème",parentId:null,depth:0};
-  const nodes=[root,...entries.map(e=>({...e,depth:0}))],byId=new Map(nodes.map(n=>[n.id,n]));
+  const nodes=[root,...entries],byId=new Map(nodes.map(n=>[n.id,n]));
   entries.forEach(e=>{let p=byId.get(e.parentId)||root;e.depth=Math.min(5,(p.depth||0)+1);levels[e.depth].push(e)});
   const positions=new Map([[root.id,{x:16,y:HEAD+ROW/2}]]);let yCursor=HEAD+ROW;
   const layout=(node,depth)=>{const kids=entries.filter(e=>(e.parentId||"problem")===node.id);if(!kids.length){const pos={x:16+depth*(NW+CG),y:yCursor+ROW/2};positions.set(node.id,pos);yCursor+=ROW;return pos.y}const ys=kids.map(k=>layout(k,depth+1));const y=ys.reduce((a,b)=>a+b,0)/ys.length;positions.set(node.id,{x:16+depth*(NW+CG),y});return y};
