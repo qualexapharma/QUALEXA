@@ -2,9 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { LEGACY_RUNTIME_SCRIPTS, loadClassicScript, loadLegacyRuntime } from "../../src/infrastructure/legacy/legacy-runtime.js";
 
-test("legacy adapter keeps the historical script loading sequence", async () => {
+test("legacy adapter preserves the exact historical index.html script order", async () => {
+  const expected = [
+    "js/01-core.js", "js/02-landing.js", "js/03-supplementary-registers.js",
+    "js/04-app-dashboard-equipment.js", "js/05-audit.js", "js/06-operations-workflow.js",
+    "js/07-exports-settings.js", "js/08-authentication.js",
+    "js/09-users-permissions.js", "js/10-csv-import.js"
+  ];
   const loaded = await loadLegacyRuntime({ load: async src => src });
-  assert.deepEqual(loaded, [...LEGACY_RUNTIME_SCRIPTS]);
+  assert.deepEqual(LEGACY_RUNTIME_SCRIPTS, expected);
+  assert.deepEqual(loaded, expected);
   assert.equal(new Set(loaded).size, loaded.length);
 });
 
