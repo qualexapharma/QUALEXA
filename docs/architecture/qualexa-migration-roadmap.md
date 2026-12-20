@@ -85,3 +85,22 @@
 - [ ] Valider les accès par rôle, société et structure sur scénarios représentatifs.
 
 **Statut : service d'habilitations raccordé et tests Node réussis ; domaine Core non finalisé.**
+
+
+## Avancement — clôture des extractions initiales
+
+- [x] Service organisations raccordé aux créations et changements d'état des entreprises/structures.
+- [x] Service archives raccordé aux exports et restaurations locales ; compatibilité historique v3/v4 couverte.
+- [x] Service équipements raccordé à la validation et à la construction des enregistrements.
+- [x] Service de création d'audit raccordé ; chaîne SHA-256 historique conservée.
+- [x] Politique workflow raccordée aux principaux contrôles de signature et de revue.
+- [x] CI commit `1c89240b486ab22cb1f3ab3293a0706d35cff794` : 94 tests réussis, aucun échec.
+
+### À poursuivre avant de considérer la migration complète
+- [ ] Tests navigateur/E2E des parcours entreprise, structure, équipement, archive et workflow.
+- [ ] Parité exhaustive de tous les chemins métier et des rôles.
+- [ ] Extraction des écritures et effets secondaires des opérations/workflow.
+- [ ] Audit de sécurité des mots de passe, signatures et sessions.
+- [ ] Validation de la restauration sur copies représentatives de données historiques.
+- [ ] Validation GMP documentée (risques, exigences, traçabilité, IQ/OQ/PQ).
+- [ ] Retrait des fallbacks legacy uniquement après validation formelle.
