@@ -472,3 +472,10 @@ button{touch-action:manipulation}
 .qx-detail-features li:before{content:"✓";display:inline-block;margin-right:9px;color:#39816d;font-weight:900}
 .qx-detail-note{margin:24px 0;padding:15px 17px;border-left:3px solid #d1a35b;background:#fff8ed;color:#755a31;font-size:12px;line-height:1.7}
 @media(max-width:760px){.qx-module-grid{grid-template-columns:1fr}.qx-detail-features{grid-template-columns:1fr}.qx-module-detail{padding:20px}}
+
+
+/* Le retour au portail reste accessible sur les écrans mobiles. */
+@media(max-width:650px){
+  .sidebar-bottom{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px}
+  #returnModuleHubBtn,#logoutBtn{width:auto;flex:1;margin:0;white-space:nowrap}
+}
