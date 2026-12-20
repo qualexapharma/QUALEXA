@@ -51,7 +51,7 @@ function renderModuleWorkspace() {
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
     const button = document.createElement("button"); button.type = "button"; button.className = id === "elogbook" || id === "devi" ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · Version locale" : id === "devi" ? "Prototype fonctionnel · Développement" : "En cours de création";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.01" : id === "devi" ? "Prototype fonctionnel · Développement" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
