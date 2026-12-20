@@ -104,3 +104,21 @@
 .dv-declaration-tabs{display:flex;gap:6px;overflow-x:auto;padding:5px 2px 12px;margin:10px 0 14px;border-bottom:1px solid var(--line)}.dv-declaration-tab{flex:1 0 auto;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#f6f9fb;color:#536579;font-size:10px;font-weight:800;text-align:left;cursor:pointer}.dv-declaration-tab.active{background:#e8f3f8;border-color:#8ebbd0;color:#174e70;box-shadow:inset 0 -2px #2764a5}
 .dv-declaration-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:15px}.dv-declaration-panel[hidden],.dv-incident-fields[hidden],.dv-deviation-fields[hidden],.dv-incident-attachments[hidden]{display:none!important}.dv-declaration-panel .dv-section-heading{margin-top:2px}.dv-declaration-panel textarea{resize:vertical}.dv-declaration-tab-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.dv-incident-attachments{margin-top:8px}
 @media(max-width:650px){.dv-compact-grid{grid-template-columns:1fr}.dv-declaration-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.dv-declaration-tab{min-width:0}.dv-declaration-tab-actions{flex-wrap:wrap}}
+
+/* Modales flottantes QUALEXA et aperçu des exports */
+.dv-dialog[open]{margin:auto}.dv-dialog::backdrop{background:rgba(8,25,43,.62);backdrop-filter:blur(3px)}
+.dv-btn-danger{background:#a83232;color:#fff}.dv-decision-dialog{width:min(650px,94vw)}.dv-decision-dialog .dv-form{padding:14px 0 0}
+.dv-print-dialog{width:min(1500px,96vw);max-height:94vh}.dv-print-dialog .dv-dialog-inner{max-height:94vh;padding:26px}
+.dv-print-dialog h1{font-size:22px;color:#142b45;margin:12px 0 5px}.dv-print-actions{display:flex;justify-content:flex-end;gap:8px;position:sticky;top:0;background:#fff;padding-bottom:12px;border-bottom:1px solid var(--line);z-index:2}
+.dv-print-table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px}.dv-print-table th,.dv-print-table td{border:1px solid #aab4c2;padding:6px;vertical-align:top;overflow-wrap:anywhere;font-size:10px}.dv-print-table th{background:#e9eef5;text-align:left}
+.dv-investigation-card{background:#f7fafc;border:1px solid var(--line);border-left:4px solid #2b7899}.dv-investigation-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.dv-investigation-heading p{margin-top:5px}
+.dv-ishikawa{margin:18px 0 22px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.dv-ishikawa-spine{position:relative;display:flex;align-items:center;min-height:48px;padding:9px 16px;background:#eaf3f8;border:1px solid #bdd5e2;border-radius:8px;color:#174e70;font-size:11px;font-weight:800}
+.dv-ishikawa-spine:after{content:"";position:absolute;left:18px;right:18px;bottom:-12px;border-top:3px solid #4e829d}
+.dv-ishikawa-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.dv-ishikawa-branch{position:relative;min-height:112px;padding:12px;background:#f8fafc;border:1px solid #dce6ee;border-radius:9px}
+.dv-ishikawa-branch:before{content:"";position:absolute;top:-12px;left:50%;height:12px;border-left:2px solid #7a9caf}
+.dv-ishikawa-branch h4{margin:0 0 8px;color:#1d5b80;font-size:11px}.dv-ishikawa-branch ul{margin:0;padding-left:16px}
+.dv-ishikawa-branch li{font-size:10px;line-height:1.45;margin:6px 0;color:#30465b}.dv-ishikawa-branch li small{display:block;color:#8a6a24;font-size:9px}.dv-ishikawa-branch>p{font-size:10px;margin:0}
+@media(max-width:760px){.dv-ishikawa-branches{grid-template-columns:repeat(2,minmax(0,1fr))}.dv-investigation-heading{flex-direction:column}}
+@media print{body *{visibility:hidden!important}.dv-print-dialog[open],.dv-print-dialog[open] *{visibility:visible!important}.dv-print-dialog[open]{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important}.dv-print-dialog .dv-dialog-inner{max-height:none!important;overflow:visible!important;padding:0!important}.dv-print-actions{display:none!important}.dv-print-dialog h1{font-size:18pt}.dv-print-table th,.dv-print-table td{font-size:7pt}@page{size:A3 landscape;margin:10mm}}
