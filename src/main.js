@@ -1,42 +1,10 @@
+import { loadLegacyRuntime } from "./infrastructure/legacy/legacy-runtime.js";
 /**
  * Point d'entrée QUALEXA.
  * Le runtime historique reste chargé comme adaptateur de compatibilité.
  */
 export { SOLUTIONS, getSolutionById, getAvailableSolutions } from "./portal/applications/solution-registry.js";
 export { renderSolutionCatalogue } from "./portal/applications/portal-bootstrap.js";
-
-const LEGACY_RUNTIME = Object.freeze([
-  "js/01-core.js",
-  "js/02-landing.js",
-  "js/03-supplementary-registers.js",
-  "js/04-app-dashboard-equipment.js",
-  "js/05-audit.js",
-  "js/06-operations-workflow.js",
-  "js/07-exports-settings.js",
-  "js/08-authentication.js",
-  "js/10-csv-import.js",
-  "js/09-users-permissions.js"
-]);
-
-const MODULE_DETAILS = Object.freeze({
-  elogbook: { summary: "Registres électroniques, gestion des équipements, suivi des opérations et traçabilité.", features: ["Registres et opérations", "Gestion des équipements", "Vérifications et signatures", "Audit trail et exports"], status: "Version locale disponible" },
-  devi: { summary: "Centraliser les déviations qualité, documenter les investigations et suivre les décisions jusqu'à leur clôture.", features: ["Déclaration et qualification des déviations", "Investigation et analyse des causes", "Évaluation d'impact et décisions AQ", "Suivi des actions et clôture"], status: "Module en cours de création" },
-  capa: { summary: "Planifier et piloter les actions correctives et préventives, de leur attribution à la vérification d'efficacité.", features: ["Création des actions", "Attribution des responsables et échéances", "Suivi de l'avancement", "Vérification d'efficacité"], status: "Module en cours de création" },
-  riski: { summary: "Structurer les analyses de risques qualité et suivre les mesures de maîtrise associées.", features: ["Analyses de risques", "Matrices AMDEC", "Évaluation et hiérarchisation", "Suivi des mesures de maîtrise"], status: "Module en cours de création" },
-  "qa-academy": { summary: "Développer les compétences qualité pharmaceutique à travers des parcours de formation pratiques.", features: ["Parcours de formation", "Contenus BPF/GMP", "Évaluations des acquis", "Suivi des formations"], status: "Module en cours de création" },
-  clean: { summary: "Accompagner les études et projets de validation du nettoyage avec des calculs et un suivi structurés.", features: ["Approches 10 ppm, MACO et PDE", "Détermination du worst-case", "Calculs et paramètres documentés", "Suivi des projets de validation"], status: "Module en cours de création" }
-});
-
-function loadClassicScript(src) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = new URL(src, document.baseURI).href;
-    script.async = false;
-    script.onload = () => resolve(src);
-    script.onerror = () => reject(new Error(`Échec du chargement du composant de compatibilité : ${src}`));
-    document.body.append(script);
-  });
-}
 
 function renderModuleWorkspace() {
   const hub = document.querySelector("#moduleView .module-hub-main");
@@ -109,7 +77,7 @@ export async function startQualexa() {
   if (window.__QUALEXA_LEGACY_RUNTIME_STARTED__) return;
   window.__QUALEXA_LEGACY_RUNTIME_STARTED__ = true;
   try {
-    for (const src of LEGACY_RUNTIME) await loadClassicScript(src);
+    await loadLegacyRuntime();
     renderModuleWorkspace();
     document.documentElement.dataset.qualexaRuntime = "ready";
   } catch (error) {
