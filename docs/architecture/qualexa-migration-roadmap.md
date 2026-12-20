@@ -73,3 +73,15 @@
 - [ ] Valider les parcours d'authentification dans le navigateur et les contrôles de sécurité.
 
 **Statut : extraction initiale vérifiée ; authentification complète non finalisée.**
+
+ 
+## Avancement — habilitations (20 décembre 2026)
+- [x] Comparer le service d'habilitations aux règles historiques.
+- [x] Corriger les écarts de périmètre et de suppression logique.
+- [x] Raccorder le service modulaire au runtime historique avec fallback.
+- [x] CI du commit `11acde51fd97dd8f0d0f4ad9b72798243c64634f` : run `50600132486`, 77/77 tests réussis.
+- [ ] Extraire les services de gestion des utilisateurs, sociétés et structures.
+- [ ] Tester les parcours de gestion et les droits dans le navigateur.
+- [ ] Valider les accès par rôle, société et structure sur scénarios représentatifs.
+
+**Statut : service d'habilitations raccordé et tests Node réussis ; domaine Core non finalisé.**
