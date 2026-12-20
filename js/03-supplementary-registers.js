@@ -52,23 +52,20 @@ let activeBusinessEventId=null,businessEndOperationId=null;
       (isAdmin()||(r.company_id===currentUser?.company_id&&
       canSeeDepartment(r.department,r.company_id,r.structure_id))));
   }
+  function mainRegisterEnabled(companyId,structureId){return db.settings?.register_access?.[companyId]?.[structureId]?.main!==false;}
   function renderPredefinedRegisterAdmin(){
-    const host=$("predefinedRegisterAdmin");if(!host)return;
-    if(!isAdmin()){host.innerHTML="";return;}
+    const host=$("predefinedRegisterAdmin");if(!host)return;if(!isAdmin()){host.innerHTML="";return;}
     const companies=db.companies||[],previousCompany=$("registerAdminCompany")?.value;
     const companyId=companies.some(c=>c.id===previousCompany)?previousCompany:(companies[0]?.id||"");
     const structures=(db.structures||[]).filter(s=>s.company_id===companyId&&s.active!==false),previousStructure=$("registerAdminStructure")?.value;
     const structureId=structures.some(s=>s.id===previousStructure)?previousStructure:(structures[0]?.id||"");
-    host.innerHTML='<div class="form-grid register-admin-selectors"><label>Entreprise<select id="registerAdminCompany">'+companies.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===companyId?'selected':'')+'>'+esc(c.name)+'</option>').join("")+'</select></label><label>Structure<select id="registerAdminStructure">'+structures.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===structureId?'selected':'')+'>'+esc(s.name)+'</option>').join("")+'</select></label></div>';
+    host.innerHTML='<div class="form-grid register-admin-selectors"><label>Entreprise<select id="registerAdminCompany">'+companies.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===companyId?"selected":"")+'">'+esc(c.name)+'</option>').join("")+'</select></label><label>Structure<select id="registerAdminStructure">'+structures.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===structureId?"selected":"")+'">'+esc(s.name)+'</option>').join("")+'</select></label></div>';
     const selected=structures.find(s=>s.id===structureId);
-    const choices=PREDEFINED_REGISTERS.map(t=>{
-      const r=db.registers.find(x=>x.predefined_key===t.key&&x.company_id===companyId&&x.structure_id===structureId);
-      const enabled=predefinedRegisterIsActive(r);
-      return '<label class="register-choice"><input type="checkbox" data-register-toggle="'+esc(r?.id||"")+'" '+(enabled?'checked':'')+' '+(!r?'disabled':'')+'><span><b>'+esc(t.name)+'</b><small>'+esc(t.description||"")+'</small><small class="register-choice-state">'+(enabled?'✓ Activé et affiché':'Non activé')+'</small></span></label>';
-    }).join("");
-    host.insertAdjacentHTML("beforeend",selected?'<div class="register-choice-grid">'+choices+'</div>':'<div class="empty">Aucune structure active pour cette entreprise.</div>');
-    if($("registerAdminCompany"))$("registerAdminCompany").onchange=()=>renderPredefinedRegisterAdmin();
-    if($("registerAdminStructure"))$("registerAdminStructure").onchange=()=>renderPredefinedRegisterAdmin();
+    const mainChoice='<label class="register-choice"><input type="checkbox" data-main-register-toggle="1" '+(mainRegisterEnabled(companyId,structureId)?"checked":"")+'><span><b>Registre principal</b><small>Suivi des opérations sur les équipements.</small></span></label>';
+    const choices=PREDEFINED_REGISTERS.map(t=>{const r=db.registers.find(x=>x.predefined_key===t.key&&x.company_id===companyId&&x.structure_id===structureId);const enabled=predefinedRegisterIsActive(r);return '<label class="register-choice"><input type="checkbox" data-register-toggle="'+esc(r?.id||"")+'" '+(enabled?"checked":"")+' '+(!r?"disabled":"")+'><span><b>'+esc(t.name)+'</b><small>'+esc(t.description||"")+'</small><small class="register-choice-state">'+(enabled?"✓ Activé et affiché":"Non activé")+'</small></span></label>';}).join("");
+    host.insertAdjacentHTML("beforeend",selected?'<div class="register-choice-grid">'+mainChoice+choices+'</div>':'<div class="empty">Aucune structure active pour cette entreprise.</div>');
+    $("registerAdminCompany").onchange=()=>renderPredefinedRegisterAdmin();$("registerAdminStructure").onchange=()=>renderPredefinedRegisterAdmin();
+    host.querySelector("[data-main-register-toggle]")?.addEventListener("change",event=>{if(!isAdmin())return;db.settings=db.settings||{};db.settings.register_access=db.settings.register_access||{};db.settings.register_access[companyId]=db.settings.register_access[companyId]||{};db.settings.register_access[companyId][structureId]={...(db.settings.register_access[companyId][structureId]||{}),main:!!event.target.checked};audit("CONFIGURE_MAIN_REGISTER","register_access",structureId,"Accès au registre principal modifié pour "+companyName(companyId)+" / "+selected?.name+".",null,{main:!!event.target.checked});saveDB();renderBusinessRegisters();toast("Accès au registre principal mis à jour.");});
     host.querySelectorAll("[data-register-toggle]").forEach(input=>input.addEventListener("change",()=>{if(!isAdmin())return;const r=db.registers.find(x=>x.id===input.dataset.registerToggle);if(!r)return;const old={active:r.active,display_status:r.display_status||"displayed"};r.active=input.checked;r.display_status=input.checked?"displayed":"disabled";audit("CONFIGURE_REGISTER","register_definitions",r.id,(r.active?"Activation":"Désactivation")+" du registre "+r.name+" pour "+companyName(r.company_id)+" / "+r.department+".",old,{active:r.active,display_status:r.display_status});saveDB();renderBusinessRegisters();toast("Configuration du registre enregistrée.");}));
   }
 
@@ -78,8 +75,8 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     renderPredefinedRegisterAdmin();
     const registers=availableBusinessRegisters();
     const navHost=$("sidebarRegisterNav");
-    const tabs=[{id:"main",label:"Registre principal",icon:"▤"},...registers.flatMap(r=>r.predefined_key==="reagent_tracking"?[{id:"catalog:reagent",label:"Réactifs",icon:"⚗"},{id:r.id,label:r.name,icon:"▣"}]:r.predefined_key==="spare_parts_tracking"?[{id:"catalog:spare",label:"Pièces de rechange",icon:"⚙"},{id:r.id,label:r.name,icon:"▣"}]:[{id:r.id,label:r.name+(isAdmin()?" — "+companyName(r.company_id)+" / "+r.department:""),icon:"▣"}])];
-    if(!tabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab="main";
+    const tabs=[...(mainRegisterEnabled(currentUser?.company_id,currentUser?.structure_id)||isAdmin()?[{id:"main",label:"Registre principal",icon:"▤"}]:[]),...registers.flatMap(r=>r.predefined_key==="reagent_tracking"?[{id:"catalog:reagent",label:"Réactifs",icon:"⚗"},{id:r.id,label:r.name,icon:"▣"}]:r.predefined_key==="spare_parts_tracking"?[{id:"catalog:spare",label:"Pièces de rechange",icon:"⚙"},{id:r.id,label:r.name,icon:"▣"}]:[{id:r.id,label:r.name+(isAdmin()?" — "+companyName(r.company_id)+" / "+r.department:""),icon:"▣"}])];
+    if(!tabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab=tabs[0]?.id||"main";
     if(navHost){
       navHost.innerHTML=tabs.map(t=>'<button type="button" class="nav-btn register-nav-btn '+(t.id===window.activeBusinessRegisterTab?'active':'')+'" data-page="entries" data-register-nav="'+esc(t.id)+'" title="'+esc(t.label)+'" aria-label="'+esc(t.label)+'"><span class="nav-icon">'+t.icon+'</span><span class="nav-label">'+esc(t.label)+'</span></button>').join("");
       navHost.querySelectorAll("[data-register-nav]").forEach(btn=>btn.onclick=()=>{window.activeBusinessRegisterTab=btn.dataset.registerNav;page("entries");renderBusinessRegisters();});
