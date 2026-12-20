@@ -5,7 +5,7 @@ Branche : Local-dev
 
 ## Décision de conservation
 
-Les sources historiques index.html, style.css et les dix scripts js/*.js restent intactes et continuent de constituer l'application opérationnelle de référence. Aucun fichier historique n'est supprimé, déplacé ou débranché. Le point d'entrée historique reste actif : la bascule vers src/main.js n'est pas autorisée tant que la parité fonctionnelle, les tests navigateur et la validation ne sont pas démontrés.
+Les sources historiques style.css et les dix scripts js/*.js restent intactes. `index.html` utilise désormais `src/main.js` comme point d'entrée, lequel charge les scripts historiques via un adaptateur séquentiel. Cette bascule technique ne constitue pas une migration métier : l'application opérationnelle repose encore sur le runtime historique. Aucun script historique n'est supprimé.
 
 ## Composants modulaires présents
 
@@ -70,3 +70,10 @@ Cette étape est une extraction structurelle réelle, mais l'application métier
 Le chargement historique reste volontairement en place jusqu'à l'extraction et la validation des dépendances métier et des parcours navigateur. Les modules DEVI, CAPA, RISKI, QA Academy et CLEAN restent hors du périmètre de cette phase : l'objectif est la restructuration du socle E-Logbook, pas leur développement.
 
 **Contrôles requis avant la prochaine bascule :** exécution complète de `npm test`, vérification navigateur des parcours connexion/déconnexion, registres, équipements, opérations, signatures, audit, exports, import CSV et restauration d'archives. Aucun résultat CI n'est revendiqué tant qu'un workflow GitHub Actions n'est pas effectivement retourné.
+
+
+## Correction de l'ordre de chargement — 20 décembre 2026
+
+L'inspection de l'inventaire source a révélé que l'adaptateur chargeait les scripts 10 puis 09, alors que l'ordre contractuel historique de `index.html` est 09 puis 10. L'ordre a été corrigé dans `LEGACY_RUNTIME_SCRIPTS`. Le test d'ordre vérifie désormais la séquence complète attendue, et non uniquement l'égalité entre le résultat et la constante (ce qui ne détectait pas une séquence erronée). Le script 09 appelle `init()`; le script 10 est chargé ensuite comme dans la séquence historique documentée. Aucun fichier métier historique ni aucune donnée n'a été modifié.
+
+**Portée de cette correction :** sécurisation du bootstrap de compatibilité. Les vues et services métier ne sont pas encore migrés intégralement ; le statut reste « migration non finalisée ».
