@@ -9,6 +9,14 @@
         getMode: () => currentMode
       })
     : null;
+  const organizationService = typeof window.QUALEXA_ORGANIZATION_SERVICE?.createOrganizationService === "function"
+    ? window.QUALEXA_ORGANIZATION_SERVICE.createOrganizationService({
+        getDatabase: () => db,
+        createId: localId,
+        nextReadableReference: prefix => window.nextReadableReference(prefix),
+        departments: DEPARTMENTS
+      })
+    : null;
   const isAdmin = () => permissionService ? permissionService.isAdmin() : currentUser?.role === "global_admin" || (currentMode === "local" && currentUser?.id === "local-admin");
   const isQA = () => permissionService ? permissionService.isQA() : currentUser?.role === "quality_assurance";
   const isVerifier = () => permissionService ? permissionService.isVerifier() : currentUser?.role === "structure_verifier";
@@ -117,7 +125,28 @@ function renderUsers(){if(!canManageUsers())return;updateDangerControls();
     $("usersTable").innerHTML=table(["Nom","Réf. compte","Identifiant de connexion","Entreprise","Structure","Rôle","Statut","Actions"],scoped.map(u=>{const locked=u.login_locked_until&&new Date(u.login_locked_until)>new Date();const status=u.active===false?badge("Désactivé"):locked?badge("Bloqué temporairement"):badge("Actif");return [esc(u.full_name),esc(u.user_ref||"—"),esc(u.username),esc(companyName(u.company_id)),esc(u.department||"—"),esc(roleLabel(u)),status,u.role==="global_admin"?"Compte protégé":(canManageScopedUser(u)?`<button class="action-btn" data-edituser="${u.id}">Modifier</button><button class="action-btn ${u.active===false?"":"danger-btn"}" data-toggleactivation="${u.id}">${u.active===false?"Réactiver":"Désactiver"}</button>${locked?`<button class="action-btn" data-unlockuser="${u.id}">Débloquer</button>`:""}`:"")];}));$all("[data-edituser]").forEach(b=>b.onclick=()=>openUserDialog(b.dataset.edituser));$all("[data-toggleactivation]").forEach(b=>b.onclick=()=>toggleUserActivation(b.dataset.toggleactivation));$all("[data-unlockuser]").forEach(b=>b.onclick=()=>unlockUser(b.dataset.unlockuser));if(isAdmin()){$("companiesTable").innerHTML=table(["Entreprise","Identifiant","Structures"],db.companies.map(c=>[esc(c.name),esc(c.company_ref||c.company_identifier||c.id),esc((db.structures||[]).filter(s=>s.company_id===c.id&&s.active!==false).map(s=>s.name).join(", "))]));}else if($("companiesTable"))$("companiesTable").innerHTML="";renderStructures();refreshSettingsEditor();}
   function toggleUserActivation(id){if(!canManageUsers())return;const user=db.users.find(x=>x.id===id);if(!user||user.role==="global_admin"||!canManageScopedUser(user))return;const next=user.active===false;if(!confirm((next?"Réactiver":"Désactiver")+" le compte "+user.username+" ?"))return;const old={active:user.active};user.active=next;if(next){user.login_failed_attempts=0;user.login_locked_until=null;}audit(next?"REACTIVATE_USER":"DEACTIVATE_USER","users",id,"Compte "+user.username+(next?" réactivé.":" désactivé."),old,{active:user.active},"Gestion du compte par administrateur/modérateur");saveDB();refreshAll();toast(next?"Compte réactivé.":"Compte désactivé.");}
   function unlockUser(id){if(!canManageUsers())return;const user=db.users.find(x=>x.id===id);if(!user||!canManageScopedUser(user))return;const old={login_failed_attempts:user.login_failed_attempts||0,login_locked_until:user.login_locked_until||null};user.login_failed_attempts=0;user.login_locked_until=null;audit("UNLOCK_USER","users",id,"Verrouillage temporaire levé pour "+user.username,old,{login_failed_attempts:0,login_locked_until:null},"Déblocage par administrateur/modérateur");saveDB();refreshAll();toast("Verrouillage temporaire levé.");}
-  async function addCompany(){ if(!isAdmin())return;const name=$("newCompanyName").value.trim();if(!name){toast("Saisir le nom de l’entreprise.");return;}if(db.companies.some(c=>String(c.name||"").trim().toLowerCase()===name.toLowerCase())){toast("Cette entreprise existe déjà.");return;}const id=localId(),company={id,name,company_ref:window.nextReadableReference("CO")};db.companies.push(company);const structures=DEPARTMENTS.map((department,index)=>({id:id+"-"+(index+1),structure_ref:window.nextReadableReference("STR"),company_id:id,name:department,active:true}));db.structures=[...(db.structures||[]),...structures];db.settings=db.settings||{cleaning_validity_days:7,company_structure:{}};db.settings.company_structure=db.settings.company_structure||{};for(const department of DEPARTMENTS)db.settings.company_structure[id+"::"+department]={cleaning_validity_days:7,cleaning_max_days:7,cleaning_max_lots:0};audit("CREATE","companies",id,"Création de l’entreprise "+name+" et de ses structures par défaut.",null,{name,structures:DEPARTMENTS});saveDB();$("newCompanyName").value="";fillOptions();renderUsers();refreshSettingsEditor();if(typeof fillRegisterConfiguration==="function")fillRegisterConfiguration();if(typeof renderBusinessRegisters==="function")renderBusinessRegisters();toast("Entreprise et structures par défaut enregistrées localement.");}
+  async function addCompany(){
+    if(!isAdmin())return;
+    const name=$("newCompanyName").value.trim();
+    if(!organizationService){
+      if(!name){toast("Saisir le nom de l’entreprise.");return;}
+      if(db.companies.some(c=>String(c.name||"").trim().toLowerCase()===name.toLowerCase())){toast("Cette entreprise existe déjà.");return;}
+      const id=localId(),company={id,name,company_ref:window.nextReadableReference("CO")};db.companies.push(company);
+      const structures=DEPARTMENTS.map((department,index)=>({id:id+"-"+(index+1),structure_ref:window.nextReadableReference("STR"),company_id:id,name:department,active:true}));
+      db.structures=[...(db.structures||[]),...structures];db.settings=db.settings||{cleaning_validity_days:7,company_structure:{}};
+      db.settings.company_structure=db.settings.company_structure||{};
+      for(const department of DEPARTMENTS)db.settings.company_structure[id+"::"+department]={cleaning_validity_days:7,cleaning_max_days:7,cleaning_max_lots:0};
+    }else{
+      const result=organizationService.createCompany(name);
+      if(!result.ok){toast(result.reason==="name_required"?"Saisir le nom de l’entreprise.":"Cette entreprise existe déjà.");return;}
+    }
+    const company=db.companies[db.companies.length-1];
+    audit("CREATE","companies",company.id,"Création de l’entreprise "+name+" et de ses structures par défaut.",null,{name,structures:DEPARTMENTS});
+    saveDB();$("newCompanyName").value="";fillOptions();renderUsers();refreshSettingsEditor();
+    if(typeof fillRegisterConfiguration==="function")fillRegisterConfiguration();
+    if(typeof renderBusinessRegisters==="function")renderBusinessRegisters();
+    toast("Entreprise et structures par défaut enregistrées localement.");
+  }
   function renderStructures(){
     const selector=$("structureCompany"),host=$("structuresTable");if(!selector||!host||!canManageUsers())return;
     const choices=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id),previous=selector.value;
@@ -129,25 +158,50 @@ function renderUsers(){if(!canManageUsers())return;updateDangerControls();
     $all("[data-toggle-structure]").forEach(b=>b.onclick=()=>toggleStructure(b.dataset.toggleStructure));
   }
   function addStructure(){
-    if(!canManageUsers())return;const companyId=$("structureCompany")?.value,name=$("newStructureName")?.value.trim();
-    if(!companyId||!name){toast("Sélectionne une entreprise et saisis le nom de la structure.");return;}
-    if(isModerator()&&companyId!==currentUser.company_id){toast("Tu peux uniquement gérer les structures de ton entreprise.");return;}
-    if((db.structures||[]).some(s=>s.company_id===companyId&&String(s.name).trim().toLowerCase()===name.toLowerCase())){toast("Cette structure existe déjà dans l’entreprise.");return;}
-    const structure={id:localId(),structure_ref:window.nextReadableReference("STR"),company_id:companyId,name,active:true,created_at:new Date().toISOString()};
-    db.structures=db.structures||[];db.structures.push(structure);db.settings.company_structure=db.settings.company_structure||{};db.settings.company_structure[companyId+"::"+name]={cleaning_validity_days:7,cleaning_max_days:7,cleaning_max_lots:0};
+    if(!canManageUsers())return;
+    const companyId=$("structureCompany")?.value,name=$("newStructureName")?.value.trim();
+    if(!organizationService){
+      if(!companyId||!name){toast("Sélectionne une entreprise et saisis le nom de la structure.");return;}
+      if(isModerator()&&companyId!==currentUser.company_id){toast("Tu peux uniquement gérer les structures de ton entreprise.");return;}
+      if((db.structures||[]).some(s=>s.company_id===companyId&&String(s.name).trim().toLowerCase()===name.toLowerCase())){toast("Cette structure existe déjà dans l’entreprise.");return;}
+      const structure={id:localId(),structure_ref:window.nextReadableReference("STR"),company_id:companyId,name,active:true,created_at:new Date().toISOString()};
+      db.structures=db.structures||[];db.structures.push(structure);db.settings.company_structure=db.settings.company_structure||{};
+      db.settings.company_structure[companyId+"::"+name]={cleaning_validity_days:7,cleaning_max_days:7,cleaning_max_lots:0};
+    }else{
+      const result=organizationService.createStructure({companyId,name,isManager:canManageUsers(),isModerator:isModerator(),currentCompanyId:currentUser?.company_id});
+      if(!result.ok){
+        const messages={required_fields:"Sélectionne une entreprise et saisis le nom de la structure.",company_scope:"Tu peux uniquement gérer les structures de ton entreprise.",duplicate_structure:"Cette structure existe déjà dans l’entreprise.",forbidden:"Action non autorisée."};
+        toast(messages[result.reason]||"Impossible de créer la structure.");return;
+      }
+    }
+    const structure=db.structures[db.structures.length-1];
     audit("CREATE_STRUCTURE","structures",structure.id,"Création de la structure "+name+" – "+companyName(companyId),null,structure);
-    saveDB();$("newStructureName").value="";renderStructures();renderUsers();refreshSettingsEditor();fillOptions();toast("Structure créée pour "+companyName(companyId)+".");
+    saveDB();$("newStructureName").value="";renderStructures();renderUsers();refreshSettingsEditor();fillOptions();
+    toast("Structure créée pour "+companyName(companyId)+".");
   }
   function toggleStructure(id){
-    if(!canManageUsers())return;const structure=(db.structures||[]).find(s=>s.id===id);if(!structure)return;
-    if(isModerator()&&structure.company_id!==currentUser.company_id){toast("Tu peux uniquement gérer les structures de ton entreprise.");return;}
-    const next=structure.active===false;
-    if(!next){
-      const hasUsers=db.users.some(u=>u.structure_id===id&&u.active!==false),hasEquipment=db.equipment.some(e=>e.structure_id===id),hasEntries=db.entries.some(e=>e.structure_id===id);
-      if(hasUsers||hasEquipment||hasEntries){toast("Impossible de désactiver cette structure : des comptes, équipements ou opérations y sont encore associés.");return;}
+    if(!canManageUsers())return;
+    let structure, nextActive;
+    if(!organizationService){
+      structure=(db.structures||[]).find(s=>s.id===id);if(!structure)return;
+      if(isModerator()&&structure.company_id!==currentUser.company_id){toast("Tu peux uniquement gérer les structures de ton entreprise.");return;}
+      nextActive=structure.active===false;
+      if(!nextActive){
+        const hasUsers=db.users.some(u=>u.structure_id===id&&u.active!==false),hasEquipment=db.equipment.some(e=>e.structure_id===id),hasEntries=db.entries.some(e=>e.structure_id===id);
+        if(hasUsers||hasEquipment||hasEntries){toast("Impossible de désactiver cette structure : des comptes, équipements ou opérations y sont encore associés.");return;}
+      }
+      structure.active=nextActive;
+    }else{
+      const result=organizationService.toggleStructure(id,{isManager:canManageUsers(),isModerator:isModerator(),currentCompanyId:currentUser?.company_id});
+      if(!result.ok){
+        const messages={not_found:"Structure introuvable.",company_scope:"Tu peux uniquement gérer les structures de ton entreprise.",structure_in_use:"Impossible de désactiver cette structure : des comptes, équipements ou opérations y sont encore associés.",forbidden:"Action non autorisée."};
+        toast(messages[result.reason]||"Impossible de modifier la structure.");return;
+      }
+      structure=result.structure;nextActive=result.active;
     }
-    structure.active=next;audit(next?"ACTIVATE_STRUCTURE":"DEACTIVATE_STRUCTURE","structures",id,(next?"Activation":"Désactivation")+" de la structure "+structure.name+".",{active:!next},{active:next});
-    saveDB();renderStructures();renderUsers();refreshSettingsEditor();fillOptions();toast(next?"Structure activée.":"Structure désactivée.");
+    audit(nextActive?"ACTIVATE_STRUCTURE":"DEACTIVATE_STRUCTURE","structures",id,(nextActive?"Activation":"Désactivation")+" de la structure "+structure.name+".",{active:!nextActive},{active:nextActive});
+    saveDB();renderStructures();renderUsers();refreshSettingsEditor();fillOptions();
+    toast(nextActive?"Structure activée.":"Structure désactivée.");
   }
   function refreshSettingsEditor(){if(!$("settingsCompany"))return;const previousCompany=$("settingsCompany").value,previousDepartment=$("settingsDepartment").value;const choices=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id);$("settingsCompany").innerHTML=choices.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");if(choices.some(c=>c.id===previousCompany))$("settingsCompany").value=previousCompany;if(isModerator())$("settingsCompany").disabled=true;else $("settingsCompany").disabled=false;const selectedCompany=$("settingsCompany").value;const deps=(db.structures||[]).filter(s=>s.company_id===selectedCompany&&s.active!==false).map(s=>s.name);$("settingsDepartment").innerHTML=deps.map(d=>`<option>${esc(d)}</option>`).join("");if(deps.includes(previousDepartment))$("settingsDepartment").value=previousDepartment;$("settingsDepartment").disabled=false;const key=`${$("settingsCompany").value}::${$("settingsDepartment").value}`;const cfg=db.settings.company_structure?.[key]||{};$("cleaningMaxDays").value=cfg.cleaning_max_days>0?cfg.cleaning_max_days:(cfg.cleaning_validity_days??7);$("cleaningMaxLots").value=db.settings.company_structure?.[key]?.cleaning_max_lots??0;$("lateEntryThresholdMinutes").value=Number(cfg.late_entry_threshold_minutes??60);}
 
