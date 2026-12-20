@@ -510,3 +510,24 @@ button{touch-action:manipulation}
 body.qx-login-open{overflow:auto}body.qx-login-open #landingView{display:block!important;visibility:visible!important;opacity:1!important;filter:none!important}body.qx-login-open #loginView{display:flex!important;pointer-events:auto}
 @media(max-width:520px){.qx-login-overlay{padding:14px}.qx-login-dialog{padding:31px 23px 23px;border-radius:17px}.qx-login-brand{margin-bottom:25px}.qx-login-dialog h1{font-size:30px}.qx-login-footer{flex-direction:column;gap:7px}}
 @media(prefers-reduced-motion:reduce){.qx-login-overlay,.qx-login-dialog,.qx-login-close,.qx-login-submit{transition:none!important}}
+
+
+/* Présentation courte de QUALEXA E-Logbook */
+.qx-overview-trigger{margin-top:10px!important;border:1px solid rgba(118,157,176,.55)!important;background:transparent!important;color:inherit!important}
+.qx-overview-modal{position:fixed;inset:0;z-index:21000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,24,35,.48);backdrop-filter:blur(5px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s ease}
+.qx-overview-modal:not(.hidden){opacity:1;visibility:visible;pointer-events:auto}
+.qx-overview-modal.hidden{display:flex!important;opacity:0;visibility:hidden;pointer-events:none}
+.qx-overview-dialog{position:relative;width:min(850px,100%);max-height:min(820px,calc(100dvh - 36px));overflow:auto;padding:34px;border:1px solid rgba(255,255,255,.7);border-radius:20px;background:#f9fcfd;color:#173247;box-shadow:0 28px 90px rgba(0,0,0,.28);transform:translateY(14px) scale(.98);transition:transform .28s ease}
+.qx-overview-modal:not(.hidden) .qx-overview-dialog{transform:translateY(0) scale(1)}
+.qx-overview-close{position:absolute;right:17px;top:15px;width:36px;height:36px;border:1px solid #d9e4e9;border-radius:50%;background:#fff;color:#315365;font-size:24px;cursor:pointer}
+.qx-overview-dialog h2{margin:12px 45px 10px 0;font-size:clamp(25px,4vw,36px);letter-spacing:-.8px}
+.qx-overview-lead{max-width:720px;margin:0 0 25px;color:#5e7481;font-size:14px;line-height:1.75}
+.qx-overview-screens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.qx-overview-screens figure{min-width:0;margin:0}
+.qx-overview-placeholder{aspect-ratio:16/10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed #9db3c0;border-radius:12px;background:linear-gradient(145deg,#edf3f6,#e4edf1);color:#426274;text-align:center}
+.qx-overview-placeholder>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#d7e5eb;font-size:12px;font-weight:900}
+.qx-overview-placeholder b{font-size:13px}.qx-overview-placeholder small{font-size:10px;color:#728995}
+.qx-overview-screens figcaption{padding:9px 2px;color:#526c7b;font-size:11px;font-weight:800}
+.qx-overview-note{margin:16px 0 0;padding:12px 14px;border-left:3px solid #d1a35b;background:#fff7e9;color:#765b32;font-size:11px;line-height:1.6}
+@media(max-width:620px){.qx-overview-modal{padding:12px}.qx-overview-dialog{padding:27px 18px 20px;border-radius:15px}.qx-overview-screens{grid-template-columns:1fr}.qx-overview-placeholder{aspect-ratio:16/8}}
+@media(prefers-reduced-motion:reduce){.qx-overview-modal,.qx-overview-dialog{transition:none!important}}
