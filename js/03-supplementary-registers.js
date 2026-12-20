@@ -283,17 +283,52 @@ let activeBusinessEventId=null,businessEndOperationId=null;
   }
   function createInventoryArticle(kind){
     if(!(isAdmin()||isModerator())){toast("Création du catalogue réservée à l’administration ou au modérateur entreprise.");return;}
-    const designation=prompt("Désignation de l’article :");if(!designation?.trim())return;
-    const reference=prompt("Référence / numéro de lot (facultatif) :")||"";
-    const unit=prompt("Unité de gestion (ex. L, mL, kg, g, pièce, unité) :")?.trim();if(!unit)return;
-    const raw=prompt("Quantité initiale (nombre positif ou nul) :","0");if(raw===null)return;
-    const opening=Number(raw);if(!Number.isFinite(opening)||opening<0){toast("Quantité initiale invalide.");return;}
-    const selectedCompany=$("registerAdminCompany")?.value||currentUser.company_id;const selectedStructure=$("registerAdminStructure")?.value||currentUser.structure_id;const companyId=isAdmin()?selectedCompany:currentUser.company_id;let structureId=isAdmin()?selectedStructure:currentUser.structure_id;
-    if(isModerator()&&!structureId){const options=(db.structures||[]).filter(x=>x.company_id===companyId&&x.active!==false);const choice=prompt("Numéro de la structure :\n"+options.map((x,i)=>(i+1)+". "+x.name).join("\n"));if(choice===null)return;const index=Number(choice)-1;if(!Number.isInteger(index)||!options[index]){toast("Structure invalide.");return;}structureId=options[index].id;}
-    const structure=(db.structures||[]).find(x=>x.id===structureId&&x.company_id===companyId);
-    if(!isAdmin()&&!structure){toast("Structure du compte introuvable.");return;}
-    const item={id:localId(),code:nextReadableReference(kind==="reagent"?"REA":"PDR"),designation:designation.trim(),reference:reference.trim(),unit,opening_quantity:opening,company_id:companyId,structure_id:structureId,department:structure?.name||currentUser.department,status:"Disponible",active:true,created_at:new Date().toISOString(),created_by_id:currentUser.id,created_by_name:currentUser.full_name};
-    inventoryItems(kind).push(item);audit("CREATE_INVENTORY_ARTICLE",kind==="reagent"?"reagents":"spare_parts",item.id,"Création de l’article "+item.code+".",null,item);saveDB();renderBusinessRegisters();toast("Article créé dans le catalogue.");
+    let dialog=$("inventoryArticleDialog");
+    if(!dialog){
+      dialog=document.createElement("dialog");
+      dialog.id="inventoryArticleDialog";
+      dialog.className="app-dialog";
+      dialog.style.cssText="width:min(760px,calc(100vw - 32px));max-width:760px;border:1px solid #d8e1e8;border-radius:14px;padding:0;box-shadow:0 24px 70px rgba(15,35,50,.28);";
+      document.body.appendChild(dialog);
+    }
+    const companies=db.companies||[];
+    const companyId=isAdmin()?($("registerAdminCompany")?.value||currentUser.company_id):currentUser.company_id;
+    const structures=(db.structures||[]).filter(s=>s.company_id===companyId&&s.active!==false);
+    const currentStructure=isAdmin()?($("registerAdminStructure")?.value||currentUser.structure_id):currentUser.structure_id;
+    const title=kind==="reagent"?"Créer un réactif":"Créer une pièce de rechange";
+    const structureField=isAdmin()||isModerator()
+      ? '<label class="inventory-dialog-field">Structure *<select name="structure_id" required><option value="">Sélectionner une structure</option>'+structures.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===currentStructure?"selected":"")+'>'+esc(s.name)+'</option>').join("")+'</select></label>'
+      : "";
+    dialog.innerHTML='<form id="inventoryArticleForm" method="dialog" class="inventory-dialog-form">'+
+      '<header class="inventory-dialog-head"><div><span class="inventory-dialog-kicker">CATALOGUE · '+(kind==="reagent"?"RÉACTIFS":"PIÈCES DE RECHANGE")+'</span><h2>'+title+'</h2><p>Renseigne les informations de référence et le stock initial de l’article.</p></div><button type="button" class="inventory-dialog-close" aria-label="Fermer">×</button></header>'+
+      '<div class="inventory-dialog-body"><div class="inventory-dialog-grid">'+
+      '<label class="inventory-dialog-field inventory-dialog-wide">Désignation de l’article *<input name="designation" type="text" maxlength="180" required placeholder="Saisir la désignation"></label>'+
+      '<label class="inventory-dialog-field">Référence / numéro de lot<input name="reference" type="text" maxlength="120" placeholder="Référence ou lot"></label>'+
+      '<label class="inventory-dialog-field">Unité de gestion *<select name="unit" required><option value="">Sélectionner une unité</option>'+["L","mL","µL","kg","g","mg","µg","pièce","unité","boîte","flacon","sachet","rouleau","mètre"].map(u=>'<option value="'+u+'">'+u+'</option>').join("")+'</select><small>L’unité sera reprise automatiquement dans les mouvements.</small></label>'+
+      '<label class="inventory-dialog-field">Quantité initiale *<input name="opening_quantity" type="number" min="0" step="any" value="0" required><small>Le stock sera calculé à partir de cette quantité et des mouvements validés AQ.</small></label>'+
+      structureField+
+      '</div></div><footer class="inventory-dialog-actions"><button type="button" class="secondary" data-inventory-cancel>Annuler</button><button type="submit" class="primary">Créer l’article</button></footer></form>';
+    const close=()=>{if(dialog.open)dialog.close();};
+    dialog.querySelector(".inventory-dialog-close").onclick=close;
+    dialog.querySelector("[data-inventory-cancel]").onclick=close;
+    dialog.addEventListener("click",event=>{if(event.target===dialog)close();},{once:true});
+    dialog.querySelector("#inventoryArticleForm").addEventListener("submit",event=>{
+      event.preventDefault();
+      const form=event.currentTarget,fd=new FormData(form);
+      const designation=String(fd.get("designation")||"").trim();
+      const reference=String(fd.get("reference")||"").trim();
+      const unit=String(fd.get("unit")||"").trim();
+      const opening=Number(fd.get("opening_quantity"));
+      const structureId=String(fd.get("structure_id")||currentStructure||"");
+      const structure=(db.structures||[]).find(s=>s.id===structureId&&s.company_id===companyId&&s.active!==false);
+      if(!designation||!unit||!Number.isFinite(opening)||opening<0){toast("Vérifie les champs obligatoires et la quantité initiale.");return;}
+      if(!structure){toast("Sélectionne une structure active valide.");return;}
+      const item={id:localId(),code:nextReadableReference(kind==="reagent"?"REA":"PDR"),designation,reference,unit,opening_quantity:opening,company_id:companyId,structure_id:structureId,department:structure.name,status:"Disponible",active:true,created_at:new Date().toISOString(),created_by_id:currentUser.id,created_by_name:currentUser.full_name};
+      inventoryItems(kind).push(item);
+      audit("CREATE_INVENTORY_ARTICLE",kind==="reagent"?"reagents":"spare_parts",item.id,"Création de l’article "+item.code+".",null,item);
+      saveDB();close();renderBusinessRegisters();toast("Article créé dans le catalogue.");
+    });
+    dialog.showModal();
   }
   function editInventoryArticle(kind,id){
     if(!(isAdmin()||isModerator())){toast("Modification réservée à l’administration ou au modérateur entreprise.");return;}
