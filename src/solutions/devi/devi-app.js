@@ -394,15 +394,23 @@ function renderApprovalPanel(host,d,key){
  const statusClass=status==="Approuvée"?"success":status==="En attente AQ"?"review":status==="Rejetée"||status==="Complément requis"?"failure":"neutral";
  host.innerHTML='<div class="dv-approval-panel"><div><b>Approbation AQ · '+esc(approvalLabels[key]||key)+'</b><span class="dv-approval-status '+statusClass+'">'+esc(status)+'</span>'+(record?.submittedBy?'<small>Soumis par '+esc(record.submittedBy)+' · '+esc(dateLabel(record.submittedAt))+'</small>':'')+(record?.decision?'<p>'+esc(record.decision.decision)+' par '+esc(record.decision.by)+' · '+esc(record.decision.comment)+'</p>':'')+'</div><div class="dv-approval-actions">'+(status==="En attente AQ"?'<button type="button" class="dv-btn dv-btn-small dv-btn-primary" data-section-decision="Approuvée" data-section-key="'+key+'">Approuver AQ</button><button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-section-decision="Rejetée" data-section-key="'+key+'">Rejeter</button><button type="button" class="dv-btn dv-btn-small" data-section-decision="Complément requis" data-section-key="'+key+'">Demander un complément</button>':status==="Approuvée"?'<span class="dv-muted">Rubrique approuvée</span>':'<button type="button" class="dv-btn dv-btn-small dv-btn-secondary" data-section-submit="'+key+'">Soumettre à l’approbation AQ</button>')+'</div></div>';
 }
+function refreshClosureHost(dialog,d){
+ const box=dialog?.querySelector(".dv-closure-box");if(!box)return;
+ const check=canCloseDeviation(d),p=box.querySelector("p"),button=box.querySelector("#dv-close-deviation"),status=box.querySelector(".dv-approval-status");
+ if(p)p.textContent=check.allowed?"Toutes les rubriques disposent d’une approbation AQ.":"Approbations AQ requises : "+check.missing.join(" · ");
+ if(button)button.disabled=!check.allowed||d.status==="Clôturée";
+ if(status)status.textContent=d.status;
+}
 function bindApprovalPanel(host,d,key){
  renderApprovalPanel(host,d,key);
+ refreshClosureHost(host.closest("dialog"),d);
  host.onclick=ev=>{
   const submit=ev.target.closest("[data-section-submit]"),decision=ev.target.closest("[data-section-decision]");
   try{
    if(submit){const rationale=prompt("Justification / commentaire de soumission à AQ :");if(!rationale?.trim())return;Object.assign(d,submitSectionApproval(d,key,{actor:currentActor(),rationale}));save("SECTION_SUBMITTED_FOR_AQ",d.number+" / "+approvalLabels[key]);}
    else if(decision){const comment=prompt("Commentaire et justification AQ (obligatoire) :");if(!comment?.trim())return;Object.assign(d,decideSectionApproval(d,key,{decision:decision.dataset.sectionDecision,approver:currentActor(),comment}));save("SECTION_AQ_DECISION",d.number+" / "+approvalLabels[key]+" / "+decision.dataset.sectionDecision);}
    else return;
-   renderApprovalPanel(host,d,key);
+   renderApprovalPanel(host,d,key);refreshClosureHost(host.closest("dialog"),d);
   }catch(error){alert(error.message)}
  };
 }
@@ -428,7 +436,7 @@ function detail(id,root){
  dialog.querySelectorAll(".dv-detail-section").forEach((section,index)=>{const key=sectionKeys[index];if(!key)return;const panel=document.createElement("div");panel.className="dv-section-approval-host";section.append(panel);bindApprovalPanel(panel,d,key);});
  const closureHost=document.createElement("section");closureHost.className="dv-closure-box";const closureCheck=canCloseDeviation(d);
  closureHost.innerHTML='<h3>Clôture de la déviation</h3><p class="dv-muted">'+(closureCheck.allowed?'Toutes les rubriques disposent d’une approbation AQ.':'Approbations AQ requises : '+esc(closureCheck.missing.join(" · ")))+'</p><button type="button" class="dv-btn dv-btn-primary" id="dv-close-deviation" '+(!closureCheck.allowed||d.status==="Clôturée"?'disabled':'')+'>Clôturer la déviation</button><span class="dv-approval-status">'+esc(d.status)+'</span>';
- dialog.querySelector(".dv-detail").append(closureHost);
+ dialog.querySelector(".dv-detail").append(closureHost);refreshClosureHost(dialog,d);
  $("#dv-close-deviation",dialog).onclick=()=>{const check=canCloseDeviation(d);if(!check.allowed){alert("Clôture impossible. Approbations AQ manquantes : "+check.missing.join(", "));return}const comment=prompt("Justification AQ de clôture :");if(!comment?.trim())return;try{Object.assign(d,closeDeviation(d,{actor:currentActor(),comment}));save("DEVIATION_CLOSED",d.number);dialog.close();render(root,"deviations");}catch(error){alert(error.message)}};
  root.append(dialog);dialog.showModal();$(".dv-close",dialog).onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
 
