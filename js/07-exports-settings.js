@@ -1,6 +1,17 @@
 /* Archives, exports CSV/PDF et paramètres de validité. */
 
-  function getArchive(){const users=(db.users||[]).filter(user=>user.role!=="global_admin").map(user=>{const copy={...user};delete copy.password;if(!isAdmin())delete copy.password_hash;return copy;});return {application:"E-Logbook GMP",version:"9.31",schema_version:4,mode:"Local – stockage navigateur",exported_at:new Date().toISOString(),exported_by:currentUser?.full_name||"—",notice:"Export généré depuis QUALEXA E-Logbook.",users,companies:db.companies||[],equipment:db.equipment||[],entries:db.entries||[],audit_events:db.audit_events||[],operation_counters:db.operation_counters||{},reference_counters:db.reference_counters||{},settings:db.settings||{company_structure:{}},structures:db.structures||[],registers:db.registers||[],operation_events:db.operation_events||[]};}
+  function getArchive(){
+    const createSnapshot=window.QUALEXA_ARCHIVE_SERVICE?.createArchiveSnapshot;
+    if(typeof createSnapshot==="function")return createSnapshot(db,{
+      application:"E-Logbook GMP",version:"9.3",schemaVersion:4,
+      mode:"Local – stockage navigateur",
+      exportedAt:new Date().toISOString(),
+      exportedBy:currentUser?.full_name||"—",
+      notice:"Export généré depuis QUALEXA E-Logbook."
+    });
+    const users=(db.users||[]).filter(user=>user.role!=="global_admin").map(user=>{const copy={...user};delete copy.password;return copy;});
+    return {application:"E-Logbook GMP",version:"9.3",schema_version:4,mode:"Local – stockage navigateur",exported_at:new Date().toISOString(),exported_by:currentUser?.full_name||"—",notice:"Export généré depuis QUALEXA E-Logbook.",users,companies:db.companies||[],equipment:db.equipment||[],entries:db.entries||[],audit_events:db.audit_events||[],operation_counters:db.operation_counters||{},reference_counters:db.reference_counters||{},settings:db.settings||{company_structure:{}},structures:db.structures||[],registers:db.registers||[],operation_events:db.operation_events||[]};
+  }
   function csvEscape(value){const raw=String(value??"");const numericNegative=/^-(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim());const safe=/^[=+\-@\t]/.test(raw)&&!numericNegative?"'"+raw:raw;return /[",;\r\n]/.test(safe)?'"'+safe.replace(/"/g,'""')+'"':safe;}
   function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
   function exportJson(){if(!isAdmin()){toast("Export d’archive réservé à l’administrateur.");return;}const archive=getArchive();download(`elogbook_archive_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(archive,null,2),"application/json");audit("EXPORT","archive","local", "Export JSON local");}
@@ -44,15 +55,21 @@
     w.document.close();audit("EXPORT_PDF","entries","local",`Extraction PDF ${mode} – ${filtered.length} opération(s)`);$("reportExportMessage").textContent="Rapport A4 ouvert dans une nouvelle fenêtre. Choisissez « Enregistrer au format PDF » dans la boîte d’impression.";
   }
   function applyArchive(a){
-    if(!a||![3,4].includes(Number(a.schema_version||3))||!Array.isArray(a.users)||!Array.isArray(a.equipment)||!Array.isArray(a.entries))throw new Error("Schéma d’archive invalide ou non pris en charge.");
-    if(a.users.some(user=>user.role==="global_admin"))throw new Error("L’archive ne peut pas importer ni remplacer un compte global_admin.");
-    const existingAdmin=db.users.find(user=>user.role==="global_admin")||{...adminSeed};
-    const users=a.users.map(user=>{const copy={...user};delete copy.password;if(!copy.password_hash)copy.password_reset_required=true;return copy;});users.push(existingAdmin);
-    const equipment=a.equipment;
-    const entries=a.entries.map(entry=>{const linked=equipment.find(item=>item.company_id===entry.company_id&&(entry.equipment_id?item.id===entry.equipment_id:item.code===entry.equipment_code))||{};return {...entry,department:entry.department||linked.department||"Production",equipment_code:entry.equipment_code||linked.code||"—",equipment_name:entry.equipment_name||linked.name||"",realizer_name:entry.realizer_name||entry.created_by_name||"Non renseigné",realization_signed_at:entry.realization_signed_at||entry.signed_at||null,realization_signed_by:entry.realization_signed_by||entry.signed_by||null,realization_signed_by_id:entry.realization_signed_by_id||entry.signed_by_id||null,verified_by:entry.verified_by||entry.verified_by_name||null};});
-    const oldAudit=db.audit_events||[],incomingAudit=Array.isArray(a.audit_events)?a.audit_events:[],auditEvents=[...oldAudit,...incomingAudit.filter(event=>!oldAudit.some(old=>old.id&&old.id===event.id))];
-    const maxCounters=(oldValues,newValues)=>Object.fromEntries([...new Set([...Object.keys(oldValues||{}),...Object.keys(newValues||{})])].map(key=>[key,Math.max(Number(oldValues?.[key])||0,Number(newValues?.[key])||0)]));
-    db={schema_version:4,users,equipment,entries,audit_events:auditEvents,operation_counters:maxCounters(db.operation_counters,a.operation_counters),reference_counters:maxCounters(db.reference_counters,a.reference_counters),settings:{company_structure:{},...(a.settings||{})},companies:Array.isArray(a.companies)&&a.companies.length?a.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(a.structures)?a.structures:[],registers:Array.isArray(a.registers)?a.registers:[],operation_events:Array.isArray(a.operation_events)?a.operation_events:[]};
+    const normalize=window.QUALEXA_ARCHIVE_SERVICE?.normalizeArchiveForRestore;
+    if(typeof normalize==="function"){
+      const existingAdmin=db.users.find(user=>user.role==="global_admin")||{...adminSeed};
+      db=normalize(a,{currentDatabase:db,adminSeed:existingAdmin});
+    }else{
+      if(!a||![3,4].includes(Number(a.schema_version||3))||!Array.isArray(a.users)||!Array.isArray(a.equipment)||!Array.isArray(a.entries))throw new Error("Schéma d’archive invalide ou non pris en charge.");
+      if(a.users.some(user=>user.role==="global_admin"))throw new Error("L’archive ne peut pas importer ni remplacer un compte global_admin.");
+      const existingAdmin=db.users.find(user=>user.role==="global_admin")||{...adminSeed};
+      const users=a.users.map(user=>{const copy={...user};delete copy.password;if(!copy.password_hash)copy.password_reset_required=true;return copy;});users.push(existingAdmin);
+      const equipment=a.equipment;
+      const entries=a.entries.map(entry=>{const linked=equipment.find(item=>item.company_id===entry.company_id&&(entry.equipment_id?item.id===entry.equipment_id:item.code===entry.equipment_code))||{};return {...entry,department:entry.department||linked.department||"Production",equipment_code:entry.equipment_code||linked.code||"—",equipment_name:entry.equipment_name||linked.name||"",realizer_name:entry.realizer_name||entry.created_by_name||"Non renseigné",realization_signed_at:entry.realization_signed_at||entry.signed_at||null,realization_signed_by:entry.realization_signed_by||entry.signed_by||null,realization_signed_by_id:entry.realization_signed_by_id||entry.signed_by_id||null,verified_by:entry.verified_by||entry.verified_by_name||null};});
+      const oldAudit=db.audit_events||[],incomingAudit=Array.isArray(a.audit_events)?a.audit_events:[],auditEvents=[...oldAudit,...incomingAudit.filter(event=>!oldAudit.some(old=>old.id&&old.id===event.id))];
+      const maxCounters=(oldValues,newValues)=>Object.fromEntries([...new Set([...Object.keys(oldValues||{}),...Object.keys(newValues||{})])].map(key=>[key,Math.max(Number(oldValues?.[key])||0,Number(newValues?.[key])||0)]));
+      db={schema_version:4,users,equipment,entries,audit_events:auditEvents,operation_counters:maxCounters(db.operation_counters,a.operation_counters),reference_counters:maxCounters(db.reference_counters,a.reference_counters),settings:{company_structure:{},...(a.settings||{})},companies:Array.isArray(a.companies)&&a.companies.length?a.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(a.structures)?a.structures:[],registers:Array.isArray(a.registers)?a.registers:[],operation_events:Array.isArray(a.operation_events)?a.operation_events:[]};
+    }
     saveDB();loadDB();
   }
   function importLocalFile(e){if(!isAdmin()){toast("Import d’archive réservé à l’administrateur.");e.target.value="";return;}const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const archive=JSON.parse(reader.result);if(![3,4].includes(Number(archive.schema_version||3))||!Array.isArray(archive.users)||!Array.isArray(archive.equipment)||!Array.isArray(archive.entries))throw new Error("Schéma d’archive invalide ou non pris en charge.");if(archive.users.some(user=>user.role==="global_admin"))throw new Error("Un fichier d’archive ne peut pas contenir de compte global_admin.");if(!confirm("Un backup complet des données locales sera téléchargé avant import. Continuer ?"))return;const backup=getArchive();download("backup_avant_import_"+new Date().toISOString().replace(/[:.]/g,"-")+".json",JSON.stringify(backup,null,2),"application/json");audit("AUTO_BACKUP_BEFORE_IMPORT","archive","local","Backup automatique avant import d’archive.",null,{schema_version:backup.schema_version},"Backup téléchargé avant remplacement des données");saveDB();applyArchive(archive);audit("IMPORT","archive","local","Import fichier "+file.name);refreshAll();toast("Archive importée après backup automatique.");}catch(err){toast("Import impossible : "+err.message);}finally{e.target.value="";}};reader.readAsText(file);}
