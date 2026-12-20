@@ -34,3 +34,9 @@ test("une mesure non exécutée ne peut pas être vérifiée",()=>{
  const created=addContainmentMeasure(dossier(),measure,{actor:"AQ"});
  assert.throws(()=>verifyContainmentMeasure(created,created.containment[0].id,{verifiedBy:"AQ",decision:"Efficace",comment:"Vérifié."}),/réalisée/);
 });
+
+test("une action immédiate peut être enregistrée sans description complémentaire",()=>{
+ const result=addContainmentMeasure(dossier(),{type:CONTAINMENT_TYPES[0],owner:"Responsable AQ",dueDate:"2026-12-22"},{actor:"AQ"});
+ assert.equal(result.containment[0].description,"");
+ assert.equal(result.containment[0].status,"À réaliser");
+});
