@@ -10,9 +10,29 @@ import {validateRiskConfiguration} from "./aq-configuration.js";
 import {EFFECTIVENESS_METHODS, createEffectivenessCheck, concludeEffectivenessCheck} from "./effectiveness.js";
 const KEY="qualexa.devi.local.v1";
 const $=(s,r=document)=>r.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"," required>":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const blank=()=>({events:[],incidents:[],deviations:[],grid:structuredClone(DEFAULT_GOD),audit:[]});
-let db;try{db=JSON.parse(localStorage.getItem(KEY))||blank()}catch{db=blank()}
+// Migration défensive des dossiers déjà présents dans le navigateur.
+// Les versions antérieures ne contenaient pas nécessairement toutes les
+// collections ajoutées progressivement au dossier de déviation.
+function normalizeLocalDatabase(value){
+ const base=blank(),source=value&&typeof value==="object"?value:{};
+ const data={...base,...source};
+ for(const key of ["events","incidents","deviations","audit"])if(!Array.isArray(data[key]))data[key]=[];
+ data.events=data.events.map(e=>({...e,observedAt:e?.observedAt??e?.date??""}));
+ data.deviations=data.deviations.map(d=>({
+  ...d,
+  actions:Array.isArray(d?.actions)?d.actions:[],
+  causes:Array.isArray(d?.causes)?d.causes:[],
+  investigations:Array.isArray(d?.investigations)?d.investigations:[],
+  containment:Array.isArray(d?.containment)?d.containment:[],
+  approvals:Array.isArray(d?.approvals)?d.approvals:[],
+  history:Array.isArray(d?.history)?d.history:[]
+ }));
+ if(!data.grid||!data.grid.scales||!Array.isArray(data.grid.thresholds))data.grid=base.grid;
+ return data;
+}
+let db;try{db=normalizeLocalDatabase(JSON.parse(localStorage.getItem(KEY)))}catch{db=blank()}
 const save=(action,detail)=>{db.audit.push({at:new Date().toISOString(),action,detail});localStorage.setItem(KEY,JSON.stringify(db))};
 const now=()=>new Date().toISOString().slice(0,16);
 const badge=s=>'<span class="dv-badge '+(s==="Critique"?"critical":s==="Majeure"?"major":s==="Mineure"?"minor":"neutral")+'">'+esc(s)+'</span>';
@@ -64,8 +84,8 @@ function render(root,page){
  const host=$("#dv-content",root);if(!host)return;
  const open=db.deviations.filter(d=>!["Clôturée","Annulée"].includes(d.status));
  const pending=db.incidents.filter(i=>i.status==="En attente AQ");
- const stats='<div class="dv-stats"><article><span>Événements</span><b>'+db.events.length+'</b><small>Déclarations reçues</small></article><article><span>Incidents en attente AQ</span><b>'+pending.length+'</b><small>Qualification obligatoire</small></article><article><span>Déviations ouvertes</span><b>'+open.length+'</b><small>Dossiers en cours</small></article><article><span>Actions non vérifiées</span><b>'+db.deviations.reduce((n,d)=>n+d.actions.filter(a=>a.status!=="Vérifiée").length,0)+'</b><small>Suivi des actions</small></article></div>';
- const events=[...db.events].reverse().map(e=>'<tr><td><b>'+esc(e.number)+'</b></td><td>'+esc(e.observedAt.replace("T"," "))+'</td><td>'+esc(e.companyName||e.companyId)+' / '+esc(e.structureName||e.structureId)+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.orientation)+'</td><td>'+esc(e.status)+'</td><td><button class="dv-btn dv-btn-small" data-view-event="'+e.id+'">Voir</button></td></tr>');
+ const stats='<div class="dv-stats"><article><span>Événements</span><b>'+db.events.length+'</b><small>Déclarations reçues</small></article><article><span>Incidents en attente AQ</span><b>'+pending.length+'</b><small>Qualification obligatoire</small></article><article><span>Déviations ouvertes</span><b>'+open.length+'</b><small>Dossiers en cours</small></article><article><span>Actions non vérifiées</span><b>'+db.deviations.reduce((n,d)=>n+(d.actions||[]).filter(a=>a.status!=="Vérifiée").length,0)+'</b><small>Suivi des actions</small></article></div>';
+ const events=[...db.events].reverse().map(e=>'<tr><td><b>'+esc(e.number)+'</b></td><td>'+esc(String(e.observedAt||"").replace("T"," "))+'</td><td>'+esc(e.companyName||e.companyId)+' / '+esc(e.structureName||e.structureId)+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.orientation)+'</td><td>'+esc(e.status)+'</td><td><button class="dv-btn dv-btn-small" data-view-event="'+e.id+'">Voir</button></td></tr>');
  const incidents=[...db.incidents].reverse().map(i=>'<tr><td><b>'+esc(i.number)+'</b></td><td>'+esc(i.eventNumber)+'</td><td>'+esc(i.description)+'</td><td>'+esc(i.status)+'</td><td>'+(["En attente AQ","Complément reçu — en attente AQ"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq="dev" data-id="'+i.id+'">Confirmer / qualifier déviation</button> <button class="dv-btn dv-btn-small" data-aq="info" data-id="'+i.id+'">Demander un complément</button> <button class="dv-btn dv-btn-small" data-aq="no" data-id="'+i.id+'">Conclure non-déviation</button>':["Complément demandé au déclarant","Demande envoyée au déclarant"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-complete="'+i.id+'">Compléter le dossier</button>':i.status==="Clôture proposée — approbation requise"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-close="'+i.id+'">Approuver la clôture</button>':'—')+'</td></tr>');
  const devRows=[...db.deviations].reverse().map(d=>{
  const confirmed=(d.causes||[]).filter(c=>c.status==="Confirmée").map(c=>c.description).join("; ")||"À définir";
