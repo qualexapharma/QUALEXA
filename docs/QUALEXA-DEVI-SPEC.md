@@ -26,3 +26,15 @@ Déclaration, qualification, évaluation d'impact, confinement, classification G
 
 ## État de la première tranche
 Le prototype local comprend une première interface de navigation, déclaration d'événement, file d'incidents AQ, registre de déviations, calcul G×O×D, sélection de méthode d'investigation, actions simples et écran de paramétrage de grille. Les fonctions avancées et les intégrations CORE sont encore à développer et à valider. Les données sont actuellement isolées dans un stockage navigateur propre au prototype ; aucune conformité GMP ni validation réglementaire ne doit être revendiquée.
+
+
+## Version 1.12 — Déclaration des événements (implémentation prototype)
+- Formulaire de déclaration regroupé sur un seul écran : identification, source, catégorie, description, éléments concernés, pièces jointes et orientation initiale.
+- Distinction entre date/heure d'observation et horodatage de saisie.
+- Champs structurés pour produit, DCI, lots, équipement, lieu, opération, matière et référence documentaire.
+- Validation des informations minimales : date valide et non future, entreprise, structure, description d'au moins 10 caractères et orientation valide.
+- Sauvegarde locale du brouillon et restauration des champs sur le même navigateur.
+- Affichage des métadonnées des fichiers sélectionnés. Le contenu binaire des fichiers n'est pas encore conservé.
+- Soumission avec référence d'événement et aiguillage vers la file AQ des incidents ou vers un dossier de déviation.
+- Les champs entreprise, structure et déclarant restent saisis localement dans ce prototype ; le raccordement à QUALEXA CORE n'est pas réalisé.
+- La persistance demeure limitée au stockage local du navigateur. Aucun contrôle multi-utilisateur, signature électronique, audit trail réglementaire, synchronisation ou validation GxP n'est revendiqué.
