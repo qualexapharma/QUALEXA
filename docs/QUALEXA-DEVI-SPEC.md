@@ -38,3 +38,21 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - Soumission avec référence d'événement et aiguillage vers la file AQ des incidents ou vers un dossier de déviation.
 - Les champs entreprise, structure et déclarant restent saisis localement dans ce prototype ; le raccordement à QUALEXA CORE n'est pas réalisé.
 - La persistance demeure limitée au stockage local du navigateur. Aucun contrôle multi-utilisateur, signature électronique, audit trail réglementaire, synchronisation ou validation GxP n'est revendiqué.
+
+
+## Version 1.13 — Gestion des incidents et qualification AQ (prototype)
+- La file des incidents présente la référence de l'incident, l'événement source, la description, le statut et les actions AQ disponibles.
+- L'AQ peut demander des informations complémentaires au déclarant ; la demande et son horodatage sont conservés dans l'enregistrement local.
+- L'AQ peut conclure à une non-déviation avec justification obligatoire. La clôture est proposée puis nécessite une approbation distincte et commentée.
+- Si l'AQ conclut qu'un incident relève d'une déviation, un dossier de déviation est créé et lié à l'incident et à l'événement source. Les données disponibles sont préremplies.
+- Le dossier est placé au statut « À compléter par le déclarant ». Une interface de complément permet de renseigner la description et les éléments concernés, puis de transmettre le complément à AQ.
+- L'incident d'origine est conservé ; il n'est pas supprimé ni remplacé par la déviation.
+- Après réception du complément, l'AQ peut confirmer la qualification de déviation, demander un autre complément ou conclure à une non-déviation.
+- La confirmation AQ fait progresser le dossier existant ; elle ne crée pas une seconde déviation.
+- Les décisions et soumissions ajoutent des entrées au journal local existant.
+
+### Limites de l'implémentation 1.13
+- Le routage vers le déclarant est simulé par un statut et un bouton de complément dans l'interface ; aucun système de notification ou d'identité/autorisation CORE n'est encore connecté.
+- La séparation effective des rôles AQ, déclarant et approbateur n'est pas garantie par le prototype local.
+- La persistance et le journal d'événements restent dans le stockage navigateur ; ils ne constituent pas un audit trail réglementaire.
+- La clôture non-déviation possède une étape distincte d'approbation dans le prototype, mais la séparation des personnes et la signature électronique ne sont pas encore garanties.
