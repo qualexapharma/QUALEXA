@@ -109,7 +109,8 @@ export function createDeviationDossier(event, {
     investigations: [],
     causes: [],
     actions: [],
-    approvals: [],
+    approvals: {},
+    approvalHistory: {},
     history: [{
       at: createdAt,
       action: "DOSSIER_CREATED",
