@@ -23,10 +23,10 @@ test("E-Logbook provides navigation back to the central QUALEXA workspace", () =
   assert.match(bindings, /bindElement\("returnModuleHubBtn","click",showModuleHub\)/);
 });
 
-test("the E-Logbook version is consistently displayed as 9.3", () => {
-  assert.match(html, /id="appVersion">QUALEXA · 9\.33/);
-  assert.match(html, /V9\.33 – Version locale/);
-  assert.doesNotMatch(html, /9\.31/);
+test("the QUALEXA 10.01 and E-Logbook 9.42 versions are displayed distinctly", () => {
+  assert.match(html, /id="appVersion">QUALEXA · 10\.01/);
+  assert.match(html, /V9\.42 – Version locale/);
+  assert.doesNotMatch(html, /V9\.38 – Version locale/);
 });
 
 test("portal return navigation remains visible on mobile", () => {
