@@ -1,7 +1,7 @@
 /** QUALEXA DEVI — Outils structurés d’investigation, version 1.27. */
 export const INVESTIGATION_METHODS = Object.freeze([
  {id:"ishikawa",label:"Ishikawa 5M / 6M",kind:"category",description:"Organise les hypothèses par familles de causes sans présumer de la cause racine.",guidance:"Matière · Matériel · Méthode · Main-d’œuvre · Milieu · Mesure",groups:["Matière","Matériel","Méthode","Main-d’œuvre","Milieu","Mesure"]},
- {id:"five-why",label:"5 Why — profondeur libre",kind:"why",description:"Remonte d’un fait observé vers les causes successives en s’appuyant sur des éléments vérifiables.",guidance:"Un pourquoi par niveau ; rattacher les réponses aux faits et preuves disponibles."},
+ {id:"five-why",label:"5 Pourquoi — 5 niveaux",kind:"why",description:"Remonte d’un fait observé vers la cause racine en cinq niveaux maximum, avec des réponses vérifiables.",guidance:"Un pourquoi par niveau ; rattacher les réponses aux faits et preuves disponibles."},
  {id:"causal-tree",label:"Arbre des causes",kind:"tree",description:"Représente plusieurs enchaînements et combinaisons de facteurs ayant contribué à l’événement.",guidance:"Créer des branches distinctes et relier chaque facteur à son élément parent."},
  {id:"qqoqccp",label:"QQOQCCP",kind:"qqoqccp",description:"Structure la collecte des faits avant toute analyse causale.",guidance:"Qui · Quoi · Où · Quand · Comment · Combien · Pourquoi."},
  {id:"timeline",label:"Chronologie",kind:"timeline",description:"Reconstitue la séquence des opérations, décisions, contrôles et constats.",guidance:"Renseigner date et heure pour chaque fait ; distinguer faits établis et hypothèses."},
