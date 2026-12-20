@@ -1,3 +1,10 @@
+## Version QUALEXA 10.01 — version applicative unifiée
+
+- Adoption de QUALEXA 10.01 comme identifiant unique de version pour l’ensemble de l’écosystème et de ses solutions, y compris E-Logbook.
+- Les anciennes versions E-Logbook 9.x restent dans le changelog comme historique des évolutions ; elles ne sont plus affichées comme versions applicatives courantes.
+- Alignement de l’interface, du tableau de bord et des métadonnées des nouvelles archives sur QUALEXA 10.01.
+- Les numéros de schéma d’archive et les versions internes des composants restent inchangés : ils identifient des formats ou composants techniques, pas la version globale de QUALEXA.
+
 ## Version 9.42
 
 - Correction du branchement entre le portail modulaire et le runtime historique E-Logbook : exposition explicite de `window.enterElogbook`.
