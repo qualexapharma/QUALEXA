@@ -2,15 +2,22 @@
 
 // Rôles, habilitations, comptes utilisateurs, entreprises et paramètres associés.
 // Les fonctions suivantes définissent le périmètre d’accès appliqué par l’interface locale.
-  const isAdmin = () => currentUser?.role === "global_admin" || (currentMode === "local" && currentUser?.id === "local-admin");
-  const isQA = () => currentUser?.role === "quality_assurance";
-  const isVerifier = () => currentUser?.role === "structure_verifier";
-  const isModerator = () => currentUser?.role === "structure_moderator" && !!currentUser?.company_id;
-  const companyName = id => id==="*"?"Toutes les entreprises":(db.companies.find(c=>c.id===id)?.name || "Entreprise par défaut");
-  const sameCompany = obj => isAdmin() || obj?.company_id === currentUser?.company_id;
-  const canManageUsers = () => isAdmin() || isModerator();
-  const canManageScopedUser = u => isAdmin() || (isModerator() && u.company_id===currentUser.company_id && !["global_admin","structure_moderator"].includes(u.role));
-  function cleaningDays(companyId,department){const cfg=db.settings.company_structure?.[companyId+"::"+department]||{};const value=Number(cfg.cleaning_max_days||0);return Number.isFinite(value)&&value>0?value:0;}
+  const permissionService = typeof window.QUALEXA_PERMISSION_SERVICE?.createPermissionService === "function"
+    ? window.QUALEXA_PERMISSION_SERVICE.createPermissionService({
+        getDatabase: () => db,
+        getCurrentUser: () => currentUser,
+        getMode: () => currentMode
+      })
+    : null;
+  const isAdmin = () => permissionService ? permissionService.isAdmin() : currentUser?.role === "global_admin" || (currentMode === "local" && currentUser?.id === "local-admin");
+  const isQA = () => permissionService ? permissionService.isQA() : currentUser?.role === "quality_assurance";
+  const isVerifier = () => permissionService ? permissionService.isVerifier() : currentUser?.role === "structure_verifier";
+  const isModerator = () => permissionService ? permissionService.isModerator() : currentUser?.role === "structure_moderator" && !!currentUser?.company_id;
+  const companyName = id => permissionService ? permissionService.companyName(id) : id === "*" ? "Toutes les entreprises" : (db.companies.find(company => company.id === id)?.name || "Entreprise par défaut");
+  const sameCompany = object => permissionService ? permissionService.sameCompany(object) : isAdmin() || object?.company_id === currentUser?.company_id;
+  const canManageUsers = () => permissionService ? permissionService.canManageUsers() : isAdmin() || isModerator();
+  const canManageScopedUser = target => permissionService ? permissionService.canManageScopedUser(target) : isAdmin() || (isModerator() && target.company_id === currentUser.company_id && !["global_admin", "structure_moderator"].includes(target.role));
+  const cleaningDays = (companyId, department) => permissionService ? permissionService.cleaningDays(companyId, department) : (() => { const config = db.settings.company_structure?.[companyId + "::" + department] || {}; const value = Number(config.cleaning_max_days || 0); return Number.isFinite(value) && value > 0 ? value : 0; })();
 function migrateEntryStructureIds(){
   if(Number(db.schema_version||0)>=4)return false;
   db.structures=Array.isArray(db.structures)?db.structures:[];
@@ -58,30 +65,48 @@ function migrateEntryStructureIds(){
     else if(!state.expired&&equipment.status==="Sale"&&equipment.cleaning_status_applied){equipment.status="Propre";equipment.cleaning_status_applied=false;}
     return {previous,state};
   }
-  const isCollaborator = () => currentUser?.role === "collaborator";
-  const qaCanAccessStructure = (structureId,department,companyId) => {
-    if(!isQA()||companyId!==currentUser?.company_id)return false;
-    const allowed=Array.isArray(currentUser.authorized_structure_ids)?currentUser.authorized_structure_ids:null;
-    if(!allowed)return true;
-    const structure=(db.structures||[]).find(s=>s.company_id===companyId&&(s.id===structureId||s.name===department));
-    return !!structure&&allowed.includes(structure.id);
-  };
-  const canSeeDepartment = (department,companyId=null,structureId=null) => {if(isAdmin())return true;if(!sameCompany({company_id:companyId}))return false;if(isModerator())return true;if(isQA())return qaCanAccessStructure(structureId,department,companyId);const userStructure=String(currentUser?.structure_id||"").trim(),targetStructure=String(structureId||"").trim();if(userStructure&&targetStructure)return userStructure===targetStructure;return String(currentUser?.department||"").trim()===String(department||"").trim();};
-  const canSeeEquipment = e => {
-    if (!e||e.deleted) return false;
-    // L'administrateur global doit voir tout le parc, indépendamment de sa structure de profil.
-    if (isAdmin()) return true;
-    if (!sameCompany(e)) return false;
-    if (isModerator()) return true;
-    if (isQA()) return qaCanAccessStructure(e?.structure_id,e?.department,e?.company_id);
-    const userStructure = String(currentUser?.structure_id||"").trim();
-    const equipmentStructure = String(e?.structure_id||"").trim();
-    if (userStructure && equipmentStructure) return userStructure === equipmentStructure;
-    return String(currentUser?.department||"").trim() === String(e?.department||"").trim();
-  };
-  const canSeeEntry = e => !!e&&!e.deleted&&sameCompany(e)&&canSeeDepartment(e.department||e.equipment?.department,e.company_id,e.structure_id||e.equipment?.structure_id);
-  const canVerifyStructure = e => !!e&&currentUser?.role==="structure_verifier"&&sameCompany(e)&&currentUser.company_id===e.company_id&&((currentUser.structure_id&&e.structure_id)?currentUser.structure_id===e.structure_id:currentUser.department===e.department)&&e.status==="En attente de vérification structure"&&!!e.realization_signed_at&&!e.verified_at&&e.realization_signed_by_id!==currentUser.id;
-  const roleLabel = u => u.role==="global_admin" ? "Administrateur global" : u.role==="quality_assurance" ? "Assurance qualité – Vérificateur AQ" : u.role==="structure_moderator" ? `Modérateur entreprise – ${companyName(u.company_id)}` : u.role==="structure_verifier" ? `Vérificateur – ${u.department} – ${companyName(u.company_id)}` : `Collaborateur – ${u.department} – ${companyName(u.company_id)}`;
+  const isCollaborator = () => permissionService ? permissionService.isCollaborator() : currentUser?.role === "collaborator";
+  const qaCanAccessStructure = (structureId, department, companyId) => permissionService
+    ? permissionService.qaCanAccessStructure(structureId, department, companyId)
+    : (() => {
+        if (!isQA() || companyId !== currentUser?.company_id) return false;
+        const allowed = Array.isArray(currentUser.authorized_structure_ids) ? currentUser.authorized_structure_ids : null;
+        if (!allowed) return true;
+        const structure = (db.structures || []).find(item => item.company_id === companyId && (item.id === structureId || item.name === department));
+        return !!structure && allowed.includes(structure.id);
+      })();
+  const canSeeDepartment = (department, companyId = null, structureId = null) => permissionService
+    ? permissionService.canSeeDepartment(department, companyId, structureId)
+    : (() => {
+        if (isAdmin()) return true;
+        if (!sameCompany({ company_id: companyId })) return false;
+        if (isModerator()) return true;
+        if (isQA()) return qaCanAccessStructure(structureId, department, companyId);
+        const userStructure = String(currentUser?.structure_id || "").trim(), targetStructure = String(structureId || "").trim();
+        if (userStructure && targetStructure) return userStructure === targetStructure;
+        return String(currentUser?.department || "").trim() === String(department || "").trim();
+      })();
+  const canSeeEquipment = equipment => permissionService
+    ? permissionService.canSeeEquipment(equipment)
+    : !!equipment && !equipment.deleted && (isAdmin() || (sameCompany(equipment) && (isModerator() || (isQA()
+      ? qaCanAccessStructure(equipment.structure_id, equipment.department, equipment.company_id)
+      : (currentUser?.structure_id && equipment.structure_id
+        ? currentUser.structure_id === equipment.structure_id
+        : String(currentUser?.department || "").trim() === String(equipment.department || "").trim())))));
+  const canSeeEntry = entry => permissionService
+    ? permissionService.canSeeEntry(entry)
+    : !!entry && !entry.deleted && sameCompany(entry) && canSeeDepartment(entry.department || entry.equipment?.department, entry.company_id, entry.structure_id || entry.equipment?.structure_id);
+  const canVerifyStructure = entry => permissionService
+    ? permissionService.canVerifyStructure(entry)
+    : !!entry && currentUser?.role === "structure_verifier" && sameCompany(entry) && currentUser.company_id === entry.company_id &&
+      ((currentUser.structure_id && entry.structure_id) ? currentUser.structure_id === entry.structure_id : currentUser.department === entry.department) &&
+      entry.status === "En attente de vérification structure" && !!entry.realization_signed_at && !entry.verified_at &&
+      entry.realization_signed_by_id !== currentUser.id;
+  const roleLabel = target => permissionService ? permissionService.roleLabel(target) : target.role === "global_admin" ? "Administrateur global" :
+    target.role === "quality_assurance" ? "Assurance qualité – Vérificateur AQ" :
+    target.role === "structure_moderator" ? `Modérateur entreprise – ${companyName(target.company_id)}` :
+    target.role === "structure_verifier" ? `Vérificateur – ${target.department} – ${companyName(target.company_id)}` :
+    `Collaborateur – ${target.department} – ${companyName(target.company_id)}`;
 
 function renderUsers(){if(!canManageUsers())return;updateDangerControls();
   const companyFilter=$("usersCompanyFilter"),structureFilter=$("usersStructureFilter");
