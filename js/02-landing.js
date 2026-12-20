@@ -49,11 +49,27 @@
     $("landingThemeToggle").addEventListener("click",()=>{const next=$("landingView").dataset.theme==="dark"?"light":"dark";$("landingView").dataset.theme=next;localStorage.setItem("qualexaLandingTheme",next);$("landingThemeToggle").textContent=next==="dark"?"☼":"☾";});
     document.querySelectorAll("[data-language]").forEach(b=>b.addEventListener("click",()=>setLandingLanguage(b.dataset.language)));
     const overview=document.getElementById("elogbookOverviewModal");
-    const openOverview=()=>{if(!overview)return;overview.classList.remove("hidden");document.body.style.overflow="hidden";overview.querySelector("[data-close-elogbook-overview]")?.focus();};
-    const closeOverview=()=>{if(!overview)return;overview.classList.add("hidden");document.body.style.overflow="";};
-    document.querySelectorAll("[data-open-elogbook-overview]").forEach(button=>button.addEventListener("click",openOverview));
-    overview?.querySelectorAll("[data-close-elogbook-overview]").forEach(button=>button.addEventListener("click",closeOverview));
-    overview?.addEventListener("click",event=>{if(event.target===overview)closeOverview();});
+    // La fenêtre est déplacée sous body pour éviter les contextes d’empilement
+    // et les conteneurs de la landing page qui peuvent bloquer un positionnement fixed.
+    if(overview && overview.parentElement!==document.body) document.body.append(overview);
+    const openOverview=()=>{
+      if(!overview)return;
+      overview.classList.remove("hidden");
+      overview.setAttribute("aria-hidden","false");
+      document.body.classList.add("qx-overview-open");
+      overview.querySelector("[data-close-elogbook-overview]")?.focus();
+    };
+    const closeOverview=()=>{
+      if(!overview)return;
+      overview.classList.add("hidden");
+      overview.setAttribute("aria-hidden","true");
+      document.body.classList.remove("qx-overview-open");
+    };
+    // Délégation : le bouton reste fonctionnel même si la carte est rerendue.
+    document.addEventListener("click",event=>{
+      if(event.target.closest("[data-open-elogbook-overview]")){event.preventDefault();openOverview();return;}
+      if(event.target.closest("[data-close-elogbook-overview]") || event.target===overview)closeOverview();
+    });
     document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overview&&!overview.classList.contains("hidden"))closeOverview();});
     setLandingLanguage(localStorage.getItem("qualexaLandingLanguage")||"fr");
   }
