@@ -288,9 +288,10 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     const unit=prompt("Unité de gestion (ex. L, mL, kg, g, pièce, unité) :")?.trim();if(!unit)return;
     const raw=prompt("Quantité initiale (nombre positif ou nul) :","0");if(raw===null)return;
     const opening=Number(raw);if(!Number.isFinite(opening)||opening<0){toast("Quantité initiale invalide.");return;}
-    const structure=(db.structures||[]).find(x=>x.id===currentUser.structure_id&&x.company_id===currentUser.company_id);
+    const selectedCompany=$("registerAdminCompany")?.value||currentUser.company_id;const selectedStructure=$("registerAdminStructure")?.value||currentUser.structure_id;const companyId=isAdmin()?selectedCompany:currentUser.company_id;const structureId=isAdmin()?selectedStructure:currentUser.structure_id;
+    const structure=(db.structures||[]).find(x=>x.id===structureId&&x.company_id===companyId);
     if(!isAdmin()&&!structure){toast("Structure du compte introuvable.");return;}
-    const item={id:localId(),code:nextReadableReference(kind==="reagent"?"REA":"PDR"),designation:designation.trim(),reference:reference.trim(),unit,opening_quantity:opening,company_id:currentUser.company_id,structure_id:currentUser.structure_id,department:structure?.name||currentUser.department,status:"Disponible",active:true,created_at:new Date().toISOString(),created_by_id:currentUser.id,created_by_name:currentUser.full_name};
+    const item={id:localId(),code:nextReadableReference(kind==="reagent"?"REA":"PDR"),designation:designation.trim(),reference:reference.trim(),unit,opening_quantity:opening,company_id:companyId,structure_id:structureId,department:structure?.name||currentUser.department,status:"Disponible",active:true,created_at:new Date().toISOString(),created_by_id:currentUser.id,created_by_name:currentUser.full_name};
     inventoryItems(kind).push(item);audit("CREATE_INVENTORY_ARTICLE",kind==="reagent"?"reagents":"spare_parts",item.id,"Création de l’article "+item.code+".",null,item);saveDB();renderBusinessRegisters();toast("Article créé dans le catalogue.");
   }
   function editInventoryArticle(kind,id){
