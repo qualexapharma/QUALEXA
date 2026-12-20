@@ -8,19 +8,21 @@ export const INVESTIGATION_METHODS = Object.freeze([
  {id:"brainstorming",label:"Brainstorming",kind:"free",description:"Collecte les hypothèses de l’équipe avant leur tri et leur vérification.",guidance:"Enregistrer les propositions séparément ; aucune hypothèse n’est une cause confirmée."},
  {id:"documentary-analysis",label:"Analyse documentaire / preuves",kind:"evidence",description:"Examine les enregistrements, procédures, données et pièces associées à l’événement.",guidance:"Associer chaque élément à une référence documentaire et à une conclusion vérifiable."}
 ]);
+let fallbackIdSequence=0;
+const newId=prefix=>globalThis.crypto?.randomUUID?.()||(prefix+"-"+Date.now()+"-"+(++fallbackIdSequence));
 const txt=v=>String(v??"").trim();
 export function createInvestigation(methodId,{title,problem,createdBy,at=new Date().toISOString()}={}){
  const method=INVESTIGATION_METHODS.find(m=>m.id===methodId);
  if(!method)throw new Error("Méthode d’investigation inconnue.");
  if(!txt(createdBy))throw new Error("Le compte initiateur de l’investigation doit être identifié.");
- return {id:globalThis.crypto?.randomUUID?.()||("inv-"+Date.now()),methodId,title:txt(title)||method.label,problem:txt(problem),createdBy:txt(createdBy),createdAt:at,updatedAt:at,entries:[],conclusion:"",status:"En cours"};
+ return {id:newId("inv"),methodId,title:txt(title)||method.label,problem:txt(problem),createdBy:txt(createdBy),createdAt:at,updatedAt:at,entries:[],conclusion:"",status:"En cours"};
 }
 export function addInvestigationEntry(investigation,entry,{actor,at=new Date().toISOString()}={}){
  if(!investigation||!txt(actor))throw new Error("Investigation et auteur obligatoires.");
  const method=INVESTIGATION_METHODS.find(m=>m.id===investigation.methodId);
  if(!method)throw new Error("Méthode inconnue.");
  if(!txt(entry?.content))throw new Error("Le contenu de l’élément est obligatoire.");
- const item={id:globalThis.crypto?.randomUUID?.()||("entry-"+Date.now()),content:txt(entry.content),createdBy:txt(actor),createdAt:at,evidenceIds:Array.isArray(entry.evidenceIds)?[...entry.evidenceIds]:[]};
+ const item={id:newId("entry"),content:txt(entry.content),createdBy:txt(actor),createdAt:at,evidenceIds:Array.isArray(entry.evidenceIds)?[...entry.evidenceIds]:[]};
  if(method.kind==="category"){if(!method.groups.includes(entry.group))throw new Error("Catégorie Ishikawa invalide.");item.group=entry.group;item.parentId=entry.parentId||null;if(item.parentId&&!investigation.entries.some(x=>x.id===item.parentId&&x.group===item.group))throw new Error("La cause parente doit appartenir à la même famille Ishikawa.");}
  if(["why","tree"].includes(method.kind)){item.parentId=entry.parentId||null;if(item.parentId&&!investigation.entries.some(x=>x.id===item.parentId))throw new Error("Élément parent introuvable.");}
  if(method.kind==="why"){
