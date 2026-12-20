@@ -45,6 +45,7 @@ test("organization service rejects empty and duplicate company names", () => {
 test("organization service creates structures only inside the manager scope", () => {
   const { database, service } = setup();
   assert.equal(service.createStructure({ companyId: "c1", name: "Production", isManager: false }).reason, "forbidden");
+  database.companies.push({ id: "c2", name: "Site hors périmètre" });
   assert.equal(service.createStructure({ companyId: "c2", name: "Production", isManager: true, isModerator: true, currentCompanyId: "c1" }).reason, "company_scope");
   const result = service.createStructure({ companyId: "c1", name: "Conditionnement", isManager: true, isModerator: false });
   assert.equal(result.ok, true);
