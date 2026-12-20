@@ -3,7 +3,7 @@ import { canRejectOperation, canCorrectOperation, OPERATION_STATUSES, WORKFLOW_S
 const iso = value => value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 
 /** Prépare un retour pour correction sans muter l'enregistrement source. */
-export function prepareOperationRejection(entry, user, permissions, { now = () => new Date().toISOString() } = {}) {
+export function prepareOperationRejection(entry, user, permissions, { reason = "", now = () => new Date().toISOString() } = {}) {
   if (!canRejectOperation(entry, user, permissions)) return { ok: false, code: "NOT_AUTHORIZED" };
   const at = iso(now());
   return {
@@ -14,7 +14,7 @@ export function prepareOperationRejection(entry, user, permissions, { now = () =
       rejected_by: user.full_name,
       rejected_by_id: user.id,
       rejected_stage: entry.workflow_stage,
-      rejection_reason: String(permissions.reason || "").trim(),
+      rejection_reason: String(reason || "").trim(),
       status: OPERATION_STATUSES.RETURNED,
       workflow_stage: WORKFLOW_STAGES.CORRECTION
     }
