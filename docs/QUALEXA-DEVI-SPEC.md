@@ -161,3 +161,16 @@ Le prototype local comprend une première interface de navigation, déclaration 
 ### Limites 1.19
 - Les preuves sont actuellement des métadonnées/références ; le dépôt binaire sécurisé, l’intégrité documentaire et la signature CORE restent à intégrer.
 - Prototype local non validé GxP.
+
+
+## Version 1.20 — Gestion des actions
+
+- Cycle d'action structuré : type, description, responsable, échéance initiale et actuelle, priorité, statut, date de création et liens vers les causes.
+- Relations plusieurs-à-plusieurs entre causes et actions ; les actions conservent une référence unique.
+- La réalisation exige un compte rendu et conserve l'acteur et l'horodatage.
+- La prolongation conserve la date initiale, la date demandée, le motif, le demandeur et la décision AQ ; seule une approbation modifie l'échéance active.
+- L'annulation exige un motif ; la vérification ne peut pas être assimilée à la réalisation.
+- Les statuts finaux sont protégés contre les modifications ordinaires.
+
+### Limites 1.20
+- Les rôles/identités restent locaux au prototype. L'intégration CORE, signatures, pièces justificatives sécurisées et interface complète de gestion des prolongations sont à réaliser. Non validé GxP.
