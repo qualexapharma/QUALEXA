@@ -56,20 +56,51 @@
     d.company_id=existing?.company_id||(isAdmin()?d.company_id:(currentUser?.company_id||d.company_id));
     if(existing&&!canManageEquipment(existing)){toast("Droit de modification insuffisant.");return;}
     if(!existing&&!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator())){toast("Droit d’ajout insuffisant.");return;}
-    if(!d.code||!d.name||!d.company_id||!d.department){toast("Renseigne le code, la désignation, l’entreprise et la structure.");return;}
-    if(!db.companies.some(c=>c.id===d.company_id)){toast("Entreprise inconnue. Actualise le formulaire puis réessaie.");return;}
-    if(!["process","measurement"].includes(d.equipment_type)){toast("Type d’équipement invalide.");return;}
-    const structure=db.structures.find(x=>x.company_id===d.company_id&&x.name===d.department&&x.active!==false);
-    if(!structure){toast("Aucune structure active ne correspond à cette entreprise. Vérifie le référentiel des structures.");return;}
-    if(!isAdmin()&&!isModerator()&&(structure.id!==currentUser?.structure_id||d.company_id!==currentUser?.company_id)){toast("Tu ne peux gérer que les équipements de ta propre structure.");return;}if(isModerator()&&d.company_id!==currentUser.company_id){toast("Le modérateur est limité à son entreprise.");return;}
-    const validStatuses=["Disponible","Propre","Sale","En maintenance","Hors service","En attente de qualification"];
-    if(d.status&&!validStatuses.includes(d.status)){toast("Statut d’équipement invalide.");return;}
-    if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&String(x.code||"").trim().toLocaleLowerCase("fr")===d.code.toLocaleLowerCase("fr"))){toast("Ce code équipement existe déjà dans cette entreprise.");return;}
     const now=new Date().toISOString();
     const trackingRaw=String(d.cleaning_tracking_started_at||"").trim();
     const trackingDate=trackingRaw?new Date(trackingRaw):new Date(now);
     if(Number.isNaN(+trackingDate)||trackingDate>new Date()){toast("La date de début du suivi nettoyage doit être valide et ne peut pas être dans le futur.");return;}
-    const payload={...d,id:existing?.id||localId(),equipment_ref:existing?.equipment_ref||nextReadableReference("EQ"),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,cleaning_tracking_started_at:trackingDate.toISOString(),updated_at:now};
+    d.cleaning_tracking_started_at=trackingDate.toISOString();
+
+    const domain=window.QUALEXA_EQUIPMENT_DOMAIN;
+    let payload,structure;
+    if(typeof domain?.validateEquipmentInput==="function"&&typeof domain?.buildEquipmentRecord==="function"){
+      const validation=domain.validateEquipmentInput(d,{
+        existing,user:currentUser,companies:db.companies,structures:db.structures,
+        equipment:db.equipment,mode:currentMode
+      });
+      if(!validation.valid){
+        const messages={
+          REQUIRED_FIELDS:"Renseigne le code, la désignation, l’entreprise et la structure.",
+          EDIT_FORBIDDEN:"Droit de modification insuffisant.",
+          CREATE_FORBIDDEN:"Droit d’ajout insuffisant.",
+          UNKNOWN_COMPANY:"Entreprise inconnue. Actualise le formulaire puis réessaie.",
+          INVALID_EQUIPMENT_TYPE:"Type d’équipement invalide.",
+          UNKNOWN_OR_INACTIVE_STRUCTURE:"Aucune structure active ne correspond à cette entreprise. Vérifie le référentiel des structures.",
+          OUT_OF_SCOPE:isModerator()?"Le modérateur est limité à son entreprise.":"Tu ne peux gérer que les équipements de ta propre structure.",
+          INVALID_STATUS:"Statut d’équipement invalide.",
+          DUPLICATE_CODE:"Ce code équipement existe déjà dans cette entreprise."
+        };
+        toast(messages[validation.errors[0]]||"Données d’équipement invalides.");return;
+      }
+      structure=validation.structure;
+      payload=domain.buildEquipmentRecord(validation.normalized,{
+        existing,structure,id:existing?.id||localId(),
+        reference:existing?.equipment_ref||nextReadableReference("EQ"),now
+      });
+    }else{
+      if(!d.code||!d.name||!d.company_id||!d.department){toast("Renseigne le code, la désignation, l’entreprise et la structure.");return;}
+      if(!db.companies.some(c=>c.id===d.company_id)){toast("Entreprise inconnue. Actualise le formulaire puis réessaie.");return;}
+      if(!["process","measurement"].includes(d.equipment_type)){toast("Type d’équipement invalide.");return;}
+      structure=db.structures.find(x=>x.company_id===d.company_id&&x.name===d.department&&x.active!==false);
+      if(!structure){toast("Aucune structure active ne correspond à cette entreprise. Vérifie le référentiel des structures.");return;}
+      if(!isAdmin()&&!isModerator()&&(structure.id!==currentUser?.structure_id||d.company_id!==currentUser?.company_id)){toast("Tu ne peux gérer que les équipements de ta propre structure.");return;}
+      if(isModerator()&&d.company_id!==currentUser.company_id){toast("Le modérateur est limité à son entreprise.");return;}
+      const validStatuses=["Disponible","Propre","Sale","En maintenance","Hors service","En attente de qualification"];
+      if(d.status&&!validStatuses.includes(d.status)){toast("Statut d’équipement invalide.");return;}
+      if(db.equipment.some(x=>x.id!==id&&x.company_id===d.company_id&&String(x.code||"").trim().toLocaleLowerCase("fr")===d.code.toLocaleLowerCase("fr"))){toast("Ce code équipement existe déjà dans cette entreprise.");return;}
+      payload={...d,id:existing?.id||localId(),equipment_ref:existing?.equipment_ref||nextReadableReference("EQ"),structure_id:structure.id,company_id:d.company_id,created_at:existing?.created_at||now,updated_at:now};
+    }
     if(existing){const old={...existing};Object.assign(existing,payload);audit("UPDATE","equipment",id,`Modification équipement ${payload.code}.`,old,payload);}
     else{db.equipment.push(payload);audit("CREATE","equipment",payload.id,`Création équipement ${payload.code}.`,null,payload);}
     saveDB();$("equipmentDialog").close();form.reset();refreshAll();toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
