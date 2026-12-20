@@ -11,8 +11,8 @@ let activeBusinessEventId=null,businessEndOperationId=null;
       {label:"Statut du vrac",key:"statut_vrac",type:"select",options:["En cours","En attente de contrôle","Conforme","Bloqué","Transféré","Consommé"],required:true},
       {label:"Observation",key:"observation",type:"textarea",required:false}
     ]},
-    {key:"reagent_tracking",name:"Registre de suivi des réactifs",description:"Mouvements des réactifs préalablement créés dans le catalogue.",fields:[{label:"Type de mouvement",key:"movement_type",type:"select",options:["Réception","Consommation","Retour de consommation","Transfert entrant","Transfert sortant","Inventaire","Ajustement positif","Ajustement négatif","Mise en quarantaine","Libération","Élimination"],required:true},{label:"Quantité mouvementée",key:"movement_quantity",type:"number",required:true},{label:"Motif / justification",key:"movement_reason",type:"textarea",required:true},{label:"Référence documentaire",key:"movement_reference",type:"text",required:false}]},
-    {key:"spare_parts_tracking",name:"Registre de suivi des pièces de rechange",description:"Mouvements des pièces préalablement créées dans le catalogue.",fields:[{label:"Type de mouvement",key:"movement_type",type:"select",options:["Réception","Sortie pour intervention","Installation sur équipement","Retour de pièce non utilisée","Transfert entrant","Transfert sortant","Inventaire","Ajustement positif","Ajustement négatif","Mise au rebut"],required:true},{label:"Quantité mouvementée",key:"movement_quantity",type:"number",required:true},{label:"Motif / intervention",key:"movement_reason",type:"textarea",required:true},{label:"Référence intervention",key:"movement_reference",type:"text",required:false}]}
+    {key:"reagent_tracking",name:"Registre de suivi des réactifs",description:"Déclaration directe des réceptions, consommations et autres mouvements des réactifs, sans catalogue préalable.",fields:[{label:"Désignation du réactif",key:"article_designation",type:"text",required:true},{label:"Référence / numéro de lot",key:"article_reference",type:"text",required:true},{label:"Unité",key:"article_unit",type:"select",options:["L","mL","µL","kg","g","mg","µg","flacon","ampoule","unité"],required:true},{label:"Type de mouvement",key:"movement_type",type:"select",options:["Réception","Consommation","Retour de consommation","Transfert entrant","Transfert sortant","Inventaire","Ajustement positif","Ajustement négatif","Mise en quarantaine","Libération","Élimination"],required:true},{label:"Quantité mouvementée",key:"movement_quantity",type:"number",required:true},{label:"Motif / justification",key:"movement_reason",type:"textarea",required:true},{label:"Référence documentaire",key:"movement_reference",type:"text",required:false}]},
+    {key:"spare_parts_tracking",name:"Registre de suivi des pièces de rechange",description:"Déclaration directe des mouvements des pièces de rechange, sans catalogue préalable.",fields:[{label:"Désignation de la pièce",key:"article_designation",type:"text",required:true},{label:"Référence fabricant / identification",key:"article_reference",type:"text",required:true},{label:"Unité",key:"article_unit",type:"select",options:["pièce","unité","boîte","kit","mètre","rouleau","kg","L"],required:true},{label:"Type de mouvement",key:"movement_type",type:"select",options:["Réception","Sortie pour intervention","Installation sur équipement","Retour de pièce non utilisée","Transfert entrant","Transfert sortant","Inventaire","Ajustement positif","Ajustement négatif","Mise au rebut"],required:true},{label:"Quantité mouvementée",key:"movement_quantity",type:"number",required:true},{label:"Motif / intervention",key:"movement_reason",type:"textarea",required:true},{label:"Référence intervention",key:"movement_reference",type:"text",required:false}]}
   ];
   function ensurePredefinedRegisters(){
     db.registers=Array.isArray(db.registers)?db.registers:[];
@@ -75,7 +75,7 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     renderPredefinedRegisterAdmin();
     const registers=availableBusinessRegisters();
     const navHost=$("sidebarRegisterNav");
-    const tabs=[...(mainRegisterEnabled(currentUser?.company_id,currentUser?.structure_id)||isAdmin()?[{id:"main",label:"Registre principal",icon:"▤"}]:[]),...registers.flatMap(r=>r.predefined_key==="reagent_tracking"?[{id:"catalog:reagent",label:"Réactifs",icon:"⚗"},{id:r.id,label:r.name,icon:"▣"}]:r.predefined_key==="spare_parts_tracking"?[{id:"catalog:spare",label:"Pièces de rechange",icon:"⚙"},{id:r.id,label:r.name,icon:"▣"}]:[{id:r.id,label:r.name+(isAdmin()?" — "+companyName(r.company_id)+" / "+r.department:""),icon:"▣"}])];
+    const tabs=[...(mainRegisterEnabled(currentUser?.company_id,currentUser?.structure_id)||isAdmin()?[{id:"main",label:"Registre principal",icon:"▤"}]:[]),...registers.map(r=>({id:r.id,label:r.name+(isAdmin()?" — "+companyName(r.company_id)+" / "+r.department:""),icon:"▣"}))];
     const uniqueTabs=[...new Map(tabs.map(t=>[t.id,t])).values()];
     if(!uniqueTabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab=uniqueTabs[0]?.id||"main";
     if(navHost){
@@ -86,14 +86,13 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     $("entriesTable")?.closest(".panel")?.classList.toggle("hidden",!mainActive);
     $("businessOperationsPanel")?.classList.toggle("hidden",mainActive);
     $("addEntryBtn")?.classList.toggle("hidden",!mainActive||(!isCollaborator()&&!isQA())||(isQA()&&!visibleEquipment().length));
-    $("newBusinessOperationBtn")?.classList.toggle("hidden",mainActive||window.activeBusinessRegisterTab.startsWith("catalog:"));
+    $("newBusinessOperationBtn")?.classList.toggle("hidden",mainActive);
     const activeRegister=registers.find(r=>r.id===window.activeBusinessRegisterTab);
     if($("businessOperationsTitle"))$("businessOperationsTitle").textContent=window.activeBusinessRegisterTab==="catalog:reagent"?"Catalogue des réactifs":window.activeBusinessRegisterTab==="catalog:spare"?"Catalogue des pièces de rechange":activeRegister?activeRegister.name:"Registre complémentaire";
     if($("businessOperationsDescription"))$("businessOperationsDescription").textContent=window.activeBusinessRegisterTab.startsWith("catalog:")?"Référentiel des articles autorisés dans la structure.":activeRegister?activeRegister.description||"Registre complémentaire":"Déclarations configurées pour votre entreprise et votre structure.";
     if(!$("entriesPage")?.classList.contains("hidden"))$("pageTitle").textContent=window.activeBusinessRegisterTab==="catalog:reagent"?"Réactifs":window.activeBusinessRegisterTab==="catalog:spare"?"Pièces de rechange":activeRegister?activeRegister.name:"Registre principal";
-    renderInventoryCatalog(window.activeBusinessRegisterTab);
-    const catalogMode=window.activeBusinessRegisterTab==="catalog:reagent"||window.activeBusinessRegisterTab==="catalog:spare";
-    $("businessOperationsTable")?.classList.toggle("hidden",catalogMode);
+    $("inventoryCatalogPanel")?.classList.add("hidden");
+    $("businessOperationsTable")?.classList.remove("hidden");
     const businessRegisterTable=$("businessRegisterTable");
     if(businessRegisterTable){
       const selectedCompanyId=$("registerAdminCompany")?.value||currentUser?.company_id,selectedStructureId=$("registerAdminStructure")?.value;const scopedRegisters=(db.registers||[]).filter(r=>r.predefined_key&&(isAdmin()?(r.company_id===selectedCompanyId&&(!selectedStructureId||r.structure_id===selectedStructureId)):(r.company_id===currentUser?.company_id&&canSeeDepartment(r.department,r.company_id,r.structure_id))));
@@ -200,28 +199,45 @@ let activeBusinessEventId=null,businessEndOperationId=null;
  const ev=db.operation_events.find(x=>x.id===id);if(!ev)return;const operation=db.entries.find(x=>x.id===ev.operation_id);if(!operation||operation.deleted||!canSeeEntry(operation)){toast("Opération hors de ton périmètre d’habilitation.");return;}const password=prompt("Confirme ton identité en saisissant ton mot de passe :");if(password===null)return;if(String(currentUser.password||"")!==password){toast("Mot de passe incorrect : signature refusée.");return;}const comment=prompt("Commentaire de signature (facultatif) :")||"",now=new Date().toISOString();
  if(stage==="realization"){if(ev.declared_by_id!==currentUser.id||ev.workflow_stage!=="realization"){toast("Seul le déclarant peut signer la réalisation.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_realization={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="structure_verification";ev.status="En attente de vérification structure";}
  else if(stage==="structure_verification"){if(currentUser.role!=="structure_verifier"||currentUser.company_id!==ev.company_id||currentUser.department!==ev.department||ev.workflow_stage!=="structure_verification"||ev.declared_by_id===currentUser.id){toast("Vérification réservée au superviseur habilité de la structure.");return;}ev.event_data=ev.event_data||{};ev.event_data.signature_structure_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="qa_verification";ev.status="En attente de vérification AQ";}
- else if(stage==="qa_verification"){if(!isQA()||currentUser.company_id!==ev.company_id||ev.workflow_stage!=="qa_verification"){toast("Vérification finale réservée à l’Assurance qualité de l’entreprise.");return;}if(operation.inventory_kind){const stock=inventoryStock(operation.inventory_kind,operation.article_id),sign=inventorySign(operation.inventory_kind,operation.movement_type),qty=Number(operation.movement_quantity);if(sign===-1&&qty>stock){toast("Vérification AQ bloquée : stock insuffisant ("+inventoryFormat(stock)+" "+operation.article_unit+").");return;}operation.inventory_stock_before=stock;operation.inventory_stock_after=sign===0?qty:sign===2?stock:stock+qty*sign;operation.operation_data=operation.operation_data||{};operation.operation_data.inventory_stock_before=operation.inventory_stock_before;operation.operation_data.inventory_stock_after=operation.inventory_stock_after;const article=inventoryItems(operation.inventory_kind).find(x=>x.id===operation.article_id);if(article&&operation.movement_type==="Mise en quarantaine")article.status="En quarantaine";if(article&&operation.movement_type==="Libération")article.status="Disponible";if(article&&operation.movement_type==="Élimination")article.status="Éliminé";}ev.event_data=ev.event_data||{};ev.event_data.signature_qa_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="completed";ev.status="Vérifié AQ";}
+ else if(stage==="qa_verification"){if(!isQA()||currentUser.company_id!==ev.company_id||ev.workflow_stage!=="qa_verification"){toast("Vérification finale réservée à l’Assurance qualité de l’entreprise.");return;}if(operation.inventory_kind){const stock=inventoryStockForMovement(operation.inventory_kind,operation),sign=inventorySign(operation.inventory_kind,operation.movement_type),qty=Number(operation.movement_quantity);if(sign===-1&&qty>stock){toast("Vérification AQ bloquée : stock insuffisant ("+inventoryFormat(stock)+" "+operation.article_unit+").");return;}operation.inventory_stock_before=stock;operation.inventory_stock_after=sign===0?qty:sign===2?stock:stock+qty*sign;operation.operation_data=operation.operation_data||{};operation.operation_data.inventory_stock_before=operation.inventory_stock_before;operation.operation_data.inventory_stock_after=operation.inventory_stock_after;}ev.event_data=ev.event_data||{};ev.event_data.signature_qa_verification={signer_id:currentUser.id,signer_name:currentUser.full_name,signed_at:now,comment};ev.workflow_stage="completed";ev.status="Vérifié AQ";}
  else return;
  audit("SIGN_BUSINESS_EVENT","operation_events",id,`Signature ${stage} – ${ev.operation_id}.`,null,{workflow_stage:ev.workflow_stage,status:ev.status});saveDB();refreshAll();toast("Signature de l’événement enregistrée localement.");
 }
   async function createBusinessOperation(e){
- e.preventDefault();if(!isCollaborator()&&!isQA()){toast("Déclaration réservée aux collaborateurs et à l’Assurance qualité.");return;}const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);if(!register||!register.active||!register.predefined_key){toast("Sélectionne un registre supplémentaire prédéfini et actif.");return;}if(!isAdmin()&&!canSeeDepartment(register.department,register.company_id,register.structure_id)){toast("Ce registre supplémentaire n’est pas attribué à ton périmètre d’habilitation.");return;}
- const values={};for(const field of register.fields||[]){const input=$("businessOperationFields").querySelector(`[data-field-key="${CSS.escape(field.key)}"]`);if(input){values[field.key]=field.type==="checkbox"?input.checked:input.value;if(field.required&&(values[field.key]===""||values[field.key]===false)){toast(`Le champ « ${field.label} » est obligatoire.`);return;}if(field.type==="datetime-local"&&values[field.key]){const dateValue=new Date(values[field.key]);if(Number.isNaN(+dateValue)){toast(`La date et l’heure du champ « ${field.label} » sont invalides.`);return;}values[field.key]=dateValue.toISOString();}}}
- const start=new Date($("businessOperationStart").value);if(Number.isNaN(+start)||start>new Date()){toast("Date de début invalide.");return;}
- const equipmentId=$("businessOperationEquipment").value||null,equipment=equipmentId?db.equipment.find(x=>x.id===equipmentId):null;if(register.requires_equipment&&(!equipment||equipment.company_id!==register.company_id||equipment.structure_id!==register.structure_id)){toast("Équipement obligatoire et doit appartenir à la structure du registre.");return;}
- const inventoryKind=inventoryKindForRegister(register),articleId=inventoryKind?$("businessArticleId")?.value:null,item=inventoryKind?inventoryItems(inventoryKind).find(x=>x.id===articleId):null;
- if(inventoryKind&&!item){toast("Sélectionne un article préalablement créé dans le catalogue.");return;}
- if(inventoryKind&&(!item.active||item.company_id!==register.company_id||item.structure_id!==register.structure_id)){toast("Article indisponible ou hors de la structure du registre.");return;}
- if(inventoryKind==="reagent"&&["Périmé","Éliminé"].includes(item.status)){toast("Ce réactif est périmé ou éliminé et ne peut plus faire l’objet d’un mouvement normal.");return;}
- if(inventoryKind==="reagent"&&item.status==="En quarantaine"&&values.movement_type!=="Libération"){toast("Ce réactif est en quarantaine : seule une opération de libération est autorisée.");return;}
- const movementQuantity=inventoryKind?Number(values.movement_quantity):null,movementType=inventoryKind?values.movement_type:null,sign=inventoryKind?inventorySign(inventoryKind,movementType):null,stockBefore=inventoryKind?inventoryStock(inventoryKind,articleId):null;
- if(inventoryKind&&(!Number.isFinite(movementQuantity)||movementQuantity<=0)){toast("La quantité mouvementée doit être strictement positive.");return;}
- if(inventoryKind&&sign===null){toast("Type de mouvement non reconnu.");return;}
- if(inventoryKind&&sign===-1&&movementQuantity>stockBefore){toast("Stock insuffisant : "+inventoryFormat(stockBefore)+" "+item.unit+" disponible(s).");return;}
- if(inventoryKind){values.article_id=articleId;values.article_code=item.code;values.article_designation=item.designation;values.article_unit=item.unit;values.inventory_stock_before=stockBefore;}
- const now=new Date(),id=localId(),code=nextOperationCode(now,register.company_id),entry={id,operation_code:code,register_id:register.id,type:register.name,record_mode:"B",register_fields_snapshot:register.fields||[],operation_data:values,...values,inventory_kind:inventoryKind,article_id:articleId,article_code:item?.code||"",article_designation:item?.designation||"",article_unit:item?.unit||"",inventory_stock_before:stockBefore,equipment_id:null,equipment_code:"",equipment_name:"",company_id:register.company_id,structure_id:register.structure_id,department:register.department,description:$("businessOperationDescription").value.trim(),operation_start_at:start.toISOString(),performed_at:start.toISOString(),declaration_at:now.toISOString(),system_entered_at:now.toISOString(),created_at:now.toISOString(),realizer_name:currentUser.full_name,created_by_name:currentUser.full_name,created_by_id:currentUser.id,status:"Brouillon",workflow_stage:"realization"};
- db.entries.unshift(entry);const ev={id:localId(),operation_id:id,company_id:entry.company_id,department:entry.department,event_type:"start",event_at:start.toISOString(),declared_at:now.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{...values,description:entry.description},created_at:now.toISOString()};db.operation_events.push(ev);recomputeBusinessOperationStatus(entry);audit("CREATE_BUSINESS_OPERATION","entries",id,`Déclaration de registre supplémentaire ${code} – ${register.name}.`,null,{...entry});saveDB();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration de registre supplémentaire créée localement.");
-}
+    e.preventDefault();
+    if(!isCollaborator()&&!isQA()){toast("Déclaration réservée aux collaborateurs et à l’Assurance qualité.");return;}
+    const register=db.registers.find(r=>r.id===$("businessOperationRegister").value);
+    if(!register||!register.active||!register.predefined_key){toast("Sélectionne un registre supplémentaire prédéfini et actif.");return;}
+    if(!isAdmin()&&!canSeeDepartment(register.department,register.company_id,register.structure_id)){toast("Ce registre supplémentaire n’est pas attribué à ton périmètre d’habilitation.");return;}
+    const values={};
+    for(const field of register.fields||[]){
+      const input=$("businessOperationFields").querySelector(`[data-field-key="${CSS.escape(field.key)}"]`);
+      if(!input)continue;
+      values[field.key]=field.type==="checkbox"?input.checked:input.value;
+      if(field.required&&(values[field.key]===""||values[field.key]===false)){toast(`Le champ « ${field.label} » est obligatoire.`);return;}
+      if(field.type==="datetime-local"&&values[field.key]){const dateValue=new Date(values[field.key]);if(Number.isNaN(+dateValue)){toast(`La date et l’heure du champ « ${field.label} » sont invalides.`);return;}values[field.key]=dateValue.toISOString();}
+    }
+    const start=new Date($("businessOperationStart").value);
+    if(Number.isNaN(+start)||start>new Date()){toast("Date de début invalide.");return;}
+    const equipmentId=$("businessOperationEquipment").value||null,equipment=equipmentId?db.equipment.find(x=>x.id===equipmentId):null;
+    if(register.requires_equipment&&(!equipment||equipment.company_id!==register.company_id||equipment.structure_id!==register.structure_id)){toast("Équipement obligatoire et doit appartenir à la structure du registre.");return;}
+    const inventoryKind=inventoryKindForRegister(register);
+    const movementQuantity=inventoryKind?Number(values.movement_quantity):null;
+    const movementType=inventoryKind?values.movement_type:null;
+    const sign=inventoryKind?inventorySign(inventoryKind,movementType):null;
+    const stockBefore=inventoryKind?inventoryStockForMovement(inventoryKind,{...values,company_id:register.company_id,structure_id:register.structure_id}):null;
+    if(inventoryKind&&(!Number.isFinite(movementQuantity)||movementQuantity<=0)){toast("La quantité mouvementée doit être strictement positive.");return;}
+    if(inventoryKind&&sign===null){toast("Type de mouvement non reconnu.");return;}
+    if(inventoryKind&&sign===-1&&movementQuantity>stockBefore){toast("Stock insuffisant pour cet article/lot : "+inventoryFormat(stockBefore)+" "+values.article_unit+" disponible(s).");return;}
+    if(inventoryKind){values.inventory_stock_before=stockBefore;}
+    const now=new Date(),id=localId(),code=nextOperationCode(now,register.company_id);
+    const entry={id,operation_code:code,register_id:register.id,type:register.name,record_mode:"B",register_fields_snapshot:register.fields||[],operation_data:values,...values,inventory_kind:inventoryKind,article_id:null,article_code:"",article_designation:values.article_designation||"",article_reference:values.article_reference||"",article_unit:values.article_unit||"",inventory_stock_before:stockBefore,equipment_id:null,equipment_code:"",equipment_name:"",company_id:register.company_id,structure_id:register.structure_id,department:register.department,description:$("businessOperationDescription").value.trim(),operation_start_at:start.toISOString(),performed_at:start.toISOString(),declaration_at:now.toISOString(),system_entered_at:now.toISOString(),created_at:now.toISOString(),realizer_name:currentUser.full_name,created_by_name:currentUser.full_name,created_by_id:currentUser.id,status:"Brouillon",workflow_stage:"realization"};
+    db.entries.unshift(entry);
+    const ev={id:localId(),operation_id:id,company_id:entry.company_id,department:entry.department,event_type:"start",event_at:start.toISOString(),declared_at:now.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,workflow_stage:"realization",status:"Brouillon",event_data:{...values,description:entry.description},created_at:now.toISOString()};
+    db.operation_events.push(ev);recomputeBusinessOperationStatus(entry);
+    audit("CREATE_BUSINESS_OPERATION","entries",id,`Déclaration de registre supplémentaire ${code} – ${register.name}.`,null,{...entry});
+    saveDB();$("businessOperationDialog").close();e.target.reset();refreshAll();toast("Déclaration créée localement.");
+  }
   function openBusinessOperationDialog(){
     const regs=availableBusinessRegisters();
     if(!regs.length){toast("Aucun registre supplémentaire n’est activé pour ta structure.");return;}
@@ -235,16 +251,13 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     const equipmentOptions=visibleEquipment().filter(eq=>eq.company_id===r.company_id&&eq.structure_id===r.structure_id);
     $("businessOperationEquipment").innerHTML='<option value="">Sélectionner un équipement</option>'+equipmentOptions.map(eq=>'<option value="'+esc(eq.id)+'">'+esc(eq.code)+' – '+esc(eq.name)+'</option>').join("");
     $("businessOperationEquipment").required=!!r.requires_equipment;
-    const inventoryKind=inventoryKindForRegister(r);
-    const catalog=inventoryKind?inventoryItems(inventoryKind).filter(x=>x.active!==false&&x.company_id===r.company_id&&x.structure_id===r.structure_id):[];
-    const articleField=inventoryKind?'<label>'+(inventoryKind==="reagent"?"Réactif":"Pièce de rechange")+' *<select id="businessArticleId" required><option value="">Sélectionner…</option>'+catalog.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.code)+' – '+esc(x.designation)+' · '+esc(inventoryFormat(inventoryStock(inventoryKind,x.id)))+' '+esc(x.unit)+'</option>').join("")+'</select></label><label>Unité de gestion<input id="businessArticleUnit" readonly></label>':"";
     const fields=(r.fields||[]).map(f=>{
       const req=f.required?"required":"",id="businessField_"+f.key,base='id="'+id+'" data-field-key="'+esc(f.key)+'" '+req;
-      let input=f.type==="textarea"?'<textarea '+base+' rows="2"></textarea>':f.type==="select"?'<select '+base+'><option value="">Sélectionner…</option>'+(f.options||[]).map(o=>'<option>'+esc(o)+'</option>').join("")+'</select>':f.type==="checkbox"?'<input '+base+' type="checkbox">':'<input '+base+' type="'+(f.type==="datetime-local"?"datetime-local":f.type)+'" '+req+'>';
+      let input=f.type==="textarea"?'<textarea '+base+' rows="2"></textarea>':f.type==="select"?'<select '+base+'><option value="">Sélectionner…</option>'+(f.options||[]).map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join("")+'</select>':f.type==="checkbox"?'<input '+base+' type="checkbox">':'<input '+base+' type="'+(f.type==="datetime-local"?"datetime-local":f.type)+'" '+req+'>';
       return '<label>'+esc(f.label)+(f.required?" *":"")+input+'</label>';
     }).join("");
-    $("businessOperationFields").innerHTML=articleField+fields;
-    if(inventoryKind){const select=$("businessArticleId"),unit=$("businessArticleUnit");select?.addEventListener("change",()=>{const item=catalog.find(x=>x.id===select.value);if(unit)unit.value=item?.unit||"";});const quantity=$("businessOperationFields").querySelector('[data-field-key="movement_quantity"]');if(quantity){quantity.min="0.000001";quantity.step="any";}}
+    $("businessOperationFields").innerHTML=fields;
+    if(inventoryKindForRegister(r)){const quantity=$("businessOperationFields").querySelector('[data-field-key="movement_quantity"]');if(quantity){quantity.min="0.000001";quantity.step="any";}}
   }
   // Catalogues et ledger de stock des réactifs / pièces de rechange.
   function inventoryKindForRegister(register){return register?.predefined_key==="reagent_tracking"?"reagent":register?.predefined_key==="spare_parts_tracking"?"spare":null;}
@@ -256,11 +269,11 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     if(kind==="spare"&&["Sortie pour intervention","Installation sur équipement","Transfert sortant","Ajustement négatif","Mise au rebut"].includes(type))return -1;
     if(type==="Inventaire")return 0;return null;
   }
-  function inventoryStock(kind,id){
-    const item=inventoryItems(kind).find(x=>x.id===id);if(!item)return 0;
-    let stock=Number(item.opening_quantity)||0;
+  function inventoryIdentityKey(kind,record){return [kind,record.company_id||"",record.structure_id||"",String(record.article_designation||"").trim().toLocaleLowerCase(),String(record.article_reference||"").trim().toLocaleLowerCase(),String(record.article_unit||"").trim()].join("|");}
+  function inventoryStockForMovement(kind,record){
+    const key=inventoryIdentityKey(kind,record);let stock=0;
     for(const op of db.entries||[]){
-      if(op.inventory_kind!==kind||op.article_id!==id||op.status!=="Vérifiée AQ")continue;
+      if(op.inventory_kind!==kind||op.status!=="Vérifiée AQ"||inventoryIdentityKey(kind,op)!==key)continue;
       const sign=inventorySign(kind,op.movement_type),qty=Number(op.movement_quantity)||0;
       if(sign===0)stock=qty;else if(sign===1||sign===-1)stock+=qty*sign;
     }
