@@ -64,7 +64,7 @@ export function buildEquipmentRecord(input, context = {}) {
     structure_id: structure.id,
     company_id: d.company_id,
     created_at: existing?.created_at || now,
-    cleaning_tracking_started_at: d.cleaning_tracking_started_at || existing?.cleaning_tracking_started_at || now,
+    cleaning_tracking_started_at: existing?.cleaning_tracking_started_at || null,
     updated_at: now
   };
 }
