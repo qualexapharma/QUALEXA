@@ -19,13 +19,28 @@ Plateforme modulaire de solutions dédiées à la qualité pharmaceutique.
 - public/ : ressources et styles partagés.
 - tests/ et docs/ : vérification, spécifications et validation.
 
-## État de migration — branche Local-dev
+## Portail QUALEXA — périmètre de la phase actuelle
 
-La migration est **en cours et non déclarée finalisée**. L'application historique reste l'unique application opérationnelle et son point d'entrée reste index.html. Les fichiers historiques index.html, style.css et js/*.js sont conservés sans suppression ni débranchement.
+La phase actuelle vise à livrer une plateforme QUALEXA avec un portail principal et un catalogue de six solutions indépendantes :
 
-Les modules ES déjà extraits couvrent notamment les formatters, références, persistance locale, habilitations, audit, politique de signature, politique de workflow, domaine équipement, archives et façade applicative E-Logbook. La façade applicative est testée indépendamment, mais elle n'est pas encore raccordée à l'interface historique. Les vues, formulaires, registres complémentaires, authentification et workflows complets doivent encore faire l'objet d'une migration avec parité fonctionnelle.
+- **E-Logbook** : solution disponible dans cette branche, ouverte depuis l'espace QUALEXA en réutilisant le runtime historique.
+- **DEVI, CAPA, RISKI, QA Academy et CLEAN** : solutions présentées dans le catalogue et dans l'espace connecté ; leurs pages décrivent le périmètre prévu et indiquent clairement qu'elles ne sont pas encore opérationnelles.
 
-Le catalogue du portail décrit six solutions. E-Logbook reste servi par l'application historique ; DEVI, CAPA, RISKI, QA Academy et CLEAN ne sont pas encore des produits métier opérationnels. Leur présence dans le catalogue ne signifie pas que leurs fonctionnalités sont implémentées.
+Le parcours utilisateur est : page publique QUALEXA → authentification locale → espace central des solutions → ouverture d'E-Logbook. Depuis E-Logbook, le bouton « Espace QUALEXA » permet de revenir au portail sans fermer la session. L'écran de connexion permet également de revenir à la page publique.
+
+L'architecture modulaire et les services extraits sont une base d'évolution, pas une obligation de réécrire intégralement E-Logbook avant de livrer le portail. Les scripts historiques et les données locales restent préservés pendant cette phase.
+
+## État technique — branche Local-dev
+
+- Le point d'entrée index.html charge src/main.js.
+- src/main.js initialise le catalogue de solutions et charge le runtime historique E-Logbook comme adaptateur de compatibilité.
+- Les six solutions sont déclarées dans src/portal/applications/solution-registry.js.
+- L'authentification et les habilitations restent gérées localement par l'application ; aucun fournisseur externe d'identité n'est requis.
+- La persistance active reste locale au navigateur. La synchronisation centralisée multi-postes n'est pas activée.
+- Les tests automatisés Node couvrent les services modulaires et plusieurs invariants du portail. Ils ne remplacent pas encore une recette navigateur complète, une revue de sécurité ni une validation GMP formelle.
+- Aucun ancien script n'est supprimé dans cette phase.
+
+Neon, Vercel et tout déploiement volontaire restent hors périmètre. Les éventuelles exécutions automatiques de workflows GitHub ne constituent pas une mise en production.
 
 ## Version applicative de référence
 
