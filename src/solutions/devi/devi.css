@@ -98,3 +98,9 @@
 .dv-plan-progress span{display:block;height:100%;background:#16877e;border-radius:20px}
 .dv-plan-dialog .dv-form select[multiple]{min-height:75px}
 @media(max-width:650px){.dv-plan-summary{grid-template-columns:1fr}.dv-plan-dialog .dv-title{align-items:flex-start}}
+
+/* Déclaration événement : formulaire compact incident / onglets déviation */
+.dv-incident-fields{padding:2px 0 0}.dv-compact-heading{margin:12px 0 8px}.dv-compact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.dv-compact-grid label{margin-bottom:8px;gap:5px}.dv-compact-grid input,.dv-compact-grid select{padding:8px 10px}.dv-compact-description{margin:3px 0 8px}.dv-compact-description textarea{padding:9px 10px}
+.dv-declaration-tabs{display:flex;gap:6px;overflow-x:auto;padding:5px 2px 12px;margin:10px 0 14px;border-bottom:1px solid var(--line)}.dv-declaration-tab{flex:1 0 auto;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#f6f9fb;color:#536579;font-size:10px;font-weight:800;text-align:left;cursor:pointer}.dv-declaration-tab.active{background:#e8f3f8;border-color:#8ebbd0;color:#174e70;box-shadow:inset 0 -2px #2764a5}
+.dv-declaration-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:15px}.dv-declaration-panel[hidden],.dv-incident-fields[hidden],.dv-deviation-fields[hidden],.dv-incident-attachments[hidden]{display:none!important}.dv-declaration-panel .dv-section-heading{margin-top:2px}.dv-declaration-panel textarea{resize:vertical}.dv-declaration-tab-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.dv-incident-attachments{margin-top:8px}
+@media(max-width:650px){.dv-compact-grid{grid-template-columns:1fr}.dv-declaration-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.dv-declaration-tab{min-width:0}.dv-declaration-tab-actions{flex-wrap:wrap}}
