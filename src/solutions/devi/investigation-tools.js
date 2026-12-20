@@ -1,4 +1,4 @@
-/** QUALEXA DEVI — Outils structurés d’investigation, version 1.19. */
+/** QUALEXA DEVI — Outils structurés d’investigation, version 1.27. */
 export const INVESTIGATION_METHODS = Object.freeze([
  {id:"ishikawa",label:"Ishikawa 5M / 6M",kind:"category",description:"Organise les hypothèses par familles de causes sans présumer de la cause racine.",guidance:"Matière · Matériel · Méthode · Main-d’œuvre · Milieu · Mesure",groups:["Matière","Matériel","Méthode","Main-d’œuvre","Milieu","Mesure"]},
  {id:"five-why",label:"5 Why — profondeur libre",kind:"why",description:"Remonte d’un fait observé vers les causes successives en s’appuyant sur des éléments vérifiables.",guidance:"Un pourquoi par niveau ; rattacher les réponses aux faits et preuves disponibles."},
