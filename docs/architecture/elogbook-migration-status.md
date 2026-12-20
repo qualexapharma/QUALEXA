@@ -77,3 +77,14 @@ Le chargement historique reste volontairement en place jusqu'à l'extraction et 
 L'inspection de l'inventaire source a révélé que l'adaptateur chargeait les scripts 10 puis 09, alors que l'ordre contractuel historique de `index.html` est 09 puis 10. L'ordre a été corrigé dans `LEGACY_RUNTIME_SCRIPTS`. Le test d'ordre vérifie désormais la séquence complète attendue, et non uniquement l'égalité entre le résultat et la constante (ce qui ne détectait pas une séquence erronée). Le script 09 appelle `init()`; le script 10 est chargé ensuite comme dans la séquence historique documentée. Aucun fichier métier historique ni aucune donnée n'a été modifié.
 
 **Portée de cette correction :** sécurisation du bootstrap de compatibilité. Les vues et services métier ne sont pas encore migrés intégralement ; le statut reste « migration non finalisée ».
+
+
+## Extraction et raccordement du catalogue des opérations — 20 décembre 2026
+
+- Le référentiel des structures, domaines, types d'opérations et filtres par structure a été extrait de `js/01-core.js` vers `src/solutions/elogbook/services/operation-catalog.js`.
+- `src/main.js` importe désormais ce référentiel et l'injecte avant le chargement du runtime classique.
+- Le socle historique consomme le référentiel modulaire lorsqu'il est disponible et conserve un fallback local pour permettre un chargement classique autonome en cas de transition.
+- Les tests unitaires vérifient les départements, les huit domaines, l'unicité des types et le filtrage par structure sans mutation du catalogue.
+- Cette première extraction métier raccordée ne migre pas encore les autres responsabilités de `js/01-core.js` (persistance, audit, références, navigation, pièces jointes et dialogues).
+
+**État de cette étape :** code et tests ajoutés sur `Local-dev`. L'exécution CI n'est pas confirmée à ce stade ; les tests ne sont donc pas déclarés passants.
