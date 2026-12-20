@@ -30,7 +30,7 @@ export function buildDashboard({events=[],incidents=[],deviations=[],today=new D
   const groups=[];
   for(const inv of d.investigations||[])for(const entry of inv.entries||[])groups.push(entry.group);
   for(const cause of d.causes||[])groups.push(cause.group||cause.family||cause.fiveM);
-  for(const group of new Set(groups.map(normalize5M).filter(Boolean)))causeCounts[group]++;
+  for(const group of groups.map(normalize5M).filter(Boolean))causeCounts[group]++;
  }
  const causeTotal=Object.values(causeCounts).reduce((a,b)=>a+b,0);
  const causes5M=Object.fromEntries(FIVE_M.map(k=>[k,{count:causeCounts[k],rate:causeTotal?causeCounts[k]/causeTotal*100:0}]));
