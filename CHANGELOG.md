@@ -1,5 +1,11 @@
 ## Version 9.31
 
+### Correctif — Référence temporelle de validité du nettoyage
+- La validité du nettoyage majeur vérifié AQ est calculée à partir de `operation_end_at`, correspondant à la date/heure réelle de fin du nettoyage.
+- La date de déclaration (`performed_at`) et la date de vérification AQ ne décalent pas le départ de validité.
+- Les enregistrements historiques sans date de fin ne sont pas artificiellement datés à partir de leur date de début/déclaration ; le repli reste la date de début du suivi nettoyage de l’équipement.
+- Ajout de tests de non-régression sur le calcul à partir de la fin réelle.
+
 ### Phase A — Nettoyage et statuts équipements
 - A1 : paramètres de nettoyage centralisés par entreprise/structure et migration du champ historique.
 - A2 : `cleaning_max_days = 0` désactive le critère jours ; le critère lots reste indépendant.
