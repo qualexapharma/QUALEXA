@@ -46,6 +46,14 @@ Neon, Vercel et tout déploiement volontaire restent hors périmètre. Les éven
 
 La version applicative actuelle est **9.33**. La numérotation évolue à chaque mise à jour : 9.3 (référence initiale), 9.31, 9.32, 9.33, etc. Chaque nouvelle livraison doit être inscrite en tête du CHANGELOG.md et affichée dans l’interface ainsi que dans les métadonnées des exports. Les changements métier de la version 9.3 incluent notamment la centralisation des paramètres de nettoyage par entreprise et structure, la gestion de validité après vérification AQ, les règles de statuts opérationnels, la date de début du suivi nettoyage, le blocage des opérations selon le statut équipement et la modification AQ contrôlée de la validité.
 
+## E-Logbook v9.34 — registres de stock
+
+- Le catalogue des réactifs et le catalogue des pièces de rechange sont distincts de leurs registres de mouvements.
+- Un article doit être créé avant toute déclaration. Son unité de gestion est reprise en lecture seule dans les mouvements.
+- Le stock est calculé depuis le stock initial et les mouvements vérifiés AQ ; les brouillons et mouvements en attente ne sont pas comptabilisés.
+- Les sorties sont contrôlées par rapport au stock disponible, y compris lors de la vérification AQ.
+- L'accès au registre principal peut être activé ou désactivé indépendamment pour chaque structure de l'entreprise.
+
 ## Tests
 
 Commande locale : npm test.
