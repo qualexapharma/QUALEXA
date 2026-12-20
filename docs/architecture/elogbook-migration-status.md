@@ -129,3 +129,18 @@ Le commit correctif `6246beb8a5658c82116df18eceb45e9c3f43d3f6` a été vérifié
 - Tests CI du commit `11acde51fd97dd8f0d0f4ad9b72798243c64634f` : **77/77 réussis**, 0 échec, 0 ignoré (run `50600132486`).
 
 **Limites :** seules les fonctions de décision d'accès ont été raccordées. La gestion des comptes, sociétés, structures, sessions et écrans reste à migrer. Les tests unitaires ne remplacent pas les tests d'accès navigateur ni une revue de sécurité.
+
+
+## Finalisation des extractions partielles — 20 décembre 2026
+
+Les domaines suivants ont été raccordés au runtime E-Logbook historique par délégation vers les services modulaires, tout en conservant des fallbacks de compatibilité :
+
+- **Entreprises et structures** : création d'entreprise, structures par défaut, création de structure, activation/désactivation, périmètre modérateur et blocage si la structure est encore utilisée. Service : `src/core/companies/organization-service.js`.
+- **Archives** : export versionné et restauration compatible avec les archives historiques schema v3/v4 ; conservation de l'administrateur local, fusion des événements d'audit, conservation des compteurs les plus élevés, normalisation des champs historiques et exclusion du compte global admin de l'export. Service : `src/solutions/elogbook/services/archive-service.js`.
+- **Équipements** : validation et construction des enregistrements déléguées au domaine modulaire, y compris les dates de suivi nettoyage saisies lors d'une modification. Service : `src/solutions/elogbook/services/equipment-domain.js`.
+- **Audit** : création d'événements déléguée au service modulaire avec métadonnées d'entreprise/structure, snapshots et retour de persistance. Le chaînage SHA-256 et sa vérification restent dans le contrôleur historique.
+- **Workflow** : politique modulaire raccordée aux contrôles de signature réalisation, vérification AQ, refus, correction et annulation. Les traitements métier, écritures, signatures par mot de passe et effets équipement restent dans le runtime historique.
+
+**Preuve CI finale :** commit `1c89240b486ab22cb1f3ab3293a0706d35cff794`, workflow `50601401812` : **94 tests réussis, 0 échec, 0 ignoré**.
+
+**Limites restantes :** les fallbacks historiques sont conservés ; la parité navigateur/E2E n'est pas démontrée. La politique d'habilitation structure continue de s'appuyer sur le service permissions raccordé. Le chaînage d'audit reste local et modifiable et ne constitue pas une piste GMP inviolable. Les services ne constituent pas une validation GMP IQ/OQ/PQ.
