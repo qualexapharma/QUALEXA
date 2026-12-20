@@ -1,3 +1,9 @@
+## Version 9.31
+
+- Mise en place du suivi incrémental des versions applicatives : la version affichée est désormais 9.31, après la version de référence 9.3.
+- La version est synchronisée dans l’interface QUALEXA/E-Logbook et dans les métadonnées des archives exportées.
+- Règle de numérotation pour les prochaines mises à jour : 9.32, 9.33, 9.34, etc. L’historique des versions précédentes est conservé ci-dessous.
+
 ## Version 9.3
 
 ### Correctif — Référence temporelle de validité du nettoyage
