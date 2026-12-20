@@ -72,3 +72,14 @@ test("une évaluation validée ne peut pas être validée une seconde fois",()=>
     validatedBy:"Autre approbateur",comment:"Deuxième validation."
   }),/déjà validée/i);
 });
+
+test("les échelles peuvent comporter six niveaux et étendre le NPR maximal",()=>{
+  const grid=structuredClone(DEFAULT_GOD);
+  for(const key of ["G","O","D"])grid.scales[key].push({value:6,label:"Niveau supplémentaire"});
+  grid.thresholds[2].max=216;
+  assert.deepEqual(validateRiskGrid(grid),[]);
+  const assessment=assessRisk({G:6,O:6,D:6},grid,{rationales,assessedBy:"AQ"});
+  assert.equal(assessment.npr,216);
+  assert.equal(assessment.severity,"Critique");
+  assert.equal(assessment.labels.G,"Niveau supplémentaire");
+});
