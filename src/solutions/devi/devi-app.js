@@ -203,6 +203,25 @@ function detail(id,root){
  }
  $("#dv-impact-save",dialog).onclick=()=>{try{const entries=Object.fromEntries(IMPACT_DOMAINS.map(domain=>[domain.id,{status:dialog.querySelector('[data-impact-status="'+domain.id+'"]').value,comment:dialog.querySelector('[data-impact-comment="'+domain.id+'"]').value}]));d.impactAssessment=assessImpact(entries,{assessedBy:$("#dv-impact-author",dialog).value,rationale:$("#dv-impact-rationale",dialog).value});d.impactValidated=false;d.status="Impact évalué — approbation AQ requise";save("IMPACT_ASSESSED",d.number);$("#dv-impact-approval",dialog).textContent="Évaluation d’impact enregistrée. Approbation AQ distincte requise.";}catch(error){alert(error.message)}};
  if(d.impactAssessment?.approval){$("#dv-impact-approval",dialog).textContent="Évaluation approuvée par "+d.impactAssessment.approval.approvedBy+" (prototype local).";}else if(d.impactAssessment){$("#dv-impact-approval",dialog).textContent="Évaluation enregistrée, en attente d’approbation AQ.";}else{$("#dv-impact-approval",dialog).textContent="Aucune évaluation d’impact enregistrée."}
+ if(d.impactAssessment&&!d.impactAssessment.approval){
+  const impactApprove=document.createElement("button");
+  impactApprove.className="dv-btn dv-btn-secondary";
+  impactApprove.textContent="Approuver l’évaluation d’impact";
+  impactApprove.onclick=()=>{
+   const approvedBy=prompt("Identité de l’approbateur AQ :");
+   if(!approvedBy?.trim())return;
+   const comment=prompt("Commentaire / justification de l’approbation :");
+   if(!comment?.trim())return;
+   try{
+    Object.assign(d,approveImpactAssessment(d,{approvedBy,comment}));
+    d.impactValidated=true;
+    save("IMPACT_ASSESSMENT_APPROVED",d.number);
+    $("#dv-impact-approval",dialog).textContent="Évaluation approuvée par "+approvedBy.trim()+" (prototype local).";
+    impactApprove.remove();
+   }catch(error){alert(error.message)}
+  };
+  $("#dv-impact-approval",dialog).append(impactApprove);
+ }
  $("#dv-method-save",dialog).onclick=()=>{const selected=[...dialog.querySelectorAll(".dv-method-choice input:checked")].map(x=>x.value);if(["Majeure","Critique"].includes(d.risk?.severity)&&!selected.length){alert("Une méthode au minimum est obligatoire.");return}d.investigations=selected.map(id=>({id,createdAt:new Date().toISOString()}));save("INVESTIGATION_SELECTED",d.number);alert("Méthodes enregistrées.");};
  $("#dv-action-form",dialog).onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);d.actions.push({id:crypto.randomUUID(),type:f.get("type"),owner:f.get("owner"),dueDate:f.get("dueDate"),description:f.get("description"),status:"À faire"});save("ACTION_CREATED",d.number);dialog.close();render(root,"deviations")};
 }
