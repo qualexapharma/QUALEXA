@@ -1,4 +1,4 @@
-import {DEFAULT_GOD,INVESTIGATION_TOOLS,calculateRisk,nextNumber} from "./devi-domain.js";
+import {DEFAULT_GOD,INVESTIGATION_TOOLS,calculateRisk,nextNumber,validateEventDeclaration} from "./devi-domain.js";
 const KEY="qualexa.devi.local.v1";
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -84,12 +84,7 @@ function declaration(host,root){
  fileInput.addEventListener("change",updateFiles);updateFiles();
  form.onsubmit=ev=>{
   ev.preventDefault();
-  const data=values(),errors=[];
-  if(!data.observedAt)errors.push("La date et l’heure d’observation sont obligatoires.");
-  if(new Date(data.observedAt).getTime()>Date.now())errors.push("La date d’observation ne peut pas être dans le futur.");
-  if(!data.companyId.trim())errors.push("L’entreprise est obligatoire.");
-  if(!data.structureId.trim())errors.push("Le site / la structure est obligatoire.");
-  if(data.description.trim().length<10)errors.push("La description doit contenir au moins 10 caractères.");
+  const data=values(),errors=validateEventDeclaration(data);
   if(errors.length){$("#dv-form-error",host).textContent=errors.join(" ");return}
   const createdAt=new Date().toISOString();
   const e={id:crypto.randomUUID(),number:nextNumber("EVT",db.events),createdAt,observedAt:data.observedAt,observedDate:data.observedAt.slice(0,10),observedTime:data.observedAt.slice(11,16),companyId:data.companyId.trim(),structureId:data.structureId.trim(),department:data.department.trim(),reporter:data.reporter.trim(),source:data.source,type:data.type,description:data.description.trim(),product:data.product.trim(),dci:data.dci.trim(),lots:data.lots.trim(),equipment:data.equipment.trim(),location:data.location.trim(),operation:data.operation.trim(),material:data.material.trim(),documentReference:data.documentReference.trim(),orientation:data.orientation,attachments:[...fileInput.files].map(f=>({name:f.name,size:f.size,type:f.type,lastModified:f.lastModified})),status:"Soumis"};
