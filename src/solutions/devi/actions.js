@@ -7,10 +7,10 @@ export const ACTION_TYPES=Object.freeze(["Correction","Corrective","Préventive"
 export const ACTION_STATUSES=Object.freeze(["À faire","En cours","En attente","Terminée — vérification requise","Vérifiée","Rejetée","Annulée"]);
 const clean=v=>String(v??"").trim();
 export function createAction(dossier,input,{at=new Date().toISOString()}={}){
- const {type,description,owner,dueDate,priority="Normale",causeIds=[],actor}=input||{};
+ const {type,description,owner,dueDate,observation="",priority="Normale",causeIds=[],actor}=input||{};
  if(!ACTION_TYPES.includes(type)||!clean(description)||!clean(owner)||!/^\d{4}-\d{2}-\d{2}$/.test(String(dueDate||""))||!clean(actor))throw new Error("Type, description, responsable, échéance et auteur obligatoires.");
  const valid=new Set((dossier.causes||[]).map(c=>c.id));if(!Array.isArray(causeIds)||causeIds.some(id=>!valid.has(id)))throw new Error("Cause associée inconnue.");
- const d=structuredClone(dossier);d.actions??=[];const action={id:globalThis.crypto?.randomUUID?.()||"act-"+Date.now(),number:"ACT-"+String(d.actions.length+1).padStart(4,"0"),type,description:clean(description),owner:clean(owner),dueDate,originalDueDate:dueDate,priority,status:"À faire",causeIds:[...new Set(causeIds)],createdBy:clean(actor),createdAt:at,execution:null,extensions:[],history:[{at,actor:clean(actor),action:"CREATED"}]};d.actions.push(action);d.history??=[];d.history.push({at,action:"ACTION_CREATED",actor:clean(actor),details:action.number});return d;
+ const d=structuredClone(dossier);d.actions??=[];const action={id:globalThis.crypto?.randomUUID?.()||"act-"+Date.now(),number:"ACT-"+String(d.actions.length+1).padStart(4,"0"),type,description:clean(description),owner:clean(owner),dueDate,originalDueDate:dueDate,observation:clean(observation),priority,status:"À faire",causeIds:[...new Set(causeIds)],createdBy:clean(actor),createdAt:at,execution:null,extensions:[],history:[{at,actor:clean(actor),action:"CREATED"}]};d.actions.push(action);d.history??=[];d.history.push({at,action:"ACTION_CREATED",actor:clean(actor),details:action.number});return d;
 }
 export function updateAction(dossier,id,{status,actor,comment="",at=new Date().toISOString()}={}){
  if(!ACTION_STATUSES.includes(status)||!clean(actor))throw new Error("Statut ou auteur invalide.");const d=structuredClone(dossier),a=d.actions?.find(x=>x.id===id);if(!a)throw new Error("Action introuvable.");
