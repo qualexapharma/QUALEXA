@@ -600,7 +600,7 @@ function actionPlan(id,root){
   if(f.get("dueDate")<f.get("startDate")){alert("L’échéance doit être égale ou postérieure à la date de début.");return}
   try{
    const updated=createAction(d,{type:f.get("type"),description:f.get("description"),owner:assigned.full_name||assigned.username,dueDate:f.get("dueDate"),priority:f.get("priority"),causeIds:f.getAll("causeIds"),observation:f.get("observation"),actor:currentActor()});
-   const created=updated.actions[updated.actions.length-1];created.startDate=f.get("startDate");created.deliverable=String(f.get("deliverable")||"").trim();Object.assign(d,updated);if(d.approvals?.actionPlan?.status==="Approuvée"){d.approvals.actionPlan.status="À resoumettre";d.approvals.actionPlan.decision=null;}
+   const created=updated.actions[updated.actions.length-1];created.startDate=f.get("startDate");created.deliverable=String(f.get("deliverable")||"").trim();Object.assign(d,updated);Object.assign(d,invalidateSectionApproval(d,"actionPlan",{actor:currentActor(),reason:"Ajout ou modification du plan d’action"}));
    window.QUALEXA_NOTIFICATIONS?.assignTask({solution:"DEVI",entityType:"Action",entityId:created.id,title:created.type+" — "+d.number,description:created.description,assigneeId:assigned.id,assigneeName:assigned.full_name||assigned.username,dueAt:created.dueDate,companyId:coreContext()?.company?.id});
    save("ACTION_ASSIGNED",d.number+" / "+created.number);ev.currentTarget.reset();render();
   }catch(error){alert(error.message)}
