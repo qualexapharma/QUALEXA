@@ -48,6 +48,13 @@
     $("landingThemeToggle").textContent=theme==="dark"?"☼":"☾";
     $("landingThemeToggle").addEventListener("click",()=>{const next=$("landingView").dataset.theme==="dark"?"light":"dark";$("landingView").dataset.theme=next;localStorage.setItem("qualexaLandingTheme",next);$("landingThemeToggle").textContent=next==="dark"?"☼":"☾";});
     document.querySelectorAll("[data-language]").forEach(b=>b.addEventListener("click",()=>setLandingLanguage(b.dataset.language)));
+    const overview=document.getElementById("elogbookOverviewModal");
+    const openOverview=()=>{if(!overview)return;overview.classList.remove("hidden");document.body.style.overflow="hidden";overview.querySelector("[data-close-elogbook-overview]")?.focus();};
+    const closeOverview=()=>{if(!overview)return;overview.classList.add("hidden");document.body.style.overflow="";};
+    document.querySelectorAll("[data-open-elogbook-overview]").forEach(button=>button.addEventListener("click",openOverview));
+    overview?.querySelectorAll("[data-close-elogbook-overview]").forEach(button=>button.addEventListener("click",closeOverview));
+    overview?.addEventListener("click",event=>{if(event.target===overview)closeOverview();});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overview&&!overview.classList.contains("hidden"))closeOverview();});
     setLandingLanguage(localStorage.getItem("qualexaLandingLanguage")||"fr");
   }
 
