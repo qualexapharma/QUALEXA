@@ -10,8 +10,8 @@ export function validateRiskConfiguration(grid) {
       continue;
     }
     const values = scale.map(item => Number(item.value)).sort((a,b)=>a-b);
-    if (values.some((value,index)=>value !== index + 1) || scale.some(item => !String(item.label || "").trim())) {
-      errors.push(key + " : cotations continues à partir de 1 et libellés obligatoires.");
+    if (values.some((value,index)=>value !== index + 1) || scale.some(item => !String(item.label || "").trim() || !String(item.criterion || "").trim())) {
+      errors.push(key + " : cotations continues à partir de 1, libellés et critères justificatifs intégrés obligatoires.");
     }
   }
   const maxNpr = ["G","O","D"].reduce((product,key)=>product * Math.max(0,...(grid.scales[key]||[]).map(item=>Number(item.value)||0)),1);
