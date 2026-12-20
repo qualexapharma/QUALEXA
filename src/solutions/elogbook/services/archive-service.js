@@ -16,7 +16,7 @@ const clone = value => structuredClone(value);
 export function createArchiveSnapshot(database, metadata = {}) {
   if (!database || typeof database !== "object") throw new TypeError("DATABASE_REQUIRED");
   const snapshot = {
-    application: metadata.application || "E-Logbook GMP",
+    application: metadata.application || "QUALEXA E-Logbook",
     version: metadata.version || "9.3",
     schema_version: metadata.schemaVersion || 4,
     archive_schema_version: ARCHIVE_SCHEMA_VERSION,
@@ -53,10 +53,11 @@ export function normalizeArchiveForRestore(archive, options = {}) {
     throw new TypeError("INVALID_ARCHIVE");
   }
   const schemaVersion = Number(archive.schema_version || 3);
-  if (!LEGACY_ARCHIVE_SCHEMA_VERSIONS.includes(schemaVersion) ||
-      !Array.isArray(archive.users) || !Array.isArray(archive.equipment) ||
-      !Array.isArray(archive.entries)) {
+  if (!LEGACY_ARCHIVE_SCHEMA_VERSIONS.includes(schemaVersion) || !Array.isArray(archive.users)) {
     throw new TypeError("INVALID_OR_UNSUPPORTED_ARCHIVE_SCHEMA");
+  }
+  if (!Array.isArray(archive.equipment) || !Array.isArray(archive.entries)) {
+    throw new TypeError("ARCHIVE_EQUIPMENT_AND_ENTRIES_REQUIRED");
   }
   if (archive.users.some(user => user.role === "global_admin")) {
     throw new TypeError("ARCHIVE_GLOBAL_ADMIN_FORBIDDEN");
