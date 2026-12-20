@@ -1,3 +1,9 @@
+## Version 9.32
+
+- Enrichissement de la présentation E-Logbook : périmètre étendu aux registres des équipements, au suivi des réactifs, des produits vrac et aux autres opérations pharmaceutiques.
+- Ajout d’un aperçu illustratif combinant un registre électronique et une extraction PDF, avec une présentation des principales fonctionnalités : vérifications, signatures, audit trail, recherche et exports.
+- Descriptions de la solution actualisées en français et en anglais.
+
 ## Version 9.31
 
 - Mise en place du suivi incrémental des versions applicatives : la version affichée est désormais 9.31, après la version de référence 9.3.
