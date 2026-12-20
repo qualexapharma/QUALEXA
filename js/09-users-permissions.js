@@ -32,7 +32,7 @@ function migrateEntryStructureIds(){
     const cleanings=db.entries.filter(entry=>!entry.deleted&&equipmentEntryMatches(entry,equipment)&&entry.type==="Nettoyage équipement"&&entry.cleaning_subtype==="major"&&(entry.status==="Opération vérifiée AQ"||entry.status==="Vérifié AQ"));
     cleanings.sort((a,b)=>new Date(b.operation_end_at||b.performed_at)-new Date(a.operation_end_at||a.performed_at));
     const latest=cleanings[0];
-    const baselineValue=latest?.operation_end_at||latest?.performed_at||equipment.cleaning_tracking_started_at||equipment.created_at||null;
+    const baselineValue=latest?.operation_end_at||equipment.cleaning_tracking_started_at||equipment.created_at||null;
     const baseline=baselineValue?new Date(baselineValue):new Date();
     const elapsed=Math.max(0,(Date.now()-baseline.getTime())/86400000);
     let expiry=null;
