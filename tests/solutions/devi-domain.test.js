@@ -49,6 +49,6 @@ test("les champs minimaux manquants sont signalés",()=>{
 
 test("une observation future ou une date invalide est refusée",()=>{
  const base={companyId:"MERINAL",structureId:"M1",description:"Description suffisamment détaillée.",orientation:"incident"};
- assert.match(validateEventDeclaration({...base,observedAt:"2026-12-21T10:00"},{now:new Date("2026-12-20T12:00").getTime()})[0],/futur/);
+ assert.match(validateEventDeclaration({...base,observedAt:"2026-12-20T15:00"},{now:new Date("2026-12-20T12:00").getTime()})[0],/futur/);
  assert.match(validateEventDeclaration({...base,observedAt:"invalid"},{now:new Date("2026-12-20T12:00").getTime()})[0],/invalide/);
 });
