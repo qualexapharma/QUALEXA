@@ -2,7 +2,7 @@
 
   const LANDING_COPY={
     fr:{
-      navSolutions:"Solutions qualité",navConsulting:"Conseil qualité",navAcademy:"Formation",loginCta:"Accéder à E-Logbook ↗",
+      navSolutions:"Solutions qualité",navConsulting:"Conseil qualité",navAcademy:"Formation",loginCta:"Accéder à QUALEXA ↗",
       kicker:"● PHARMACEUTICAL QUALITY",heroTitle:"La qualité pharmaceutique.<br><em>Plus simple. Plus maîtrisée.</em>",heroText:"Conseil, amélioration continue et solutions numériques conçues pour accompagner les systèmes qualité de l'industrie pharmaceutique.",explore:"Découvrir nos solutions →",expertise:"Découvrir notre expertise",consultTitle:"Des solutions dédiées<br><em>à la qualité pharmaceutique.</em>",consultLead:"Des solutions spécialisées pour structurer, suivre et améliorer les activités qualité au quotidien.",
       eDesc:"Digitalisez vos registres, la gestion des équipements et le suivi des opérations avec des circuits de vérification et une traçabilité centralisée.",
       deviDesc:"Déviations, investigations, analyses des causes et suivi des actions correctives.",capaDesc:"Planification, attribution, suivi des échéances et vérification de l'efficacité des actions.",riskiDesc:"Analyses de risques, matrices AMDEC et suivi des mesures de maîtrise.",academyDesc:"Formations pratiques pour développer les compétences en assurance qualité pharmaceutique.",cleanDesc:"Calculs, analyses de risques et suivi des projets de validation du nettoyage.",
@@ -12,7 +12,7 @@
       modalTitle:"Parlons de votre projet qualité.",modalLead:"Présentez-nous votre besoin. Les champs marqués * sont obligatoires.",send:"Envoyer ma demande →",footer:"© 2026 QUALEXA. Tous droits réservés."
     },
     en:{
-      navSolutions:"Quality solutions",navConsulting:"Quality consulting",navAcademy:"Training",loginCta:"Open E-Logbook ↗",
+      navSolutions:"Quality solutions",navConsulting:"Quality consulting",navAcademy:"Training",loginCta:"Open QUALEXA ↗",
       kicker:"● PHARMACEUTICAL QUALITY",heroTitle:"Pharmaceutical quality.<br><em>Simpler. Better controlled.</em>",heroText:"Consulting, continuous improvement and digital solutions designed to support quality systems in the pharmaceutical industry.",explore:"Discover our solutions →",expertise:"Explore our expertise",consultTitle:"Solutions dedicated to<br><em>pharmaceutical quality.</em>",consultLead:"Specialized solutions to structure, control and improve day-to-day quality activities.",
       eDesc:"Digitize logbooks, equipment management and operational tracking with verification workflows and centralized traceability.",
       deviDesc:"Deviations, investigations, root-cause analysis and action tracking.",capaDesc:"Planning, assignment, due-date tracking and effectiveness checks for actions.",riskiDesc:"Risk assessments, FMEA matrices and monitoring of risk-control measures.",academyDesc:"Practical training to develop pharmaceutical quality assurance skills.",cleanDesc:"Cleaning validation calculations, risk assessments and project tracking.",
