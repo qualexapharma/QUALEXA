@@ -8,7 +8,7 @@ import {CAUSE_STATUSES, CAUSE_TYPES, addCause, linkCauseEvidence, updateCauseSta
 import {ACTION_TYPES, createAction, updateAction} from "./actions.js";
 import {validateRiskConfiguration} from "./aq-configuration.js";
 import {EFFECTIVENESS_METHODS, createEffectivenessCheck, concludeEffectivenessCheck} from "./effectiveness.js";
-import {DEVIATION_APPROVAL_SECTIONS,submitSectionApproval,decideSectionApproval,canCloseDeviation,closeDeviation,invalidateSectionApproval} from "./approvals.js";
+import {DEVIATION_APPROVAL_SECTIONS,submitSectionApproval,decideSectionApproval,canCloseDeviation,closeDeviation,invalidateSectionApproval,isSectionApproved} from "./approvals.js";
 import {buildDashboard} from "./dashboard.js";
 const KEY="qualexa.devi.local.v1";
 const $=(s,r=document)=>r.querySelector(s);
@@ -390,9 +390,9 @@ function organizeDeviationSections(dialog){
 
 const approvalLabels=Object.fromEntries(DEVIATION_APPROVAL_SECTIONS.map(x=>[x.key,x.label]));
 function renderApprovalPanel(host,d,key){
- const record=d.approvals?.[key],status=record?.status||"Non soumis";
+ const record=d.approvals?.[key],inherited=isSectionApproved(d,key),status=inherited?"Approuvée":(record?.status||((key==="risk"&&!d.riskValidated)?"Validation AQ du risque requise":(key==="impact"&&!d.impactAssessment?.approval&&!d.impactValidated)?"Approbation AQ de l’impact requise":"Non soumis"));
  const statusClass=status==="Approuvée"?"success":status==="En attente AQ"?"review":status==="Rejetée"||status==="Complément requis"?"failure":"neutral";
- host.innerHTML='<div class="dv-approval-panel"><div><b>Approbation AQ · '+esc(approvalLabels[key]||key)+'</b><span class="dv-approval-status '+statusClass+'">'+esc(status)+'</span>'+(record?.submittedBy?'<small>Soumis par '+esc(record.submittedBy)+' · '+esc(dateLabel(record.submittedAt))+'</small>':'')+(record?.decision?'<p>'+esc(record.decision.decision)+' par '+esc(record.decision.by)+' · '+esc(record.decision.comment)+'</p>':'')+'</div><div class="dv-approval-actions">'+(status==="En attente AQ"?'<button type="button" class="dv-btn dv-btn-small dv-btn-primary" data-section-decision="Approuvée" data-section-key="'+key+'">Approuver AQ</button><button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-section-decision="Rejetée" data-section-key="'+key+'">Rejeter</button><button type="button" class="dv-btn dv-btn-small" data-section-decision="Complément requis" data-section-key="'+key+'">Demander un complément</button>':status==="Approuvée"?'<span class="dv-muted">Rubrique approuvée</span>':'<button type="button" class="dv-btn dv-btn-small dv-btn-secondary" data-section-submit="'+key+'">Soumettre à l’approbation AQ</button>')+'</div></div>';
+ host.innerHTML='<div class="dv-approval-panel"><div><b>Approbation AQ · '+esc(approvalLabels[key]||key)+'</b><span class="dv-approval-status '+statusClass+'">'+esc(status)+'</span>'+(record?.submittedBy?'<small>Soumis par '+esc(record.submittedBy)+' · '+esc(dateLabel(record.submittedAt))+'</small>':'')+(record?.decision?'<p>'+esc(record.decision.decision)+' par '+esc(record.decision.by)+' · '+esc(record.decision.comment)+'</p>':'')+'</div><div class="dv-approval-actions">'+(status==="En attente AQ"?'<button type="button" class="dv-btn dv-btn-small dv-btn-primary" data-section-decision="Approuvée" data-section-key="'+key+'">Approuver AQ</button><button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-section-decision="Rejetée" data-section-key="'+key+'">Rejeter</button><button type="button" class="dv-btn dv-btn-small" data-section-decision="Complément requis" data-section-key="'+key+'">Demander un complément</button>':status==="Approuvée"?'<span class="dv-muted">Rubrique approuvée</span>':(key==="risk"||key==="impact")?'<span class="dv-muted">Utilise le contrôle AQ de cette rubrique ci-dessus.</span>':'<button type="button" class="dv-btn dv-btn-small dv-btn-secondary" data-section-submit="'+key+'">Soumettre à l’approbation AQ</button>')+'</div></div>';
 }
 function refreshClosureHost(dialog,d){
  const box=dialog?.querySelector(".dv-closure-box");if(!box)return;
