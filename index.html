@@ -21,14 +21,26 @@
 <section class="academy-band"><span class="section-tag">03 / FORMATION & DÉVELOPPEMENT DES COMPÉTENCES</span><h2>Développer les compétences,<br><em>renforcer la culture qualité.</em></h2><p>Des contenus et parcours de formation dédiés aux réalités de l'industrie pharmaceutique.</p><span class="academy-pill">PLATEFORME EN PRÉPARATION</span></section>
 <section class="regulatory-note"><span class="section-tag">QUALITY & COMPLIANCE</span><p>Des solutions pensées pour accompagner les démarches qualité en environnement pharmaceutique, en référence aux exigences applicables GMP/BPF et aux lignes directrices ICH pertinentes.</p><small>Chaque logiciel nécessite une évaluation et une validation adaptées à son usage prévu. Cette présentation ne constitue pas une déclaration de validation GMP.</small></section></main>
 <footer class="landing-footer"><a class="landing-brand" href="#"><span class="q-mark">Q</span><span><b>QUALEXA</b><small>QUALITY • DIGITAL • EXCELLENCE</small></span></a><span>© 2026 QUALEXA. Tous droits réservés.</span></footer></section>
-  <div id="loginView" class="login-wrap hidden"><section class="login-card">
-    <div class="brand-mark">EL</div><p class="eyebrow">ENVIRONNEMENT PHARMACEUTIQUE</p><h1>QUALEXA Identity</h1>
-    <p class="muted">Connecte-toi à ton espace QUALEXA pour accéder aux solutions autorisées.</p>
-    <form id="loginForm"><div class="identity-local-badge">ENVIRONNEMENT DE DÉVELOPPEMENT · LOCAL</div><p id="loginModeHint" class="tiny">Authentification locale de développement. Les données restent dans ce navigateur.</p><label>Identifiant<input id="loginEmail" type="text" autocomplete="username" placeholder="admin" required></label>
-      <label>Mot de passe<input id="loginPassword" type="password" autocomplete="current-password" required></label>
-      <button class="primary full" type="submit">Se connecter</button></form>
-    <p id="loginMessage" class="message"></p><p class="tiny">Accès réservé aux utilisateurs habilités.</p><button type="button" class="secondary full" data-back-landing>← Retour à QUALEXA</button><p class="tiny" id="appVersion">Version : 9.3</p>
-  </section></div>
+  <div id="loginView" class="qx-login-overlay hidden" role="presentation">
+    <section class="qx-login-dialog" role="dialog" aria-modal="true" aria-labelledby="qxLoginTitle" aria-describedby="qxLoginDescription">
+      <button type="button" class="qx-login-close" data-back-landing aria-label="Fermer la fenêtre de connexion">×</button>
+      <div class="qx-login-brand"><span class="qx-login-mark">Q</span><span><b>QUALEXA</b><small>SECURE WORKSPACE ACCESS</small></span></div>
+      <span class="qx-login-kicker">ESPACE SÉCURISÉ</span>
+      <h1 id="qxLoginTitle">Bienvenue.</h1>
+      <p id="qxLoginDescription" class="qx-login-description">Connecte-toi pour accéder à ton environnement QUALEXA et aux solutions autorisées.</p>
+      <form id="loginForm">
+        <div class="identity-local-badge">ENVIRONNEMENT DE DÉVELOPPEMENT · LOCAL</div>
+        <p id="loginModeHint" class="tiny">Authentification locale de développement. Les données restent dans ce navigateur.</p>
+        <label for="loginEmail">Identifiant</label>
+        <input id="loginEmail" type="text" autocomplete="username" placeholder="Saisir ton identifiant" required>
+        <label for="loginPassword" class="qx-password-label">Mot de passe</label>
+        <div class="qx-password-wrap"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Saisir ton mot de passe" required><button type="button" class="qx-password-toggle" id="toggleLoginPassword" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button></div>
+        <button class="qx-login-submit" type="submit"><span>Se connecter</span><span aria-hidden="true">→</span></button>
+      </form>
+      <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
+      <div class="qx-login-footer"><span>◈ Accès réservé aux utilisateurs habilités</span><span id="appVersion">QUALEXA · 9.3</span></div>
+    </section>
+  </div>
 
   <section id="moduleView" class="module-hub hidden">
     <header class="module-hub-header"><div class="module-brand"><span class="module-brand-mark">Q</span><div><b>QUALEXA</b><small>QUALITY • DIGITAL • EXCELLENCE</small></div></div><div class="module-user"><span id="moduleUserName">Administrateur</span><button type="button" id="moduleLogoutBtn" class="secondary">Déconnexion</button></div></header>
