@@ -99,3 +99,16 @@ La politique de connexion a été extraite dans un module ES et raccordée au sc
 ### Mise à jour — habilitations raccordées
 
 Le service modulaire d'habilitations a été raccordé au script historique après correction des écarts de périmètre identifiés par comparaison. Le workflow du commit `11acde51fd97dd8f0d0f4ad9b72798243c64634f` est réussi : 77/77 tests. La gestion des utilisateurs, sociétés, structures et sessions reste à migrer.
+
+
+## Mise à jour — 20 décembre 2026 : raccordement des services partiellement extraits
+
+- Entreprises/structures : service modulaire raccordé aux mutations de l'interface historique ; validations de périmètre et d'usage des structures renforcées.
+- Archives : export/restauration délégués au service versionné, avec compatibilité v3/v4 et préservation de l'administrateur local, des audits et des compteurs.
+- Équipements : validation et construction des enregistrements raccordées au domaine modulaire.
+- Audit : création des événements raccordée au service modulaire ; chaîne SHA-256 conservée dans le runtime historique.
+- Workflow : contrôles de signature réalisation/AQ, refus, correction et annulation délégués à la politique modulaire.
+
+CI du commit `1c89240b486ab22cb1f3ab3293a0706d35cff794` : run `50601401812`, **94/94 tests réussis**.
+
+Les tests restent unitaires Node. Les tests navigateur/E2E, la revue de sécurité, la validation GMP et le retrait progressif des fallbacks ne sont pas encore réalisés.
