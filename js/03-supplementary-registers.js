@@ -232,21 +232,21 @@ let activeBusinessEventId=null,businessEndOperationId=null;
   }
   function renderBusinessOperationFields(){
     const r=db.registers.find(x=>x.id===$("businessOperationRegister").value);if(!r)return;
-    const equipmentField=$("businessOperationEquipmentField");
-    equipmentField.classList.toggle("hidden",!r.requires_equipment);
+    const equipmentField=$("businessOperationEquipmentField");equipmentField.classList.toggle("hidden",!r.requires_equipment);
     const equipmentOptions=visibleEquipment().filter(eq=>eq.company_id===r.company_id&&eq.structure_id===r.structure_id);
-    $("businessOperationEquipment").innerHTML='<option value="">Sélectionner un équipement</option>'+equipmentOptions.map(eq=>`<option value="${esc(eq.id)}">${esc(eq.code)} – ${esc(eq.name)}</option>`).join("");
+    $("businessOperationEquipment").innerHTML='<option value="">Sélectionner un équipement</option>'+equipmentOptions.map(eq=>'<option value="'+esc(eq.id)+'">'+esc(eq.code)+' – '+esc(eq.name)+'</option>').join("");
     $("businessOperationEquipment").required=!!r.requires_equipment;
-    const inventoryKind=inventoryKindForRegister(r),catalog=inventoryKind?inventoryItems(inventoryKind).filter(x=>x.active!==false&&x.company_id===r.company_id&&x.structure_id===r.structure_id):[];
+    const inventoryKind=inventoryKindForRegister(r);
+    const catalog=inventoryKind?inventoryItems(inventoryKind).filter(x=>x.active!==false&&x.company_id===r.company_id&&x.structure_id===r.structure_id):[];
     const articleField=inventoryKind?'<label>'+(inventoryKind==="reagent"?"Réactif":"Pièce de rechange")+' *<select id="businessArticleId" required><option value="">Sélectionner…</option>'+catalog.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.code)+' – '+esc(x.designation)+' · '+esc(inventoryFormat(inventoryStock(inventoryKind,x.id)))+' '+esc(x.unit)+'</option>').join("")+'</select></label><label>Unité de gestion<input id="businessArticleUnit" readonly></label>':"";
-    $("businessOperationFields").innerHTML=articleField+(r.fields||[]).map(f=>{    }).join("");
-    if(inventoryKind){
-      const select=$("businessArticleId"),unit=$("businessArticleUnit");
-      select?.addEventListener("change",()=>{const item=catalog.find(x=>x.id===select.value);if(unit)unit.value=item?.unit||"";});
-      const quantity=$("businessOperationFields").querySelector('[data-field-key="movement_quantity"]');if(quantity){quantity.min="0.000001";quantity.step="any";}
-    }
+    const fields=(r.fields||[]).map(f=>{
+      const req=f.required?"required":"",id="businessField_"+f.key,base='id="'+id+'" data-field-key="'+esc(f.key)+'" '+req;
+      let input=f.type==="textarea"?'<textarea '+base+' rows="2"></textarea>':f.type==="select"?'<select '+base+'><option value="">Sélectionner…</option>'+(f.options||[]).map(o=>'<option>'+esc(o)+'</option>').join("")+'</select>':f.type==="checkbox"?'<input '+base+' type="checkbox">':'<input '+base+' type="'+(f.type==="datetime-local"?"datetime-local":f.type)+'" '+req+'>';
+      return '<label>'+esc(f.label)+(f.required?" *":"")+input+'</label>';
+    }).join("");
+    $("businessOperationFields").innerHTML=articleField+fields;
+    if(inventoryKind){const select=$("businessArticleId"),unit=$("businessArticleUnit");select?.addEventListener("change",()=>{const item=catalog.find(x=>x.id===select.value);if(unit)unit.value=item?.unit||"";});const quantity=$("businessOperationFields").querySelector('[data-field-key="movement_quantity"]');if(quantity){quantity.min="0.000001";quantity.step="any";}}
   }
-
   // Catalogues et ledger de stock des réactifs / pièces de rechange.
   function inventoryKindForRegister(register){return register?.predefined_key==="reagent_tracking"?"reagent":register?.predefined_key==="spare_parts_tracking"?"spare":null;}
   function inventoryItems(kind){db.reagents=Array.isArray(db.reagents)?db.reagents:[];db.spare_parts=Array.isArray(db.spare_parts)?db.spare_parts:[];return kind==="reagent"?db.reagents:db.spare_parts;}
