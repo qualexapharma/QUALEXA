@@ -51,3 +51,22 @@ Développement uniquement sur Local-dev. Neon, Vercel, déploiement et authentif
 ## Statut final
 
 **Migration non finalisée.** Les fondations et plusieurs services modulaires existent, mais la migration fonctionnelle intégrale et le raccordement UI ne sont pas terminés. Conserver l'application historique active jusqu'à satisfaction documentée de tous les critères de sortie.
+
+
+## Mise à jour — 20 décembre 2026
+
+### Extraction de l'adaptateur de compatibilité
+
+- Le chargement séquentiel des scripts historiques a été déplacé de `src/main.js` vers `src/infrastructure/legacy/legacy-runtime.js`.
+- La liste de chargement est centralisée et immuable ; chaque script est attendu avant le suivant.
+- Le point d'entrée `src/main.js` délègue maintenant le chargement au service d'infrastructure.
+- Les dix scripts historiques restent présents et inchangés. Aucun stockage, format de données, service distant ou déploiement n'a été modifié.
+- Des tests ciblent l'ordre de chargement, le séquencement, l'échec de chargement et le chargement d'un script classique.
+
+### Limites et statut
+
+Cette étape est une extraction structurelle réelle, mais l'application métier E-Logbook utilise encore les scripts historiques via cet adaptateur. Les services déjà extraits (persistance, références, habilitations, audit, signatures, archivage, équipements et politiques de workflow) ne sont pas encore tous raccordés à l'interface. La migration fonctionnelle n'est donc pas déclarée terminée.
+
+Le chargement historique reste volontairement en place jusqu'à l'extraction et la validation des dépendances métier et des parcours navigateur. Les modules DEVI, CAPA, RISKI, QA Academy et CLEAN restent hors du périmètre de cette phase : l'objectif est la restructuration du socle E-Logbook, pas leur développement.
+
+**Contrôles requis avant la prochaine bascule :** exécution complète de `npm test`, vérification navigateur des parcours connexion/déconnexion, registres, équipements, opérations, signatures, audit, exports, import CSV et restauration d'archives. Aucun résultat CI n'est revendiqué tant qu'un workflow GitHub Actions n'est pas effectivement retourné.
