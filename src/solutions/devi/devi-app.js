@@ -119,14 +119,14 @@ function aqDecision(id,choice,root){
   const request=prompt("Informations complémentaires demandées au déclarant :");
   if(!request?.trim())return;
   i.status="Complément demandé au déclarant";i.complementRequests??=[];
-  i.complementRequests.push({request:request.trim(),requestedAt:new Date().toISOString(),requestedBy:"AQ"});
+  i.complementRequests.push({request:request.trim(),requestedAt:new Date().toISOString(),requestedBy:currentActor()});
   e.status="Complément demandé";save("AQ_INCIDENT_COMPLEMENT_REQUESTED",i.number);render(root,"incidents");return;
  }
  if(choice==="no"){
   const reason=prompt("Justification AQ de la conclusion non-déviation (obligatoire) :");
   if(!reason?.trim())return;
   i.status="Clôture proposée — approbation requise";
-  i.aqDecision={decision:"Non-déviation",reason:reason.trim(),at:new Date().toISOString(),by:"AQ"};
+  i.aqDecision={decision:"Non-déviation",reason:reason.trim(),at:new Date().toISOString(),by:currentActor()};
   e.status="Non-déviation — clôture à approuver";
  }else if(i.deviationId){
   const d=db.deviations.find(x=>x.id===i.deviationId);if(!d)return;
@@ -138,7 +138,7 @@ function aqDecision(id,choice,root){
  }else{
   const d=makeDev(e);d.status="À compléter par le déclarant";d.reporter=e.reporter||"Déclarant de l’événement";d.reporterId=e.reporterId||null;d.initialClassification=e.initialClassification||"À déterminer";d.affectedElement=e.affectedElement||"";
   d.requestedCompletion={requestedAt:new Date().toISOString(),requestedBy:"AQ",status:"En attente"};
-  d.completion={description:e.description,product:e.product||"",dci:e.dci||"",lots:e.lots||"",equipment:e.equipment||"",location:e.location||"",operation:e.operation||"",material:e.material||"",documentReference:e.documentReference||""};
+  d.completion={description:e.description,affectedElement:e.affectedElement||""};
   db.deviations.push(d);i.deviationId=d.id;i.status="Demande envoyée au déclarant";
   i.aqDecision={decision:"Déviation",at:new Date().toISOString(),by:"AQ"};
   e.deviationId=d.id;e.status="Requalifié en déviation — complétion demandée";
@@ -147,17 +147,16 @@ function aqDecision(id,choice,root){
 }
 function completeIncidentRequest(id,root){
  const i=db.incidents.find(x=>x.id===id);if(!i)return;
- const d=db.deviations.find(x=>x.id===i.deviationId),e=db.events.find(x=>x.id===i.eventId);
- if(!e)return;
- const current=d?.completion||{description:e.description,product:e.product||"",dci:e.dci||"",lots:e.lots||"",equipment:e.equipment||"",location:e.location||"",operation:e.operation||"",material:e.material||"",documentReference:e.documentReference||""};
+ const d=db.deviations.find(x=>x.id===i.deviationId),e=db.events.find(x=>x.id===i.eventId);if(!e)return;
+ const current=d?.completion||{description:e.description,affectedElement:e.affectedElement||""};
  const dialog=document.createElement("dialog");dialog.className="dv-dialog";
- dialog.innerHTML='<div class="dv-dialog-inner"><button class="dv-close" aria-label="Fermer">×</button><span class="dv-kicker">COMPLÉMENT DU DÉCLARANT</span><h2>'+esc(i.number)+'</h2><p class="dv-muted">Événement source : '+esc(i.eventNumber)+' · Les informations initiales sont conservées et préremplies.</p><form id="dv-completion-form" class="dv-form"><label class="dv-block-label">Description détaillée *<textarea name="description" rows="5" required minlength="10">'+esc(current.description||"")+'</textarea></label><div class="dv-form-grid"><label>Produit<input name="product" value="'+esc(current.product)+'"></label><label>DCI<input name="dci" value="'+esc(current.dci)+'"></label><label>Lot(s)<input name="lots" value="'+esc(current.lots)+'"></label><label>Équipement<input name="equipment" value="'+esc(current.equipment)+'"></label><label>Lieu / ligne<input name="location" value="'+esc(current.location)+'"></label><label>Opération<input name="operation" value="'+esc(current.operation)+'"></label><label>Matière / article<input name="material" value="'+esc(current.material)+'"></label><label>Référence documentaire<input name="documentReference" value="'+esc(current.documentReference)+'"></label></div><label class="dv-block-label">Réponse aux demandes AQ<textarea name="response" rows="3"></textarea></label><div class="dv-form-actions"><button type="submit" class="dv-btn dv-btn-primary">Transmettre à AQ</button></div></form></div>';
+ dialog.innerHTML='<div class="dv-dialog-inner"><button class="dv-close" aria-label="Fermer">×</button><span class="dv-kicker">COMPLÉMENT DU DÉCLARANT</span><h2>'+esc(i.number)+'</h2><p class="dv-muted">Événement source : '+esc(i.eventNumber)+' · Les données initiales sont conservées.</p><form id="dv-completion-form" class="dv-form"><label class="dv-block-label">Description détaillée *<textarea name="description" rows="5" required minlength="10">'+esc(current.description||"")+'</textarea></label><label class="dv-block-label">Élément concerné<input name="affectedElement" value="'+esc(current.affectedElement||"")+'"></label><label class="dv-block-label">Réponse aux demandes AQ<textarea name="response" rows="3"></textarea></label><div class="dv-form-actions"><button type="submit" class="dv-btn dv-btn-primary">Transmettre à AQ</button></div></form></div>';
  root.append(dialog);dialog.showModal();$(".dv-close",dialog).onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
  $("#dv-completion-form",dialog).onsubmit=ev=>{
-  ev.preventDefault();const fd=new FormData(ev.currentTarget),description=String(fd.get("description")||"").trim();
+  ev.preventDefault();ev.stopPropagation();const fd=new FormData(ev.currentTarget),description=String(fd.get("description")||"").trim();
   if(description.length<10){alert("La description doit contenir au moins 10 caractères.");return}
-  const completion={description,product:String(fd.get("product")||"").trim(),dci:String(fd.get("dci")||"").trim(),lots:String(fd.get("lots")||"").trim(),equipment:String(fd.get("equipment")||"").trim(),location:String(fd.get("location")||"").trim(),operation:String(fd.get("operation")||"").trim(),material:String(fd.get("material")||"").trim(),documentReference:String(fd.get("documentReference")||"").trim(),response:String(fd.get("response")||"").trim(),submittedAt:new Date().toISOString(),submittedBy:e.reporter||"Déclarant"};
-  if(d){d.completion=completion;d.status="Complétée par le déclarant — en attente AQ";i.status="Complément reçu — en attente AQ"}
+  const completion={description,affectedElement:String(fd.get("affectedElement")||"").trim(),response:String(fd.get("response")||"").trim(),submittedAt:new Date().toISOString(),submittedBy:currentActor()};
+  if(d){d.completion=completion;d.affectedElement=completion.affectedElement;d.description=completion.description;d.status="Complétée par le déclarant — en attente AQ";i.status="Complément reçu — en attente AQ"}
   else{i.reporterResponse=completion;i.status="Complément reçu — en attente AQ"}
   e.status="Complément transmis à AQ";save("INCIDENT_REPORTER_COMPLEMENT_SUBMITTED",i.number);dialog.close();render(root,"incidents");
  };
@@ -165,7 +164,7 @@ function completeIncidentRequest(id,root){
 function approveIncidentClosure(id,root){
  const i=db.incidents.find(x=>x.id===id);if(!i)return;
  const reason=prompt("Commentaire de l’approbateur AQ pour autoriser la clôture :");if(!reason?.trim())return;
- i.status="Clôturé — non-déviation";i.closureApproval={approvedAt:new Date().toISOString(),approvedBy:"Approbateur AQ",comment:reason.trim()};
+ i.status="Clôturé — non-déviation";i.closureApproval={approvedAt:new Date().toISOString(),approvedBy:currentActor(),comment:reason.trim()};
  const e=db.events.find(x=>x.id===i.eventId);if(e)e.status="Clôturé — non-déviation";
  save("INCIDENT_CLOSURE_APPROVED",i.number);render(root,"incidents");
 }
@@ -199,7 +198,7 @@ function detail(id,root){
  $("#dv-risk-approval",dialog).innerHTML=d.riskValidated?"Évaluation validée par AQ : "+esc(d.riskAssessment?.validation?.validatedBy||"Identité historique non renseignée"):(d.riskAssessment?"Évaluation enregistrée, en attente de validation AQ.":"Aucune évaluation enregistrée.");
  if(d.riskAssessment&&!d.riskValidated){
   const approve=document.createElement("button");approve.className="dv-btn dv-btn-secondary";approve.textContent="Valider l’évaluation AQ";approve.onclick=()=>{
-   const validatedBy=prompt("Identité de l’approbateur AQ :");if(!validatedBy?.trim())return;
+   const validatedBy=currentActor();
    const comment=prompt("Commentaire / justification de validation AQ :");if(!comment?.trim())return;
    try{const approved=approveRiskAssessment(d,{validatedBy,comment});Object.assign(d,approved);save("RISK_ASSESSMENT_APPROVED",d.number);$("#dv-risk-approval",dialog).textContent="Évaluation validée par "+validatedBy.trim()+" (prototype local).";}catch(error){alert(error.message)}
   };$("#dv-risk-approval",dialog).append(approve);
@@ -213,7 +212,7 @@ function detail(id,root){
  const created=d.containment[d.containment.length-1];
  window.QUALEXA_NOTIFICATIONS?.assignTask({solution:"DEVI",entityType:"Action immédiate",entityId:created.id,title:created.type,description:created.description,assigneeId:assigned.id,assigneeName:assigned.full_name||assigned.username,dueAt:created.dueDate,companyId:coreContext()?.company?.id});
  save("IMMEDIATE_ACTION_ASSIGNED",d.number);ev.currentTarget.reset();renderContainment();}catch(error){alert(error.message)}};
- containmentList.onclick=ev=>{const start=ev.target.closest("[data-cont-start]"),done=ev.target.closest("[data-cont-done]"),verify=ev.target.closest("[data-cont-verify]");try{if(start){Object.assign(d,updateContainmentMeasure(d,start.dataset.contStart,{status:"En cours",actor:"Utilisateur prototype"}));save("CONTAINMENT_STARTED",d.number)}else if(done){const comment=prompt("Compte rendu d'exécution et résultat observé :");if(!comment?.trim())return;Object.assign(d,updateContainmentMeasure(d,done.dataset.contDone,{status:"Réalisée — vérification requise",actor:"Utilisateur prototype",comment}));save("CONTAINMENT_COMPLETED",d.number)}else if(verify){const verifiedBy=prompt("Identité du vérificateur AQ :");if(!verifiedBy?.trim())return;const decision=prompt("Résultat : saisir Efficace ou Inefficace");if(!decision)return;const comment=prompt("Commentaire de vérification :");if(!comment?.trim())return;Object.assign(d,verifyContainmentMeasure(d,verify.dataset.contVerify,{verifiedBy,decision,comment}));save("CONTAINMENT_VERIFIED",d.number)}renderContainment();}catch(error){alert(error.message)}};
+ containmentList.onclick=ev=>{const start=ev.target.closest("[data-cont-start]"),done=ev.target.closest("[data-cont-done]"),verify=ev.target.closest("[data-cont-verify]");try{if(start){Object.assign(d,updateContainmentMeasure(d,start.dataset.contStart,{status:"En cours",actor:currentActor()}));save("CONTAINMENT_STARTED",d.number)}else if(done){const comment=prompt("Compte rendu d'exécution et résultat observé :");if(!comment?.trim())return;Object.assign(d,updateContainmentMeasure(d,done.dataset.contDone,{status:"Réalisée — vérification requise",actor:currentActor(),comment}));save("CONTAINMENT_COMPLETED",d.number)}else if(verify){const verifiedBy=currentActor();const decision=prompt("Résultat : saisir Efficace ou Inefficace");if(!decision)return;const comment=prompt("Commentaire de vérification :");if(!comment?.trim())return;Object.assign(d,verifyContainmentMeasure(d,verify.dataset.contVerify,{verifiedBy,decision,comment}));save("CONTAINMENT_VERIFIED",d.number)}renderContainment();}catch(error){alert(error.message)}};
  $("#dv-impact-author",dialog).value=currentActor();
  $("#dv-impact-save",dialog).onclick=()=>{try{const entries=Object.fromEntries(IMPACT_DOMAINS.map(domain=>[domain.id,{status:dialog.querySelector('[data-impact-status="'+domain.id+'"]').value,comment:dialog.querySelector('[data-impact-comment="'+domain.id+'"]').value}]));d.impactAssessment=assessImpact(entries,{assessedBy:currentActor(),rationale:$("#dv-impact-rationale",dialog).value});d.impactValidated=false;d.status="Impact évalué — approbation AQ requise";save("IMPACT_ASSESSED",d.number);$("#dv-impact-approval",dialog).textContent="Évaluation d’impact enregistrée. Approbation AQ distincte requise.";}catch(error){alert(error.message)}};
  if(d.impactAssessment?.approval){$("#dv-impact-approval",dialog).textContent="Évaluation approuvée par "+d.impactAssessment.approval.approvedBy+" (prototype local).";}else if(d.impactAssessment){$("#dv-impact-approval",dialog).textContent="Évaluation enregistrée, en attente d’approbation AQ.";}else{$("#dv-impact-approval",dialog).textContent="Aucune évaluation d’impact enregistrée."}
@@ -222,8 +221,7 @@ function detail(id,root){
   impactApprove.className="dv-btn dv-btn-secondary";
   impactApprove.textContent="Approuver l’évaluation d’impact";
   impactApprove.onclick=()=>{
-   const approvedBy=prompt("Identité de l’approbateur AQ :");
-   if(!approvedBy?.trim())return;
+   const approvedBy=currentActor();
    const comment=prompt("Commentaire / justification de l’approbation :");
    if(!comment?.trim())return;
    try{
