@@ -48,71 +48,66 @@ function render(root,page){
  host.querySelectorAll("[data-incident-complete]").forEach(b=>b.onclick=()=>completeIncidentRequest(b.dataset.incidentComplete,root));
  host.querySelectorAll("[data-incident-close]").forEach(b=>b.onclick=()=>approveIncidentClosure(b.dataset.incidentClose,root));
  host.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>detail(b.dataset.open,root));
+ host.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>actionPlan(b.dataset.plan,root));
  host.querySelectorAll("[data-view-event]").forEach(b=>b.onclick=()=>{const e=db.events.find(x=>x.id===b.dataset.viewEvent);alert(e.number+"\nObservation : "+e.observedAt+"\nSaisie : "+e.createdAt+"\n"+e.companyId+" / "+e.structureId+"\n"+e.description)});
 }
 function nav(root,p){root.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render(root,p)}
+function coreContext(){return window.QUALEXA_CORE_CONTEXT?.()||null}
+function currentActor(){const u=coreContext()?.user;return u?.full_name||u?.username||"Utilisateur connecté"}
+function companyUsers(){return coreContext()?.users||[]}
+function userOptions(selected=""){return companyUsers().map(u=>'<option value="'+esc(u.id)+'"'+(u.id===selected?' selected':'')+'>'+esc(u.full_name||u.username)+' · '+esc(u.username)+'</option>').join("")}
 function declaration(host,root){
- const draftKey="qualexa.devi.event-draft.v1";
+ const draftKey="qualexa.devi.event-draft.v2";
  const draft=(()=>{try{return JSON.parse(localStorage.getItem(draftKey)||"{}")}catch{return {}}})();
- const types=["Production / processus","Conditionnement","Contrôle qualité","Microbiologie","Équipement","Maintenance","Métrologie","Nettoyage","Documentation","Validation","Stockage","Fournisseur","Système informatique","BPF","Autre"];
+ const context=coreContext(),user=context?.user||{},company=context?.company||{},structure=context?.structure||{};
+ const companyId=user.company_id||"",structureId=user.structure_id||"";
+ const categories=["Process","Produit","Documentation","Environnement","Systèmes informatiques","Équipements"];
  const sources=["Observation directe","Contrôle en cours de processus","Contrôle qualité","Audit / inspection","Réclamation","E-Logbook","Autre"];
  const val=(name,fallback="")=>esc(draft[name]??fallback);
- host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">DÉCLARATION RAPIDE</span><h2>Déclarer un événement qualité</h2><p>Décrire les faits observés. La qualification définitive sera réalisée selon le circuit AQ.</p></div></div>'+
+ host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">DÉCLARATION RAPIDE</span><h2>Déclarer un événement qualité</h2><p>Choisis d’abord le type de déclaration. Les informations d’identité et d’organisation proviennent de QUALEXA CORE.</p></div></div>'+
  '<form id="dv-form" class="dv-card dv-form" novalidate>'+
- '<div class="dv-callout"><b>Déclaration en un seul écran.</b> Renseigne les faits disponibles. Les informations inconnues peuvent être complétées ultérieurement.</div>'+
- '<div class="dv-section-heading"><span>01</span><div><b>Identification</b><small>Origine et contexte de l’événement</small></div></div>'+
- '<div class="dv-form-grid">'+
- '<label>Date et heure d’observation *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'" required></label>'+
- '<label>Date et heure de saisie<input name="createdAtDisplay" value="'+new Date().toLocaleString()+'" readonly></label>'+
- '<label>Entreprise *<input name="companyId" value="'+val("companyId")+'" autocomplete="organization" required></label>'+
- '<label>Site / structure *<input name="structureId" value="'+val("structureId")+'" required></label>'+
- '<label>Département<input name="department" value="'+val("department")+'"></label>'+
- '<label>Déclarant<input name="reporter" value="'+val("reporter")+'" placeholder="Identité issue de CORE à terme"></label>'+
+ '<div class="dv-section-heading"><span>01</span><div><b>Nature de l’événement</b><small>Incident ou déviation</small></div></div>'+
+ '<div class="dv-orientation"><label><input type="radio" name="orientation" value="incident" '+(draft.orientation!=="deviation"?"checked":"")+'> <span><b>Incident</b><small>Déclaration simplifiée, puis évaluation AQ.</small></span></label>'+
+ '<label><input type="radio" name="orientation" value="deviation" '+(draft.orientation==="deviation"?"checked":"")+'> <span><b>Déviation</b><small>Ouverture directe d’un dossier complet.</small></span></label></div>'+
+ '<div class="dv-callout"><b>'+esc(company.name||"Entreprise non définie dans CORE")+'</b> · '+esc(structure.name||"Structure non définie dans CORE")+'<br><small>Déclarant : '+esc(user.full_name||user.username||"Session non identifiée")+'</small></div>'+
+ '<input type="hidden" name="companyId" value="'+esc(companyId)+'"><input type="hidden" name="structureId" value="'+esc(structureId)+'"><input type="hidden" name="reporter" value="'+esc(user.full_name||user.username||"")+'">'+
+ '<div class="dv-section-heading"><span>02</span><div><b>Identification</b><small>Contexte de l’événement</small></div></div>'+
+ '<div class="dv-form-grid"><label>Date et heure d’observation *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'" required></label>'+
  '<label>Source de l’événement<select name="source">'+sources.map(x=>'<option'+(draft.source===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'+
- '<label>Catégorie de l’événement<select name="type">'+types.map(x=>'<option'+(draft.type===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'+
- '</div>'+
- '<div class="dv-section-heading"><span>02</span><div><b>Description factuelle</b><small>Décrire ce qui a été constaté, sans supposer la cause</small></div></div>'+
- '<label class="dv-block-label">Description de l’événement *<textarea name="description" rows="5" minlength="10" required placeholder="Que s’est-il passé ? Où ? Dans quelle activité ? Comment l’événement a-t-il été constaté ?">'+val("description")+'</textarea></label>'+
- '<div class="dv-section-heading"><span>03</span><div><b>Éléments concernés</b><small>Renseigner uniquement les éléments connus à ce stade</small></div></div>'+
- '<div class="dv-form-grid">'+
- '<label>Produit<input name="product" value="'+val("product")+'"></label>'+
- '<label>DCI<input name="dci" value="'+val("dci")+'"></label>'+
- '<label>Lot(s)<input name="lots" value="'+val("lots")+'" placeholder="Un ou plusieurs lots"></label>'+
- '<label>Équipement<input name="equipment" value="'+val("equipment")+'"></label>'+
- '<label>Ligne / zone<input name="location" value="'+val("location")+'"></label>'+
- '<label>Opération concernée<input name="operation" value="'+val("operation")+'"></label>'+
- '<label>Matière / article<input name="material" value="'+val("material")+'"></label>'+
- '<label>Référence documentaire<input name="documentReference" value="'+val("documentReference")+'"></label>'+
- '</div>'+
- '<div class="dv-section-heading"><span>04</span><div><b>Pièces justificatives</b><small>Photos et documents disponibles</small></div></div>'+
+ '<label>Catégorie<select name="type">'+categories.map(x=>'<option'+(draft.type===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label></div>'+
+ '<div class="dv-section-heading"><span>03</span><div><b>Description factuelle</b><small>Décrire les faits constatés, sans supposer la cause</small></div></div>'+
+ '<label class="dv-block-label">Description de l’événement *<textarea name="description" rows="5" minlength="10" required placeholder="Que s’est-il passé ? Où ? Dans quelle activité ?">'+val("description")+'</textarea></label>'+
+ '<div class="dv-form-grid"><label class="dv-span-2">Élément concerné<input name="affectedElement" value="'+val("affectedElement")+'" placeholder="Produit, lot, équipement, document, opération…"></label></div>'+
+ '<div class="dv-deviation-only" id="dv-deviation-fields">'+
+ '<div class="dv-section-heading"><span>04</span><div><b>Informations complémentaires de la déviation</b><small>À renseigner lors d’une déclaration directe de déviation</small></div></div>'+
+ '<div class="dv-form-grid"><label>Classification initiale<select name="initialClassification">'+["À déterminer","Mineure","Majeure","Critique"].map(x=>'<option'+((draft.initialClassification||"À déterminer")===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'+
+ '<label>Référence documentaire<input name="documentReference" value="'+val("documentReference")+'"></label></div></div>'+
+ '<div class="dv-section-heading"><span>05</span><div><b>Pièces justificatives</b><small>Photos et documents disponibles</small></div></div>'+
  '<label class="dv-block-label">Ajouter des fichiers<input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"></label>'+
  '<div id="dv-file-list" class="dv-file-list"><span class="dv-muted">Aucun fichier sélectionné.</span></div>'+
- '<p class="dv-muted">Prototype local : seuls les noms, formats et tailles des fichiers seront conservés. Le contenu des fichiers n’est pas encore stocké.</p>'+
- '<div class="dv-section-heading"><span>05</span><div><b>Orientation initiale</b><small>Cette orientation ne remplace pas la qualification AQ</small></div></div>'+
- '<div class="dv-orientation"><label><input type="radio" name="orientation" value="incident" '+(draft.orientation!=="deviation"?"checked":"")+'> <span><b>Incident</b><small>Évaluation AQ obligatoire avant clôture.</small></span></label>'+
- '<label><input type="radio" name="orientation" value="deviation" '+(draft.orientation==="deviation"?"checked":"")+'> <span><b>Déviation</b><small>Initier directement un dossier de déviation.</small></span></label></div>'+
+ '<p class="dv-muted">Prototype local : seuls les noms, formats et tailles des fichiers sont conservés ; le contenu n’est pas encore stocké.</p>'+
  '<div class="dv-form-actions"><button type="button" class="dv-btn dv-btn-secondary" id="dv-save-draft">Enregistrer le brouillon</button><button type="submit" class="dv-btn dv-btn-primary">Soumettre la déclaration</button><span id="dv-draft-status" class="dv-muted" role="status">Brouillon local disponible</span></div>'+
  '<div id="dv-form-error" class="dv-form-error" role="alert" aria-live="polite"></div></form>';
- const form=$("#dv-form",host),fileInput=form.elements.files,fileList=$("#dv-file-list",host);
- const values=()=>Object.fromEntries([...new FormData(form).entries()].filter(([k])=>k!=="files"&&k!=="createdAtDisplay"));
- const persistDraft=()=>{const data=values();localStorage.setItem(draftKey,JSON.stringify({...data,savedAt:new Date().toISOString()}));$("#dv-draft-status",host).textContent="Brouillon enregistré localement · "+new Date().toLocaleTimeString()};
+ const form=$("#dv-form",host),fileInput=form.elements.files,fileList=$("#dv-file-list",host),deviationFields=$("#dv-deviation-fields",host);
+ const toggleOrientation=()=>{const orientation=form.elements.orientation.value;deviationFields.hidden=orientation!=="deviation";form.elements.initialClassification.disabled=orientation!=="deviation";form.elements.documentReference.disabled=orientation!=="deviation"};
+ const values=()=>Object.fromEntries([...new FormData(form).entries()].filter(([k])=>k!=="files"));
+ const persistDraft=()=>{const data=values();localStorage.setItem(draftKey,JSON.stringify({...data,savedAt:new Date().toISOString()}));$("#dv-draft-status",host).textContent="Brouillon enregistré · "+new Date().toLocaleTimeString()};
  const updateFiles=()=>{const files=[...fileInput.files];fileList.innerHTML=files.length?files.map(f=>'<span class="dv-file-chip">'+esc(f.name)+' · '+Math.ceil(f.size/1024)+' Ko</span>').join(""):'<span class="dv-muted">Aucun fichier sélectionné.</span>'};
- form.addEventListener("input",()=>{persistDraft()});
- form.addEventListener("change",()=>{persistDraft();updateFiles()});
- $("#dv-save-draft",host).onclick=()=>{persistDraft();alert("Brouillon enregistré dans ce navigateur. Il pourra être repris sur ce même navigateur.")};
- fileInput.addEventListener("change",updateFiles);updateFiles();
+ form.addEventListener("input",persistDraft);form.addEventListener("change",()=>{toggleOrientation();persistDraft();updateFiles()});
+ $("#dv-save-draft",host).onclick=()=>{persistDraft();alert("Brouillon enregistré dans ce navigateur.")};
+ fileInput.addEventListener("change",updateFiles);updateFiles();toggleOrientation();
  form.onsubmit=ev=>{
-  ev.preventDefault();
+  ev.preventDefault();ev.stopPropagation();
   const data=values(),errors=validateEventDeclaration(data);
+  if(!context?.user)errors.push("Session CORE introuvable : reconnecte-toi avant de déclarer un événement.");
+  if(!companyId||!structureId)errors.push("L’entreprise et la structure doivent être renseignées dans ton profil CORE.");
   if(errors.length){$("#dv-form-error",host).textContent=errors.join(" ");return}
-  const createdAt=new Date().toISOString();
-  const e={id:crypto.randomUUID(),number:nextNumber("EVT",db.events),createdAt,observedAt:data.observedAt,observedDate:data.observedAt.slice(0,10),observedTime:data.observedAt.slice(11,16),companyId:data.companyId.trim(),structureId:data.structureId.trim(),department:data.department.trim(),reporter:data.reporter.trim(),source:data.source,type:data.type,description:data.description.trim(),product:data.product.trim(),dci:data.dci.trim(),lots:data.lots.trim(),equipment:data.equipment.trim(),location:data.location.trim(),operation:data.operation.trim(),material:data.material.trim(),documentReference:data.documentReference.trim(),orientation:data.orientation,attachments:[...fileInput.files].map(f=>({name:f.name,size:f.size,type:f.type,lastModified:f.lastModified})),status:"Soumis"};
+  const createdAt=new Date().toISOString(),orientation=data.orientation;
+  const e={id:crypto.randomUUID(),number:nextNumber("EVT",db.events),createdAt,observedAt:data.observedAt,observedDate:data.observedAt.slice(0,10),observedTime:data.observedAt.slice(11,16),companyId,companyName:company.name||"",structureId,structureName:structure.name||"",reporter:user.full_name||user.username||"",reporterId:user.id||"",source:data.source,type:data.type,description:data.description.trim(),affectedElement:String(data.affectedElement||"").trim(),initialClassification:orientation==="deviation"?data.initialClassification:"",documentReference:orientation==="deviation"?String(data.documentReference||"").trim():"",orientation,attachments:[...fileInput.files].map(f=>({name:f.name,size:f.size,type:f.type,lastModified:f.lastModified})),status:"Soumis"};
   db.events.push(e);
-  if(e.orientation==="incident"){db.incidents.push({id:crypto.randomUUID(),number:nextNumber("INC",db.incidents),eventId:e.id,eventNumber:e.number,description:e.description,status:"En attente AQ",createdAt});e.status="En attente AQ"}
-  else{const d=makeDev(e);db.deviations.push(d);e.deviationId=d.id;e.status="Déviation initiée"}
-  save("EVENT_DECLARED",e.number);localStorage.removeItem(draftKey);
-  alert("Déclaration enregistrée : "+e.number);
-  nav(root,e.orientation==="incident"?"incidents":"deviations");
+  if(orientation==="incident"){db.incidents.push({id:crypto.randomUUID(),number:nextNumber("INC",db.incidents),eventId:e.id,eventNumber:e.number,description:e.description,status:"En attente AQ",createdAt});e.status="En attente AQ"}
+  else{const d=makeDev(e);d.initialClassification=e.initialClassification;db.deviations.push(d);e.deviationId=d.id;e.status="Déviation initiée"}
+  save("EVENT_DECLARED",e.number);localStorage.removeItem(draftKey);alert("Déclaration enregistrée : "+e.number);nav(root,orientation==="incident"?"incidents":"deviations");
  };
 }
 function aqDecision(id,choice,root){
@@ -139,7 +134,7 @@ function aqDecision(id,choice,root){
   i.aqDecision={decision:"Déviation confirmée",at:new Date().toISOString(),by:"AQ"};
   e.status="Déviation confirmée";
  }else{
-  const d=makeDev(e);d.status="À compléter par le déclarant";d.reporter=e.reporter||"Déclarant de l’événement";
+  const d=makeDev(e);d.status="À compléter par le déclarant";d.reporter=e.reporter||"Déclarant de l’événement";d.reporterId=e.reporterId||null;d.initialClassification=e.initialClassification||"À déterminer";d.affectedElement=e.affectedElement||"";
   d.requestedCompletion={requestedAt:new Date().toISOString(),requestedBy:"AQ",status:"En attente"};
   d.completion={description:e.description,product:e.product||"",dci:e.dci||"",lots:e.lots||"",equipment:e.equipment||"",location:e.location||"",operation:e.operation||"",material:e.material||"",documentReference:e.documentReference||""};
   db.deviations.push(d);i.deviationId=d.id;i.status="Demande envoyée au déclarant";
