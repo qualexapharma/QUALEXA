@@ -17,7 +17,7 @@ export function createArchiveSnapshot(database, metadata = {}) {
   if (!database || typeof database !== "object") throw new TypeError("DATABASE_REQUIRED");
   const snapshot = {
     application: metadata.application || "QUALEXA E-Logbook",
-    version: metadata.version || "9.3",
+    version: metadata.version || "10.01",
     schema_version: metadata.schemaVersion || 4,
     archive_schema_version: ARCHIVE_SCHEMA_VERSION,
     mode: metadata.mode || "Local – stockage navigateur",
