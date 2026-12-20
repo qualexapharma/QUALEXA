@@ -1,6 +1,6 @@
 /**
  * Service d'habilitations extrait de js/09-users-permissions.js.
- * Les règles reproduisent le périmètre métier local existant.
+ * Les règles de périmètre sont alignées sur le runtime historique.
  */
 export function createPermissionService({ getDatabase, getCurrentUser, getMode = () => "local" }) {
   const db = () => getDatabase();
@@ -13,24 +13,30 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
   const companyName = id => id === "*" ? "Toutes les entreprises" : (db().companies.find(company => company.id === id)?.name || "Entreprise par défaut");
   const sameCompany = object => isAdmin() || object?.company_id === user()?.company_id;
   const canManageUsers = () => isAdmin() || isModerator();
-  const canManageScopedUser = target => isAdmin() || (isModerator() && target.company_id === user().company_id && !["global_admin","structure_moderator"].includes(target.role));
+  const canManageScopedUser = target => isAdmin() || (isModerator() && target.company_id === user().company_id && !["global_admin", "structure_moderator"].includes(target.role));
 
   function qaCanAccessStructure(structureId, department, companyId) {
     if (!isQA() || companyId !== user()?.company_id) return false;
     const allowed = Array.isArray(user().authorized_structure_ids) ? user().authorized_structure_ids : null;
     if (!allowed) return true;
-    const structure = (db().structures || []).find(item => item.company_id === companyId && (item.id === structureId || item.name === department));
+    const structure = (db().structures || []).find(item =>
+      item.company_id === companyId && (item.id === structureId || item.name === department));
     return !!structure && allowed.includes(structure.id);
   }
 
   function canSeeDepartment(department, companyId = null, structureId = null) {
-    return isAdmin() || (sameCompany({ company_id: companyId }) &&
-      (isModerator() || (isQA() ? qaCanAccessStructure(structureId, department, companyId) :
-        String(user()?.department || "").trim() === String(department || "").trim())));
+    if (isAdmin()) return true;
+    if (!sameCompany({ company_id: companyId })) return false;
+    if (isModerator()) return true;
+    if (isQA()) return qaCanAccessStructure(structureId, department, companyId);
+    const userStructure = String(user()?.structure_id || "").trim();
+    const targetStructure = String(structureId || "").trim();
+    if (userStructure && targetStructure) return userStructure === targetStructure;
+    return String(user()?.department || "").trim() === String(department || "").trim();
   }
 
   function canSeeEquipment(equipment) {
-    if (!equipment) return false;
+    if (!equipment || equipment.deleted) return false;
     if (isAdmin()) return true;
     if (!sameCompany(equipment)) return false;
     if (isModerator()) return true;
@@ -41,21 +47,27 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
     return String(user()?.department || "").trim() === String(equipment.department || "").trim();
   }
 
-  const canSeeEntry = entry => sameCompany(entry) && canSeeDepartment(
-    entry.department || entry.equipment?.department, entry.company_id, entry.structure_id || entry.equipment?.structure_id
+  const canSeeEntry = entry => !!entry && !entry.deleted && sameCompany(entry) && canSeeDepartment(
+    entry.department || entry.equipment?.department,
+    entry.company_id,
+    entry.structure_id || entry.equipment?.structure_id
   );
 
   function canVerifyStructure(entry) {
     return !!entry && user()?.role === "structure_verifier" && sameCompany(entry) &&
-      user().company_id === entry.company_id && user().department === entry.department &&
-      entry.status === "En attente de vérification structure" && !!entry.realization_signed_at &&
-      !entry.verified_at && entry.realization_signed_by_id !== user().id && !entry.verification_exempt;
+      user().company_id === entry.company_id &&
+      ((user().structure_id && entry.structure_id)
+        ? user().structure_id === entry.structure_id
+        : user().department === entry.department) &&
+      entry.status === "En attente de vérification structure" &&
+      !!entry.realization_signed_at && !entry.verified_at &&
+      entry.realization_signed_by_id !== user().id;
   }
 
   function cleaningDays(companyId, department) {
     const config = db().settings.company_structure?.[`${companyId}::${department}`] || {};
-    const value = config.cleaning_max_days > 0 ? config.cleaning_max_days : (config.cleaning_validity_days ?? 7);
-    return Number(value);
+    const value = Number(config.cleaning_max_days || 0);
+    return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
   const roleLabel = target => target.role === "global_admin" ? "Administrateur global" :
@@ -64,7 +76,9 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
     target.role === "structure_verifier" ? `Vérificateur – ${target.department} – ${companyName(target.company_id)}` :
     `Collaborateur – ${target.department} – ${companyName(target.company_id)}`;
 
-  return { isAdmin, isQA, isVerifier, isModerator, isCollaborator, companyName, sameCompany, canManageUsers,
-    canManageScopedUser, qaCanAccessStructure, canSeeDepartment, canSeeEquipment, canSeeEntry,
-    canVerifyStructure, cleaningDays, roleLabel };
+  return {
+    isAdmin, isQA, isVerifier, isModerator, isCollaborator, companyName, sameCompany,
+    canManageUsers, canManageScopedUser, qaCanAccessStructure, canSeeDepartment,
+    canSeeEquipment, canSeeEntry, canVerifyStructure, cleaningDays, roleLabel
+  };
 }
