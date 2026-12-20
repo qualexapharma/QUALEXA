@@ -3,9 +3,9 @@
 
   const $ = id => document.getElementById(id);
   const bindElement = (id,...args) => { const element=$(id); if(!element){console.error(`[E-Logbook] Élément HTML #${id} absent : écouteur ${args[0]} non attaché.`); return false;} element.addEventListener(...args); return true; };
-  const DEPARTMENTS = ["Production", "Maintenance", "Contrôle qualité", "Métrologie", "Utilité", "Gestion de stock"];
-  const USER_DEPARTMENTS = [...DEPARTMENTS, "Assurance qualité"];
-  const OPERATION_DOMAINS = [
+  const DEPARTMENTS = window.QUALEXA_OPERATION_CATALOG?.DEPARTMENTS || ["Production", "Maintenance", "Contrôle qualité", "Métrologie", "Utilité", "Gestion de stock"];
+  const USER_DEPARTMENTS = window.QUALEXA_OPERATION_CATALOG?.USER_DEPARTMENTS || [...DEPARTMENTS, "Assurance qualité"];
+  const OPERATION_DOMAINS = window.QUALEXA_OPERATION_CATALOG?.OPERATION_DOMAINS || [
     {name:"Production",types:[{name:"Pesée",structures:["Production"]},{name:"Fabrication",structures:["Production"]},{name:"Conditionnement",structures:["Production"]},{name:"Suivi des vracs",structures:["Production"]}]},
     {name:"Nettoyage et vide de ligne",types:[{name:"Nettoyage équipement",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilité"]},{name:"Vide de ligne",structures:["Production"]},{name:"Nettoyage local",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilité"]}]},
     {name:"Contrôle qualité et IPC",types:[{name:"Contrôle en cours de production (IPC)",structures:["Production","Contrôle qualité"]},{name:"Contrôle qualité",structures:["Contrôle qualité"]},{name:"Contrôle inopiné",structures:["Production","Contrôle qualité"]},{name:"Analyse / Essai",structures:["Contrôle qualité"]},{name:"Préparation des réactifs",structures:["Contrôle qualité"]},{name:"Gestion des réactifs",structures:["Contrôle qualité"]},{name:"Utilisation instrument CQ",structures:["Contrôle qualité"]},{name:"Étalonnage",structures:["Contrôle qualité","Métrologie"]},{name:"Vérification métrologique",structures:["Contrôle qualité","Métrologie"]}]},
@@ -15,10 +15,10 @@
     {name:"Utilités",types:[{name:"Surveillance des paramètres",structures:["Utilité"]},{name:"Relevé des compteurs",structures:["Utilité"]},{name:"Utilités – relevé",structures:["Utilité"]}]},
     {name:"Autres opérations historiques",types:[{name:"Utilisation équipement",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilité"]},{name:"Line Clearance",structures:["Production"]},{name:"Autre",structures:["Production","Maintenance","Contrôle qualité","Métrologie","Utilité"]}]}
   ];
-  const TYPES = [...new Set(OPERATION_DOMAINS.flatMap(domain=>domain.types.map(type=>type.name)))];
-  function operationDomainsForStructure(structureName){
+  const TYPES = window.QUALEXA_OPERATION_CATALOG?.TYPES || [...new Set(OPERATION_DOMAINS.flatMap(domain=>domain.types.map(type=>type.name)))];
+  const operationDomainsForStructure = window.QUALEXA_OPERATION_CATALOG?.operationDomainsForStructure || function operationDomainsForStructure(structureName){
     return OPERATION_DOMAINS.map(domain=>({...domain,types:domain.types.filter(type=>type.structures.includes(structureName))})).filter(domain=>domain.types.length);
-  }
+  };
   const LOCAL_KEY = "elogbook_local_gmp_v3";
   let currentMode = "local";
 
