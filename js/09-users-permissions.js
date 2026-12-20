@@ -170,7 +170,7 @@ function renderUsers(){if(!canManageUsers())return;updateDangerControls();
     }else{
       const result=organizationService.createStructure({companyId,name,isManager:canManageUsers(),isModerator:isModerator(),currentCompanyId:currentUser?.company_id});
       if(!result.ok){
-        const messages={required_fields:"Sélectionne une entreprise et saisis le nom de la structure.",company_scope:"Tu peux uniquement gérer les structures de ton entreprise.",duplicate_structure:"Cette structure existe déjà dans l’entreprise.",forbidden:"Action non autorisée."};
+        const messages={required_fields:"Sélectionne une entreprise et saisis le nom de la structure.",company_not_found:"Entreprise introuvable. Actualise la liste des entreprises.",company_scope:"Tu peux uniquement gérer les structures de ton entreprise.",duplicate_structure:"Cette structure existe déjà dans l’entreprise.",forbidden:"Action non autorisée."};
         toast(messages[result.reason]||"Impossible de créer la structure.");return;
       }
     }
