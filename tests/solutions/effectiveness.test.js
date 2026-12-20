@@ -1,0 +1,9 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {createEffectivenessCheck,concludeEffectivenessCheck} from "../../src/solutions/devi/effectiveness.js";
+const base=()=>({actions:[{id:"a1",number:"ACT-1",status:"Terminée — vérification requise",history:[]}],history:[]});
+const input={criteria:"Pas de récurrence",method:"Analyse de tendance",observationPeriod:"3 lots consécutifs",operationsObserved:3,expectedResult:"Aucun écart similaire",observedResult:"Aucun écart sur 3 lots",owner:"AQ",actor:"AQ"};
+test("contrôle possible uniquement après réalisation",()=>{assert.equal(createEffectivenessCheck(base(),"a1",input).actions[0].effectiveness.status,"À conclure");const d=base();d.actions[0].status="En cours";assert.throws(()=>createEffectivenessCheck(d,"a1",input),/terminée/)});
+test("efficace clôture l'action comme vérifiée",()=>{const d=createEffectivenessCheck(base(),"a1",input),u=concludeEffectivenessCheck(d,"a1",{decision:"Efficace",comment:"Critères atteints",verifiedBy:"AQ"});assert.equal(u.actions[0].status,"Vérifiée")});
+test("inefficace crée un suivi de réinvestigation",()=>{const d=createEffectivenessCheck(base(),"a1",input),u=concludeEffectivenessCheck(d,"a1",{decision:"Inefficace",comment:"Écart réapparu",verifiedBy:"AQ"});assert.equal(u.actions[0].status,"Rejetée");assert.ok(u.actions[0].followUpRequired)});
+test("décision exige justification et vérificateur",()=>{const d=createEffectivenessCheck(base(),"a1",input);assert.throws(()=>concludeEffectivenessCheck(d,"a1",{decision:"Efficace"}),/obligatoires/)});
+test("contrôle déjà conclu non réutilisable",()=>{const d=createEffectivenessCheck(base(),"a1",input),u=concludeEffectivenessCheck(d,"a1",{decision:"Efficace",comment:"OK",verifiedBy:"AQ"});assert.throws(()=>concludeEffectivenessCheck(u,"a1",{decision:"Inefficace",comment:"Non",verifiedBy:"AQ"}),/déjà conclue/)});

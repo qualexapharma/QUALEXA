@@ -174,3 +174,16 @@ Le prototype local comprend une première interface de navigation, déclaration 
 
 ### Limites 1.20
 - Les rôles/identités restent locaux au prototype. L'intégration CORE, signatures, pièces justificatives sécurisées et interface complète de gestion des prolongations sont à réaliser. Non validé GxP.
+
+
+## Version 1.21 — Vérification de l’efficacité
+
+- Contrôle distinct de l'exécution, disponible uniquement après déclaration de réalisation de l'action.
+- Conservation des critères d'efficacité, méthode, période d'observation, nombre d'opérations, résultats attendus/observés, responsable, auteur et horodatage.
+- Méthodes : revue documentaire, observation terrain, contrôle/essai, analyse de tendance, audit ciblé ou autre méthode justifiée.
+- Conclusion AQ séparée : efficace ou inefficace, avec justification et vérificateur obligatoires.
+- Efficace : action vérifiée. Inefficace : action rejetée et suivi de réinvestigation/nouvelle action à traiter ; aucune clôture positive automatique.
+- Une vérification conclue ne peut pas être conclue une seconde fois.
+
+### Limites 1.21
+- Le suivi de réinvestigation est enregistré mais sa création automatique reste à intégrer au workflow. Les signatures CORE et les contrôles d'accès ne sont pas encore intégrés. Prototype local non validé GxP.
