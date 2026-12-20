@@ -243,7 +243,10 @@ function organizeDeviationSections(dialog){
  for(const node of children.slice(firstHeading)){
   if(node.tagName==="HR")continue;
   if(node.tagName==="H3"&&node.textContent.toLowerCase().includes("causes et conclusion")){
-   current.append(node);
+   const subheading=document.createElement("h4");
+   subheading.textContent="Causes et conclusion de l’investigation";
+   node.replaceWith(subheading);
+   current.append(subheading);
    continue;
   }
   if(node.tagName==="H3"){
