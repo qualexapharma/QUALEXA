@@ -91,7 +91,7 @@
     $("processCleaningMonitor").innerHTML=table(["Équipement","Dernier nettoyage majeur validé","Temps restant","Lots restants","État"],processEquipment.map(x=>{
       const cleaning=getCleaningState(x);
       const latest=cleaning.latest;
-      return [esc(x.code+" – "+x.name),latest?fmt(latest.operation_end_at||latest.performed_at):"Aucun nettoyage majeur validé",esc(cleaning.daysRemaining===null?"Non activé":cleaning.daysRemaining.toFixed(1)+" jour(s)"),esc(cleaning.lotsRemaining===null?"Non activé":cleaning.lotsRemaining+" lot(s)"),badge(cleaning.state)];
+      return [esc(x.code+" – "+x.name),latest?.operation_end_at?fmt(latest.operation_end_at):"Aucun nettoyage majeur validé avec date de fin",esc(cleaning.daysRemaining===null?"Non activé":cleaning.daysRemaining.toFixed(1)+" jour(s)"),esc(cleaning.lotsRemaining===null?"Non activé":cleaning.lotsRemaining+" lot(s)"),badge(cleaning.state)];
     }));
     const statusEquipment=eq.filter(x=>["Sale","En maintenance"].includes(x.status));$("equipmentStatusList").innerHTML=table(["Équipement","Structure","Statut","Fin validité nettoyage"],statusEquipment.map(x=>[esc(x.code+" – "+x.name),esc(x.department),badge(x.status),esc(x.clean_valid_until?fmt(x.clean_valid_until):"—")]));
     $("recentEntries").innerHTML=table(["Identification de l’opération","Date","Nom de l’équipement","Codification","Type","Produit","Lot","Réalisateur","Statut"],en.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,8).map(e=>[esc(e.operation_code||"—"),datePart(e.operation_start_at||e.performed_at)+" "+timePart(e.operation_start_at||e.performed_at),esc(e.equipment_name||"—"),esc(e.equipment_code||"—"),esc(e.type),esc(e.product||"—"),esc(e.batch||"—"),esc(e.realizer_name||"—"),badge(e.status)]));
