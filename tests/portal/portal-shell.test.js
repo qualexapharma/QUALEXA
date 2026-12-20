@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
 const landing = await readFile(new URL("../../js/02-landing.js", import.meta.url), "utf8");
 const bindings = await readFile(new URL("../../js/04-app-dashboard-equipment.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../../style.css", import.meta.url), "utf8");
 
 test("the public landing page directs users to the QUALEXA workspace", () => {
   assert.match(html, /Accéder à QUALEXA/);
@@ -26,4 +27,9 @@ test("the E-Logbook version is consistently displayed as 9.3", () => {
   assert.match(html, /Version : 9\.3/);
   assert.match(html, /V9\.3 – Version locale/);
   assert.doesNotMatch(html, /9\.31/);
+});
+
+test("portal return navigation remains visible on mobile", () => {
+  assert.match(styles, /@media\(max-width:650px\)[\s\S]*?\.sidebar-bottom\{display:flex/);
+  assert.match(styles, /#returnModuleHubBtn,#logoutBtn\{width:auto;flex:1/);
 });
