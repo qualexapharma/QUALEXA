@@ -68,3 +68,13 @@ test("la synthèse expose les décisions sans modifier l'opération", () => {
   assert.equal(result.logicallyDelete, false);
   assert.equal(entry.status, S.DRAFT);
 });
+
+test("l'AQ habilitée peut signer la réalisation lorsqu'elle est le déclarant initial", () => {
+  const entry = {
+    declared_by_id: "qa-1", workflow_stage: W.REALIZATION,
+    status: S.DRAFT, realization_signed_at: null
+  };
+  const user = { id: "qa-1", role: "quality_assurance" };
+  const permissions = { canSeeEntry: () => true };
+  assert.equal(canSignRealization(entry, user, permissions), true);
+});
