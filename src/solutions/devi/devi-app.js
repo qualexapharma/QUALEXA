@@ -16,7 +16,7 @@ function render(root,page){
  const pending=db.incidents.filter(i=>i.status==="En attente AQ");
  const stats='<div class="dv-stats"><article><span>Événements</span><b>'+db.events.length+'</b><small>Déclarations reçues</small></article><article><span>Incidents en attente AQ</span><b>'+pending.length+'</b><small>Qualification obligatoire</small></article><article><span>Déviations ouvertes</span><b>'+open.length+'</b><small>Dossiers en cours</small></article><article><span>Actions non vérifiées</span><b>'+db.deviations.reduce((n,d)=>n+d.actions.filter(a=>a.status!=="Vérifiée").length,0)+'</b><small>Suivi des actions</small></article></div>';
  const events=[...db.events].reverse().map(e=>'<tr><td><b>'+esc(e.number)+'</b></td><td>'+esc(e.observedAt.replace("T"," "))+'</td><td>'+esc(e.companyId)+' / '+esc(e.structureId)+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.orientation)+'</td><td>'+esc(e.status)+'</td><td><button class="dv-btn dv-btn-small" data-view-event="'+e.id+'">Voir</button></td></tr>');
- const incidents=[...db.incidents].reverse().map(i=>'<tr><td><b>'+esc(i.number)+'</b></td><td>'+esc(i.eventNumber)+'</td><td>'+esc(i.description)+'</td><td>'+esc(i.status)+'</td><td>'+(i.status==="En attente AQ"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq="dev" data-id="'+i.id+'">Qualifier en déviation</button> <button class="dv-btn dv-btn-small" data-aq="info" data-id="'+i.id+'">Demander un complément</button> <button class="dv-btn dv-btn-small" data-aq="no" data-id="'+i.id+'">Non-déviation</button>':i.status==="Complément demandé au déclarant"||i.status==="Demande envoyée au déclarant"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-complete="'+i.id+'">Compléter le dossier</button>':i.status==="Clôture proposée — approbation requise"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-close="'+i.id+'">Approuver la clôture</button>':'—')+'</td></tr>');
+ const incidents=[...db.incidents].reverse().map(i=>'<tr><td><b>'+esc(i.number)+'</b></td><td>'+esc(i.eventNumber)+'</td><td>'+esc(i.description)+'</td><td>'+esc(i.status)+'</td><td>'+(["En attente AQ","Complément reçu — en attente AQ"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq="dev" data-id="'+i.id+'">Confirmer / qualifier déviation</button> <button class="dv-btn dv-btn-small" data-aq="info" data-id="'+i.id+'">Demander un complément</button> <button class="dv-btn dv-btn-small" data-aq="no" data-id="'+i.id+'">Conclure non-déviation</button>':["Complément demandé au déclarant","Demande envoyée au déclarant"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-complete="'+i.id+'">Compléter le dossier</button>':i.status==="Clôture proposée — approbation requise"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-close="'+i.id+'">Approuver la clôture</button>':'—')+'</td></tr>');
  const devRows=[...db.deviations].reverse().map(d=>'<tr><td><b>'+esc(d.number)+'</b></td><td>'+esc(d.createdAt.slice(0,10))+'</td><td>'+esc(d.description)+'</td><td>'+(d.risk?d.risk.npr:"À évaluer")+'</td><td>'+badge(d.risk?.severity)+'</td><td>'+esc(d.status)+'</td><td><button class="dv-btn dv-btn-small" data-open="'+d.id+'">Ouvrir</button></td></tr>');
  if(page==="dashboard")host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">TABLEAU DE BORD</span><h2>Pilotage des événements qualité</h2><p>Déclarations, qualification AQ et suivi des déviations.</p></div><button class="dv-btn dv-btn-primary" data-page-go="declare">＋ Nouvelle déclaration</button></div>'+stats+card("Derniers événements",table(["Référence","Observation","Entreprise / structure","Description","Orientation","Statut",""],events.slice(0,6)))+card("Déviations récentes",table(["Référence","Date","Description","NPR","Criticité","Statut",""],devRows.slice(0,6)));
  if(page==="declare")declaration(host,root);
@@ -114,6 +114,13 @@ function aqDecision(id,choice,root){
   i.status="Clôture proposée — approbation requise";
   i.aqDecision={decision:"Non-déviation",reason:reason.trim(),at:new Date().toISOString(),by:"AQ"};
   e.status="Non-déviation — clôture à approuver";
+ }else if(i.deviationId){
+  const d=db.deviations.find(x=>x.id===i.deviationId);if(!d)return;
+  d.status="À compléter par AQ";
+  d.aqReview={decision:"Déviation confirmée",at:new Date().toISOString(),by:"AQ"};
+  i.status="Déviation confirmée — dossier en cours";
+  i.aqDecision={decision:"Déviation confirmée",at:new Date().toISOString(),by:"AQ"};
+  e.status="Déviation confirmée";
  }else{
   const d=makeDev(e);d.status="À compléter par le déclarant";d.reporter=e.reporter||"Déclarant de l'événement";
   d.requestedCompletion={requestedAt:new Date().toISOString(),requestedBy:"AQ",status:"En attente"};
@@ -121,7 +128,7 @@ function aqDecision(id,choice,root){
   db.deviations.push(d);i.deviationId=d.id;i.status="Demande envoyée au déclarant";
   i.aqDecision={decision:"Déviation",at:new Date().toISOString(),by:"AQ"};
   e.deviationId=d.id;e.status="Requalifié en déviation — complétion demandée";
- }
+ }}
  save("AQ_INCIDENT_DECISION",i.number);render(root,"incidents");
 }
 function completeIncidentRequest(id,root){
