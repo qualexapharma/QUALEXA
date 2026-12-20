@@ -53,13 +53,13 @@ export function normalizeArchiveForRestore(archive, options = {}) {
     throw new TypeError("INVALID_ARCHIVE");
   }
   const schemaVersion = Number(archive.schema_version || 3);
-  if (!LEGACY_ARCHIVE_SCHEMA_VERSIONS.includes(schemaVersion) || !Array.isArray(archive.users)) {
+  if (!LEGACY_ARCHIVE_SCHEMA_VERSIONS.includes(schemaVersion)) {
     throw new TypeError("INVALID_OR_UNSUPPORTED_ARCHIVE_SCHEMA");
   }
   if (!Array.isArray(archive.equipment) || !Array.isArray(archive.entries)) {
     throw new TypeError("ARCHIVE_EQUIPMENT_AND_ENTRIES_REQUIRED");
   }
-  if (archive.users.some(user => user.role === "global_admin")) {
+  if ((Array.isArray(archive.users) ? archive.users : []).some(user => user.role === "global_admin")) {
     throw new TypeError("ARCHIVE_GLOBAL_ADMIN_FORBIDDEN");
   }
 
