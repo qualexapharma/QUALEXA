@@ -292,3 +292,24 @@
 .dv-metric-bar span{display:block;height:100%;background:var(--dv-primary,#28658a);border-radius:10px}
 .dv-dashboard-grid .dv-table-wrap{margin-top:10px}
 @media(max-width:850px){.dv-dashboard-grid{grid-template-columns:1fr}.dv-approval-panel{flex-direction:column}.dv-approval-actions{justify-content:flex-start}}
+
+
+/* Atelier autonome d'investigation — QUALEXA DEVI 1.27 */
+.dv-workspace-create{margin-bottom:16px}
+.dv-workspace-editor{scroll-margin-top:20px}
+.dv-workspace-active{border:1px solid var(--dv-primary,#28658a);box-shadow:0 10px 28px rgba(25,55,80,.10)}
+.dv-workspace-canvas{width:100%;overflow:auto;margin:14px 0;padding:12px;border:1px solid var(--dv-border,#d9e0e8);border-radius:12px;background:#f8fbfd}
+.dv-workspace-svg{display:block;width:100%;height:auto;min-width:760px;max-height:680px}
+.dv-workspace-svg .ws-label{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.08em;fill:#245d7b}
+.dv-workspace-svg .ws-text{font:600 12px ui-sans-serif,system-ui,sans-serif;fill:#263b50}
+.dv-workspace-svg .ws-muted{font:10px ui-sans-serif,system-ui,sans-serif;fill:#718096}
+.dv-workspace-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.dv-workspace-list article{padding:12px;border:1px solid var(--dv-border,#d9e0e8);border-radius:9px;background:#f8fafc}
+.dv-workspace-list p{margin:6px 0 0}
+.dv-workspace-active .dv-form{margin-top:16px}
+.dv-workspace-active hr{margin:20px 0;border:0;border-top:1px solid var(--dv-border,#d9e0e8)}
+.dv-workspace-active h4{margin:0 0 10px}
+.dv-workspace-active .dv-form-feedback{margin-top:10px}
+#dv-ws-saved-list{display:flex;flex-wrap:wrap;gap:8px}
+.dv-investigation-card .dv-workspace-svg{min-width:680px;max-height:520px}
+.dv-investigation-card .dv-workspace-canvas{margin:12px 0}
