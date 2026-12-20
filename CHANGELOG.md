@@ -1,3 +1,11 @@
+## Version 9.36
+
+- Suppression du principe de catalogue préalable pour les réactifs et les pièces de rechange : les déclarations sont désormais créées directement dans leur registre de mouvements.
+- Ajout dans chaque déclaration de la désignation, de la référence / du lot et de l’unité, en plus du type de mouvement, de la quantité et de la justification.
+- Suppression des entrées de catalogue dans la navigation et du contrôle bloquant fondé sur la sélection d’un article préexistant.
+- Le stock est suivi par désignation + référence/lot + unité + structure, à partir des mouvements vérifiés AQ ; une réception constitue l’entrée initiale en stock.
+- Les anciennes fiches et références d’articles sont conservées dans les données afin de préserver l’historique des déclarations antérieures.
+
 ## Version 9.35
 
 - Remplacement des boîtes de dialogue natives `prompt()` lors de la création d’un article par une fenêtre de saisie intégrée à QUALEXA E-Logbook.
