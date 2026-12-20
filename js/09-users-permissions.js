@@ -214,11 +214,12 @@ function updateDangerControls(){
     $("executeDangerAction").disabled=!action||(needsEquipment&&!$("dangerEquipmentSelect").value);
   }
   function executeDangerAction(){
+    // DEV ONLY: aucune action de la zone de danger ne doit être exécutée hors développement.
+    // Lors du passage en production, réévaluer les actions autorisées avant de désactiver DEV_MODE.
+    if(typeof DEV_MODE==="undefined"||DEV_MODE!==true){toast("La zone de danger est désactivée hors mode développement.");return;}
     if(!isAdmin()){toast("Action réservée à l’administrateur.");return;}
     const action=$("dangerAction").value,eqId=$("dangerEquipmentSelect").value,equipment=db.equipment.find(item=>item.id===eqId);
-    if(["entries_all","entries_equipment","equipment_all"].includes(action)){toast("Les suppressions de registres et d’équipements sont désactivées afin de préserver les données et leur historique. Utilise les statuts et l’annulation tracée.");return;}
     if(!action||(action==="entries_equipment"&&!equipment)){toast("Sélectionne une action et, si nécessaire, un équipement.");return;}
-    if(action==="all_data"&&!(typeof DEV_MODE!=="undefined"&&DEV_MODE===true)){toast("La réinitialisation globale est désactivée hors DEV_MODE.");return;}
     const config={entries_all:{phrase:"SUPPRIMER TOUS LES REGISTRES",label:"tous les registres"},entries_equipment:{phrase:equipment?"SUPPRIMER REGISTRE "+equipment.code:"",label:equipment?"les registres de "+equipment.code:""},equipment_all:{phrase:"SUPPRIMER ÉQUIPEMENTS ET REGISTRES",label:"tous les équipements et leurs registres"},all_data:{phrase:"REINITIALISER E-LOGBOOK",label:"toutes les données applicatives"}}[action];if(!config)return;
     const typed=prompt("ATTENTION : "+config.label+".\n\nPour confirmer, saisissez exactement :\n"+config.phrase);if(typed!==config.phrase){if(typed!==null)toast("Confirmation incorrecte. Aucune donnée n’a été modifiée.");return;}
     const reason=String(prompt("Motif obligatoire de cette suppression logique :")||"").trim();if(!reason){toast("Le motif est obligatoire. Aucune donnée n’a été modifiée.");return;}
