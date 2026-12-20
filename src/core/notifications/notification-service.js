@@ -51,6 +51,9 @@ export function createNotificationService({ getContext = () => null, now = () =>
       createdAt: at
     });
     write(state);
+    if (typeof globalThis.dispatchEvent === "function" && typeof globalThis.CustomEvent === "function") {
+      globalThis.dispatchEvent(new CustomEvent("qualexa:notification-created", {detail:{notification:structuredClone(state.notifications[state.notifications.length-1]),task:structuredClone(task)}}));
+    }
     return structuredClone(task);
   }
   function listTasks(userId) {
