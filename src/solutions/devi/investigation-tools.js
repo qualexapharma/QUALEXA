@@ -23,6 +23,11 @@ export function addInvestigationEntry(investigation,entry,{actor,at=new Date().t
  const item={id:globalThis.crypto?.randomUUID?.()||("entry-"+Date.now()),content:txt(entry.content),createdBy:txt(actor),createdAt:at,evidenceIds:Array.isArray(entry.evidenceIds)?[...entry.evidenceIds]:[]};
  if(method.kind==="category"){if(!method.groups.includes(entry.group))throw new Error("Catégorie Ishikawa invalide.");item.group=entry.group;item.parentId=entry.parentId||null;if(item.parentId&&!investigation.entries.some(x=>x.id===item.parentId&&x.group===item.group))throw new Error("La cause parente doit appartenir à la même famille Ishikawa.");}
  if(["why","tree"].includes(method.kind)){item.parentId=entry.parentId||null;if(item.parentId&&!investigation.entries.some(x=>x.id===item.parentId))throw new Error("Élément parent introuvable.");}
+ if(method.kind==="why"){
+  const depthOf=(id,seen=new Set())=>{if(seen.has(id))throw new Error("Cycle détecté dans l’arbre des pourquoi.");seen.add(id);const parent=investigation.entries.find(x=>x.id===id);return parent?.parentId?1+depthOf(parent.parentId,seen):1;};
+  item.depth=item.parentId?depthOf(item.parentId)+1:1;
+  if(item.depth>5)throw new Error("La méthode des 5 Pourquoi est limitée à cinq niveaux de réponse.");
+ }
  if(method.kind==="timeline"){if(!entry.date||!Number.isFinite(Date.parse(entry.date)))throw new Error("Date / heure invalide.");item.date=entry.date;}
  if(method.kind==="qqoqccp"){if(!["Qui","Quoi","Où","Quand","Comment","Combien","Pourquoi"].includes(entry.dimension))throw new Error("Dimension QQOQCCP invalide.");item.dimension=entry.dimension;}
  const updated=structuredClone(investigation);updated.entries.push(item);updated.updatedAt=at;return updated;
