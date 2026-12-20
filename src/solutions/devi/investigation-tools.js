@@ -12,8 +12,8 @@ const txt=v=>String(v??"").trim();
 export function createInvestigation(methodId,{title,problem,createdBy,at=new Date().toISOString()}={}){
  const method=INVESTIGATION_METHODS.find(m=>m.id===methodId);
  if(!method)throw new Error("Méthode d’investigation inconnue.");
- if(!txt(title)||!txt(problem)||!txt(createdBy))throw new Error("Titre, problème étudié et investigateur obligatoires.");
- return {id:globalThis.crypto?.randomUUID?.()||("inv-"+Date.now()),methodId,title:txt(title),problem:txt(problem),createdBy:txt(createdBy),createdAt:at,updatedAt:at,entries:[],conclusion:"",status:"En cours"};
+ if(!txt(createdBy))throw new Error("Le compte initiateur de l’investigation doit être identifié.");
+ return {id:globalThis.crypto?.randomUUID?.()||("inv-"+Date.now()),methodId,title:txt(title)||method.label,problem:txt(problem),createdBy:txt(createdBy),createdAt:at,updatedAt:at,entries:[],conclusion:"",status:"En cours"};
 }
 export function addInvestigationEntry(investigation,entry,{actor,at=new Date().toISOString()}={}){
  if(!investigation||!txt(actor))throw new Error("Investigation et auteur obligatoires.");
