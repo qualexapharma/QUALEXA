@@ -175,7 +175,7 @@
     return !!entry&&(entry.declaration_kind===OPERATION_DECLARATION_KIND.IN_PROGRESS||entry.operation_completed===false)&&!entry.parent_entry_id;
   }
 
-  // OP-...-F01 : déclaration de fin indépendante, reliée à l'initiale par parent_entry_id.
+  // Même codification séquentielle que toute nouvelle opération du registre ; parent_entry_id conserve le lien avec la déclaration initiale.
   function openFinishOperationDialog(id){
     const entry=db.entries.find(x=>x.id===id);
     if(!entry||!canSeeEntry(entry)||!isInitialOperationInProgress(entry)||entry.status==="Annulé"||
