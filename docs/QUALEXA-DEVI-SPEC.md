@@ -78,3 +78,23 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - Les sections d'impact et de confinement sont préparées dans le modèle métier ; leur interface complète et leurs circuits de vérification seront développés dans les tranches fonctionnelles suivantes.
 - L'historique ajouté par ce module n'est pas un audit trail réglementaire inviolable.
 - Le modèle n'est pas validé pour un usage GxP.
+
+
+## Version 1.15 — Évaluation du risque G × O × D
+
+- Vérification structurelle de la grille : cinq niveaux par dimension, valeurs uniques de 1 à 5, libellés renseignés et seuils NPR continus couvrant 1 à 125 sans chevauchement.
+- Cotation séparée de la gravité (G), de l'occurrence (O) et de la détectabilité (D).
+- Justification obligatoire pour chacune des trois cotations.
+- Identification de l'évaluateur et horodatage de l'évaluation.
+- Calcul du NPR par multiplication G × O × D et détermination de la classe selon les seuils de la grille utilisée.
+- Conservation de la version et d'une copie complète de la grille dans chaque évaluation ; les changements ultérieurs de configuration ne modifient pas les dossiers antérieurs.
+- Séparation entre l'enregistrement de l'évaluation et sa validation AQ. L'approbateur doit être identifié et fournir un commentaire.
+- L'interface rappelle que D élevé correspond à une difficulté de détection plus importante.
+- Les seuils fournis restent des valeurs de démonstration et doivent être définis, justifiés et approuvés par l'AQ avant tout usage opérationnel.
+
+### Limites de l'implémentation 1.15
+
+- L'identification de l'évaluateur et de l'approbateur est saisie dans l'interface prototype ; elle n'est pas encore vérifiée par QUALEXA CORE.
+- La validation AQ locale ne constitue pas une signature électronique ni une approbation réglementaire.
+- Les données et l'historique restent dans le stockage local du navigateur.
+- Aucun seuil NPR ne doit être interprété comme une valeur réglementaire universelle.

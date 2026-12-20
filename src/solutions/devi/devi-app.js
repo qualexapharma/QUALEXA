@@ -1,5 +1,6 @@
 import {DEFAULT_GOD,INVESTIGATION_TOOLS,calculateRisk,nextNumber,validateEventDeclaration} from "./devi-domain.js";
 import {createDeviationDossier} from "./deviation-workflow.js";
+import {assessRisk, approveRiskAssessment} from "./risk-assessment.js";
 const KEY="qualexa.devi.local.v1";
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -169,12 +170,36 @@ function detail(id,root){
  const d=db.deviations.find(x=>x.id===id);if(!d)return;
  const opts=k=>db.grid.scales[k].map(x=>'<option value="'+x.value+'">'+x.value+' — '+esc(x.label)+'</option>').join("");
  const dialog=document.createElement("dialog");dialog.className="dv-dialog";
- dialog.innerHTML='<div class="dv-dialog-inner"><button class="dv-close" aria-label="Fermer">×</button><div class="dv-detail"><span class="dv-kicker">DOSSIER DE DÉVIATION</span><h2>'+esc(d.number)+'</h2><p>'+esc(d.description)+'</p><h3>Évaluation G × O × D</h3><div class="dv-detail-grid"><label>Gravité G<select id="dv-g">'+opts("G")+'</select></label><label>Occurrence O<select id="dv-o">'+opts("O")+'</select></label><label>Détectabilité D<select id="dv-d">'+opts("D")+'</select></label></div><div id="dv-result" class="dv-risk-result">Cotation à calculer</div><button class="dv-btn dv-btn-primary" id="dv-risk-save">Calculer et soumettre à validation AQ</button><hr><h3>Méthode d’investigation</h3><p class="dv-muted">Mineure : facultatif. Majeure / critique : au moins un outil. AMDEC est exclue des méthodes RCA.</p><div class="dv-method-grid">'+INVESTIGATION_TOOLS.map(t=>'<label class="dv-method-choice"><input type="checkbox" value="'+t.id+'"> '+t.label+'</label>').join("")+'</div><button class="dv-btn dv-btn-primary" id="dv-method-save">Enregistrer les méthodes</button><hr><h3>Ajouter une action</h3><form id="dv-action-form" class="dv-form"><div class="dv-form-grid"><label>Type<select name="type"><option>Correction</option><option>Corrective</option><option>Préventive</option><option>Confinement</option></select></label><label>Responsable<input name="owner" required></label><label>Échéance<input name="dueDate" type="date" required></label><label class="dv-span-2">Description<input name="description" required></label></div><button class="dv-btn dv-btn-primary">Ajouter</button></form><p class="dv-muted">Actions enregistrées : '+d.actions.length+'</p></div></div>';
+ // L'évaluation et l'approbation AQ sont deux opérations séparées :
+ // l'auteur de la cotation documente G/O/D, puis une validation distincte est requise.
+ dialog.innerHTML='<div class="dv-dialog-inner"><button class="dv-close" aria-label="Fermer">×</button><div class="dv-detail"><span class="dv-kicker">DOSSIER DE DÉVIATION</span><h2>'+esc(d.number)+'</h2><p>'+esc(d.description)+'</p><h3>Évaluation G × O × D</h3><p class="dv-muted">G : gravité · O : occurrence · D : difficulté de détection. Une valeur D élevée signifie que l’anomalie est plus difficile à détecter.</p><div class="dv-detail-grid"><label>Gravité G<select id="dv-g">'+opts("G")+'</select></label><label>Occurrence O<select id="dv-o">'+opts("O")+'</select></label><label>Détectabilité D<select id="dv-d">'+opts("D")+'</select></label></div><div class="dv-form-grid"><label>Justification G *<textarea id="dv-rg" rows="2" placeholder="Conséquences potentielles sur la qualité / le patient"></textarea></label><label>Justification O *<textarea id="dv-ro" rows="2" placeholder="Historique, fréquence, données disponibles"></textarea></label><label>Justification D *<textarea id="dv-rd" rows="2" placeholder="Capacité à détecter l'écart avant impact"></textarea></label><label>Évaluateur AQ *<input id="dv-risk-author" placeholder="Identité de l'évaluateur"></label></div><div id="dv-result" class="dv-risk-result">Cotation à calculer</div><button class="dv-btn dv-btn-primary" id="dv-risk-save">Enregistrer l'évaluation du risque</button><div id="dv-risk-approval" class="dv-callout"></div><hr><h3>Méthode d’investigation</h3><p class="dv-muted">Mineure : facultatif. Majeure / critique : au moins un outil. AMDEC est exclue des méthodes RCA.</p><div class="dv-method-grid">'+INVESTIGATION_TOOLS.map(t=>'<label class="dv-method-choice"><input type="checkbox" value="'+t.id+'"> '+t.label+'</label>').join("")+'</div><button class="dv-btn dv-btn-primary" id="dv-method-save">Enregistrer les méthodes</button><hr><h3>Ajouter une action</h3><form id="dv-action-form" class="dv-form"><div class="dv-form-grid"><label>Type<select name="type"><option>Correction</option><option>Corrective</option><option>Préventive</option><option>Confinement</option></select></label><label>Responsable<input name="owner" required></label><label>Échéance<input name="dueDate" type="date" required></label><label class="dv-span-2">Description<input name="description" required></label></div><button class="dv-btn dv-btn-primary">Ajouter</button></form><p class="dv-muted">Actions enregistrées : '+d.actions.length+'</p></div></div>';
  root.append(dialog);dialog.showModal();$(".dv-close",dialog).onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
- const risk=()=>{const r=calculateRisk({G:$("#dv-g",dialog).value,O:$("#dv-o",dialog).value,D:$("#dv-d",dialog).value},db.grid);$("#dv-result",dialog).textContent="NPR "+r.npr+" · "+r.severity;return r};
- if(d.risk){$("#dv-g",dialog).value=d.risk.G;$("#dv-o",dialog).value=d.risk.O;$("#dv-d",dialog).value=d.risk.D;risk()}
- ["#dv-g","#dv-o","#dv-d"].forEach(s=>$(s,dialog).onchange=risk);
- $("#dv-risk-save",dialog).onclick=()=>{d.risk=risk();d.riskGridVersion=db.grid.version;d.riskValidated=confirm("Valider AQ cette cotation ? (prototype local, sans signature réglementaire)");if(d.riskValidated)d.status="Investigation / traitement";save("RISK_ASSESSED",d.number);dialog.close();render(root,"deviations")};
+ const risk=()=>{const r=assessRisk({G:$("#dv-g",dialog).value,O:$("#dv-o",dialog).value,D:$("#dv-d",dialog).value},db.grid,{rationales:{G:$("#dv-rg",dialog).value,O:$("#dv-ro",dialog).value,D:$("#dv-rd",dialog).value},assessedBy:$("#dv-risk-author",dialog).value});$("#dv-result",dialog).textContent="NPR "+r.npr+" · "+r.severity;return r};
+ if(d.risk){$("#dv-g",dialog).value=d.risk.G;$("#dv-o",dialog).value=d.risk.O;$("#dv-d",dialog).value=d.risk.D}
+ if(d.riskAssessment){for(const k of ["G","O","D"])$("#dv-r"+k.toLowerCase(),dialog).value=d.riskAssessment.rationales[k]||"";$("#dv-risk-author",dialog).value=d.riskAssessment.assessedBy||""}
+ if(d.risk)$("#dv-result",dialog).textContent="NPR "+d.risk.npr+" · "+d.risk.severity;
+ $("#dv-risk-save",dialog).onclick=()=>{
+  try{
+   const assessment=risk();
+   const updated=assessRisk({G:assessment.G,O:assessment.O,D:assessment.D},db.grid,{
+    rationales:{G:$("#dv-rg",dialog).value,O:$("#dv-ro",dialog).value,D:$("#dv-rd",dialog).value},
+    assessedBy:$("#dv-risk-author",dialog).value
+   });
+   d.risk={G:updated.G,O:updated.O,D:updated.D,npr:updated.npr,severity:updated.severity};
+   d.riskAssessment=updated;d.riskGridVersion=updated.gridVersion;d.riskGridSnapshot=updated.gridSnapshot;
+   d.riskValidated=false;d.status="Risque évalué — validation AQ requise";
+   save("RISK_ASSESSED",d.number);
+   $("#dv-risk-approval",dialog).textContent="Évaluation enregistrée. Une validation AQ distincte est nécessaire.";
+  }catch(error){alert(error.message)}
+ };
+ $("#dv-risk-approval",dialog).innerHTML=d.riskValidated?"Évaluation validée par AQ : "+esc(d.riskAssessment?.validation?.validatedBy||"Identité historique non renseignée"):(d.riskAssessment?"Évaluation enregistrée, en attente de validation AQ.":"Aucune évaluation enregistrée.");
+ if(d.riskAssessment&&!d.riskValidated){
+  const approve=document.createElement("button");approve.className="dv-btn dv-btn-secondary";approve.textContent="Valider l'évaluation AQ";approve.onclick=()=>{
+   const validatedBy=prompt("Identité de l'approbateur AQ :");if(!validatedBy?.trim())return;
+   const comment=prompt("Commentaire / justification de validation AQ :");if(!comment?.trim())return;
+   try{const approved=approveRiskAssessment(d,{validatedBy,comment});Object.assign(d,approved);save("RISK_ASSESSMENT_APPROVED",d.number);$("#dv-risk-approval",dialog).textContent="Évaluation validée par "+validatedBy.trim()+" (prototype local).";}catch(error){alert(error.message)}
+  };$("#dv-risk-approval",dialog).append(approve);
+ }
  $("#dv-method-save",dialog).onclick=()=>{const selected=[...dialog.querySelectorAll(".dv-method-choice input:checked")].map(x=>x.value);if(["Majeure","Critique"].includes(d.risk?.severity)&&!selected.length){alert("Une méthode au minimum est obligatoire.");return}d.investigations=selected.map(id=>({id,createdAt:new Date().toISOString()}));save("INVESTIGATION_SELECTED",d.number);alert("Méthodes enregistrées.");};
  $("#dv-action-form",dialog).onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);d.actions.push({id:crypto.randomUUID(),type:f.get("type"),owner:f.get("owner"),dueDate:f.get("dueDate"),description:f.get("description"),status:"À faire"});save("ACTION_CREATED",d.number);dialog.close();render(root,"deviations")};
 }
