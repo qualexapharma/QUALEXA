@@ -5,6 +5,7 @@ import { createAuditService } from "./core/audit-trail/audit-service.js";
 import { createOrganizationService } from "./core/companies/organization-service.js";
 import { createArchiveSnapshot, normalizeArchiveForRestore } from "./solutions/elogbook/services/archive-service.js";
 import { normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord } from "./solutions/elogbook/services/equipment-domain.js";
+import { canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility } from "./solutions/elogbook/services/operation-workflow-policy.js";
 import { DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure } from "./solutions/elogbook/services/operation-catalog.js";
 
 // Le catalogue métier extrait est injecté avant le chargement du runtime classique.
@@ -15,6 +16,7 @@ window.QUALEXA_AUDIT_SERVICE = Object.freeze({ createAuditService });
 window.QUALEXA_ORGANIZATION_SERVICE = Object.freeze({ createOrganizationService });
 window.QUALEXA_ARCHIVE_SERVICE = Object.freeze({ createArchiveSnapshot, normalizeArchiveForRestore });
 window.QUALEXA_EQUIPMENT_DOMAIN = Object.freeze({ normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord });
+window.QUALEXA_OPERATION_WORKFLOW_POLICY = Object.freeze({ canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility });
 /**
  * Point d'entrée QUALEXA.
  * Le runtime historique reste chargé comme adaptateur de compatibilité.
