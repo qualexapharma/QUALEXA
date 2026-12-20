@@ -60,3 +60,16 @@
 **Statut : en cours — extraction et corrections de parité réalisées, intégration et validation non réalisées.**
 
 - [x] CI du commit `6246beb8a5658c82116df18eceb45e9c3f43d3f6` : run `50599930006`, 66/66 tests réussis.
+
+ 
+## Avancement — authentification locale (20 décembre 2026)
+- [x] Extraire la décision d'authentification locale dans un service indépendant.
+- [x] Conserver un fallback lorsque les scripts historiques sont chargés sans bootstrap ES module.
+- [x] Couvrir les tentatives erronées, le verrouillage de cinq tentatives, l'expiration et la réinitialisation.
+- [x] CI du commit `8333667dc39bfe03645ffb08766782f88a9e7453` : run `50600025256`, 72/72 tests réussis.
+- [ ] Examiner et migrer le stockage des mots de passe sans invalider les comptes existants.
+- [ ] Extraire la gestion des sessions et du cycle de vie des comptes.
+- [ ] Migrer les fonctions utilisateurs, sociétés et structures.
+- [ ] Valider les parcours d'authentification dans le navigateur et les contrôles de sécurité.
+
+**Statut : extraction initiale vérifiée ; authentification complète non finalisée.**
