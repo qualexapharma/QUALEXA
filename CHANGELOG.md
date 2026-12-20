@@ -1,4 +1,4 @@
-## Version 9.31
+## Version 9.3
 
 ### Correctif — Référence temporelle de validité du nettoyage
 - La validité du nettoyage majeur vérifié AQ est calculée à partir de `operation_end_at`, correspondant à la date/heure réelle de fin du nettoyage.
