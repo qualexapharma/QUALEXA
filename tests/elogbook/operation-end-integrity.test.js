@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const workflow = await readFile(new URL("../../js/06-operations-workflow.js", import.meta.url), "utf8");
+const register = await readFile(new URL("../../js/04-app-dashboard-equipment.js", import.meta.url), "utf8");
+const exports = await readFile(new URL("../../js/07-exports-settings.js", import.meta.url), "utf8");
+
+test("la déclaration de fin est un enregistrement distinct et ne modifie pas la déclaration initiale", () => {
+  assert.match(workflow, /declaration_kind:completed\?"operation_complete":"operation_in_progress"/);
+  assert.match(workflow, /operation_code:parent\.operation_code\+"-F01"/);
+  assert.match(workflow, /parent_entry_id:parent\.id,declaration_kind:OPERATION_DECLARATION_KIND\.END/);
+  assert.match(workflow, /Déclaration distincte ; déclaration initiale conservée sans modification/);
+});
+
+test("la ligne initiale conserve En cours après la création de la déclaration de fin", () => {
+  const row = register.match(/const initialInProgress[\s\S]*?return \{id:e\.id,[\s\S]*?duration:[^,]+/);
+  assert.ok(row, "mapping des colonnes de fin introuvable");
+  assert.match(row[0], /end_date:initialInProgress\?"En cours"/);
+  assert.match(row[0], /end_time:initialInProgress\?"En cours"/);
+  assert.doesNotMatch(row[0], /finishDeclaration\?\.operation_end_at/);
+});
+
+test("l'export CSV conserve En cours sur la déclaration initiale", () => {
+  assert.match(exports, /e\.operation_completed===false\?"En cours":datePart\(end\)/);
+  assert.match(exports, /e\.operation_completed===false\?"En cours":timePart\(end\)/);
+});
