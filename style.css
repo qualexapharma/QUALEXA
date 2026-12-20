@@ -452,3 +452,23 @@ button{touch-action:manipulation}
   .sidebar.is-collapsed #connectionLabel,.sidebar.is-collapsed .logout{opacity:0!important;max-height:0!important}
   .sidebar:not(.is-collapsed){transition:width .22s ease,box-shadow .22s ease}
 }
+
+
+/* QUALEXA module catalogue and individual presentation pages */
+.qx-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.qx-module-grid .module-card{min-height:315px}
+.qx-module-grid .module-card-disabled{opacity:1;background:#fff}
+.qx-module-grid .module-card-disabled .module-card-icon{background:#eaf1f5;color:#31566d}
+.qx-module-grid .module-card .secondary{border:1px solid #9eb5c4;background:#f4f8fa;color:#24485e}
+.qx-module-grid .module-card .secondary:hover{background:#e8f1f5}
+.qx-module-detail{margin-top:24px;padding:clamp(22px,4vw,42px);border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 12px 36px #19384b10;max-width:850px}
+.qx-detail-heading{display:grid;justify-items:start;gap:12px}
+.qx-detail-heading h1{margin:0;font-size:clamp(27px,4vw,40px);color:#173247}
+.qx-detail-status{display:inline-flex;padding:7px 12px;border-radius:30px;background:#fff4df;color:#805a20;border:1px solid #ecd4a8;font-size:11px;font-weight:800}
+.qx-detail-summary{max-width:680px;margin:24px 0;color:#526a7a;font-size:15px;line-height:1.8}
+.qx-module-detail h2{margin:22px 0 12px;font-size:16px;color:#173247}
+.qx-detail-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0;list-style:none}
+.qx-detail-features li{padding:13px 15px;border:1px solid #e0e8ed;border-radius:9px;background:#f8fafb;color:#3e596a;font-size:12px;line-height:1.5}
+.qx-detail-features li:before{content:"✓";display:inline-block;margin-right:9px;color:#39816d;font-weight:900}
+.qx-detail-note{margin:24px 0;padding:15px 17px;border-left:3px solid #d1a35b;background:#fff8ed;color:#755a31;font-size:12px;line-height:1.7}
+@media(max-width:760px){.qx-module-grid{grid-template-columns:1fr}.qx-detail-features{grid-template-columns:1fr}.qx-module-detail{padding:20px}}
