@@ -7,18 +7,13 @@ function downloadCsvTemplate(kind){
  const content="\uFEFF"+headers.join(";")+"\r\n"+sample.map(csvCell).join(";")+"\r\n";
  const blob=new Blob([content],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=kind==="equipment"?"modele_import_equipements.csv":"modele_import_registre_principal.csv";a.click();URL.revokeObjectURL(url);
 }
-function parseCsvText(textValue){
- const text=String(textValue||"").replace(/^\uFEFF/,"");const first=(text.split(/\r?\n/,1)[0]||"");const delimiter=(first.match(/;/g)||[]).length> (first.match(/,/g)||[]).length?";":",";
- const rows=[];let row=[],field="",quoted=false;
- for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}else if(ch==='"')quoted=true;else if(ch===delimiter){row.push(field);field="";}else if(ch==="\n"){row.push(field.replace(/\r$/,""));if(row.some(v=>v.trim()))rows.push(row);row=[];field="";}else field+=ch;}
- if(quoted)throw new Error("Le fichier contient un champ entre guillemets non fermé.");if(field.length||row.length){row.push(field.replace(/\r$/,""));if(row.some(v=>v.trim()))rows.push(row);}
- if(rows.length<2)throw new Error("Le CSV doit contenir une ligne d’en-têtes et au moins une ligne de données.");
- const headers=rows.shift().map(h=>h.trim().toLowerCase());if(new Set(headers).size!==headers.length)throw new Error("Le fichier contient des en-têtes en double.");
- return rows.map((values,index)=>({line:index+2,data:Object.fromEntries(headers.map((h,i)=>[h,String(values[i]??"").trim()]))}));
-}
+function parseCsvText(textValue){return window.QUALEXA_CSV_PARSING?.parseCsvText(textValue) ?? (()=>{throw new Error("Service de parsing CSV indisponible.");})();}
+
 function csvCompany(value){return db.companies.find(c=>c.id===value||c.name.toLocaleLowerCase("fr")===String(value).toLocaleLowerCase("fr"));}
-function csvDate(value){if(!value)return null;const text=String(value).trim(),match=text.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);let d;if(match)d=new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),Number(match[4]||0),Number(match[5]||0));else d=new Date(text);if(Number.isNaN(+d))return null;if(match&&(d.getFullYear()!==Number(match[3])||d.getMonth()!==Number(match[2])-1||d.getDate()!==Number(match[1])))return null;return d;}
-function csvBoolean(value){return ["true","oui","1","yes"].includes(String(value||"").trim().toLowerCase());}
+function csvDate(value){return window.QUALEXA_CSV_PARSING?.parseCsvDate(value) ?? null;}
+
+function csvBoolean(value){return window.QUALEXA_CSV_PARSING?.parseCsvBoolean(value) ?? false;}
+
 function handleCsvFile(event,kind){
  const file=event.target.files?.[0];event.target.value="";if(!file)return;
  if(file.size>5*1024*1024){toast("Fichier CSV trop volumineux (maximum 5 Mo).");return;}
