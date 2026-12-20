@@ -199,3 +199,14 @@ Le prototype local comprend une première interface de navigation, déclaration 
 
 ### Limites 1.22
 - Les habilitations réelles, délégations, signatures et notifications nécessitent QUALEXA CORE. Prototype local non validé GxP.
+
+
+## Version 1.23 — Audit trail métier
+
+- Entrées séquentielles avec type d'entité, identifiant, action, acteur, horodatage, justification, ancienne/nouvelle valeur et lien vers l'entrée précédente.
+- Vérification de cohérence de la chaîne et détection des modifications accidentelles dans le prototype.
+- Filtres par dossier, acteur, action et période.
+- Les approbations, refus, transitions, changements de statut et événements documentaires doivent être journalisés.
+
+### Limites 1.23
+- Le hachage léger fourni est un contrôle de cohérence local, pas une protection cryptographique ni un audit trail inviolable. Le stockage navigateur reste modifiable. Horodatage de confiance, identité vérifiée, signature électronique, revue périodique et stockage protégé doivent être assurés par CORE / infrastructure validée.
