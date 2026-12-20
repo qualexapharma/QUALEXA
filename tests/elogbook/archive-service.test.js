@@ -57,6 +57,7 @@ test("la restauration d'une archive complète conserve structures et registres",
 
 test("les anciennes archives restent importables avec des collections facultatives absentes", () => {
   const restored = normalizeArchiveForRestore({
+    schema_version: 3, users: [],
     equipment: [{ id: "eq1" }], entries: [{ id: "op1" }],
     companies: [{ id: "c1" }]
   });
@@ -67,7 +68,7 @@ test("les anciennes archives restent importables avec des collections facultativ
 });
 
 test("refuse une archive sans les collections minimales historiques", () => {
-  assert.throws(() => normalizeArchiveForRestore({ equipment: [] }), /INVALID_OR_UNSUPPORTED_ARCHIVE_SCHEMA/);
+  assert.throws(() => normalizeArchiveForRestore({ equipment: [] }), /ARCHIVE_EQUIPMENT_AND_ENTRIES_REQUIRED/);
 });
 
 test("l'export exclut le compte administrateur global et le mot de passe en clair", () => {
