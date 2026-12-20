@@ -235,7 +235,7 @@
  const workflow=window.QUALEXA_OPERATION_TRANSITIONS;
  if(reviewAction==="reject"){
   if(!reason){toast("Le motif du refus est obligatoire.");return;}
-  const result=workflow?.prepareOperationRejection?.(activeEntry,currentUser,{canSeeEntry,canVerifyStructure},{reason,now});
+  const result=workflow?.prepareOperationRejection?.(activeEntry,currentUser,{canSeeEntry,canVerifyStructure},{reason,now:()=>now});
   if(!result?.ok){toast(result?.code==="NOT_AUTHORIZED"?"Tu n’es pas habilité à retourner cette opération à cette étape.":"Impossible de préparer le retour pour correction.");return;}
   restoreEquipmentStatusFromEntry(activeEntry);Object.assign(activeEntry,result.entry);
   audit("REJECT_OPERATION","entries",activeEntry.id,`Retour pour correction de ${activeEntry.operation_code}.`,old,{...activeEntry},reason);saveDB();$("reviewDialog").close();refreshAll();toast("Opération retournée pour correction.");return;
@@ -250,7 +250,7 @@
   performed_at:e.target.elements.corrected_performed_at.value,
   reason
  };
- const result=workflow?.prepareOperationCorrection?.(activeEntry,currentUser,correction,{now});
+ const result=workflow?.prepareOperationCorrection?.(activeEntry,currentUser,correction,{now:()=>now});
  if(!result?.ok){
   const messages={REQUIRED_FIELDS:"La description et la date/heure corrigées sont obligatoires.",FUTURE_DATE:"La date de réalisation corrigée ne peut pas être dans le futur.",INVALID_INTERVAL:"La correction doit respecter début ≤ fin ≤ maintenant.",NOT_AUTHORIZED:"Seul le déclarant initial peut corriger cette opération."};
   toast(messages[result?.code]||"Correction impossible.");return;
