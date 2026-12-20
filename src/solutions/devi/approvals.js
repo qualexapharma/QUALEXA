@@ -47,3 +47,12 @@ export function closeDeviation(dossier,{actor,comment,at=new Date().toISOString(
  d.updatedAt=at;d.history??=[];d.history.push({at,action:"DEVIATION_CLOSED",actor:clean(actor),details:clean(comment)});
  return d;
 }
+
+/** Invalidate an earlier AQ decision whenever the approved content is modified. */
+export function invalidateSectionApproval(dossier,sectionKey,{actor="Utilisateur",reason="Contenu modifié",at=new Date().toISOString()}={}){
+ const record=dossier?.approvals?.[sectionKey];
+ if(!record||!["Approuvée","En attente AQ"].includes(record.status))return dossier;
+ const d=structuredClone(dossier);d.approvals[sectionKey]={...record,status:"À resoumettre",decision:null,invalidatedAt:at,invalidatedBy:actor,invalidationReason:reason};
+ d.updatedAt=at;d.history??=[];d.history.push({at,action:"SECTION_APPROVAL_INVALIDATED",actor,details:(record.label||sectionKey)+" — "+reason});
+ return d;
+}
