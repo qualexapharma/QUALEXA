@@ -44,3 +44,17 @@
 - Sources historiques conservées jusqu'à validation et autorisation explicite.
 - Aucune modification Neon/Vercel et aucun déploiement pendant cette phase.
 - Ne jamais qualifier le système de GMP-validé sur la seule base de tests techniques.
+
+ 
+## Avancement — persistance locale (20 décembre 2026)
+- [x] Adapter localStorage et lecture des clés v1/v2/v3 présents.
+- [x] Aligner les paramètres de validité de nettoyage sur la structure historique `cleaning_max_days`.
+- [x] Aligner l'incrément de `db_revision` sur la sauvegarde historique.
+- [x] Restaurer les données en mémoire après échec d'écriture.
+- [x] Ajouter les tests unitaires de migration et de rollback.
+- [ ] Confirmer le résultat CI du commit `41fdaba673e48ce582bae954c8a1c104e7107d19` et du commit de tests `3775cfdbbde13f98280735e1b472fe75536a4e95`.
+- [ ] Vérifier les scénarios de migration sur des copies représentatives de données historiques.
+- [ ] Comparer exhaustivement le comportement de l'adaptateur au runtime legacy.
+- [ ] Raccorder après validation, puis exécuter les tests navigateur.
+
+**Statut : en cours — extraction et corrections de parité réalisées, intégration et validation non réalisées.**
