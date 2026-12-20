@@ -35,7 +35,7 @@ function renderModuleWorkspace() {
   hub.dataset.modulePagesReady = "true";
 
   const modules = [
-    ["elogbook", "EL / 01", "E-Logbook GMP", "Registres électroniques, équipements et traçabilité.", "EL"],
+    ["elogbook", "EL / 01", "E-Logbook GMP", "Registres électroniques, traçabilité des événements sur les équipements et suivi des opérations.", "EL"],
     ["devi", "DV / 02", "QUALEXA DEVI", "Gestion des déviations et investigations qualité.", "DV"],
     ["capa", "CP / 03", "QUALEXA CAPA", "Gestion des actions correctives et préventives.", "CP"],
     ["riski", "RK / 04", "QUALEXA RISKI", "Gestion des risques qualité.", "RK"],
