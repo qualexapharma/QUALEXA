@@ -222,6 +222,7 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     const regs=availableBusinessRegisters();
     if(!regs.length){toast("Aucun registre supplémentaire n’est activé pour ta structure.");return;}
     $("businessOperationRegister").innerHTML=regs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} – ${esc(r.department)} (Mode ${r.record_mode})</option>`).join("");
+    const active=regs.find(r=>r.id===window.activeBusinessRegisterTab);if(active)$("businessOperationRegister").value=active.id;
     $("businessOperationStart").value=toLocalInputValue(new Date());renderBusinessOperationFields();$("businessOperationDialog").showModal();
   }
   function renderBusinessOperationFields(){
