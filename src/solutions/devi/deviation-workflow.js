@@ -259,13 +259,13 @@ export function moveDeviationStage(dossier, nextStage, {
   if (TERMINAL_STATUSES.has(dossier.status)) {
     throw new Error("Un dossier clôturé ou annulé ne peut pas progresser.");
   }
+  if (nextStage === "Clôturée") {
+    throw new Error("La clôture exige une approbation finale distincte.");
+  }
   const currentIndex = DEVIATION_STAGES.indexOf(dossier.stage);
   const nextIndex = DEVIATION_STAGES.indexOf(nextStage);
   if (currentIndex < 0 || nextIndex !== currentIndex + 1) {
     throw new Error("Transition invalide : les étapes doivent être suivies dans l'ordre.");
-  }
-  if (nextStage === "Clôturée") {
-    throw new Error("La clôture exige une approbation finale distincte.");
   }
   if (!String(actor ?? "").trim() || !String(rationale ?? "").trim()) {
     throw new Error("L'acteur et la justification de transition sont obligatoires.");
