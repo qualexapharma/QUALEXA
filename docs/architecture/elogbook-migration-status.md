@@ -108,3 +108,14 @@ Des tests supplémentaires couvrent la migration des paramètres, les révisions
 ### Résultat de validation CI — 20 décembre 2026
 
 Le commit correctif `6246beb8a5658c82116df18eceb45e9c3f43d3f6` a été vérifié par GitHub Actions : **66 tests réussis, 0 échec, 0 test ignoré** (run `50599930006`). Un premier test ajouté avait révélé que le rollback devait restaurer le dernier snapshot persisté, et non l'état en mémoire juste avant l'appel à `save`. Ce comportement a été corrigé puis vérifié. Cela valide les tests unitaires ciblés de l'adaptateur, mais ne valide ni son raccordement UI ni la migration réelle de données.
+
+
+## Extraction du service d'authentification locale — 20 décembre 2026
+
+- La politique de connexion locale (compte inconnu, compte désactivé, verrouillage temporaire, cinq tentatives erronées, expiration du verrouillage et remise à zéro après succès) a été extraite vers `src/core/authentication/local-authentication.js`.
+- Le service est injecté depuis `src/main.js` avant le chargement du runtime historique.
+- `js/08-authentication.js` délègue désormais la décision au service modulaire et conserve un fallback autonome pour le chargement classique historique.
+- Les effets d'interface, l'audit et la sauvegarde restent dans le contrôleur historique ; aucune modification du format de mot de passe n'a été introduite.
+- Tests CI du commit `8333667dc39bfe03645ffb08766782f88a9e7453` : **72/72 réussis**, 0 échec, 0 ignoré (run `50600025256`).
+
+**Limites :** extraction de la politique de connexion uniquement. La gestion complète des sessions, le stockage sécurisé des mots de passe, le cycle de vie des comptes, les contrôles navigateur et la revue de sécurité restent à réaliser. Le service n'est pas encore une authentification GMP validée.
