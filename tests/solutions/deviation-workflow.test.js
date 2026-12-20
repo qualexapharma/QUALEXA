@@ -96,3 +96,28 @@ test("les transitions ne sautent pas d'étape et ne clôturent pas directement",
   assert.equal(updated.stage, "Qualification AQ");
   assert.equal(dossier.stage, "À compléter");
 });
+
+test("le dossier conserve les champs nécessaires au tableau de suivi AQ", () => {
+  const dossier = createDeviationDossier({
+    ...sourceEvent,
+    designation: "Produit fini A",
+    lots: "LOT-001 / LOT-002",
+    impactedQuantity: "125",
+    impactedUnit: "kg",
+    type: "Process",
+    initialClassification: "Majeure"
+  }, {
+    id: "dev-register",
+    number: "DEV-2026-0100",
+    createdAt: "2026-12-20T11:15:00.000Z"
+  });
+  assert.equal(dossier.createdAt, "2026-12-20T11:15:00.000Z");
+  assert.equal(dossier.designation, "Produit fini A");
+  assert.equal(dossier.lots, "LOT-001 / LOT-002");
+  assert.equal(dossier.impactedQuantity, "125");
+  assert.equal(dossier.impactedUnit, "kg");
+  assert.equal(dossier.type, "Process");
+  assert.equal(dossier.initialClassification, "Majeure");
+  assert.equal(dossier.finalClassification, "À déterminer");
+  assert.equal(dossier.aqAcceptedAt, null);
+});
