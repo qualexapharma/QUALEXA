@@ -76,9 +76,10 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     const registers=availableBusinessRegisters();
     const navHost=$("sidebarRegisterNav");
     const tabs=[...(mainRegisterEnabled(currentUser?.company_id,currentUser?.structure_id)||isAdmin()?[{id:"main",label:"Registre principal",icon:"▤"}]:[]),...registers.flatMap(r=>r.predefined_key==="reagent_tracking"?[{id:"catalog:reagent",label:"Réactifs",icon:"⚗"},{id:r.id,label:r.name,icon:"▣"}]:r.predefined_key==="spare_parts_tracking"?[{id:"catalog:spare",label:"Pièces de rechange",icon:"⚙"},{id:r.id,label:r.name,icon:"▣"}]:[{id:r.id,label:r.name+(isAdmin()?" — "+companyName(r.company_id)+" / "+r.department:""),icon:"▣"}])];
-    if(!tabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab=tabs[0]?.id||"main";
+    const uniqueTabs=[...new Map(tabs.map(t=>[t.id,t])).values()];
+    if(!uniqueTabs.some(t=>t.id===window.activeBusinessRegisterTab))window.activeBusinessRegisterTab=uniqueTabs[0]?.id||"main";
     if(navHost){
-      navHost.innerHTML=tabs.map(t=>'<button type="button" class="nav-btn register-nav-btn '+(t.id===window.activeBusinessRegisterTab?'active':'')+'" data-page="entries" data-register-nav="'+esc(t.id)+'" title="'+esc(t.label)+'" aria-label="'+esc(t.label)+'"><span class="nav-icon">'+t.icon+'</span><span class="nav-label">'+esc(t.label)+'</span></button>').join("");
+      navHost.innerHTML=uniqueTabs.map(t=>'<button type="button" class="nav-btn register-nav-btn '+(t.id===window.activeBusinessRegisterTab?'active':'')+'" data-page="entries" data-register-nav="'+esc(t.id)+'" title="'+esc(t.label)+'" aria-label="'+esc(t.label)+'"><span class="nav-icon">'+t.icon+'</span><span class="nav-label">'+esc(t.label)+'</span></button>').join("");
       navHost.querySelectorAll("[data-register-nav]").forEach(btn=>btn.onclick=()=>{window.activeBusinessRegisterTab=btn.dataset.registerNav;page("entries");renderBusinessRegisters();});
     }
     const mainActive=window.activeBusinessRegisterTab==="main";
