@@ -242,6 +242,10 @@ function organizeDeviationSections(dialog){
  let current=null,index=-1;
  for(const node of children.slice(firstHeading)){
   if(node.tagName==="HR")continue;
+  if(node.tagName==="H3"&&node.textContent.toLowerCase().includes("causes et conclusion")){
+   current.append(node);
+   continue;
+  }
   if(node.tagName==="H3"){
    index++;
    current=document.createElement("section");
