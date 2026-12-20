@@ -21,3 +21,34 @@ test("la numérotation est séquentielle par préfixe et année",()=>{
  const year=new Date().getFullYear();
  assert.equal(nextNumber("DEV",[{number:"DEV-"+year+"-0001"}]),"DEV-"+year+"-0002");
 });
+
+
+import {validateEventDeclaration} from "../../src/solutions/devi/devi-domain.js";
+
+test("une déclaration valide est acceptée",()=>{
+ const errors=validateEventDeclaration({
+  observedAt:"2026-12-20T10:30",
+  companyId:"MERINAL",
+  structureId:"M1",
+  description:"Écart observé pendant une opération de fabrication.",
+  orientation:"incident"
+ },{now:new Date("2026-12-20T12:00:00").getTime()});
+ assert.deepEqual(errors,[]);
+});
+
+test("les champs minimaux manquants sont signalés",()=>{
+ const errors=validateEventDeclaration({
+  observedAt:"",
+  companyId:" ",
+  structureId:"",
+  description:"Court",
+  orientation:"autre"
+ },{now:new Date("2026-12-20T12:00:00").getTime()});
+ assert.equal(errors.length,5);
+});
+
+test("une observation future ou une date invalide est refusée",()=>{
+ const base={companyId:"MERINAL",structureId:"M1",description:"Description suffisamment détaillée.",orientation:"incident"};
+ assert.match(validateEventDeclaration({...base,observedAt:"2026-12-21T10:00"},{now:new Date("2026-12-20T12:00").getTime()})[0],/futur/);
+ assert.match(validateEventDeclaration({...base,observedAt:"invalid"},{now:new Date("2026-12-20T12:00").getTime()})[0],/invalide/);
+});
