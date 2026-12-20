@@ -1,0 +1,49 @@
+/** QUALEXA DEVI — workflow d'approbation AQ par rubrique.
+ * Prototype local : la signature et les habilitations doivent être raccordées à CORE
+ * avant tout usage réglementé.
+ */
+export const DEVIATION_APPROVAL_SECTIONS = Object.freeze([
+  {key:"risk",label:"Évaluation du risque"},
+  {key:"containment",label:"Actions immédiates"},
+  {key:"impact",label:"Évaluation d’impact"},
+  {key:"investigation",label:"Investigation et causes"},
+  {key:"effectiveness",label:"Vérification de l’efficacité"},
+  {key:"actionPlan",label:"Plan d’action"}
+]);
+const clean=v=>String(v??"").trim();
+export function submitSectionApproval(dossier,sectionKey,{actor,rationale,at=new Date().toISOString()}={}){
+ const section=DEVIATION_APPROVAL_SECTIONS.find(x=>x.key===sectionKey);
+ if(!section)throw new Error("Rubrique d’approbation inconnue.");
+ if(!clean(actor)||!clean(rationale))throw new Error("Auteur et justification de soumission obligatoires.");
+ const d=structuredClone(dossier);d.approvals??={};d.approvalHistory??={};
+ const prior=d.approvals[sectionKey];
+ if(prior?.status==="En attente AQ")throw new Error("Cette rubrique est déjà en attente d’approbation AQ.");
+ const record={sectionKey,label:section.label,status:"En attente AQ",submittedBy:clean(actor),submittedAt:at,rationale:clean(rationale),decision:null};
+ d.approvals[sectionKey]=record;(d.approvalHistory[sectionKey]??=[]).push(structuredClone(record));
+ d.updatedAt=at;d.history??=[];d.history.push({at,action:"SECTION_SUBMITTED_FOR_AQ",actor:clean(actor),details:section.label});
+ return d;
+}
+export function decideSectionApproval(dossier,sectionKey,{decision,approver,comment,at=new Date().toISOString()}={}){
+ if(!["Approuvée","Rejetée","Complément requis"].includes(decision))throw new Error("Décision AQ invalide.");
+ if(!clean(approver)||!clean(comment))throw new Error("Approbateur AQ et commentaire obligatoires.");
+ const d=structuredClone(dossier),record=d.approvals?.[sectionKey];
+ if(!record||record.status!=="En attente AQ")throw new Error("Aucune soumission en attente pour cette rubrique.");
+ record.status=decision;record.decision={decision,by:clean(approver),at,comment:clean(comment)};
+ const history=d.approvalHistory?.[sectionKey]||[];const latest=[...history].reverse().find(x=>x.submittedAt===record.submittedAt);
+ if(latest){latest.status=decision;latest.decision=structuredClone(record.decision)}
+ d.updatedAt=at;d.history??=[];d.history.push({at,action:"SECTION_AQ_"+decision.toUpperCase().replaceAll(" ","_"),actor:clean(approver),details:record.label+" — "+clean(comment)});
+ return d;
+}
+export function canCloseDeviation(dossier){
+ const missing=DEVIATION_APPROVAL_SECTIONS.filter(s=>dossier?.approvals?.[s.key]?.status!=="Approuvée").map(s=>s.label);
+ return {allowed:missing.length===0,missing};
+}
+export function closeDeviation(dossier,{actor,comment,at=new Date().toISOString()}={}){
+ const check=canCloseDeviation(dossier);
+ if(!check.allowed)throw new Error("Clôture impossible. Approbations AQ manquantes : "+check.missing.join(", ")+".");
+ if(!clean(actor)||!clean(comment))throw new Error("Responsable AQ et justification de clôture obligatoires.");
+ if(dossier.status==="Clôturée")throw new Error("Cette déviation est déjà clôturée.");
+ const d=structuredClone(dossier);d.status="Clôturée";d.stage="Clôturée";d.closedAt=at;d.closedBy=clean(actor);d.closure={closedAt:at,closedBy:clean(actor),comment:clean(comment)};
+ d.updatedAt=at;d.history??=[];d.history.push({at,action:"DEVIATION_CLOSED",actor:clean(actor),details:clean(comment)});
+ return d;
+}
