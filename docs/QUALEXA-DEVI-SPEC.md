@@ -210,3 +210,15 @@ Le prototype local comprend une première interface de navigation, déclaration 
 
 ### Limites 1.23
 - Le hachage léger fourni est un contrôle de cohérence local, pas une protection cryptographique ni un audit trail inviolable. Le stockage navigateur reste modifiable. Horodatage de confiance, identité vérifiée, signature électronique, revue périodique et stockage protégé doivent être assurés par CORE / infrastructure validée.
+
+
+## Version 1.24 — Gestion documentaire et archivage
+
+- Registre de documents avec nom, référence, nom de fichier, type MIME, taille, déposant, date, classification, règle de conservation et lien métier.
+- Liens possibles avec déviation, événement, investigation, cause, action, confinement ou évaluation.
+- Gestion des révisions : une nouvelle version conserve l'ancienne et la marque « Remplacé » ; aucune version antérieure n'est supprimée.
+- Statuts : brouillon, en vigueur, remplacé et archivé. Archivage et changements de statut exigent justification et acteur.
+- Filtrage par lien métier et statut.
+
+### Limites 1.24
+- Le module enregistre les métadonnées uniquement. Le stockage binaire sécurisé, antivirus, empreinte cryptographique, contrôle d'accès, signature, conservation légale et archivage électronique pérenne restent à intégrer. Prototype non validé GxP.

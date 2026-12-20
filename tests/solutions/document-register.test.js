@@ -1,0 +1,7 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {registerDocument,updateDocumentStatus,listDocuments} from "../../src/solutions/devi/document-register.js";
+const base=()=>({documents:[],history:[]}),input={name:"Rapport investigation",fileName:"INV-01.pdf",mimeType:"application/pdf",size:1234,reference:"DOC-INV-01",linkType:"Déviation",linkId:"DEV-1",uploadedBy:"AQ",retentionRule:"Selon procédure"};
+test("registre les métadonnées et le lien métier",()=>{const d=registerDocument(base(),input);assert.equal(d.documents[0].linkId,"DEV-1");assert.equal(d.documents[0].revision,1)});
+test("nouvelle révision conserve et remplace l'ancienne",()=>{let d=registerDocument(base(),input);d=registerDocument(d,{...input,fileName:"INV-01-v2.pdf"});assert.equal(d.documents.length,2);assert.equal(d.documents[0].status,"Remplacé");assert.equal(d.documents[1].revision,2)});
+test("archivage justifié et protection du document",()=>{let d=registerDocument(base(),input);assert.throws(()=>updateDocumentStatus(d,d.documents[0].id,{status:"Archivé",actor:"AQ"}),/justification/);d=updateDocumentStatus(d,d.documents[0].id,{status:"Archivé",actor:"AQ",reason:"Conservation échue"});assert.throws(()=>updateDocumentStatus(d,d.documents[0].id,{status:"En vigueur",actor:"AQ",reason:"Réactiver"}),/archivé/)});
+test("filtre les documents liés",()=>{const d=registerDocument(base(),input);assert.equal(listDocuments(d,{linkType:"Déviation",linkId:"DEV-1"}).length,1)});
