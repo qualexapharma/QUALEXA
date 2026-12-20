@@ -61,6 +61,8 @@ export function createDeviationDossier(event, {
     stage: "À compléter",
     status: "À compléter",
     description: String(event.description).trim(),
+    affectedElement: event.affectedElement ?? "",
+    initialClassification: event.initialClassification ?? "À déterminer",
     companyId: event.companyId ?? "",
     structureId: event.structureId ?? "",
     department: event.department ?? "",
