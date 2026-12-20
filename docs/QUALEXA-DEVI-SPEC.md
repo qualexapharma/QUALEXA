@@ -115,3 +115,20 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - Les dispositions de lots sont prises en charge par le modèle métier ; leur gestion détaillée et leur interface dédiée seront approfondies dans les versions suivantes.
 - L'identité, les rôles et les signatures ne sont pas encore raccordés à QUALEXA CORE. L'approbation locale n'est pas une signature électronique réglementaire.
 - Les données demeurent dans le stockage local du navigateur ; aucun usage GxP validé n'est revendiqué.
+
+
+## Version 1.17 — Mesures de confinement
+
+- Référentiel de types de confinement : quarantaine / identification, arrêt d'opération, blocage lot ou équipement, sécurisation, alerte des fonctions concernées, contrôle complémentaire, protection documentaire et autre.
+- Chaque mesure possède une description, un responsable, une échéance, un auteur et un horodatage de création.
+- Les états sont distincts : « À réaliser », « En cours », « Réalisée — vérification requise », « Vérifiée » et « Rejetée ».
+- Le passage à « Réalisée — vérification requise » exige un compte rendu d'exécution ; les preuves peuvent être associées au modèle de données.
+- La vérification est une étape séparée, avec vérificateur, décision « Efficace » ou « Inefficace », commentaire et horodatage. Une mesure inefficace est rejetée et reste visible dans l'historique.
+- Les mesures vérifiées ou rejetées ne peuvent plus être modifiées par les fonctions ordinaires du prototype.
+- Le journal métier conserve les événements de création, démarrage, réalisation et vérification.
+
+### Limites de l'implémentation 1.17
+
+- Les identités sont encore saisies / simulées dans le prototype et ne sont pas contrôlées par CORE ; les preuves sont des métadonnées métier et ne constituent pas encore un dépôt documentaire sécurisé.
+- Les notifications, escalades, signatures électroniques, contrôles d'habilitation et audit trail réglementaire restent à développer.
+- Aucun blocage réel d'un lot ou d'un équipement n'est transmis à un ERP / MES ; DEVI ne réalise aucune action opérationnelle externe automatiquement.
