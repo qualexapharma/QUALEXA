@@ -135,12 +135,9 @@ let activeBusinessEventId=null,businessEndOperationId=null;
   }
   function businessValuesHtml(op){
     const fields=Array.isArray(op.register_fields_snapshot)?op.register_fields_snapshot:[];
-    if(!fields.length)return '<span class="muted">—</span>';
-    return fields.map(f=>{
-      const value=op[f.key];
-      const display=f.type==="checkbox"?(value?"Oui":"Non"):f.type==="datetime-local"?(value?fmt(value):"—"):(value===null||value===undefined||value===""?"—":String(value));
-      return `<div><b>${esc(f.label)} :</b> ${esc(display)}</div>`;
-    }).join("");
+    const inventory=op.inventory_kind?'<div><b>Article :</b> '+esc(op.article_code+" – "+op.article_designation)+'</div><div><b>Unité :</b> '+esc(op.article_unit)+'</div><div><b>Stock avant :</b> '+esc(inventoryFormat(op.inventory_stock_before))+" "+esc(op.article_unit)+'</div><div><b>Stock restant actuel :</b> '+esc(inventoryFormat(inventoryStock(op.inventory_kind,op.article_id)))+" "+esc(op.article_unit)+'</div>':"";
+    if(!fields.length)return inventory||'<span class="muted">—</span>';
+    return inventory+fields.map(f=>{const value=op[f.key];const display=f.type==="checkbox"?(value?"Oui":"Non"):f.type==="datetime-local"?(value?fmt(value):"—"):(value===null||value===undefined||value===""?"—":String(value));return '<div><b>'+esc(f.label)+' :</b> '+esc(display)+'</div>';}).join("");
   }
   function eventsDate(value){return value?fmt(value):"—";}
   function recomputeBusinessOperationStatus(operation){
