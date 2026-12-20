@@ -1,3 +1,9 @@
+## Version 9.42
+
+- Correction du branchement entre le portail modulaire et le runtime historique E-Logbook : exposition explicite de `window.enterElogbook`.
+- Le bouton « Ouvrir E-Logbook » appelle désormais explicitement le point d’entrée historique après chargement du runtime.
+- Ajout d’un message d’erreur console explicite si le point d’entrée n’est pas disponible.
+
 ## Version 9.41
 
 - La déclaration de fin reçoit désormais le prochain identifiant séquentiel normal du même registre, via le compteur commun des opérations (même format que toute nouvelle déclaration).
