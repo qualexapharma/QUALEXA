@@ -216,3 +216,18 @@ test("audit service supports explicit actor attribution and propagates failed pe
   assert.equal(database.audit_events[0].company_id, "c1");
   assert.equal(database.audit_events[0].department, "Production");
 });
+
+test("local database adapter never overwrites an unreadable legacy backup", () => {
+  const corrupted = "{not-valid-json";
+  const storage = memoryStorage({ elogbook_local_gmp_v3: corrupted });
+  const adapter = createLocalDatabase({
+    storage,
+    adminSeed: { id: "local-admin", username: "admin", role: "global_admin" }
+  });
+
+  const loaded = adapter.load();
+  assert.equal(loaded.users[0].id, "local-admin");
+  assert.equal(adapter.getLastLoadError().code, "DATABASE_JSON_INVALID");
+  assert.equal(storage.getItem("elogbook_local_gmp_v3"), corrupted);
+  assert.equal(storage.getItem("elogbook_local_gmp_v2"), null);
+});
