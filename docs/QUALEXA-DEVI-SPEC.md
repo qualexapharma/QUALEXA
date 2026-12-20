@@ -146,3 +146,18 @@ Le prototype local comprend une première interface de navigation, déclaration 
 ### Limites 1.18
 - L’interface présente des cartes structurées et des branches liées ; l’édition graphique avancée, l’export PDF des diagrammes, les pièces jointes sécurisées et les signatures CORE restent à développer.
 - Stockage local du navigateur ; prototype non validé GxP.
+
+
+## Version 1.19 — Causes, preuves et conclusion RCA
+
+- Types : cause racine, cause contributive, facteur aggravant ou cause non retenue.
+- Statuts : potentielle, en cours d’investigation, confirmée ou rejetée. Une cause ne peut pas être créée directement comme confirmée.
+- Chaque cause peut être reliée à plusieurs preuves ; chaque preuve conserve référence, description, source, auteur et horodatage.
+- La confirmation exige au moins une preuve liée et une justification ; le rejet exige également une justification.
+- Plusieurs causes racines et contributives peuvent être confirmées.
+- La conclusion RCA conserve son auteur, sa date et les identifiants des causes confirmées qui la soutiennent.
+- La conclusion est refusée sans cause confirmée ou si une cause confirmée ne possède pas de preuve et de justification.
+
+### Limites 1.19
+- Les preuves sont actuellement des métadonnées/références ; le dépôt binaire sécurisé, l’intégrité documentaire et la signature CORE restent à intégrer.
+- Prototype local non validé GxP.

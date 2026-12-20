@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {addCause,linkCauseEvidence,updateCauseStatus,validateRcaConclusion} from "../../src/solutions/devi/causes.js";
+const base=()=>({number:"DEV-2026-1",causes:[],history:[]});
+test("cause créée potentielle",()=>{const d=addCause(base(),{description:"Défaillance sonde",actor:"AQ"});assert.equal(d.causes[0].status,"Potentielle")});
+test("confirmation impossible sans preuve",()=>{const d=addCause(base(),{description:"Hypothèse",actor:"AQ"});assert.throws(()=>updateCauseStatus(d,d.causes[0].id,{status:"Confirmée",justification:"Cause probable",actor:"AQ"}),/preuve/)});
+test("preuve et justification permettent confirmation",()=>{let d=addCause(base(),{description:"Sonde hors tolérance",type:"Cause racine",actor:"AQ"});const id=d.causes[0].id;d=linkCauseEvidence(d,id,{reference:"CAL-44",description:"Certificat de calibration non conforme."},{actor:"AQ"});d=updateCauseStatus(d,id,{status:"Confirmée",justification:"La preuve objective relie la sonde à l'écart.",actor:"AQ"});assert.equal(d.causes[0].status,"Confirmée")});
+test("rejet exige justification",()=>{const d=addCause(base(),{description:"Hypothèse",actor:"AQ"});assert.throws(()=>updateCauseStatus(d,d.causes[0].id,{status:"Rejetée",actor:"AQ"}),/justification/)});
+test("conclusion RCA exige une cause confirmée",()=>{const d=addCause(base(),{description:"Hypothèse",actor:"AQ"});assert.throws(()=>validateRcaConclusion(d,{conclusion:"Analyse terminée",actor:"AQ"}),/cause confirmée/)});
+test("plusieurs causes racines confirmées sont conservées",()=>{let d=base();for(const desc of ["Cause A","Cause B"]){d=addCause(d,{description:desc,type:"Cause racine",actor:"AQ"});const id=d.causes.at(-1).id;d=linkCauseEvidence(d,id,{reference:"DOC-"+id,description:"Preuve objective."},{actor:"AQ"});d=updateCauseStatus(d,id,{status:"Confirmée",justification:"Lien causal démontré.",actor:"AQ"});}d=validateRcaConclusion(d,{conclusion:"Deux causes racines confirmées.",actor:"AQ"});assert.equal(d.rcaConclusion.confirmedCauseIds.length,2)});
