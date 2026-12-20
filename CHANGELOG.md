@@ -1,3 +1,9 @@
+## Version 9.35
+
+- Remplacement des boîtes de dialogue natives `prompt()` lors de la création d’un article par une fenêtre de saisie intégrée à QUALEXA E-Logbook.
+- Le formulaire regroupe la désignation, la référence / le numéro de lot, l’unité de gestion, la quantité initiale et la structure de rattachement, avec contrôles des champs obligatoires et de la quantité.
+- La création conserve la génération automatique du code article, l’audit trail et le calcul du stock à partir du stock initial et des mouvements vérifiés AQ.
+
 ## Version 9.34
 
 - Ajout des catalogues distincts des réactifs et des pièces de rechange, avec création préalable des articles et stock initial.
