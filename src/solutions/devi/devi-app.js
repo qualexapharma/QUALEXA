@@ -5,7 +5,7 @@ import {IMPACT_DOMAINS, IMPACT_STATUSES, assessImpact, approveImpactAssessment} 
 import {CONTAINMENT_TYPES, addContainmentMeasure, updateContainmentMeasure, verifyContainmentMeasure} from "./containment.js";
 import {INVESTIGATION_METHODS, createInvestigation, addInvestigationEntry, updateInvestigation} from "./investigation-tools.js";
 import {CAUSE_STATUSES, CAUSE_TYPES, addCause, linkCauseEvidence, updateCauseStatus, validateRcaConclusion} from "./causes.js";
-import {createAction, updateAction} from "./actions.js";
+import {ACTION_TYPES, createAction, updateAction} from "./actions.js";
 import {validateRiskConfiguration} from "./aq-configuration.js";
 import {EFFECTIVENESS_METHODS, createEffectivenessCheck, concludeEffectivenessCheck} from "./effectiveness.js";
 const KEY="qualexa.devi.local.v1";
