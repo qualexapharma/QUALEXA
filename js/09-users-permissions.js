@@ -39,7 +39,6 @@ function migrateEntryStructureIds(){
     if(maxDays>0){
       const calculatedExpiry=new Date(baseline);
       calculatedExpiry.setDate(calculatedExpiry.getDate()+maxDays);
-      calculatedExpiry.setHours(23,59,59,999);
       const configuredExpiry=equipment.clean_valid_until?new Date(equipment.clean_valid_until):calculatedExpiry;
       expiry=Number.isNaN(+configuredExpiry)?calculatedExpiry:new Date(Math.min(+configuredExpiry,+calculatedExpiry));
     }
