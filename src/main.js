@@ -109,7 +109,11 @@ export async function startQualexa() {
   if (window.__QUALEXA_LEGACY_RUNTIME_STARTED__) return;
   window.__QUALEXA_LEGACY_RUNTIME_STARTED__ = true;
   try {
+    // Prépare les routes des modules avant le runtime historique : DEVI reste
+    // accessible depuis le portail même si un composant legacy échoue ensuite.
+    renderModuleWorkspace();
     await loadLegacyRuntime();
+    // Le second appel est sans effet grâce au garde modulePagesReady.
     renderModuleWorkspace();
     document.documentElement.dataset.qualexaRuntime = "ready";
   } catch (error) {

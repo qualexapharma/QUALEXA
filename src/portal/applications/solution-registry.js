@@ -4,7 +4,7 @@
  */
 export const SOLUTIONS = Object.freeze([
   { id: "elogbook", name: "QUALEXA E-LOGBOOK", code: "EL", description: "Registres électroniques, traçabilité des événements sur les équipements et suivi des opérations.", status: "legacy-active", route: "elogbook" },
-  { id: "devi", name: "QUALEXA DEVI", code: "DV", description: "Déviations, investigations et analyses des causes.", status: "planned", route: "devi" },
+  { id: "devi", name: "QUALEXA DEVI", code: "DV", description: "Déviations, investigations et analyses des causes.", status: "active", route: "devi" },
   { id: "capa", name: "QUALEXA CAPA", code: "CP", description: "Actions correctives, préventives et efficacité.", status: "planned", route: "capa" },
   { id: "riski", name: "QUALEXA RISKI", code: "RK", description: "Gestion des risques qualité.", status: "planned", route: "riski" },
   { id: "qa-academy", name: "QUALEXA QA ACADEMY", code: "QA", description: "Formation et développement des compétences qualité.", status: "planned", route: "qa-academy" },

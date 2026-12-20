@@ -18,7 +18,7 @@ export function renderSolutionCatalogue(container, { onSelect = () => {} } = {})
     description.textContent = solution.description;
     const status = document.createElement("span");
     status.className = "qx-solution-status";
-    status.textContent = solution.status === "legacy-active" ? "Version historique disponible" : "En préparation";
+    status.textContent = solution.status === "legacy-active" ? "Version historique disponible" : solution.status === "active" ? "Prototype accessible" : "En préparation";
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Ouvrir";
