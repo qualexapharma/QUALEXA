@@ -155,16 +155,76 @@
     if(eq.equipment_type!=="measurement")delete d.measured_value;
     if(["Hors service","En maintenance","En attente de qualification"].includes(eq.status)&&["Pesée","Fabrication","Conditionnement","Utilisation équipement","Utilisation instrument CQ"].includes(d.type)){toast("Opération bloquée : équipement "+eq.status.toLowerCase()+".");return;}
     delete d.attachment_file;delete d.actual_performed_at;const file=$("attachmentFile").files[0];let attachment=activeEntry?.attachment||null;if(file){if(file.size>MAX_FILE){toast("Fichier trop volumineux : taille maximale 1 Mo.");return;}try{attachment=await storeAttachmentFile(file);}catch(error){toast("Pièce jointe non enregistrée : "+error.message);return;}}
-    const startISO=start.toISOString(),endISO=end?end.toISOString():null,qaDeclaration=isQA();const item={id:localId(),operation_code:nextOperationCode(enteredAt,eq.company_id||currentUser.company_id||db.companies[0].id),...d,operation_completed:completed,operation_duration_minutes:completed?durationMinutes:null,realizer_name:currentUser.full_name,department:eq.department,equipment_code:eq.code,equipment_name:eq.name,equipment_type:eq.equipment_type||"process",performed_at:startISO,operation_start_at:startISO,operation_end_at:endISO,declaration_at:new Date(d.declaration_at||enteredAt).toISOString(),actual_performed_at:startISO,late_entry:late,late_justification:d.late_justification||"",system_entered_at:enteredAt.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,created_by_id:currentUser.id,created_by_name:currentUser.full_name,created_at:enteredAt.toISOString(),cleaning_subtype:d.cleaning_subtype||"",company_id:eq.company_id||currentUser.company_id||db.companies[0].id,structure_id:eq.structure_id,status:"Brouillon",workflow_stage:"realization",verification_exempt:false,equipment_status_before:eq.status,attachment};
+    const startISO=start.toISOString(),endISO=end?end.toISOString():null,qaDeclaration=isQA();const item={id:localId(),operation_code:nextOperationCode(enteredAt,eq.company_id||currentUser.company_id||db.companies[0].id),declaration_kind:completed?"operation_complete":"operation_in_progress",...d,operation_completed:completed,operation_duration_minutes:completed?durationMinutes:null,realizer_name:currentUser.full_name,department:eq.department,equipment_code:eq.code,equipment_name:eq.name,equipment_type:eq.equipment_type||"process",performed_at:startISO,operation_start_at:startISO,operation_end_at:endISO,declaration_at:new Date(d.declaration_at||enteredAt).toISOString(),actual_performed_at:startISO,late_entry:late,late_justification:d.late_justification||"",system_entered_at:enteredAt.toISOString(),declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,created_by_id:currentUser.id,created_by_name:currentUser.full_name,created_at:enteredAt.toISOString(),cleaning_subtype:d.cleaning_subtype||"",company_id:eq.company_id||currentUser.company_id||db.companies[0].id,structure_id:eq.structure_id,status:"Brouillon",workflow_stage:"realization",verification_exempt:false,equipment_status_before:eq.status,attachment};
     if(d.type==="Nettoyage équipement") {const previous=previousProductFor(eq.id,startISO);item.previous_product=previous?.product||"";item.previous_batch=previous?.batch||"";item.previous_operation_id=previous?.id||null;if($("changePreviousProduct").checked){const reason=$("previousProductOverrideReason").value.trim();if(!reason||!$("previousProductOverrideName").value.trim()){toast("Le nom du produit précédent et la justification du changement sont obligatoires.");return;}item.previous_product=$("previousProductOverrideName").value.trim();item.previous_batch=$("previousProductOverrideBatch").value.trim();item.previous_product_override=true;item.previous_product_override_reason=reason;item.previous_product_override_by=currentUser.full_name;item.previous_product_override_at=enteredAt.toISOString();}}
     item.equipment_status_to_apply=d.final_status&&d.final_status!=="Sans objet"?d.final_status:null;
     item.cleaning_status="En attente de vérification AQ";
     
     db.entries.unshift(item);
     audit("INSERT","entries",item.id,`Déclaration ${item.type} – ${item.department} – ${item.batch||"sans lot"}${item.measured_value?" – valeur mesurée : "+item.measured_value:""}`,null,{...item,attachment:item.attachment?{name:item.attachment.name,size:item.attachment.size}:null});$("entryDialog").close();form.reset();refreshAll();if(qaDeclaration){toast("Déclaration AQ enregistrée. Confirme la signature de réalisation.");openSignature(item.id,"realize");}else toast("Opération déclarée. Signature du réalisateur requise.");}
+  // =====================================================================
+  // CYCLE DE VIE D'UNE OPÉRATION NON TERMINÉE / DÉCLARATION DE FIN
+  // Codifications : operation_in_progress = déclaration initiale ; operation_end = déclaration de fin distincte.
+  // Règle ALCOA : la déclaration initiale n'est jamais mise à jour par la déclaration de fin.
+  // =====================================================================
+  const OPERATION_DECLARATION_KIND=Object.freeze({IN_PROGRESS:"operation_in_progress",END:"operation_end"});
   let finishingEntryId=null;
-  function openFinishOperationDialog(id){const e=db.entries.find(x=>x.id===id);if(!e||!canSeeEntry(e)||e.operation_completed!==false||e.status==="Annulé"||db.entries.some(x=>x.parent_entry_id===e.id&&x.declaration_kind==="operation_end"&&!x.deleted)){toast("La déclaration de fin n’est pas disponible pour cette opération.");return;}if(currentUser.role!=="collaborator"){toast("La déclaration de fin est réservée à un collaborateur habilité.");return;}finishingEntryId=id;$("finishOperationInfo").textContent=e.operation_code+" · "+e.equipment_code+" · "+e.type+" · Début : "+fmt(e.operation_start_at||e.performed_at);$("finishOperationForm").reset();$("finishOperationAt").value=toLocalInputValue(new Date());$("finishOperationDialog").showModal();}
-  function submitFinishOperation(ev){ev.preventDefault();const parent=db.entries.find(x=>x.id===finishingEntryId),raw=$("finishOperationAt").value;if(!parent||!canSeeEntry(parent)||!raw)return;const end=new Date(raw),start=new Date(parent.operation_start_at||parent.performed_at);if(Number.isNaN(+end)||end<start||end>new Date()){toast("La date et l’heure de fin doivent être comprises entre le début et maintenant.");return;}if(db.entries.some(x=>x.parent_entry_id===parent.id&&x.declaration_kind==="operation_end"&&!x.deleted)){toast("Une déclaration de fin existe déjà pour cette opération.");return;}const now=new Date(),child={...parent,id:localId(),operation_code:parent.operation_code+"-F01",parent_entry_id:parent.id,declaration_kind:"operation_end",operation_completed:true,operation_end_at:end.toISOString(),operation_duration_minutes:Math.round((end-start)/60000),performed_at:parent.performed_at,realizer_name:currentUser.full_name,created_by_id:currentUser.id,created_by_name:currentUser.full_name,declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,created_at:now.toISOString(),system_entered_at:now.toISOString(),declaration_at:now.toISOString(),realization_signed_at:null,realization_signed_by:null,realization_signed_by_id:null,realization_comment:"",verified_at:null,verified_by:null,verified_by_id:null,verification_comment:"",verified_by_qa_at:null,verified_by_qa:null,verified_by_qa_id:null,qa_comment:"",status:"Brouillon",workflow_stage:"realization",verification_exempt:false,attachment:null,attachment_ref:"",late_entry:false,late_justification:""};db.entries.unshift(child);audit("DECLARE_OPERATION_END","entries",child.id,"Déclaration de fin de "+parent.operation_code+" par "+currentUser.full_name,{parent_entry_id:parent.id},{...child},"Déclaration distincte liée à l’opération initiale.");saveDB();$("finishOperationDialog").close();refreshAll();toast("Déclaration de fin créée. Confirme maintenant ta signature.");openSignature(child.id,"realize");finishingEntryId=null;}
+
+  // OP-... : déclaration initiale. Les champs de fin restent non renseignés ; "En cours" est une valeur d'affichage.
+  function isInitialOperationInProgress(entry){
+    return !!entry&&(entry.declaration_kind===OPERATION_DECLARATION_KIND.IN_PROGRESS||entry.operation_completed===false)&&!entry.parent_entry_id;
+  }
+
+  // OP-...-F01 : déclaration de fin indépendante, reliée à l'initiale par parent_entry_id.
+  function openFinishOperationDialog(id){
+    const entry=db.entries.find(x=>x.id===id);
+    if(!entry||!canSeeEntry(entry)||!isInitialOperationInProgress(entry)||entry.status==="Annulé"||
+      db.entries.some(x=>x.parent_entry_id===entry.id&&x.declaration_kind===OPERATION_DECLARATION_KIND.END&&!x.deleted)){
+      toast("La déclaration de fin n’est pas disponible pour cette opération.");return;
+    }
+    if(currentUser.role!=="collaborator"){toast("La déclaration de fin est réservée à un collaborateur habilité.");return;}
+    finishingEntryId=id;
+    $("finishOperationInfo").textContent=entry.operation_code+" · "+entry.equipment_code+" · "+entry.type+" · Début : "+fmt(entry.operation_start_at||entry.performed_at);
+    $("finishOperationForm").reset();
+    $("finishOperationAt").value=toLocalInputValue(new Date());
+    $("finishOperationDialog").showModal();
+  }
+
+  // Création de OP-...-F01 : aucune propriété de la déclaration initiale n'est modifiée.
+  function submitFinishOperation(ev){
+    ev.preventDefault();
+    const parent=db.entries.find(x=>x.id===finishingEntryId),raw=$("finishOperationAt").value;
+    if(!parent||!canSeeEntry(parent)||!isInitialOperationInProgress(parent)||!raw)return;
+    const end=new Date(raw),start=new Date(parent.operation_start_at||parent.performed_at);
+    if(Number.isNaN(+end)||end<start||end>new Date()){
+      toast("La date et l’heure de fin doivent être comprises entre le début et maintenant.");return;
+    }
+    if(db.entries.some(x=>x.parent_entry_id===parent.id&&x.declaration_kind===OPERATION_DECLARATION_KIND.END&&!x.deleted)){
+      toast("Une déclaration de fin existe déjà pour cette opération.");return;
+    }
+    const now=new Date();
+    const child={
+      ...parent,id:localId(),operation_code:parent.operation_code+"-F01",
+      parent_entry_id:parent.id,declaration_kind:OPERATION_DECLARATION_KIND.END,
+      operation_completed:true,operation_end_at:end.toISOString(),
+      operation_duration_minutes:Math.round((end-start)/60000),
+      performed_at:parent.performed_at,realizer_name:currentUser.full_name,
+      created_by_id:currentUser.id,created_by_name:currentUser.full_name,
+      declared_by_id:currentUser.id,declared_by_name:currentUser.full_name,
+      created_at:now.toISOString(),system_entered_at:now.toISOString(),declaration_at:now.toISOString(),
+      realization_signed_at:null,realization_signed_by:null,realization_signed_by_id:null,realization_comment:"",
+      verified_at:null,verified_by:null,verified_by_id:null,verification_comment:"",
+      verified_by_qa_at:null,verified_by_qa:null,verified_by_qa_id:null,qa_comment:"",
+      status:"Brouillon",workflow_stage:"realization",verification_exempt:false,
+      attachment:null,attachment_ref:"",late_entry:false,late_justification:""
+    };
+    db.entries.unshift(child);
+    audit("DECLARE_OPERATION_END","entries",child.id,"Déclaration de fin "+child.operation_code+" liée à "+parent.operation_code,
+      {parent_entry_id:parent.id},{...child},"Déclaration distincte ; déclaration initiale conservée sans modification.");
+    saveDB();$("finishOperationDialog").close();refreshAll();
+    toast("Déclaration de fin créée. Confirme maintenant ta signature.");
+    openSignature(child.id,"realize");finishingEntryId=null;
+  }
   function readFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
   function canSignRealization(entry){
     const policy=window.QUALEXA_OPERATION_WORKFLOW_POLICY?.canSignRealization;
