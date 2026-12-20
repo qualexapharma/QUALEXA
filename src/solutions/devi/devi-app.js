@@ -215,6 +215,73 @@ function approveIncidentClosure(id,root){
  const e=db.events.find(x=>x.id===i.eventId);if(e)e.status="Clôturé — non-déviation";
  save("INCIDENT_CLOSURE_APPROVED",i.number);render(root,"incidents");
 }
+
+function organizeDeviationSections(dialog){
+ const detailRoot=dialog.querySelector(".dv-detail");
+ if(!detailRoot||detailRoot.querySelector(".dv-detail-layout"))return;
+ const children=[...detailRoot.children];
+ const firstHeading=children.findIndex(node=>node.tagName==="H3");
+ if(firstHeading<0)return;
+ const intro=document.createElement("div");
+ intro.className="dv-detail-intro";
+ children.slice(0,firstHeading).forEach(node=>intro.append(node));
+ const layout=document.createElement("div");
+ layout.className="dv-detail-layout";
+ const sidebar=document.createElement("nav");
+ sidebar.className="dv-detail-sidebar";
+ sidebar.setAttribute("aria-label","Rubriques du dossier de déviation");
+ const content=document.createElement("div");
+ content.className="dv-detail-sections";
+ const labels=[
+  {title:"Évaluation de risque",icon:"01"},
+  {title:"Actions immédiates",icon:"02"},
+  {title:"Évaluation d’impact",icon:"03"},
+  {title:"Investigation et causes",icon:"04"},
+  {title:"Vérification de l’efficacité",icon:"05"}
+ ];
+ let current=null,index=-1;
+ for(const node of children.slice(firstHeading)){
+  if(node.tagName==="HR")continue;
+  if(node.tagName==="H3"){
+   index++;
+   current=document.createElement("section");
+   current.className="dv-detail-section"+(index===0?" active":"");
+   current.id="dv-detail-section-"+index;
+   current.setAttribute("aria-labelledby",current.id+"-title");
+   node.id=current.id+"-title";
+   current.append(node);
+   content.append(current);
+   const button=document.createElement("button");
+   button.type="button";
+   button.className="dv-detail-tab"+(index===0?" active":"");
+   button.dataset.section=index;
+   button.innerHTML='<span>'+labels[index].icon+'</span><b>'+labels[index].title+'</b>';
+   button.setAttribute("aria-controls",current.id);
+   button.setAttribute("aria-current",index===0?"step":"false");
+   sidebar.append(button);
+  }else if(current){
+   current.append(node);
+  }
+ }
+ const headings=[...content.querySelectorAll(".dv-detail-section h3")];
+ headings.forEach((heading,i)=>{const label=labels[i];if(label)heading.textContent=label.title});
+ layout.append(sidebar,content);
+ detailRoot.append(intro,layout);
+ sidebar.addEventListener("click",event=>{
+  const button=event.target.closest("[data-section]");
+  if(!button)return;
+  const selected=button.dataset.section;
+  sidebar.querySelectorAll(".dv-detail-tab").forEach(tab=>{
+   const active=tab===button;
+   tab.classList.toggle("active",active);
+   tab.setAttribute("aria-current",active?"step":"false");
+  });
+  content.querySelectorAll(".dv-detail-section").forEach(section=>{
+   section.classList.toggle("active",section.id==="dv-detail-section-"+selected);
+  });
+ });
+}
+
 function detail(id,root){
  const d=db.deviations.find(x=>x.id===id);if(!d)return;
  const opts=k=>db.grid.scales[k].map(x=>'<option value="'+x.value+'">'+x.value+' — '+esc(x.label)+'</option>').join("");
@@ -222,6 +289,7 @@ function detail(id,root){
  // L'évaluation et l’approbation AQ sont deux opérations séparées :
  // l’auteur de la cotation documente G/O/D, puis une validation distincte est requise.
  dialog.innerHTML='<div class="dv-dialog-inner"><button class="dv-close" aria-label="Fermer">×</button><div class="dv-detail"><span class="dv-kicker">DOSSIER DE DÉVIATION</span><h2>'+esc(d.number)+'</h2><p>'+esc(d.description)+'</p><p class="dv-muted">Élément concerné : '+esc(d.affectedElement||"Non précisé")+' · Classification initiale : '+esc(d.initialClassification||"À déterminer")+' · Acceptation AQ : '+esc(dateLabel(d.aqAcceptedAt))+'</p><div class="dv-callout"><b>Classification finale</b><p>'+esc(d.riskValidated?(d.finalClassification||d.risk?.severity||"À déterminer"):"En attente de validation AQ du risque")+'</p><small>La classe finale est déterminée par le NPR G × O × D après validation AQ.</small></div><h3>Évaluation G × O × D</h3><p class="dv-muted">G : gravité · O : occurrence · D : difficulté de détection. Une valeur D élevée signifie que l’anomalie est plus difficile à détecter.</p><div class="dv-detail-grid"><label>Gravité G<select id="dv-g">'+opts("G")+'</select></label><label>Occurrence O<select id="dv-o">'+opts("O")+'</select></label><label>Détectabilité D<select id="dv-d">'+opts("D")+'</select></label></div><div class="dv-form-grid"><label>Justification G *<select id="dv-rg"><option value="">Sélectionner…</option><option>Impact potentiel sur le patient</option><option>Impact sur la qualité du produit</option><option>Impact réglementaire ou BPF</option><option>Impact sur la continuité du procédé</option><option>Autre justification documentée</option></select></label><label>Justification O *<select id="dv-ro"><option value="">Sélectionner…</option><option>Première occurrence connue</option><option>Événement rare</option><option>Événement déjà observé</option><option>Récurrence documentée</option><option>Tendance défavorable identifiée</option><option>Autre justification documentée</option></select></label><label>Justification D *<select id="dv-rd"><option value="">Sélectionner…</option><option>Détection automatique et immédiate</option><option>Contrôle systématique avant étape suivante</option><option>Contrôle périodique</option><option>Détection aléatoire</option><option>Absence de contrôle détectif adapté</option><option>Autre justification documentée</option></select></label><input type="hidden" id="dv-risk-author"></div><div id="dv-result" class="dv-risk-result">Cotation à calculer</div><button class="dv-btn dv-btn-primary" id="dv-risk-save">Enregistrer l’évaluation du risque</button><div id="dv-risk-approval" class="dv-callout"></div><hr><h3>Actions immédiates</h3><p class="dv-muted">Actions prises sans délai pour maîtriser la situation. Plusieurs actions peuvent être enregistrées séparément.</p><div class="dv-callout"><b>Actions immédiates enregistrées : '+(d.containment?.length||0)+'</b><br>'+((d.containment||[]).map(m=>esc(m.type)+" — "+esc(m.status)+" · "+esc(m.owner)+" · échéance "+esc(m.dueDate)).join("<br>")||"Aucune action immédiate.")+'</div><form id="dv-containment-form" class="dv-form"><div class="dv-form-grid"><label>Type<select name="type">'+CONTAINMENT_TYPES.map(x=>'<option>'+x+'</option>').join("")+'</select></label><label>Responsable<input name="ownerSearch" list="dv-company-users" placeholder="Rechercher un utilisateur…" required><datalist id="dv-company-users">'+userOptions()+'</datalist></label><label>Échéance<input name="dueDate" type="date" required></label><label class="dv-span-2">Description de l’action (facultative)<input name="description" placeholder="Précision utile sur l’action immédiate"></label></div><button class="dv-btn dv-btn-primary">Ajouter l’action immédiate</button></form><div id="dv-containment-list"></div><hr><h3>Évaluation d’impact</h3><p class="dv-muted">Chaque domaine doit être qualifié. « À déterminer » reste distinct de « Aucun impact ». Toute décision de disposition de lot doit être justifiée et approuvée selon les habilitations applicables ; cette interface ne libère aucun lot automatiquement.</p><div id="dv-impact-fields" class="dv-form-grid">'+IMPACT_DOMAINS.map(domain=>{const entry=d.impactAssessment?.domains?.[domain.id]||{};return '<label class="dv-span-2">'+esc(domain.label)+'<select data-impact-status="'+domain.id+'">'+IMPACT_STATUSES.map(status=>'<option'+(entry.status===status?' selected':'')+'>'+status+'</option>').join("")+'</select><textarea data-impact-comment="'+domain.id+'" rows="2" placeholder="Commentaire / justification">'+esc(entry.comment||"")+'</textarea></label>'}).join("")+'</div><label>Conclusion générale AQ<textarea id="dv-impact-rationale" rows="3">'+esc(d.impactAssessment?.rationale||"")+'</textarea></label><label>Évaluateur AQ<input id="dv-impact-author" value="'+esc(d.impactAssessment?.assessedBy||"")+'"></label><button class="dv-btn dv-btn-primary" id="dv-impact-save">Enregistrer l’évaluation d’impact</button><div id="dv-impact-approval" class="dv-callout"></div><hr><h3>Investigation structurée</h3><p class="dv-muted">Outils de collecte et de structuration des hypothèses. Aucun outil ne confirme automatiquement une cause racine.</p><form id="dv-investigation-create" class="dv-form"><div class="dv-form-grid"><label>Méthode d’investigation<select name="methodId">'+INVESTIGATION_METHODS.map(m=>'<option value="'+m.id+'">'+m.label+'</option>').join("")+'</select></label><input type="hidden" name="createdBy"></div><button class="dv-btn dv-btn-primary" type="submit">Créer l’espace d’investigation</button></form><div id="dv-investigation-workspaces"></div><hr><h3>Causes et conclusion de l’investigation</h3><p class="dv-muted">Une hypothèse reste potentielle tant qu’elle n’est pas étayée. Plusieurs causes racines et contributives peuvent être confirmées si chacune dispose de preuves et d’une justification.</p><div id="dv-causes-list"></div><form id="dv-cause-form" class="dv-form"><div class="dv-form-grid"><label>Type<select name="type">'+CAUSE_TYPES.map(x=>'<option>'+x+'</option>').join("")+'</select></label><label>Cause / hypothèse<input name="description" required></label></div><button class="dv-btn dv-btn-primary">Ajouter une cause potentielle</button></form><label>Conclusion RCA<textarea id="dv-rca-conclusion" rows="3">'+esc(d.rcaConclusion?.conclusion||"")+'</textarea></label><input type="hidden" id="dv-rca-author"><button type="button" class="dv-btn dv-btn-secondary" id="dv-rca-save">Enregistrer la conclusion RCA</button><hr><hr><h3>Vérification de l’efficacité</h3><p class="dv-muted">Contrôle distinct de l’exécution : critères, période d’observation et résultats doivent être documentés.</p><div id="dv-effectiveness-list"></div><form id="dv-effectiveness-form" class="dv-form"><div class="dv-form-grid"><label>Action terminée<select name="actionId"><option value="">Sélectionner une action terminée</option></select></label><label>Méthode<select name="method"><option>Revue documentaire</option><option>Observation terrain</option><option>Contrôle / essai</option><option>Analyse de tendance</option><option>Audit ciblé</option><option>Autre</option></select></label><label>Critères<input name="criteria" required></label><label>Période d’observation<input name="observationPeriod" required></label><label>Opérations observées<input name="operationsObserved" type="number" min="1" required></label><label>Résultat attendu<input name="expectedResult" required></label><label>Résultat observé<input name="observedResult" required></label><label>Responsable<input name="owner" required></label></div><button class="dv-btn dv-btn-primary">Enregistrer le contrôle</button></form><!-- Le plan d’action est désormais accessible depuis le registre des déviations. --><form id="dv-action-form" class="dv-form" hidden><div class="dv-form-grid"><label>Type<select name="type"><option>Correction</option><option>Corrective</option><option>Préventive</option><option>Confinement</option></select></label><label>Responsable<input name="owner" required></label><label>Échéance<input name="dueDate" type="date" required></label><label class="dv-span-2">Description<input name="description" required></label></div><button class="dv-btn dv-btn-primary">Ajouter</button></form><p class="dv-muted">Actions enregistrées : '+(d.actions||[]).length+'</p></div></div>';
+ organizeDeviationSections(dialog);
  root.append(dialog);dialog.showModal();$(".dv-close",dialog).onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
 
  const risk=()=>{const r=assessRisk({G:$("#dv-g",dialog).value,O:$("#dv-o",dialog).value,D:$("#dv-d",dialog).value},db.grid,{rationales:{G:$("#dv-rg",dialog).value,O:$("#dv-ro",dialog).value,D:$("#dv-rd",dialog).value},assessedBy:currentActor()});$("#dv-result",dialog).textContent="NPR "+r.npr+" · "+r.severity;return r};
