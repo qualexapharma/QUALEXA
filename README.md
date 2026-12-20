@@ -44,7 +44,7 @@ Neon, Vercel et tout déploiement volontaire restent hors périmètre. Les éven
 
 ## Version applicative de référence
 
-La version applicative actuelle est **9.38**. La numérotation évolue à chaque mise à jour : 9.3 (référence initiale), 9.31, 9.32, 9.33, 9.34, 9.35, 9.36, 9.37, etc. Chaque nouvelle livraison doit être inscrite en tête du CHANGELOG.md et affichée dans l’interface ainsi que dans les métadonnées des exports. Les changements métier de la version 9.3 incluent notamment la centralisation des paramètres de nettoyage par entreprise et structure, la gestion de validité après vérification AQ, les règles de statuts opérationnels, la date de début du suivi nettoyage, le blocage des opérations selon le statut équipement et la modification AQ contrôlée de la validité.
+La version applicative actuelle est **9.39**. La numérotation évolue à chaque mise à jour : 9.3 (référence initiale), 9.31, 9.32, 9.33, 9.34, 9.35, 9.36, 9.37, etc. Chaque nouvelle livraison doit être inscrite en tête du CHANGELOG.md et affichée dans l’interface ainsi que dans les métadonnées des exports. Les changements métier de la version 9.3 incluent notamment la centralisation des paramètres de nettoyage par entreprise et structure, la gestion de validité après vérification AQ, les règles de statuts opérationnels, le démarrage du suivi de validité après nettoyage majeur vérifié AQ, le blocage des opérations selon le statut équipement et la modification AQ contrôlée de la validité.
 
 ## E-Logbook v9.36 — registres directs des réactifs et pièces de rechange
 
