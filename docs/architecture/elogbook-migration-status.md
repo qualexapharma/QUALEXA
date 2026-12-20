@@ -1,64 +1,53 @@
 # État de migration — QUALEXA vers l'architecture globale
 
-Date : 19 décembre 2026  
-Branche : `Local-dev`
+Date de mise à jour : 20 décembre 2026  
+Branche : Local-dev
 
-## Règle impérative de conservation
+## Décision de conservation
 
-Les sources historiques `index.html`, `style.css` et les dix scripts `js/*.js` restent l'application de référence. Aucun ancien fichier n'a été supprimé, déplacé ou débranché. L'interface historique reste le point d'entrée actif.
+Les sources historiques index.html, style.css et les dix scripts js/*.js restent intactes et continuent de constituer l'application opérationnelle de référence. Aucun fichier historique n'est supprimé, déplacé ou débranché. Le point d'entrée historique reste actif : la bascule vers src/main.js n'est pas autorisée tant que la parité fonctionnelle, les tests navigateur et la validation ne sont pas démontrés.
 
-## Fondations globales ajoutées
+## Composants modulaires présents
 
-- `README.md` : présentation du dépôt et des six produits.
-- `docs/architecture/qualexa-global-architecture.md` : responsabilités du Core, Portail, Solutions, Intégrations et Infrastructure.
-- `docs/architecture/qualexa-migration-roadmap.md` : étapes et gates de migration.
-- `src/portal/applications/solution-registry.js` : catalogue des six solutions, E-Logbook marqué version historique disponible et cinq solutions planifiées.
-- `src/portal/applications/portal-bootstrap.js` : rendu DOM sécurisé du catalogue ; les solutions planifiées restent désactivées.
-- `src/main.js` : exports du point d'entrée modulaire, non chargé par l'interface historique.
-- `public/styles/` : styles globaux, thèmes et composants partagés.
-- `src/integrations/contracts/` : règles de contrats et enveloppe JSON Schema d'événement.
-- README de cadrage pour `core/`, `portal/` et `infrastructure/`.
-- `tests/core/solution-registry.test.js` : tests du catalogue ajoutés.
-
-Ces éléments établissent le squelette global et ses règles ; ils ne constituent pas encore le portail final ni une migration métier terminée.
-
-## État des extractions E-Logbook antérieures
-
-| Périmètre | Livrable | État |
+| Domaine | Composants | État |
 |---|---|---|
-| Utilitaires | `src/core/shared-components/formatters.js` | Extrait, non raccordé |
-| Références | `src/core/document-management/reference-service.js` | Extrait, non raccordé |
-| Persistance locale | `src/infrastructure/database/local-database.js` | Adaptateur parallèle, non raccordé |
-| Permissions | `src/core/permissions/permission-service.js` | Extrait, non raccordé |
-| Audit | `src/core/audit-trail/audit-service.js` | Service de base, non raccordé |
-| Signatures | `src/core/signatures/signature-policy.js` | Politique préliminaire, non raccordée |
-| Services métier | `src/solutions/elogbook/services/elogbook-service-boundary.js` | Frontière seulement ; logique métier à migrer |
+| Portail | Catalogue six solutions et rendu des cartes | Catalogue disponible ; cinq solutions non opérationnelles |
+| Core | Formatters, résultats, permissions, service permissions, audit, service audit, politique de signature, événement d'audit | Composants extraits ; raccordement global incomplet |
+| Infrastructure | Adaptateur de base locale historique et store JSON versionné | Adaptateurs disponibles ; le store JSON est distinct du format historique |
+| E-Logbook | Politique workflow, domaine équipement, archive-service, façade applicative, frontière legacy | Logique de domaine partielle ; façade non raccordée à l'interface historique |
+| Intégrations | Bus d'événements et schéma d'enveloppe | Infrastructure de base ; aucun flux métier complet validé |
 
-## Fonctionnalités E-Logbook restant à migrer
+## Façade applicative E-Logbook
 
-- Interface et navigation du module.
-- Gestion des équipements et référentiels.
-- Registre principal et workflow complet.
-- Registres complémentaires.
-- Audit, signatures, utilisateurs, sociétés, structures et habilitations.
-- Paramètres, imports CSV, exports, archivage et restauration.
+Le fichier src/solutions/elogbook/services/elogbook-application.js compose les services de validation/préparation et mutation d'équipement, l'éligibilité des actions du workflow, la création d'archives et la validation d'une restauration. Les dépendances d'accès aux données, de sauvegarde, de génération de références et d'audit sont injectées.
 
-Chaque extraction doit être comparée à son comportement historique, testée positivement et négativement, puis validée avant raccordement.
+Les tests associés couvrent le commit d'un équipement, le rejet sans effet de bord et la création/validation d'archive. Ces tests unitaires ne démontrent pas la parité avec toutes les règles historiques ni le fonctionnement de l'interface complète.
 
-## Vérifications et limites
+## Fonctionnalités qui empêchent la clôture de migration
 
-- Les tests Node.js existent, mais leur exécution n'est pas attestée dans cette phase.
-- Aucun test navigateur, E2E ou test de non-régression complet n'est attesté.
-- Le point d'entrée modulaire n'est pas relié à `index.html`.
-- Le stockage local ne fournit pas une authentification serveur, un audit inviolable, une horloge serveur fiable ni une synchronisation multi-postes.
-- Cette application locale ne doit pas être présentée comme un système GMP validé.
+- Extraction et raccordement des vues, formulaires, dialogues, navigation et événements DOM.
+- Migration complète des registres principaux et complémentaires, de leurs règles de validation et de leurs signatures.
+- Migration des flux d'authentification, utilisateurs, sociétés, structures, rôles et périmètres.
+- Migration complète des imports CSV, exports, paramètres, sauvegardes, restauration et pièces jointes.
+- Extraction des fonctions métier restantes des dix scripts historiques avec imports explicites.
+- Intégration réelle des modules DEVI, CAPA, RISKI, QA Academy et CLEAN ; le catalogue ne constitue pas une implémentation.
+- Tests de non-régression sur les données historiques, tests navigateur/E2E, contrôle des permissions et vérification des parcours de bout en bout.
+- Revue de sécurité et validation GMP selon l'usage prévu.
 
-## Hors périmètre
+## Tests et exécution
 
-- Neon et Vercel non modifiés.
-- Aucun déploiement déclenché.
-- Aucun changement des sources historiques, de leur ordre de chargement ou des données localStorage.
+La suite de tests Node.js est configurée dans .github/workflows/tests.yml pour les push et pull requests vers Local-dev. À la dernière vérification, aucune exécution GitHub Actions n'était retournée pour les commits concernés. Par conséquent, les nouveaux tests ne sont pas déclarés passants dans ce rapport. Aucun test navigateur/E2E n'est attesté.
 
-## Décision
+## Données et sécurité
 
-**Migration non finalisée ; bascule non autorisée.** La fondation globale est créée, mais la migration fonctionnelle E-Logbook, le Core commun complet, les tests et la validation restent nécessaires. Les sources historiques doivent être conservées jusqu'à validation explicite.
+Le format local historique et les clés localStorage doivent rester compatibles. Le nouvel adaptateur JSON versionné n'est pas utilisé pour réécrire les données historiques. Aucun basculement de stockage ne doit avoir lieu sans tests de migration et de restauration sur jeux de données représentatifs.
+
+Le stockage navigateur n'apporte pas à lui seul d'horodatage serveur, de piste d'audit inviolable, de synchronisation multi-postes ou de conformité Part 11. Les composants locaux ne doivent pas être qualifiés de système GMP validé.
+
+## Périmètre
+
+Développement uniquement sur Local-dev. Neon, Vercel, déploiement et authentification externe non modifiés.
+
+## Statut final
+
+**Migration non finalisée.** Les fondations et plusieurs services modulaires existent, mais la migration fonctionnelle intégrale et le raccordement UI ne sont pas terminés. Conserver l'application historique active jusqu'à satisfaction documentée de tous les critères de sortie.
