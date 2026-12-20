@@ -3,7 +3,7 @@
   function getArchive(){
     const createSnapshot=window.QUALEXA_ARCHIVE_SERVICE?.createArchiveSnapshot;
     if(typeof createSnapshot==="function")return createSnapshot(db,{
-      application:"E-Logbook GMP",version:"9.36",schemaVersion:4,
+      application:"E-Logbook GMP",version:"9.37",schemaVersion:4,
       mode:"Local – stockage navigateur",
       exportedAt:new Date().toISOString(),
       exportedBy:currentUser?.full_name||"—",
