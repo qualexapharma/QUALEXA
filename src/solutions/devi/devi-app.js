@@ -10,7 +10,7 @@ import {validateRiskConfiguration} from "./aq-configuration.js";
 import {EFFECTIVENESS_METHODS, createEffectivenessCheck, concludeEffectivenessCheck} from "./effectiveness.js";
 const KEY="qualexa.devi.local.v1";
 const $=(s,r=document)=>r.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"," required>":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const blank=()=>({events:[],incidents:[],deviations:[],grid:structuredClone(DEFAULT_GOD),audit:[]});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||blank()}catch{db=blank()}
 const save=(action,detail)=>{db.audit.push({at:new Date().toISOString(),action,detail});localStorage.setItem(KEY,JSON.stringify(db))};
@@ -163,7 +163,6 @@ function declaration(host,root){
  '<p class="dv-muted">Prototype local : seuls les noms, formats et tailles des fichiers sont conservés ; le contenu n’est pas encore stocké.</p></section>'+
  '<div class="dv-declaration-tab-actions"><button type="button" class="dv-btn dv-btn-secondary" data-tab-prev disabled>Précédent</button><span class="dv-muted" id="dv-tab-position">Onglet 1 sur 4</span><button type="button" class="dv-btn dv-btn-primary" data-tab-next>Onglet suivant</button></div></div>'+
  '<div class="dv-incident-attachments" id="dv-incident-attachments"><label class="dv-block-label">Pièces jointes (facultatif)<input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"></label><div class="dv-file-list" id="dv-incident-file-list"></div></div>'+
- '<input type="hidden" name="deviationNature" value="'+val("deviationNature")+'" disabled>'+
  '<div class="dv-form-actions"><button type="button" class="dv-btn dv-btn-secondary" id="dv-save-draft">Enregistrer le brouillon</button><button type="submit" class="dv-btn dv-btn-primary">Soumettre la déclaration</button><span id="dv-draft-status" class="dv-muted" role="status">Brouillon local disponible</span></div>'+
  '<div id="dv-form-error" class="dv-form-error" role="alert" aria-live="polite"></div></form>';
  const form=$("#dv-form",host),deviationFields=$("#dv-deviation-fields",host),incidentFields=$("#dv-incident-fields",host),incidentAttachments=$("#dv-incident-attachments",host);
