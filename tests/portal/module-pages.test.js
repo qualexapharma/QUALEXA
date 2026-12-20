@@ -13,7 +13,7 @@ test("the portal presents all six QUALEXA modules", () => {
 
 test("planned modules open a presentation page and are clearly marked in development", () => {
   assert.match(entry, /moduleDetailPage/);
-  assert.match(entry, /Module en cours de création/);
+  assert.match(entry, /En cours de création/);
   assert.match(entry, /Périmètre fonctionnel prévu/);
   assert.match(entry, /n'est pas encore disponible pour une utilisation opérationnelle/);
   assert.match(entry, /Retour aux modules/);
