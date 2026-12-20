@@ -133,7 +133,7 @@ function declaration(host,root){
  '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="attachments">04 · Pièces justificatives</button></div>'+
  '<section class="dv-declaration-panel active" data-declaration-panel="identity" role="tabpanel">'+
  '<div class="dv-section-heading"><span>01</span><div><b>Identification et circonstances</b><small>Contexte, moment et périmètre de la déviation</small></div></div>'+
- '<div class="dv-form-grid"><label>Date et heure de détection *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'"></label>'+
+ '<div class="dv-form-grid"><label>Date et heure de détection *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'" required></label>'+
  '<label>Source<select name="source">'+sources.map(x=>'<option'+(draft.source===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'+
  '<label>Catégorie<select name="type">'+categories.map(x=>'<option'+(draft.type===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'+
  '<label>Étape du processus concernée<input name="processStep" value="'+val("processStep")+'" placeholder="Fabrication, conditionnement, contrôle…"></label>'+
