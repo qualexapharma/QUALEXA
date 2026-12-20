@@ -81,7 +81,7 @@ test("l'export exclut le compte administrateur global et le mot de passe en clai
   });
   assert.deepEqual(archive.users, [{ id: "u1", username: "alice", role: "collaborator", password_hash: "hash" }]);
   assert.equal(archive.schema_version, 4);
-  assert.equal(archive.version, "9.3");
+  assert.equal(archive.version, "10.01");
 });
 
 test("la restauration fusionne l'audit et conserve les compteurs les plus élevés", () => {
