@@ -5,7 +5,7 @@ import { DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomai
 test("operation catalog preserves the historical department and domain vocabulary", () => {
   assert.deepEqual(DEPARTMENTS, ["Production", "Maintenance", "Contrôle qualité", "Métrologie", "Utilité", "Gestion de stock"]);
   assert.deepEqual(USER_DEPARTMENTS, [...DEPARTMENTS, "Assurance qualité"]);
-  assert.equal(OPERATION_DOMAINS.length, 7);
+  assert.equal(OPERATION_DOMAINS.length, 8);
   assert.equal(TYPES.length, new Set(TYPES).size);
   assert.ok(TYPES.includes("Nettoyage équipement"));
   assert.ok(TYPES.includes("Line Clearance"));
