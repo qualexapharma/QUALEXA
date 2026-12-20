@@ -1,4 +1,5 @@
 import { loadLegacyRuntime } from "./infrastructure/legacy/legacy-runtime.js";
+import { createNotificationService } from "./core/notifications/notification-service.js";
 import { authenticateLocalUser } from "./core/authentication/local-authentication.js";
 import { createPermissionService } from "./core/permissions/permission-service.js";
 import { createAuditService } from "./core/audit-trail/audit-service.js";
@@ -11,6 +12,8 @@ import { DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomai
 
 // Le catalogue métier extrait est injecté avant le chargement du runtime classique.
 window.QUALEXA_OPERATION_CATALOG = Object.freeze({ DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure });
+// Instance CORE unique, partagée par toutes les solutions QUALEXA.
+window.QUALEXA_NOTIFICATIONS = createNotificationService({ getContext: () => window.QUALEXA_CORE_CONTEXT?.() || null });
 window.QUALEXA_AUTHENTICATION = Object.freeze({ authenticateLocalUser });
 window.QUALEXA_PERMISSION_SERVICE = Object.freeze({ createPermissionService });
 window.QUALEXA_AUDIT_SERVICE = Object.freeze({ createAuditService });
