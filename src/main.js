@@ -8,6 +8,7 @@ import { normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord }
 import { canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility } from "./solutions/elogbook/services/operation-workflow-policy.js";
 import { prepareOperationRejection, prepareOperationCorrection } from "./solutions/elogbook/services/operation-transitions.js";
 import { DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure } from "./solutions/elogbook/services/operation-catalog.js";
+import { mountDevi } from "./solutions/devi/devi-app.js";
 
 // Le catalogue métier extrait est injecté avant le chargement du runtime classique.
 window.QUALEXA_OPERATION_CATALOG = Object.freeze({ DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure });
@@ -45,13 +46,13 @@ function renderModuleWorkspace() {
   grid.classList.add("qx-module-grid");
   for (const [id, code, name, description, icon] of modules) {
     const card = document.createElement("article");
-    card.className = "module-card" + (id === "elogbook" ? " module-card-active" : " module-card-disabled");
+    card.className = "module-card" + (id === "elogbook" || id === "devi" ? " module-card-active" : " module-card-disabled");
     const codeEl = document.createElement("div"); codeEl.className = "module-card-code"; codeEl.textContent = code;
     const iconEl = document.createElement("div"); iconEl.className = "module-card-icon"; iconEl.textContent = icon;
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
-    const button = document.createElement("button"); button.type = "button"; button.className = id === "elogbook" ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · Version locale" : "En cours de création";
+    const button = document.createElement("button"); button.type = "button"; button.className = id === "elogbook" || id === "devi" ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : "Découvrir le module →";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · Version locale" : id === "devi" ? "Prototype fonctionnel · Développement" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -69,6 +70,16 @@ function renderModuleWorkspace() {
     if (id === "elogbook") {
       if (typeof window.enterElogbook === "function") { window.enterElogbook(); }
       else { console.error("[QUALEXA] Le point d’entrée E-Logbook n’est pas exposé."); }
+      return;
+    }
+    if (id === "devi") {
+      grid.classList.add("hidden");
+      detail.classList.add("hidden");
+      let workspace = hub.querySelector("#deviWorkspace");
+      if (!workspace) { workspace = document.createElement("section"); workspace.id = "deviWorkspace"; hub.append(workspace); }
+      mountDevi(workspace);
+      workspace.addEventListener("devi:back", () => { workspace.replaceChildren(); grid.classList.remove("hidden"); }, { once: true });
+      workspace.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     const module = modules.find(item => item[0] === id);
