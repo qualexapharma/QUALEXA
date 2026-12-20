@@ -119,3 +119,13 @@ Le commit correctif `6246beb8a5658c82116df18eceb45e9c3f43d3f6` a été vérifié
 - Tests CI du commit `8333667dc39bfe03645ffb08766782f88a9e7453` : **72/72 réussis**, 0 échec, 0 ignoré (run `50600025256`).
 
 **Limites :** extraction de la politique de connexion uniquement. La gestion complète des sessions, le stockage sécurisé des mots de passe, le cycle de vie des comptes, les contrôles navigateur et la revue de sécurité restent à réaliser. Le service n'est pas encore une authentification GMP validée.
+
+
+## Extraction du service d'habilitations — 20 décembre 2026
+
+- Le service `src/core/permissions/permission-service.js` a été comparé aux règles de `js/09-users-permissions.js`.
+- Les écarts identifiés ont été corrigés : priorité du périmètre structure, exclusion des enregistrements supprimés logiquement, règle de vérification structure avec repli sur le département et valeur par défaut des jours de nettoyage.
+- Le service est injecté par `src/main.js` et consommé par `js/09-users-permissions.js`, avec fallback historique si le bootstrap modulaire n'est pas présent.
+- Tests CI du commit `11acde51fd97dd8f0d0f4ad9b72798243c64634f` : **77/77 réussis**, 0 échec, 0 ignoré (run `50600132486`).
+
+**Limites :** seules les fonctions de décision d'accès ont été raccordées. La gestion des comptes, sociétés, structures, sessions et écrans reste à migrer. Les tests unitaires ne remplacent pas les tests d'accès navigateur ni une revue de sécurité.
