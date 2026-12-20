@@ -98,3 +98,20 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - La validation AQ locale ne constitue pas une signature électronique ni une approbation réglementaire.
 - Les données et l'historique restent dans le stockage local du navigateur.
 - Aucun seuil NPR ne doit être interprété comme une valeur réglementaire universelle.
+
+
+## Version 1.16 — Évaluation d'impact
+
+- Évaluation structurée et distincte par domaine : qualité du produit, lots, patient, procédé, équipement, validation du procédé, validation du nettoyage / contamination croisée, microbiologie, documentation / BPF, intégrité des données et exigences réglementaires.
+- Chaque domaine doit recevoir une conclusion explicite : « Impact identifié », « Aucun impact », « À déterminer » ou « Non applicable ».
+- « À déterminer » ne peut pas être assimilé à « Aucun impact ». Les statuts « Impact identifié », « À déterminer » et « Non applicable » exigent un commentaire ou une justification.
+- L'évaluation conserve l'identité déclarée de l'évaluateur, l'horodatage, la conclusion générale et les commentaires par domaine.
+- Les dispositions proposées pour les lots exigent une référence de lot et une justification. Les choix structurés couvrent quarantaine / blocage, contrôles complémentaires, libération après décision AQ autorisée, retraitement si autorisé, rejet et autre.
+- L'enregistrement de l'évaluation est séparé de son approbation AQ. L'approbation exige un approbateur identifié et un commentaire ; elle n'est pas répétable.
+- DEVI documente les décisions et leur justification mais ne libère, ne bloque ni ne rejette automatiquement un lot dans un système externe.
+
+### Limites de l'implémentation 1.16
+
+- Les dispositions de lots sont prises en charge par le modèle métier ; leur gestion détaillée et leur interface dédiée seront approfondies dans les versions suivantes.
+- L'identité, les rôles et les signatures ne sont pas encore raccordés à QUALEXA CORE. L'approbation locale n'est pas une signature électronique réglementaire.
+- Les données demeurent dans le stockage local du navigateur ; aucun usage GxP validé n'est revendiqué.
