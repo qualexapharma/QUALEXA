@@ -213,3 +213,50 @@
 .dv-containment-empty{padding:18px;border:1px dashed var(--dv-border,#cbd5e1);border-radius:9px;text-align:center;color:var(--dv-muted,#64748b);background:var(--dv-soft,#f8fafc)}
 @media(max-width:900px){.dv-containment-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.dv-containment-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.dv-containment-stat{padding:9px}}
+
+
+/* Ishikawa 6M — diagramme causes-effet structuré */
+.dv-ishikawa{margin:18px 0 22px;padding:16px;background:var(--dv-surface,#fff);border:1px solid var(--line,#d7e0e8);border-radius:12px;overflow:hidden}
+.dv-ishikawa-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dv-ishikawa-heading b{font-size:.95rem;color:var(--dv-text,#203247)}
+.dv-ishikawa-heading span,.dv-ishikawa-legend{font-size:.76rem;color:var(--dv-muted,#64748b)}
+.dv-ishikawa-board{position:relative;padding:12px 0 8px}
+.dv-ishikawa-axis{position:relative;z-index:2;display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:9px 14px;border:1px solid #9db9ca;border-radius:9px;background:#eaf2f7;color:#173e58}
+.dv-ishikawa-axis>span{flex:0 0 auto;padding:5px 8px;border-radius:5px;background:#245d7b;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.04em}
+.dv-ishikawa-axis>b{font-size:.88rem;overflow-wrap:anywhere}
+.dv-ishikawa-axis>i{position:absolute;right:16px;bottom:-18px;height:18px;border-left:3px solid #527e98}
+.dv-ishikawa-ribs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;position:relative;margin-top:18px}
+.dv-ishikawa-branch{position:relative;min-width:0;padding:11px 12px;background:#f7f9fb;border:1px solid #d9e3eb;border-radius:9px}
+.dv-ishikawa-branch.upper{border-bottom:3px solid #6e91a7}
+.dv-ishikawa-branch.lower{border-top:3px solid #6e91a7}
+.dv-ishikawa-branch.upper:before,.dv-ishikawa-branch.lower:before{content:"";position:absolute;left:50%;height:13px;border-left:2px solid #6e91a7}
+.dv-ishikawa-branch.upper:before{bottom:-15px}
+.dv-ishikawa-branch.lower:before{top:-15px}
+.dv-ishikawa-branch-label{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.dv-ishikawa-branch-label>span{display:grid;place-items:center;flex:0 0 23px;height:23px;border-radius:50%;background:#dceaf2;color:#235a78;font-size:.72rem;font-weight:800}
+.dv-ishikawa-branch h4{margin:0;color:#205773;font-size:.88rem}
+.dv-ishikawa-tree{margin:0;padding-left:18px}
+.dv-ishikawa-tree li{font-size:.8rem;line-height:1.45;margin:7px 0;color:#30465b;overflow-wrap:anywhere}
+.dv-ishikawa-tree li ul{margin-top:5px;padding-left:17px;border-left:2px solid #d4e0e8}
+.dv-ishikawa-tree li small{display:block;color:#718096;font-size:.7rem}
+.dv-ishikawa-node-main{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
+.dv-ishikawa-node-main>span{flex:1 1 100%;font-weight:600}
+.dv-ishikawa-node-actions{display:flex;flex-wrap:wrap;gap:4px}
+.dv-ishikawa-node-actions .dv-btn{font-size:.68rem;padding:4px 7px}
+.dv-ishikawa-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;padding-top:9px;border-top:1px solid #e5ebf0}
+@media(max-width:760px){.dv-ishikawa-ribs{grid-template-columns:repeat(2,minmax(0,1fr))}.dv-ishikawa-heading{align-items:flex-start;flex-direction:column}}
+@media(max-width:480px){.dv-ishikawa-ribs{grid-template-columns:1fr}.dv-ishikawa-axis{align-items:flex-start;flex-direction:column}.dv-ishikawa-branch.upper:before,.dv-ishikawa-branch.lower:before{display:none}}
+
+/* Diagramme Ishikawa dans le rapport PDF */
+.dv-report-fishbone{display:block;margin:12px 0}
+.dv-report-fishbone-effect{display:flex;gap:10px;align-items:center;padding:9px 12px;background:#eaf2f7;border:1px solid #9db9ca;border-radius:6px;font-size:10px}
+.dv-report-fishbone-effect b{flex:0 0 auto;color:#245d7b}
+.dv-report-fishbone-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.dv-report-fishbone-grid section{border:1px solid #cbd8e2;border-radius:6px;padding:8px;break-inside:avoid}
+.dv-report-fishbone-grid section.upper{border-bottom:3px solid #6e91a7}
+.dv-report-fishbone-grid section.lower{border-top:3px solid #6e91a7}
+.dv-report-fishbone-grid h3{margin:0 0 6px;color:#205773;font-size:10px}
+.dv-report-fishbone-grid ul{margin:0;padding-left:14px}
+.dv-report-fishbone-grid li{font-size:9px;line-height:1.35;margin:4px 0;overflow-wrap:anywhere}
+.dv-report-fishbone-grid ul ul{margin-top:3px;padding-left:13px}
+@media print{.dv-report-fishbone-grid section{break-inside:avoid}}
