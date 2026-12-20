@@ -24,9 +24,9 @@ test("E-Logbook provides navigation back to the central QUALEXA workspace", () =
 });
 
 test("the portal and E-Logbook use the unified QUALEXA 10.01 version", () => {
-  assert.match(html, /id="appVersion">QUALEXA · 10\\.01/);
-  assert.match(html, /QUALEXA 10\\.01 · Version locale/);
-  assert.doesNotMatch(html, /V9\\.\\d+/);
+  assert.match(html, /id="appVersion">QUALEXA · 10\.01/);
+  assert.match(html, /QUALEXA 10\.01 · Version locale/);
+  assert.doesNotMatch(html, /V9\.\\d+/);
 });
 
 test("portal return navigation remains visible on mobile", () => {
