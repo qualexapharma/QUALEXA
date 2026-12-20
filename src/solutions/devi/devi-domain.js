@@ -29,3 +29,23 @@ export function nextNumber(prefix,items){
  const year=new Date().getFullYear(),n=items.filter(x=>x.number?.startsWith(prefix+"-"+year+"-")).length+1;
  return prefix+"-"+year+"-"+String(n).padStart(4,"0");
 }
+
+
+/**
+ * Validate the minimum information required to submit an event declaration.
+ * This is a local prototype rule set, not a validated GMP workflow.
+ */
+export function validateEventDeclaration(input,{now=Date.now()}={}){
+ const errors=[];
+ if(!input?.observedAt)errors.push("La date et l’heure d’observation sont obligatoires.");
+ else{
+  const observed=Date.parse(input.observedAt);
+  if(!Number.isFinite(observed))errors.push("La date d’observation est invalide.");
+  else if(observed>now)errors.push("La date d’observation ne peut pas être dans le futur.");
+ }
+ if(!String(input?.companyId??"").trim())errors.push("L’entreprise est obligatoire.");
+ if(!String(input?.structureId??"").trim())errors.push("Le site / la structure est obligatoire.");
+ if(String(input?.description??"").trim().length<10)errors.push("La description doit contenir au moins 10 caractères.");
+ if(!["incident","deviation"].includes(input?.orientation))errors.push("L’orientation initiale est invalide.");
+ return errors;
+}
