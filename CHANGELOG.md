@@ -1,3 +1,12 @@
+## QUALEXA ACADEMOE V1.5.0 — affectations pédagogiques et espace apprenant
+
+- Ajout de l'affectation d'un parcours publié à un identifiant de compte existant, fourni par QUALEXA CORE.
+- Ajout de la liste des affectations dans l'administration pédagogique.
+- Filtrage de l'offre apprenant sur ses parcours affectés lorsqu'au moins une affectation existe ; le catalogue reste visible lorsqu'aucune affectation n'est enregistrée.
+- Contrôle des identifiants et refus d'affecter un parcours en brouillon.
+- Aucun compte n'est créé, modifié ou désactivé par ACADEMOE ; l'identité et les habilitations restent dans CORE.
+- Affectations locales au navigateur en développement uniquement ; pas de synchronisation multi-postes ni de contrôle serveur. Une intégration de production doit passer par un service CORE autorisé.
+
 ## QUALEXA ACADEMOE V1.4.0 — sept parcours complets d’Assurance Qualité
 
 - Ajout de sept parcours structurés : fondamentaux AQ/BPF, documentation et intégrité des données, déviations/OOS/OOT/CAPA, management des risques ICH Q9(R1), qualification/validation, contrôle qualité analytique, audits/inspections et amélioration continue.
