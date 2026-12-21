@@ -79,3 +79,6 @@
 .qxn-supplier-catalog li{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid #edf1f5}
 .qxn-supplier-catalog li strong{font-size:11px;color:#31536e}
 .qxn-supplier-catalog li span{font-size:10px;color:#687d90;line-height:1.5}
+
+/* V2.3.4 — note de portée des accréditations laboratoire. */
+.qxn-lab-disclaimer{margin-top:16px;padding:12px 14px;border-left:3px solid #8ba5b9;background:#f5f8fa;color:#52697b;font-size:11px;line-height:1.6}
