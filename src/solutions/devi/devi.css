@@ -594,3 +594,15 @@
 .dv-declaration-panel.has-errors>.dv-accordion-heading .dv-accordion-state{color:#b54735}
 .dv-declaration-panel.has-errors:not(.is-open){border-color:#e5b5ad!important}
 @media(max-width:560px){.dv-accordion-heading{gap:8px;padding:10px}.dv-accordion-heading small{font-size:9px}.dv-accordion-state{white-space:normal;text-align:right;max-width:92px}}
+
+
+/* DEVI 1.37 — correctif structure DOM : aucun ancien bouton d'onglet ne doit subsister. */
+.dv-declaration-fields .dv-declaration-tab,.dv-deviation-fields>.dv-declaration-tab{display:none!important}
+.dv-declaration-fields .dv-declaration-panel{display:block}
+.dv-declaration-fields .dv-declaration-panel:not(.is-open)>:not(.dv-accordion-heading){display:none!important}
+.dv-declaration-fields .dv-declaration-panel.is-open>.dv-accordion-heading~*{display:block}
+.dv-declaration-fields .dv-declaration-panel.is-open>.dv-accordion-heading~.dv-form-grid{display:grid}
+.dv-declaration-fields .dv-declaration-panel.is-open>.dv-accordion-heading~.dv-block-label{display:flex}
+.dv-declaration-fields .dv-accordion-heading{position:relative;z-index:1;pointer-events:auto}
+.dv-declaration-fields .dv-accordion-heading *{pointer-events:none}
+.dv-declaration-fields .dv-accordion-heading{pointer-events:auto}
