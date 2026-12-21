@@ -12,19 +12,21 @@ function fixture() {
   return {calls,repository,getContext:()=>context,setContext:value=>{context=value;}};
 }
 
-test("profile update whitelists fields and derives user identity from CORE context",async()=>{
+test("profile update accepts only user-editable fields and derives identity from CORE",async()=>{
   const f=fixture(),service=createCorePeopleServices(f);
-  await service.profile.update({firstName:"Ada",lastName:"Lovelace",phone:"+33123456789",visibility:"network",role:"admin",userId:"attacker"});
+  await service.profile.update({phone:"+33123456789",visibility:"network",language:"fr",timeZone:"Europe/Paris",firstName:"Forged",lastName:"Identity",role:"admin",userId:"attacker"});
   assert.equal(f.calls[0].value.userId,"user-1");
   assert.equal(f.calls[0].value.companyId,"company-1");
-  assert.deepEqual(f.calls[0].value.profile,{firstName:"Ada",lastName:"Lovelace",phone:"+33123456789",linkedinUrl:"",headline:"",bio:"",visibility:"network"});
+  assert.deepEqual(f.calls[0].value.profile,{phone:"+33123456789",linkedinUrl:"",headline:"",bio:"",language:"fr",timeZone:"Europe/Paris",visibility:"network"});
+  assert.equal("firstName" in f.calls[0].value.profile,false);
   assert.equal("role" in f.calls[0].value.profile,false);
 });
 
-test("profile rejects invalid visibility and LinkedIn URL",async()=>{
+test("profile rejects invalid visibility, language and LinkedIn URL",async()=>{
   const service=createCorePeopleServices(fixture());
-  await assert.rejects(service.profile.update({firstName:"A",lastName:"B",visibility:"public"}),/CORE_PROFILE_VISIBILITY_INVALID/);
-  await assert.rejects(service.profile.update({firstName:"A",lastName:"B",linkedinUrl:"http:\/\/example.com"}),/CORE_PROFILE_LINKEDIN_INVALID/);
+  await assert.rejects(service.profile.update({visibility:"public"}),/CORE_PROFILE_VISIBILITY_INVALID/);
+  await assert.rejects(service.profile.update({language:"xx"}),/CORE_PROFILE_LANGUAGE_INVALID/);
+  await assert.rejects(service.profile.update({linkedinUrl:"http://example.com"}),/CORE_PROFILE_LINKEDIN_INVALID/);
 });
 
 test("avatar is restricted by MIME type and size",async()=>{
