@@ -83,6 +83,8 @@ test("le store bascule en mémoire si le navigateur refuse les opérations de st
     setItem() { throw new Error("QuotaExceededError"); }
   };
   const store = createAcademyStore({ storage: blockedStorage, userId: "learner-blocked" });
+  // Déclenche une lecture réelle : l'échec de stockage est alors détecté.
+  store.listCourses();
   assert.equal(store.storageMode, "memory-only");
   const course = store.getCourse("academoe-aq-22");
   store.markLessonComplete(course.id, course.lessons[0].id);
