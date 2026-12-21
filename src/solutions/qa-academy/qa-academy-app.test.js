@@ -10,7 +10,7 @@ function memoryStorage() {
   };
 }
 
-test("QUALEXA ACADEMOE expose une version de module explicite", () => {
+test("QUALEXA ACADEMIE expose une version de module explicite", () => {
   assert.equal(ACADEMIE_VERSION, "1.8.0");
 });
 
@@ -70,9 +70,35 @@ test("le store conserve la réflexion de cas pratique sans mélanger les apprena
   assert.deepEqual(second.getCaseReflection(), {});
 });
 
-test("le store refuse l'absence d'identité et de stockage", () => {
-  assert.throws(() => createAcademyStore({ storage: memoryStorage(), userId: "" }), { message: "ACADEMOE_USER_REQUIRED" });
-  assert.throws(() => createAcademyStore({ storage: null, userId: "learner-1" }), { message: "ACADEMOE_LOCAL_STORAGE_REQUIRED" });
+test("le store refuse l'absence d'identité et démarre en mémoire si le stockage est indisponible", () => {
+  assert.throws(() => createAcademyStore({ storage: memoryStorage(), userId: "" }), { message: "ACADEMIE_USER_REQUIRED" });
+  const store = createAcademyStore({ storage: null, userId: "learner-1" });
+  assert.equal(store.storageMode, "memory-only");
+  assert.ok(store.listCourses().length >= 22);
+});
+
+test("le store bascule en mémoire si le navigateur refuse les opérations de stockage", () => {
+  const blockedStorage = {
+    getItem() { throw new Error("SecurityError"); },
+    setItem() { throw new Error("QuotaExceededError"); }
+  };
+  const store = createAcademyStore({ storage: blockedStorage, userId: "learner-blocked" });
+  assert.equal(store.storageMode, "memory-only");
+  const course = store.getCourse("academoe-aq-22");
+  store.markLessonComplete(course.id, course.lessons[0].id);
+  assert.deepEqual(store.getProgress()[course.id].completedLessons, [course.lessons[0].id]);
+});
+
+test("le catalogue ignore les entrées nulles sans perdre les parcours valides", () => {
+  const storage = memoryStorage();
+  storage.setItem("qualexa.academoe.catalog.local.v1", JSON.stringify([
+    null,
+    { id: "custom-local-course", title: "Cours personnalisé", status: "published", lessons: [], quiz: [] }
+  ]));
+  const store = createAcademyStore({ storage, userId: "learner-corrupt-catalog" });
+  const courses = store.listCourses({ includeDrafts: true });
+  assert.ok(courses.some(course => course.id === "custom-local-course"));
+  assert.ok(courses.some(course => course.id === "academoe-aq-22"));
 });
 
 test("l'administration ajoute une question de quiz valide", () => {
