@@ -138,20 +138,50 @@ function renderModuleWorkspace() {
       return;
     }
     if (id === "network") {
-      const heading = document.createElement("div"); heading.className = "qx-detail-heading";
-      const tag = document.createElement("span"); tag.className = "section-tag"; tag.textContent = "NW / 07 · NOUVELLE SOLUTION";
-      const title = document.createElement("h1"); title.textContent = "QUALEXA NETWORK";
-      const status = document.createElement("span"); status.className = "qx-detail-status"; status.textContent = "Conception · Développement";
-      const summary = document.createElement("p"); summary.className = "qx-detail-summary"; summary.textContent = "Le module QUALEXA NETWORK est créé dans le portail. Son périmètre fonctionnel sera défini et développé progressivement.";
-      const scopeTitle = document.createElement("h2"); scopeTitle.textContent = "Cadrage du module";
-      const scope = document.createElement("p"); scope.className = "qx-detail-note"; scope.textContent = "Les fonctionnalités, les utilisateurs cibles, les interactions avec CORE et les règles d’accès restent à définir avant le développement métier.";
-      const back = document.createElement("button"); back.type = "button"; back.className = "primary"; back.textContent = "← Retour aux modules";
-      back.addEventListener("click", () => { detail.classList.add("hidden"); grid.classList.remove("hidden"); detail.replaceChildren(); });
-      heading.append(tag, title, status);
-      detail.replaceChildren(heading, summary, scopeTitle, scope, back);
       grid.classList.add("hidden");
-      detail.classList.remove("hidden");
-      detail.scrollIntoView({ behavior: "smooth", block: "start" });
+      detail.classList.add("hidden");
+      let workspace = hub.querySelector("#networkWorkspace");
+      if (!workspace) {
+        workspace = document.createElement("section");
+        workspace.id = "networkWorkspace";
+        hub.append(workspace);
+      }
+      workspace.replaceChildren();
+      workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+      try {
+        // La feuille de style est versionnée comme le module pour éviter un cache obsolète.
+        const styleId = "qualexa-network-style";
+        if (!document.getElementById(styleId)) {
+          const stylesheet = document.createElement("link");
+          stylesheet.id = styleId;
+          stylesheet.rel = "stylesheet";
+          stylesheet.href = "./src/solutions/network/network.css?v=2.0.0";
+          document.head.append(stylesheet);
+        }
+        // NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
+        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.0.0");
+        mountNetwork(workspace);
+        workspace.addEventListener("network:back", () => {
+          workspace.replaceChildren();
+          grid.classList.remove("hidden");
+        }, { once: true });
+      } catch (error) {
+        console.error("[QUALEXA NETWORK] Échec du chargement du module.", error);
+        workspace.replaceChildren();
+        const panel = document.createElement("div");
+        panel.className = "local-mode-banner";
+        panel.setAttribute("role", "alert");
+        panel.textContent = "QUALEXA NETWORK n’a pas pu être chargé. Les autres solutions restent disponibles.";
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "secondary";
+        back.textContent = "← Retour aux solutions";
+        back.addEventListener("click", () => {
+          workspace.replaceChildren();
+          grid.classList.remove("hidden");
+        }, { once: true });
+        workspace.append(panel, back);
+      }
       return;
     }
     const module = modules.find(item => item[0] === id);
