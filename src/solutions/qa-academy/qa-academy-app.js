@@ -3,17 +3,18 @@ import { ACADEMOE_CURRICULUM } from "./academoe-curriculum.js";
 /**
  * QUALEXA ACADEMOE — plateforme d'apprentissage en assurance qualité
  * et management de la qualité.
- * Version du module : 1.4.0
+ * Version du module : 1.5.0
  *
  * Mode de développement : catalogue, contenus et progression sont stockés
  * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
  * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
  */
-export const ACADEMOE_VERSION = "1.4.0";
+export const ACADEMOE_VERSION = "1.5.0";
 
 const CATALOG_KEY = "qualexa.academoe.catalog.local.v1";
 const PROGRESS_PREFIX = "qualexa.academoe.progress.local.v1:";
 const CASE_KEY = "qualexa.academoe.case.local.v1";
+const ASSIGNMENTS_KEY = "qualexa.academoe.assignments.local.v1";
 
 const STARTER_COURSES = ACADEMOE_CURRICULUM;
 
@@ -199,6 +200,29 @@ export function createAcademyStore({ storage, userId }) {
       });
     },
     getProgress() { return clone(getProgress()); },
+    /** Affecte un parcours à un identifiant CORE existant ; ne crée jamais de compte. */
+    assignCourse(courseId, targetUserId, assignedBy) {
+      const learner = safeId(targetUserId);
+      const actor = safeId(assignedBy);
+      const course = getCatalog().find(item => item.id === courseId && item.status === "published");
+      if (!learner || !actor || !course) throw new TypeError("ACADEMOE_ASSIGNMENT_INVALID");
+      const assignments = readJSON(ASSIGNMENTS_KEY, []);
+      const list = Array.isArray(assignments) ? assignments : [];
+      const existing = list.find(item => item.courseId === courseId && item.learnerId === learner && item.status === "active");
+      if (existing) return clone(existing);
+      const assignment = { id: "assignment-" + Date.now().toString(36) + "-" + list.length, courseId, courseTitle: course.title, learnerId: learner, assignedBy: actor, assignedAt: new Date().toISOString(), status: "active" };
+      list.push(assignment);
+      writeJSON(ASSIGNMENTS_KEY, list);
+      return clone(assignment);
+    },
+    /** Retourne les affectations locales ; la liste d'identités reste fournie par CORE. */
+    getAssignments() {
+      const assignments = readJSON(ASSIGNMENTS_KEY, []);
+      return Array.isArray(assignments) ? clone(assignments) : [];
+    },
+    getAssignedCourseIds(targetUserId = learnerId) {
+      return this.getAssignments().filter(item => item.learnerId === safeId(targetUserId) && item.status === "active").map(item => item.courseId);
+    },
     saveCaseReflection(reflection) {
       const value = { immediateActions: text(reflection?.immediateActions), impact: text(reflection?.impact), causes: text(reflection?.causes), capa: text(reflection?.capa), updatedAt: new Date().toISOString() };
       writeJSON(CASE_KEY + ":" + learnerId, value);
@@ -315,7 +339,10 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
       <p class="qxa-local-warning">Mode développement : les contenus et la progression sont conservés dans le navigateur de cet appareil. Ils ne sont pas synchronisés entre utilisateurs ou postes.</p>`;
   }
   function renderCourses() {
-    const courses = store.listCourses({ includeDrafts: admin });
+    const allCourses = store.listCourses({ includeDrafts: admin });
+    // Sans affectation explicite, le catalogue reste consultable en développement.
+    const assignedIds = store.getAssignedCourseIds(user.id);
+    const courses = !admin && assignedIds.length ? allCourses.filter(course => assignedIds.includes(course.id)) : allCourses;
     content.innerHTML = `<div class="qxa-section-heading"><div><span class="qxa-eyebrow">OFFRE PÉDAGOGIQUE</span><h2>Parcours spécialisés</h2><p>Assurance qualité, opérations qualité, management et conformité réglementaire.</p></div>${admin ? '<button type="button" class="qxa-primary" data-view="admin">Créer un parcours</button>' : ""}</div><div class="qxa-course-grid">${courses.map(course => { const p = courseProgress(course); return `<article class="qxa-course-card"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h3>${escapeHTML(course.title)}</h3><p>${escapeHTML(course.description)}</p><div class="qxa-card-meta"><span>◷ ${escapeHTML(course.duration || "À définir")}</span><span>${course.lessons.length} leçons</span><span>${p.percentage}%</span></div><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><button type="button" data-course="${escapeHTML(course.id)}">Ouvrir le parcours →</button></article>`; }).join("") || '<p class="qxa-empty">Aucun parcours disponible.</p>'}</div>`;
   }
   function renderCourse(courseId) {
@@ -333,7 +360,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   function renderAdmin() {
     if (!admin) return renderDashboard();
     const courses = store.listCourses({ includeDrafts: true });
-    content.innerHTML = `<div class="qxa-section-heading"><div><span class="qxa-eyebrow">ESPACE RÉSERVÉ</span><h2>Administration pédagogique</h2><p>Créer des parcours et structurer les leçons de formation.</p></div></div><form class="qxa-admin-form" data-course-form><label>Titre du parcours *<input name="title" required minlength="4"></label><label>Domaine *<select name="domain"><option>Assurance qualité</option><option>Management de la qualité</option><option>Opérations qualité</option><option>Audits et conformité</option><option>Validation et qualification</option><option>Réglementation pharmaceutique</option></select></label><label>Statut<select name="status"><option value="draft">Brouillon</option><option value="published">Publié (après ajout des leçons et du quiz)</option></select></label><label>Niveau<select name="level"><option>Fondamental</option><option>Intermédiaire</option><option>Avancé</option><option>Expert</option></select></label><label>Durée indicative<input name="duration" placeholder="Ex. 2 h 30"></label><label>Seuil de réussite (%)<input name="passingScore" type="number" min="50" max="100" step="1" value="70" required></label><label class="qxa-field-wide">Objectif pédagogique *<textarea name="objective" required minlength="10"></textarea></label><label class="qxa-field-wide">Présentation du parcours *<textarea name="description" required minlength="10"></textarea></label><button type="submit" class="qxa-primary">Créer le parcours</button><p class="qxa-form-status" aria-live="polite"></p></form><h3 class="qxa-admin-list-title">Parcours gérés localement</h3><div class="qxa-admin-list">${courses.map(course => `<article><div><b>${escapeHTML(course.title)}</b><small>${escapeHTML(course.domain)} · ${course.lessons.length} leçon(s) · ${escapeHTML(course.status)}</small></div><button type="button" data-course="${escapeHTML(course.id)}">Gérer les leçons</button><button type="button" data-edit-quiz="${escapeHTML(course.id)}">Gérer le quiz (${course.quiz?.length || 0})</button><button type="button" data-course-status="${escapeHTML(course.id)}" data-status="${course.status === "published" ? "draft" : "published"}">${course.status === "published" ? "Repasser en brouillon" : "Publier"}</button></article>`).join("")}</div><p class="qxa-local-warning">Les créations sont visibles uniquement dans ce navigateur de développement. Aucun workflow de validation pédagogique centralisé n'est encore raccordé.</p>`;
+    content.innerHTML = `<div class="qxa-section-heading"><div><span class="qxa-eyebrow">ESPACE RÉSERVÉ</span><h2>Administration pédagogique</h2><p>Créer des parcours et structurer les leçons de formation.</p></div></div><form class="qxa-admin-form" data-course-form><label>Titre du parcours *<input name="title" required minlength="4"></label><label>Domaine *<select name="domain"><option>Assurance qualité</option><option>Management de la qualité</option><option>Opérations qualité</option><option>Audits et conformité</option><option>Validation et qualification</option><option>Réglementation pharmaceutique</option></select></label><label>Statut<select name="status"><option value="draft">Brouillon</option><option value="published">Publié (après ajout des leçons et du quiz)</option></select></label><label>Niveau<select name="level"><option>Fondamental</option><option>Intermédiaire</option><option>Avancé</option><option>Expert</option></select></label><label>Durée indicative<input name="duration" placeholder="Ex. 2 h 30"></label><label>Seuil de réussite (%)<input name="passingScore" type="number" min="50" max="100" step="1" value="70" required></label><label class="qxa-field-wide">Objectif pédagogique *<textarea name="objective" required minlength="10"></textarea></label><label class="qxa-field-wide">Présentation du parcours *<textarea name="description" required minlength="10"></textarea></label><button type="submit" class="qxa-primary">Créer le parcours</button><p class="qxa-form-status" aria-live="polite"></p></form><h3 class="qxa-admin-list-title">Parcours gérés localement</h3><div class="qxa-admin-list">${courses.map(course => `<article><div><b>${escapeHTML(course.title)}</b><small>${escapeHTML(course.domain)} · ${course.lessons.length} leçon(s) · ${escapeHTML(course.status)}</small></div><button type="button" data-course="${escapeHTML(course.id)}">Gérer les leçons</button><button type="button" data-edit-quiz="${escapeHTML(course.id)}">Gérer le quiz (${course.quiz?.length || 0})</button><button type="button" data-course-status="${escapeHTML(course.id)}" data-status="${course.status === "published" ? "draft" : "published"}">${course.status === "published" ? "Repasser en brouillon" : "Publier"}</button></article>`).join("")}</div><h3 class="qxa-admin-list-title">Affecter une formation à un compte CORE</h3><form class="qxa-admin-form" data-assignment-form><label>Identifiant du compte CORE *<input name="learnerId" required placeholder="Identifiant exact du compte existant"></label><label>Parcours publié *<select name="courseId" required>${courses.filter(course => course.status === "published").map(course => '<option value="' + escapeHTML(course.id) + '">' + escapeHTML(course.title) + '</option>').join("")}</select></label><button type="submit" class="qxa-primary">Affecter le parcours</button><p class="qxa-form-status" aria-live="polite"></p></form><h3 class="qxa-admin-list-title">Affectations enregistrées localement</h3><div class="qxa-admin-list">${store.getAssignments().map(item => '<article><div><b>' + escapeHTML(item.courseTitle) + '</b><small>Compte CORE : ' + escapeHTML(item.learnerId) + ' · Affecté le ' + escapeHTML(new Date(item.assignedAt).toLocaleDateString("fr-FR")) + '</small></div><span class="qxa-assignment-status">' + escapeHTML(item.status) + '</span></article>').join("") || '<p class="qxa-empty">Aucune affectation.</p>'}</div><p class="qxa-local-warning">Mode développement : les affectations sont stockées dans ce navigateur. L’identifiant saisi doit correspondre à un compte existant dans CORE. Cette interface ne crée, ne modifie et ne désactive aucun compte. Une affectation centralisée exige un service serveur CORE autorisé.</p>`;
   }
   function renderQuizEditor() {
     const course = store.getCourse(selectedCourseId);
@@ -382,7 +409,15 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     event.preventDefault();
     const form = event.target;
     const data = new FormData(form);
-    if (form.matches("[data-course-form]")) {
+    if (form.matches("[data-assignment-form]")) {
+      try {
+        store.assignCourse(data.get("courseId"), data.get("learnerId"), user.id);
+        renderAdmin();
+        content.querySelector("[data-assignment-form] .qxa-form-status").textContent = "Parcours affecté au compte CORE dans le stockage local.";
+      } catch {
+        form.querySelector(".qxa-form-status").textContent = "Affectation impossible : vérifie l'identifiant CORE et le parcours publié.";
+      }
+    } else if (form.matches("[data-course-form]")) {
       try {
         const course = store.saveCourse({ title: data.get("title"), domain: data.get("domain"), level: data.get("level"), duration: data.get("duration"), passingScore: Number(data.get("passingScore")), objective: data.get("objective"), description: data.get("description"), status: data.get("status") });
         renderAdmin();
