@@ -557,35 +557,42 @@ function setupCoreAppSwitcher() {
   menu.classList.add("hidden");
   menu.parentElement?.querySelector("[data-toggle-app-switcher]")?.setAttribute("aria-expanded","false");
  });
+ const render=menu=>{
+  const allowed=items.filter(([id])=>canOpen(id));menu.replaceChildren();
+  if(!allowed.length){const empty=document.createElement("p");empty.className="qx-app-switcher-empty";empty.textContent="Aucune application supplémentaire n’est attribuée à ce compte.";menu.append(empty);return;}
+  allowed.forEach(([id,label,description])=>{
+   const button=document.createElement("button");button.type="button";button.className="qx-app-switcher-item";button.dataset.switchToModule=id;button.setAttribute("role","menuitem");
+   const icon=document.createElement("span");icon.className="qx-app-mini-icon";icon.textContent=label==="CAPA"?"CA":label.replace("Q-","").slice(0,2);
+   const copy=document.createElement("span");copy.className="qx-app-switcher-copy";
+   const title=document.createElement("b");title.textContent=label;
+   const detail=document.createElement("small");detail.textContent=description;
+   copy.append(title,detail);button.append(icon,copy);menu.append(button);
+  });
+ };
+ document.querySelectorAll(".qx-app-switcher").forEach(wrapper=>{
+  const trigger=wrapper.querySelector("[data-toggle-app-switcher]"),menu=wrapper.querySelector("[data-app-switcher-menu]");
+  if(!trigger||!menu||wrapper.dataset.switcherBound==="true")return;
+  wrapper.dataset.switcherBound="true";
+  const show=()=>{render(menu);menu.classList.remove("hidden");trigger.setAttribute("aria-expanded","true");};
+  wrapper.addEventListener("pointerenter",event=>{if(event.pointerType==="mouse")show();});
+  wrapper.addEventListener("pointerleave",event=>{if(event.pointerType==="mouse"){menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");}});
+  trigger.addEventListener("focus",show);
+ });
  document.addEventListener("click",event=>{
   const toggle=event.target.closest("[data-toggle-app-switcher]");
   if(toggle){
    const menu=toggle.parentElement.querySelector("[data-app-switcher-menu]");
-   const opening=menu.classList.contains("hidden");closeAll();
-   if(opening){
-    const allowed=items.filter(([id])=>canOpen(id));
-    menu.replaceChildren();
-    if(!allowed.length){const empty=document.createElement("p");empty.className="qx-app-switcher-empty";empty.textContent="Aucune autre application n’est attribuée à ce compte.";menu.append(empty);}
-    allowed.forEach(([id,label,description])=>{
-     const button=document.createElement("button");button.type="button";button.className="qx-app-switcher-item";button.dataset.switchToModule=id;button.setAttribute("role","menuitem");
-     const icon=document.createElement("span");icon.className="qx-app-mini-icon";icon.textContent=label.replace("Q-","").slice(0,2);
-     const copy=document.createElement("span");copy.className="qx-app-switcher-copy";
-     const title=document.createElement("b");title.textContent=label;
-     const detail=document.createElement("small");detail.textContent=description;
-     copy.append(title,detail);button.append(icon,copy);menu.append(button);
-    });
-    menu.classList.remove("hidden");toggle.setAttribute("aria-expanded","true");
-   }
+   if(menu.classList.contains("hidden")){closeAll();render(menu);menu.classList.remove("hidden");toggle.setAttribute("aria-expanded","true");}
+   else closeAll();
    return;
   }
   const item=event.target.closest("[data-switch-to-module]");
   if(item){
    const id=item.dataset.switchToModule;closeAll();
+   if(id==="elogbook"&&typeof window.enterElogbook==="function"){window.enterElogbook();return;}
    const target=document.querySelector(`.module-grid [data-open-module="${CSS.escape(id)}"]`);
    if(target){target.click();return;}
-   if(id==="elogbook"&&typeof window.enterElogbook==="function"){window.enterElogbook();return;}
-   window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:id}}));
-   return;
+   window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:id}}));return;
   }
   if(!event.target.closest("[data-app-switcher-menu]"))closeAll();
  });
@@ -595,7 +602,7 @@ function setupCoreAppSwitcher() {
   document.getElementById("coreAdminView")?.classList.add("hidden");
   document.getElementById("moduleView")?.classList.remove("hidden");
   document.querySelectorAll("#deviWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>node.replaceChildren());
-  const grid=document.querySelector("#moduleView .module-grid");grid?.classList.remove("hidden");
+  document.querySelector("#moduleView .module-grid")?.classList.remove("hidden");
   document.getElementById("moduleDetailPage")?.classList.add("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
  }));
