@@ -6,10 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.5.0", () => {
-  assert.equal(NETWORK_VERSION, "2.5.0");
+  assert.equal(NETWORK_VERSION, "2.6.0");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -251,3 +251,10 @@ test("NETWORK job adapter fails closed when recruitment service is absent", () =
   assert.throws(() => adapter.create({ title: "Poste", description: "Description" }), { message: "NETWORK_SERVICE_UNAVAILABLE:jobs.create" });
   assert.throws(() => adapter.apply("job-1", { message: "Candidature" }), { message: "NETWORK_SERVICE_UNAVAILABLE:jobs.apply" });
 });
+
+
+test("NETWORK profile adapter restricts changes to CORE-managed contact fields",async()=>{const calls=[];const a=createNetworkProfileAdapter({get:()=>({firstName:"Ada"}),update:p=>{calls.push(p);return {saved:true};}});assert.equal((await a.get()).firstName,"Ada");await a.update({firstName:"Ada",lastName:"Lovelace",phone:"+33123456789",linkedinUrl:"https://www.linkedin.com/in/ada",email:"fake@x.com",company:"Fake"});assert.deepEqual(calls[0],{profile:{firstName:"Ada",lastName:"Lovelace",phone:"+33123456789",linkedinUrl:"https://www.linkedin.com/in/ada"}});assert.throws(()=>a.update({firstName:"Ada",lastName:"Lovelace",linkedinUrl:"javascript:bad"}),{message:"NETWORK_PROFILE_LINKEDIN_INVALID"});assert.throws(()=>a.update({firstName:"",lastName:"Lovelace"}),{message:"NETWORK_PROFILE_NAME_REQUIRED"});});
+test("NETWORK profile avatar validates type and size",()=>{const a=createNetworkProfileAdapter({uploadAvatar:()=>true});assert.equal(a.uploadAvatar({type:"image/webp",size:1024}),true);assert.throws(()=>a.uploadAvatar({type:"image/svg+xml",size:1024}),{message:"NETWORK_PROFILE_AVATAR_TYPE_INVALID"});assert.throws(()=>a.uploadAvatar({type:"image/png",size:3000000}),{message:"NETWORK_PROFILE_AVATAR_SIZE_INVALID"});});
+test("NETWORK profile adapter fails closed without CORE",()=>{const a=createNetworkProfileAdapter(null);assert.throws(()=>a.get(),{message:"NETWORK_SERVICE_UNAVAILABLE:CORE_PROFILE.get"});});
+test("NETWORK messaging adapter validates and delegates private messages",async()=>{const calls=[];const a=createNetworkMessagingAdapter({listInbox:()=>({items:[{id:"m1"}]}),listSent:()=>({items:[]}),send:p=>{calls.push(p);return {id:"m2"};},markRead:p=>p});assert.equal((await a.listInbox()).items[0].id,"m1");await a.listSent({page:2,pageSize:10});await a.send({recipientEmail:"member@company.com",subject:"Bonjour",body:"Message privé"});await a.markRead("m1");assert.deepEqual(calls[0],{message:{recipientEmail:"member@company.com",subject:"Bonjour",body:"Message privé"}});assert.throws(()=>a.send({recipientEmail:"invalid",subject:"A",body:"B"}),{message:"NETWORK_MESSAGE_RECIPIENT_INVALID"});assert.throws(()=>a.send({recipientEmail:"member@company.com",subject:"",body:"B"}),{message:"NETWORK_MESSAGE_REQUIRED_FIELDS"});});
+test("NETWORK messaging adapter fails closed without CORE service",()=>{const a=createNetworkMessagingAdapter(null);assert.throws(()=>a.listInbox(),{message:"NETWORK_SERVICE_UNAVAILABLE:CORE_MESSAGING.listInbox"});});
