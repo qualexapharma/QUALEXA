@@ -25,3 +25,10 @@
 .qxa-resource-link{display:inline-flex;margin:8px 8px 0 0;padding:7px 10px;border-radius:8px;background:#eef4fa;color:#174a75;text-decoration:none;font-size:.82rem;font-weight:700}
 .qxa-resource-link:hover{text-decoration:underline}.qxa-lesson>div{min-width:0;flex:1}
 @media(max-width:680px){.qxa-resource-field{grid-template-columns:1fr}.qxa-chapter{padding:12px}}
+
+/* QUALEXA ACADEMOE V1.3.0 — évaluations et synthèse des acquis. */
+.qxa-assessment-rule{margin:12px 0 0;color:var(--qxa-muted,#63748a);font-size:.9rem}
+.qxa-attempt-history{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px solid var(--qxa-line,#dce4ed);border-radius:10px;background:var(--qxa-surface,#fff)}
+.qxa-attempt-history span{font-weight:700}
+.qxa-quiz-result{font-weight:700;margin-top:12px}
+.qxa-stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
