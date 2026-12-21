@@ -25,6 +25,14 @@ window.QUALEXA_AUDIT_SERVICE = Object.freeze({ createAuditService });
 window.QUALEXA_ORGANIZATION_SERVICE = Object.freeze({ createOrganizationService });
 // Factory CORE commune ; nécessite un repository serveur authentifié pour activer les données personnelles.
 window.QUALEXA_CORE_PEOPLE_FACTORY = Object.freeze({ createCorePeopleServices });
+// Activation uniquement si l’infrastructure fournit un repository serveur de confiance.
+// En son absence, les écrans NETWORK restent en mode indisponible (aucune fausse persistance).
+if (window.QUALEXA_CORE_REPOSITORY) {
+  window.QUALEXA_CORE_SERVICES = createCorePeopleServices({
+    repository: window.QUALEXA_CORE_REPOSITORY,
+    getContext: () => window.QUALEXA_CORE_CONTEXT?.() || null
+  });
+}
 window.QUALEXA_ARCHIVE_SERVICE = Object.freeze({ createArchiveSnapshot, normalizeArchiveForRestore });
 window.QUALEXA_EQUIPMENT_DOMAIN = Object.freeze({ normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord });
 window.QUALEXA_OPERATION_WORKFLOW_POLICY = Object.freeze({ canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility });
