@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMOE expose une version de module explicite", () => {
-  assert.equal(ACADEMOE_VERSION, "1.3.0");
+  assert.equal(ACADEMOE_VERSION, "1.4.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -170,4 +170,38 @@ test("le bilan apprenant agrège les leçons et la dernière évaluation", () =>
   assert.ok(summary.lessonsTotal >= summary.lessonsCompleted);
   assert.equal(summary.assessmentsPassed, 1);
   assert.equal(summary.assessments[0].latestAttempt.passed, true);
+});
+
+
+test("le catalogue V1.4.0 expose les sept parcours AQ complets", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-v14" });
+  const courses = store.listCourses();
+  const academyCourses = courses.filter(course => course.id.startsWith("academoe-aq-"));
+  assert.equal(academyCourses.length, 7);
+  assert.ok(academyCourses.every(course => course.lessons.length >= 5));
+  assert.ok(academyCourses.every(course => course.quiz.length >= 4));
+  assert.ok(academyCourses.every(course => course.references.length >= 3));
+  assert.ok(academyCourses.every(course => course.caseStudy?.tasks?.length >= 3));
+});
+
+test("la migration du catalogue ajoute les sept parcours sans écraser les cours existants", () => {
+  const storage = memoryStorage();
+  storage.setItem("qualexa.academoe.catalog.local.v1", JSON.stringify([
+    { id: "custom-local-course", title: "Cours personnalisé", status: "published", lessons: [], quiz: [] },
+    { id: "qa-smq-001", title: "Cours existant modifié", status: "published", lessons: [], quiz: [] }
+  ]));
+  const store = createAcademyStore({ storage, userId: "learner-migration" });
+  const courses = store.listCourses({ includeDrafts: true });
+  assert.ok(courses.some(course => course.id === "custom-local-course"));
+  assert.equal(courses.find(course => course.id === "qa-smq-001").title, "Cours existant modifié");
+  assert.equal(courses.filter(course => course.id.startsWith("academoe-aq-")).length, 7);
+});
+
+test("les métadonnées pédagogiques des parcours sont conservées", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-metadata" });
+  const course = store.getCourse("academoe-aq-03");
+  assert.ok(course.outcomes.length >= 4);
+  assert.ok(course.prerequisites.length > 10);
+  assert.ok(course.references.some(ref => ref.title.includes("ICH Q9")));
+  assert.ok(course.caseStudy.tasks.length >= 3);
 });
