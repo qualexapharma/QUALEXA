@@ -63,7 +63,7 @@ window.QUALEXA_CORE_ADMIN_API = (() => {
 })();
 window.QUALEXA_CORE_PEOPLE_FACTORY = Object.freeze({ createCorePeopleServices });
 // Activation uniquement si l’infrastructure fournit un repository serveur de confiance.
-// En son absence, les écrans NETWORK restent en mode indisponible (aucune fausse persistance).
+// En son absence, les écrans Q-NETWORK restent en mode indisponible (aucune fausse persistance).
 if (window.QUALEXA_CORE_REPOSITORY) {
   window.QUALEXA_CORE_SERVICES = createCorePeopleServices({
     repository: window.QUALEXA_CORE_REPOSITORY,
@@ -83,7 +83,7 @@ export { renderSolutionCatalogue } from "./portal/applications/portal-bootstrap.
 
 /**
  * QUALEXA — présentation flottante des solutions depuis la grille d'accueil.
- * V1.47.0 : une seule fenêtre réutilisable, calquée sur la présentation E-Logbook.
+ * V1.47.0 : une seule fenêtre réutilisable, calquée sur la présentation QUALEXA Q-LOGBOOK.
  * Les descriptions distinguent les fonctions disponibles des éléments en préparation.
  */
 function setupSolutionOverviewModal() {
@@ -92,13 +92,13 @@ function setupSolutionOverviewModal() {
   modal.dataset.bound = "true";
   const catalogue = {
     elogbook: {
-      code: "EL / 01", name: "QUALEXA E-Logbook",
+      code: "EL / 01", name: "QUALEXA Q-LOGBOOK",
       lead: "Digitalisez les registres et opérations pharmaceutiques tout en renforçant la traçabilité des équipements et des interventions.",
       features: ["Registres électroniques des équipements et opérations", "Enregistrements structurés et suivi des statuts", "Circuits de vérification et signatures", "Audit trail et traçabilité des actions", "Recherche et consultation des enregistrements", "Extraction et rapports PDF"],
       note: "Solution disponible en version locale de développement. Les fonctions et habilitations dépendent de la configuration de l’environnement."
     },
     devi: {
-      code: "DV / 02", name: "QUALEXA DEVI",
+      code: "DV / 02", name: "QUALEXA Q-Q-DEVI",
       lead: "Structurez le traitement des événements qualité, de leur déclaration jusqu'à l'investigation et au suivi des actions.",
       features: ["Déclaration et qualification des incidents", "Ouverture et suivi des déviations avec référence par entreprise", "Investigation et analyse des causes", "Méthodes 5 Pourquoi et brainstorming", "CAPA intégrées, responsables et échéances", "Suivi des preuves et vérification d'efficacité"],
       note: "Prototype accessible en environnement de développement. Les fonctionnalités opérationnelles sont soumises aux habilitations attribuées."
@@ -110,25 +110,25 @@ function setupSolutionOverviewModal() {
       note: "Solution en préparation : cette présentation décrit le périmètre fonctionnel envisagé, pas une disponibilité opérationnelle."
     },
     riski: {
-      code: "RK / 04", name: "QUALEXA RISKI",
+      code: "RK / 04", name: "QUALEXA Q-Q-RISKI",
       lead: "Un espace prévu pour structurer l'identification, l'évaluation et la maîtrise des risques qualité.",
       features: ["Analyses de risques et matrices AMDEC", "Identification des dangers, causes et conséquences", "Évaluation de la criticité", "Définition des mesures de maîtrise", "Suivi des risques résiduels et réévaluations"],
       note: "Solution en préparation : les fonctionnalités présentées correspondent au périmètre envisagé."
     },
     clean: {
-      code: "CL / 06", name: "QUALEXA CLEAN",
+      code: "CL / 06", name: "QUALEXA Q-Q-CLEAN",
       lead: "Un espace prévu pour accompagner la préparation, la documentation et le suivi des activités de validation du nettoyage.",
       features: ["Évaluation des risques et justification du worst-case", "Définition des familles d'équipements", "Préparation et suivi des protocoles", "Traçabilité des prélèvements et méthodes analytiques", "Calcul et évaluation des limites", "Consolidation des résultats et rapports"],
       note: "Solution en préparation. Les limites de nettoyage doivent être établies et justifiées selon les données scientifiques et exigences applicables au site."
     },
     academy: {
-      code: "QA / 05", name: "QUALEXA ACADEMIE",
+      code: "QA / 05", name: "QUALEXA Q-Q-ACADEMIE",
       lead: "Une plateforme de formation spécialisée dans l'assurance qualité, le management de la qualité et les pratiques pharmaceutiques.",
       features: ["Parcours de formation structurés par thématique", "Leçons détaillées et ressources pédagogiques", "Études de cas et exercices interactifs", "Quiz avec corrections expliquées", "Suivi de progression et compétences", "Échanges pédagogiques associés aux leçons"],
       note: "Parcours accessibles selon les habilitations attribuées par l'administrateur. Les échanges pédagogiques sont en mode local de développement et ne sont pas encore partagés entre comptes."
     },
     network: {
-      code: "NW / 07", name: "QUALEXA NETWORK",
+      code: "NW / 07", name: "QUALEXA Q-Q-NETWORK",
       lead: "Un espace professionnel conçu pour connecter les acteurs, les expertises et les organisations de l'industrie pharmaceutique.",
       features: ["Profils professionnels et espaces entreprises", "Annuaire des professionnels et organisations", "Présentation des expertises et compétences", "Mise en relation entre acteurs du secteur", "Publication et consultation d'opportunités"],
       note: "Solution en développement. La disponibilité des espaces et fonctions dépendra des habilitations et des services activés."
@@ -187,13 +187,13 @@ function renderModuleWorkspace() {
   hub.dataset.modulePagesReady = "true";
 
   const modules = [
-    ["elogbook", "EL / 01", "E-Logbook GMP", "Registres électroniques, traçabilité des événements sur les équipements et suivi des opérations.", "EL"],
-    ["devi", "DV / 02", "QUALEXA DEVI", "Gestion des déviations, des plans d’action et du suivi CAPA dans un espace unique.", "DV"],
+    ["elogbook", "EL / 01", "QUALEXA Q-LOGBOOK", "Registres électroniques, traçabilité des événements sur les équipements et suivi des opérations.", "EL"],
+    ["devi", "DV / 02", "QUALEXA Q-Q-DEVI", "Gestion des déviations, des plans d’action et du suivi CAPA dans un espace unique.", "DV"],
     ["core-admin", "CORE", "Administration CORE", "Comptes utilisateurs, entreprises, structures et habilitations communes à toutes les solutions.", "CORE"],
-    ["riski", "RK / 04", "QUALEXA RISKI", "Gestion des risques qualité.", "RK"],
-    ["qa-academy", "QA / 05", "QUALEXA ACADEMIE", "Plateforme spécialisée dans la formation en assurance qualité et management de la qualité.", "QA"],
-    ["clean", "CL / 06", "QUALEXA CLEAN", "Validation du nettoyage et suivi des projets.", "CL"],
-    ["network", "NW / 07", "QUALEXA NETWORK", "Réseau professionnel international dédié à l’industrie pharmaceutique.", "NW"]
+    ["riski", "RK / 04", "QUALEXA Q-Q-RISKI", "Gestion des risques qualité.", "RK"],
+    ["qa-academy", "QA / 05", "QUALEXA Q-Q-ACADEMIE", "Plateforme spécialisée dans la formation en assurance qualité et management de la qualité.", "QA"],
+    ["clean", "CL / 06", "QUALEXA Q-Q-CLEAN", "Validation du nettoyage et suivi des projets.", "CL"],
+    ["network", "NW / 07", "QUALEXA Q-Q-NETWORK", "Réseau professionnel international dédié à l’industrie pharmaceutique.", "NW"]
   ];
 
   grid.replaceChildren();
@@ -205,7 +205,7 @@ function renderModuleWorkspace() {
     const iconEl = document.createElement("div"); iconEl.className = "module-card-icon"; iconEl.textContent = icon;
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
-    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Accéder à E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Accéder à QUALEXA DEVI →" : id === "network" ? "Accéder à QUALEXA NETWORK →" : id === "qa-academy" ? "Accéder à QUALEXA ACADEMIE →" : "Découvrir le module →";
+    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Accéder à QUALEXA Q-LOGBOOK →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Accéder à QUALEXA Q-Q-DEVI →" : id === "network" ? "Accéder à QUALEXA Q-Q-NETWORK →" : id === "qa-academy" ? "Accéder à QUALEXA Q-Q-ACADEMIE →" : "Découvrir le module →";
     button.setAttribute("aria-label", button.textContent.replace(" →", ""));
     card.dataset.moduleId = id;
     const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "V2.6.0 · Profils & messagerie" : id === "qa-academy" ? "V1.24.0 · 22 parcours de formation" : "En cours de création";
@@ -225,7 +225,7 @@ function renderModuleWorkspace() {
     const id = button.dataset.openModule;
     if (id === "elogbook") {
       if (typeof window.enterElogbook === "function") { window.enterElogbook(); }
-      else { console.error("[QUALEXA] Le point d’entrée E-Logbook n’est pas exposé."); }
+      else { console.error("[QUALEXA] Le point d’entrée QUALEXA Q-LOGBOOK n’est pas exposé."); }
       return;
     }
     if (id === "core-admin") {
@@ -247,7 +247,7 @@ function renderModuleWorkspace() {
         const message = document.createElement("p");
         message.className = "local-mode-banner";
         message.setAttribute("role", "alert");
-        message.textContent = "Accès refusé : ton compte ne dispose pas de l’habilitation d’accès à QUALEXA DEVI. Demande à l’administrateur global de l’attribuer.";
+        message.textContent = "Accès refusé : ton compte ne dispose pas de l’habilitation d’accès à QUALEXA Q-Q-DEVI. Demande à l’administrateur global de l’attribuer.";
         detail.replaceChildren(message);
         grid.classList.add("hidden");
         detail.classList.remove("hidden");
@@ -259,8 +259,8 @@ function renderModuleWorkspace() {
       if (!workspace) { workspace = document.createElement("section"); workspace.id = "deviWorkspace"; hub.append(workspace); }
       workspace.scrollIntoView({ behavior: "smooth", block: "start" });
       try {
-        // DEVI est chargé à la demande : une erreur dans ce module ne doit
-        // jamais empêcher le portail, E-Logbook ou l'authentification de démarrer.
+        // Q-DEVI est chargé à la demande : une erreur dans ce module ne doit
+        // jamais empêcher le portail, QUALEXA Q-LOGBOOK ou l'authentification de démarrer.
         const { mountDevi } = await import("./solutions/devi/devi-app.js?v=1.41");
         mountDevi(workspace);
         workspace.addEventListener("devi:back", () => {
@@ -268,12 +268,12 @@ function renderModuleWorkspace() {
           grid.classList.remove("hidden");
         }, { once: true });
       } catch (error) {
-        console.error("[QUALEXA DEVI] Échec du chargement du module.", error);
+        console.error("[QUALEXA Q-Q-DEVI] Échec du chargement du module.", error);
         workspace.replaceChildren();
         const panel = document.createElement("div");
         panel.className = "local-mode-banner";
         panel.setAttribute("role", "alert");
-        panel.textContent = "QUALEXA DEVI n’a pas pu être chargé. Le portail et les autres modules restent disponibles.";
+        panel.textContent = "QUALEXA Q-Q-DEVI n’a pas pu être chargé. Le portail et les autres modules restent disponibles.";
         const back = document.createElement("button");
         back.type = "button";
         back.className = "secondary";
@@ -292,7 +292,7 @@ function renderModuleWorkspace() {
         const message = document.createElement("p");
         message.className = "local-mode-banner";
         message.setAttribute("role", "alert");
-        message.textContent = "Accès refusé : l’administrateur doit attribuer l’habilitation QUALEXA ACADEMIE à ton compte.";
+        message.textContent = "Accès refusé : l’administrateur doit attribuer l’habilitation QUALEXA Q-Q-ACADEMIE à ton compte.";
         detail.replaceChildren(message);
         grid.classList.add("hidden");
         detail.classList.remove("hidden");
@@ -324,7 +324,7 @@ function renderModuleWorkspace() {
           grid.classList.remove("hidden");
         }, { once: true });
       } catch (error) {
-        console.error("[QUALEXA ACADEMIE] Échec du chargement du module.", {
+        console.error("[QUALEXA Q-Q-ACADEMIE] Échec du chargement du module.", {
           version: "1.24.0",
           name: error?.name || "Erreur inconnue",
           message: error?.message || String(error),
@@ -334,7 +334,7 @@ function renderModuleWorkspace() {
         const panel = document.createElement("div");
         panel.className = "local-mode-banner";
         panel.setAttribute("role", "alert");
-        panel.textContent = "QUALEXA ACADEMIE n’a pas pu être chargé. Les autres modules restent disponibles.";
+        panel.textContent = "QUALEXA Q-Q-ACADEMIE n’a pas pu être chargé. Les autres modules restent disponibles.";
         // En développement, afficher le motif technique évite de masquer
         // une erreur d'import ou de montage derrière un message générique.
         const diagnostic = document.createElement("details");
@@ -362,7 +362,7 @@ function renderModuleWorkspace() {
         const message = document.createElement("p");
         message.className = "local-mode-banner";
         message.setAttribute("role", "alert");
-        message.textContent = "Accès refusé : l’administrateur doit attribuer l’habilitation QUALEXA NETWORK à ton compte.";
+        message.textContent = "Accès refusé : l’administrateur doit attribuer l’habilitation QUALEXA Q-Q-NETWORK à ton compte.";
         detail.replaceChildren(message);
         grid.classList.add("hidden");
         detail.classList.remove("hidden");
@@ -388,7 +388,7 @@ function renderModuleWorkspace() {
           stylesheet.href = "./src/solutions/network/network.css?v=2.6.0";
           document.head.append(stylesheet);
         }
-        // NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
+        // Q-NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
         const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.6.0");
         mountNetwork(workspace);
         workspace.addEventListener("network:back", () => {
@@ -396,12 +396,12 @@ function renderModuleWorkspace() {
           grid.classList.remove("hidden");
         }, { once: true });
       } catch (error) {
-        console.error("[QUALEXA NETWORK] Échec du chargement du module.", error);
+        console.error("[QUALEXA Q-Q-NETWORK] Échec du chargement du module.", error);
         workspace.replaceChildren();
         const panel = document.createElement("div");
         panel.className = "local-mode-banner";
         panel.setAttribute("role", "alert");
-        panel.textContent = "QUALEXA NETWORK n’a pas pu être chargé. Les autres solutions restent disponibles.";
+        panel.textContent = "QUALEXA Q-Q-NETWORK n’a pas pu être chargé. Les autres solutions restent disponibles.";
         const back = document.createElement("button");
         back.type = "button";
         back.className = "secondary";
@@ -466,7 +466,7 @@ function setupCoreAdminWorkspace() {
       <section class="core-admin-panel hidden" data-admin-panel="accounts"><div class="core-admin-section-head"><div><h2>Comptes QUALEXA</h2><p>Identité, coordonnées officielles, organisation et statut du compte.</p></div><button type="button" class="primary" id="coreAdminCreateAccount" disabled>+ Créer un compte</button></div><div class="core-admin-filters"><input id="coreAdminAccountSearch" type="search" placeholder="Rechercher un nom, identifiant ou e-mail" disabled><select id="coreAdminAccountStatus" disabled><option value="all">Tous les statuts</option><option value="active">Actifs</option><option value="suspended">Suspendus</option><option value="disabled">Désactivés</option></select></div><div id="coreAdminAccountsTable" class="table-wrap core-admin-table"><p class="muted">Les comptes seront affichés depuis le repository CORE sécurisé.</p></div></section>
       <section class="core-admin-panel hidden" data-admin-panel="organizations"><div class="core-admin-section-head"><div><h2>Organisations</h2><p>Référentiel des entreprises rattachées à QUALEXA.</p></div><button type="button" class="primary" id="coreAdminCreateOrg" disabled>+ Ajouter une organisation</button></div><div id="coreAdminOrganizationsTable" class="table-wrap core-admin-table"><p class="muted">Les organisations seront chargées depuis CORE.</p></div></section>
       <section class="core-admin-panel hidden" data-admin-panel="structures"><div class="core-admin-section-head"><div><h2>Structures organisationnelles</h2><p>Services, départements et unités associés à chaque organisation.</p></div><button type="button" class="primary" id="coreAdminCreateStructure" disabled>+ Ajouter une structure</button></div><div id="coreAdminStructuresTable" class="table-wrap core-admin-table"><p class="muted">Sélectionne une organisation après raccordement du service CORE.</p></div></section>
-      <section class="core-admin-panel hidden" data-admin-panel="access"><div class="core-admin-section-head"><div><h2>Rôles et habilitations</h2><p>Un compte peut cumuler plusieurs rôles et accéder à plusieurs solutions.</p></div></div><div class="core-admin-access-grid"><article><h3>Solutions QUALEXA</h3><ul><li>E-Logbook</li><li>DEVI</li><li>CAPA</li><li>RISKI</li><li>CLEAN</li><li>ACADEMIE</li><li>NETWORK</li></ul></article><article><h3>Principes d'attribution</h3><ul><li>Attribution explicite par l’administrateur global.</li><li>Rôles multiples autorisés.</li><li>Les permissions effectives sont vérifiées côté serveur.</li><li>Une fiche NETWORK ne constitue pas un compte.</li></ul></article></div><div id="coreAdminAccessTable" class="table-wrap core-admin-table"><p class="muted">Les habilitations seront consultables depuis CORE.</p></div></section>
+      <section class="core-admin-panel hidden" data-admin-panel="access"><div class="core-admin-section-head"><div><h2>Rôles et habilitations</h2><p>Un compte peut cumuler plusieurs rôles et accéder à plusieurs solutions.</p></div></div><div class="core-admin-access-grid"><article><h3>Solutions QUALEXA</h3><ul><li>QUALEXA Q-LOGBOOK</li><li>Q-DEVI</li><li>CAPA</li><li>Q-RISKI</li><li>Q-CLEAN</li><li>Q-ACADEMIE</li><li>Q-NETWORK</li></ul></article><article><h3>Principes d'attribution</h3><ul><li>Attribution explicite par l’administrateur global.</li><li>Rôles multiples autorisés.</li><li>Les permissions effectives sont vérifiées côté serveur.</li><li>Une fiche Q-NETWORK ne constitue pas un compte.</li></ul></article></div><div id="coreAdminAccessTable" class="table-wrap core-admin-table"><p class="muted">Les habilitations seront consultables depuis CORE.</p></div></section>
       <section class="core-admin-panel hidden" data-admin-panel="audit"><div class="core-admin-section-head"><div><h2>Journal d’administration</h2><p>Traçabilité des créations, modifications, changements de statut et habilitations.</p></div></div><div id="coreAdminAuditTable" class="table-wrap core-admin-table"><p class="muted">Les événements d’audit seront fournis par le repository serveur.</p></div></section>
       <div class="core-admin-footer"><span>QUALEXA CORE · Source de vérité des identités et habilitations</span><button type="button" class="secondary" id="coreAdminRefresh" disabled>Actualiser les données</button></div>
     </div>`;
@@ -566,20 +566,20 @@ export async function startQualexa() {
   if (window.__QUALEXA_LEGACY_RUNTIME_STARTED__) return;
   window.__QUALEXA_LEGACY_RUNTIME_STARTED__ = true;
   try {
-    // Prépare les routes des modules avant le runtime historique : DEVI reste
+    // Prépare les routes des modules avant le runtime historique : Q-DEVI reste
     // accessible depuis le portail même si un composant legacy échoue ensuite.
     renderModuleWorkspace();
     await loadLegacyRuntime();
     // Le tableau CORE V2.3 remplace l'écran d'administration local historique.
     setupCoreAdminWorkspace();
-    // Contrôle d'accès E-Logbook à chaque ouverture depuis le portail.
+    // Contrôle d'accès QUALEXA Q-LOGBOOK à chaque ouverture depuis le portail.
     const legacyEnterElogbook = window.enterElogbook;
     if (typeof legacyEnterElogbook === "function" && !legacyEnterElogbook.__moduleAccessGuard) {
       const guardedEnter = (...args) => {
         const user = window.QUALEXA_CORE_CONTEXT?.()?.user;
         if (!hasModuleAccess(user, "elogbook")) {
           const target = document.querySelector("#toast");
-          if (target) { target.textContent = "Accès refusé : habilitation E-Logbook absente."; target.classList.add("show"); }
+          if (target) { target.textContent = "Accès refusé : habilitation QUALEXA Q-LOGBOOK absente."; target.classList.add("show"); }
           return false;
         }
         return legacyEnterElogbook(...args);
