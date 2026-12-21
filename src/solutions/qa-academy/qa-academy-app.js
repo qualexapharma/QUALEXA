@@ -1,13 +1,13 @@
 /**
  * QUALEXA ACADEMOE — plateforme d'apprentissage en assurance qualité
  * et management de la qualité.
- * Version du module : 1.1.0
+ * Version du module : 1.2.0
  *
  * Mode de développement : catalogue, contenus et progression sont stockés
  * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
  * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
  */
-export const ACADEMOE_VERSION = "1.1.0";
+export const ACADEMOE_VERSION = "1.2.0";
 
 const CATALOG_KEY = "qualexa.academoe.catalog.local.v1";
 const PROGRESS_PREFIX = "qualexa.academoe.progress.local.v1:";
@@ -137,13 +137,25 @@ export function createAcademyStore({ storage, userId }) {
       writeJSON(CATALOG_KEY, catalog);
       return clone(course);
     },
+    /** Ajoute une leçon structurée et, si demandé, une ressource pédagogique externe HTTPS. */
     addLesson(courseId, lesson) {
+      const resourceUrl = text(lesson?.resourceUrl);
+      const resourceTitle = text(lesson?.resourceTitle);
       if (!text(lesson?.title) || !text(lesson?.content)) throw new TypeError("ACADEMOE_LESSON_INVALID");
+      if (resourceUrl && (!resourceTitle || !/^https:\/\//i.test(resourceUrl))) throw new TypeError("ACADEMOE_RESOURCE_INVALID");
+      if (!resourceUrl && resourceTitle) throw new TypeError("ACADEMOE_RESOURCE_INVALID");
       const catalog = getCatalog();
       const course = catalog.find(item => item.id === courseId);
       if (!course) throw new Error("ACADEMOE_COURSE_NOT_FOUND");
       course.lessons = Array.isArray(course.lessons) ? course.lessons : [];
-      course.lessons.push({ id: "lesson-" + Date.now().toString(36), title: text(lesson.title), content: text(lesson.content) });
+      course.lessons.push({
+        id: "lesson-" + Date.now().toString(36) + "-" + course.lessons.length,
+        chapter: text(lesson.chapter) || "Généralités",
+        subchapter: text(lesson.subchapter),
+        title: text(lesson.title),
+        content: text(lesson.content),
+        resources: resourceUrl ? [{ title: resourceTitle, url: resourceUrl, type: ["pdf", "video", "link"].includes(lesson.resourceType) ? lesson.resourceType : "link" }] : []
+      });
       writeJSON(CATALOG_KEY, catalog);
       return clone(course);
     },
@@ -212,6 +224,34 @@ const isAcademyAdmin = user => user?.id === "local-admin" || user?.role === "glo
   (Array.isArray(user?.roles) && user.roles.some(role => ["global_admin", "qa_academy_admin", "academy_admin", "pedagogical_manager"].includes(role))) ||
   ["qa_academy_admin", "academy_admin", "pedagogical_manager"].includes(user?.role);
 
+
+/** Regroupe les leçons par chapitre et affiche les ressources HTTPS référencées. */
+function renderLessonGroups(course, record) {
+  const groups = new Map();
+  (course.lessons || []).forEach((lesson, index) => {
+    const chapter = lesson.chapter || "Généralités";
+    if (!groups.has(chapter)) groups.set(chapter, []);
+    groups.get(chapter).push({ lesson, index });
+  });
+  if (!groups.size) return '<p class="qxa-empty">Ce parcours ne contient pas encore de leçon.</p>';
+  return [...groups.entries()].map(([chapter, items], chapterIndex) => {
+    const lessons = items.map(({ lesson, index }) => {
+      const done = record.completedLessons?.includes(lesson.id);
+      const resources = (lesson.resources || []).map(resource => {
+        const kind = resource.type === "pdf" ? "PDF · " : resource.type === "video" ? "VIDÉO · " : "RESSOURCE · ";
+        return '<a class="qxa-resource-link" href="' + escapeHTML(resource.url) + '" target="_blank" rel="noopener noreferrer">' + kind + escapeHTML(resource.title) + ' ↗</a>';
+      }).join("");
+      return '<article class="qxa-lesson"><span class="qxa-lesson-index">' + String(index + 1).padStart(2, "0") +
+        '</span><div><small class="qxa-subchapter">' + escapeHTML(lesson.subchapter || "Leçon") +
+        '</small><h3>' + escapeHTML(lesson.title) + '</h3><p>' + escapeHTML(lesson.content) +
+        '</p>' + resources + '</div><button type="button" data-complete="' + escapeHTML(lesson.id) +
+        '" ' + (done ? "disabled" : "") + '>' + (done ? "Terminée ✓" : "Marquer comme terminée") + '</button></article>';
+    }).join("");
+    return '<section class="qxa-chapter"><header><span>CHAPITRE ' + String(chapterIndex + 1).padStart(2, "0") +
+      '</span><h3>' + escapeHTML(chapter) + '</h3></header>' + lessons + '</section>';
+  }).join("");
+}
+
 /** Monte l'espace pédagogique et vérifie le contexte d'identité fourni par le portail. */
 export function mountQaAcademy(container, { user, storage = globalThis.localStorage } = {}) {
   if (!container || typeof container.replaceChildren !== "function") throw new TypeError("ACADEMOE_CONTAINER_REQUIRED");
@@ -225,7 +265,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   shell.className = "qxa-shell";
   shell.innerHTML = `
     <aside class="qxa-sidebar">
-      <div class="qxa-brand"><span class="qxa-mark">QA</span><span><b>QUALEXA</b><small>ACADÉMIE · QUALITY LEARNING</small></span></div>
+      <div class="qxa-brand"><span class="qxa-mark">QA</span><span><b>QUALEXA</b><small>ACADEMOE · QUALITY LEARNING</small></span></div>
       <div class="qxa-version">QUALEXA ACADEMOE <b>V${ACADEMOE_VERSION}</b></div>
       <nav class="qxa-nav" aria-label="Navigation Académie">
         <button type="button" data-view="dashboard">Vue d'ensemble</button>
@@ -276,7 +316,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     selectedCourseId = courseId;
     const p = courseProgress(course);
     const record = store.getProgress()[course.id] || {};
-    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small></section><div class="qxa-lesson-list">${(course.lessons || []).map((lesson, index) => `<article class="qxa-lesson"><span class="qxa-lesson-index">${String(index + 1).padStart(2, "0")}</span><div><h3>${escapeHTML(lesson.title)}</h3><p>${escapeHTML(lesson.content)}</p></div><button type="button" data-complete="${escapeHTML(lesson.id)}" ${record.completedLessons?.includes(lesson.id) ? "disabled" : ""}>${record.completedLessons?.includes(lesson.id) ? "Terminée ✓" : "Marquer comme terminée"}</button></article>`).join("") || '<p class="qxa-empty">Ce parcours ne contient pas encore de leçon.</p>'}</div>${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Quiz de consolidation</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mes réponses</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
+    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small></section><div class="qxa-lesson-list">${renderLessonGroups(course, record)}</div>${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Quiz de consolidation</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mes réponses</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
   }
   function renderCases() {
     const saved = store.getCaseReflection();
@@ -295,7 +335,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   function renderAddLesson() {
     const course = store.getCourse(selectedCourseId);
     if (!admin || !course) return renderCourses();
-    content.innerHTML = `<button type="button" class="qxa-back-inline" data-course="${escapeHTML(course.id)}">← Retour au parcours</button><h2>Ajouter une leçon à « ${escapeHTML(course.title)} »</h2><form class="qxa-admin-form" data-lesson-form><label>Titre de la leçon *<input name="title" required></label><label class="qxa-field-wide">Contenu pédagogique *<textarea name="content" rows="9" required></textarea></label><button type="submit" class="qxa-primary">Enregistrer la leçon</button><p class="qxa-form-status" aria-live="polite"></p></form>`;
+    content.innerHTML = `<button type="button" class="qxa-back-inline" data-course="${escapeHTML(course.id)}">← Retour au parcours</button><h2>Ajouter une leçon à « ${escapeHTML(course.title)} »</h2><form class="qxa-admin-form" data-lesson-form><label>Chapitre *<input name="chapter" required placeholder="Ex. Système qualité"></label><label>Sous-chapitre<input name="subchapter" placeholder="Ex. Gouvernance"></label><label>Titre de la leçon *<input name="title" required></label><label class="qxa-field-wide">Contenu pédagogique *<textarea name="content" rows="9" required></textarea></label><fieldset class="qxa-resource-field"><legend>Ressource externe facultative</legend><label>Type<select name="resourceType"><option value="link">Lien</option><option value="pdf">PDF</option><option value="video">Vidéo</option></select></label><label>Titre de la ressource<input name="resourceTitle"></label><label class="qxa-field-wide">URL HTTPS<input name="resourceUrl" type="url" placeholder="https://..." pattern="https://.*"></label><small>Les ressources sont référencées par lien. Le téléversement de fichiers n’est pas disponible dans cette version.</small></fieldset><button type="submit" class="qxa-primary">Enregistrer la leçon</button><p class="qxa-form-status" aria-live="polite"></p></form>`;
   }
   function navigate(view) {
     activeView = view;
@@ -342,7 +382,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
         selectedCourseId = course.id;
       } catch (error) { form.querySelector(".qxa-form-status").textContent = "Création impossible : vérifie les champs obligatoires."; }
     } else if (form.matches("[data-lesson-form]")) {
-      try { store.addLesson(selectedCourseId, { title: data.get("title"), content: data.get("content") }); renderCourse(selectedCourseId); }
+      try { store.addLesson(selectedCourseId, { chapter: data.get("chapter"), subchapter: data.get("subchapter"), title: data.get("title"), content: data.get("content"), resourceType: data.get("resourceType"), resourceTitle: data.get("resourceTitle"), resourceUrl: data.get("resourceUrl") }); renderCourse(selectedCourseId); }
       catch { form.querySelector(".qxa-form-status").textContent = "Leçon non enregistrée : vérifie le contenu."; }
     } else if (form.matches("[data-quiz-question-form]")) {
       const choices = [data.get("choice0"), data.get("choice1"), data.get("choice2")].map(text).filter(Boolean);
