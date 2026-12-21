@@ -396,6 +396,19 @@ function render(root,page){
 function renderCapaPage(host,root,scopedDeviations){
  const rows=buildCapaRows(scopedDeviations),late=rows.filter(x=>x.status==="En retard").length,open=rows.filter(x=>x.status!=="Réalisée").length;
  const users=companyUsers();
+ let reminderChanges=false;
+ rows.forEach(row=>{
+  if(row.status==="Réalisée")return;
+  const assignee=users.find(u=>u.id===row.ownerId||(u.full_name||u.username)===row.owner);
+  const userId=row.ownerId||assignee?.id;if(!userId||!row.dueDate)return;
+  const today=new Date();today.setHours(0,0,0,0);const due=new Date(row.dueDate+"T00:00:00");const days=Math.ceil((due-today)/86400000);
+  const kind=days<0?"overdue":days<=2?"due-soon":"";if(!kind)return;
+  row.raw.capaReminders??={};const marker=kind+"@"+row.dueDate;if(row.raw.capaReminders[ marker ])return;
+  const service=window.QUALEXA_NOTIFICATIONS;if(!service?.notifyUser)return;
+  service.notifyUser({id:"capa-"+row.actionId+"-"+kind+"-"+row.dueDate,userId,type:kind==="overdue"?"CAPA_OVERDUE":"CAPA_DUE_SOON",solution:"DEVI",entityId:row.actionId,title:kind==="overdue"?"Action CAPA en retard":"Échéance CAPA proche",message:row.deviationNumber+" — "+row.description+" · échéance "+row.dueDate});
+  row.raw.capaReminders[marker]=new Date().toISOString();reminderChanges=true;
+ });
+ if(reminderChanges)save("CAPA_DEADLINE_REMINDER_SENT","Rappels d’échéance CAPA");
  const cards=rows.map(row=>{
   const assignee=users.find(u=>u.id===row.ownerId||(u.full_name||u.username)===row.owner)||null;
   const email=row.ownerEmail||assignee?.professional_email||assignee?.email||"";
