@@ -54,7 +54,8 @@ export function createElogbookDeviBridge({ getDatabase, getCurrentUser, canSeeEn
     if (!hasModuleAccess(user, "devi") || !hasModuleAccess(user, "elogbook")) {
       return { allowed: false, reason: "Accès croisé refusé : habilitations DEVI et E-Logbook requises.", entries: [] };
     }
-    if (!companyId || !product || !user?.company_id || user.company_id !== companyId) {
+    const globalAdmin = user?.role === "global_admin" || user?.id === "local-admin";
+    if (!companyId || !product || (!globalAdmin && (!user?.company_id || user.company_id !== companyId))) {
       return { allowed: false, reason: "Périmètre entreprise non autorisé.", entries: [] };
     }
     const db = getDatabase();
