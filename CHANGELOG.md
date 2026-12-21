@@ -1,3 +1,9 @@
+## QUALEXA CORE V2.2.0 — espace personnel central
+- Ajout d'un accès « Mon compte » depuis le hub QUALEXA et l'espace E-Logbook.
+- Fenêtre centrale de personnalisation des coordonnées et préférences autorisées ; identité, organisations, statut, rôles et habilitations restent administrés par l'administrateur global.
+- Le formulaire utilise exclusivement les services CORE ; sans repository serveur authentifié, les champs restent désactivés et aucun stockage local de substitution n'est effectué.
+- Chargement et mise à jour du profil et de l'avatar via les services CORE lorsqu'ils sont raccordés.
+
 ## QUALEXA CORE V2.1.0 — compte attribué et espace personnel
 - Seul l'administrateur global crée, attribue, active, suspend et désactive les comptes ; aucune inscription autonome depuis le portail ou les modules.
 - Définition d'un espace central « Mon compte » permettant la personnalisation d'une liste blanche d'informations personnelles.
