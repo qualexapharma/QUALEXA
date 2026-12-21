@@ -7,6 +7,7 @@ import { createElogbookDeviBridge } from "./integrations/elogbook-devi/bridge.js
 import { createAuditService } from "./core/audit-trail/audit-service.js";
 import { createOrganizationService } from "./core/companies/organization-service.js";
 import { createCorePeopleServices } from "./core/people/people-service.js";
+import { createCoreAdminServices } from "./core/admin/admin-service.js";
 import { createArchiveSnapshot, normalizeArchiveForRestore } from "./solutions/elogbook/services/archive-service.js";
 import { normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord } from "./solutions/elogbook/services/equipment-domain.js";
 import { canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility } from "./solutions/elogbook/services/operation-workflow-policy.js";
@@ -24,6 +25,7 @@ window.QUALEXA_ELOGBOOK_DEVI_FACTORY = Object.freeze({ createElogbookDeviBridge 
 window.QUALEXA_AUDIT_SERVICE = Object.freeze({ createAuditService });
 window.QUALEXA_ORGANIZATION_SERVICE = Object.freeze({ createOrganizationService });
 // Factory CORE commune ; nécessite un repository serveur authentifié pour activer les données personnelles.
+window.QUALEXA_CORE_ADMIN_FACTORY = Object.freeze({ createCoreAdminServices });
 window.QUALEXA_CORE_PEOPLE_FACTORY = Object.freeze({ createCorePeopleServices });
 // Activation uniquement si l’infrastructure fournit un repository serveur de confiance.
 // En son absence, les écrans NETWORK restent en mode indisponible (aucune fausse persistance).
