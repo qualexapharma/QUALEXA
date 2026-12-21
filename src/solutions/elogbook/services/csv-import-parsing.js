@@ -46,7 +46,7 @@ export function parseCsvText(input) {
     if (char === '"') throw new Error("Guillemet inattendu dans un champ non cité.");
     field += char;
   }
-  if (quoted) throw new Error("Guillemets non fermé dans le fichier CSV.");
+  if (quoted) throw new Error("guillemets non fermé dans le fichier CSV.");
   cells.push(field);
   if (cells.some(value => String(value).trim() !== "")) rows.push({ line: rowLine, cells });
   if (!rows.length) throw new Error("Le fichier CSV doit contenir un en-tête et au moins une ligne de données.");
