@@ -1,5 +1,5 @@
 /**
- * Services de gestion des entreprises et structures extraits du runtime E-Logbook.
+ * Services de gestion des entreprises et structures extraits du runtime Q-Logbook.
  * Les effets d'interface, l'audit et la persistance restent orchestrés par le contrôleur.
  */
 export function createOrganizationService({
