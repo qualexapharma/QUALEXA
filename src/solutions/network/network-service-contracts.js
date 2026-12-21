@@ -232,3 +232,48 @@ export function createNetworkJobAdapter(jobService) {
     }
   });
 }
+
+
+/** Profil utilisateur : CORE demeure propriétaire de l'identité et des coordonnées. */
+export function createNetworkProfileAdapter(service) {
+  const keys = ["firstName", "lastName", "phone", "linkedinUrl"];
+  return Object.freeze({
+    get() { return requireMethod(service, "get", "CORE_PROFILE")(); },
+    update(value = {}) {
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("NETWORK_PROFILE_INVALID");
+      const profile = Object.fromEntries(keys.map(key => [key, String(value[key] ?? "").trim()]));
+      if (!profile.firstName || !profile.lastName) throw new Error("NETWORK_PROFILE_NAME_REQUIRED");
+      if (profile.firstName.length > 100 || profile.lastName.length > 100 || profile.phone.length > 40) throw new Error("NETWORK_PROFILE_FIELD_TOO_LONG");
+      if (profile.linkedinUrl && !/^https:\/\/(www\.)?linkedin\.com\//i.test(profile.linkedinUrl)) throw new Error("NETWORK_PROFILE_LINKEDIN_INVALID");
+      return requireMethod(service, "update", "CORE_PROFILE")({ profile });
+    },
+    uploadAvatar(file) {
+      if (!file || typeof file !== "object") throw new Error("NETWORK_PROFILE_AVATAR_REQUIRED");
+      if (!/^image\/(png|jpeg|webp)$/.test(String(file.type || ""))) throw new Error("NETWORK_PROFILE_AVATAR_TYPE_INVALID");
+      if (!Number.isFinite(file.size) || file.size <= 0 || file.size > 2097152) throw new Error("NETWORK_PROFILE_AVATAR_SIZE_INVALID");
+      return requireMethod(service, "uploadAvatar", "CORE_PROFILE")({ file });
+    }
+  });
+}
+
+/** Messagerie privée CORE ; l'expéditeur et les droits sont déduits de la session serveur. */
+export function createNetworkMessagingAdapter(service) {
+  return Object.freeze({
+    listInbox(pagination = {}) { return requireMethod(service, "listInbox", "CORE_MESSAGING")({ pagination: normalizePagination(pagination) }); },
+    listSent(pagination = {}) { return requireMethod(service, "listSent", "CORE_MESSAGING")({ pagination: normalizePagination(pagination) }); },
+    send(value = {}) {
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("NETWORK_MESSAGE_INVALID");
+      const recipientEmail = String(value.recipientEmail ?? "").trim().toLowerCase();
+      const subject = String(value.subject ?? "").trim(), body = String(value.body ?? "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) throw new Error("NETWORK_MESSAGE_RECIPIENT_INVALID");
+      if (!subject || !body) throw new Error("NETWORK_MESSAGE_REQUIRED_FIELDS");
+      if (subject.length > 180 || body.length > 10000) throw new Error("NETWORK_MESSAGE_TOO_LONG");
+      return requireMethod(service, "send", "CORE_MESSAGING")({ message: { recipientEmail, subject, body } });
+    },
+    markRead(messageId) {
+      const id = String(messageId ?? "").trim();
+      if (!id) throw new Error("NETWORK_MESSAGE_ID_REQUIRED");
+      return requireMethod(service, "markRead", "CORE_MESSAGING")({ messageId: id });
+    }
+  });
+}
