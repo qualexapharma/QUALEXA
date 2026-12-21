@@ -1,3 +1,16 @@
+## QUALEXA ACADEMOE V1.6.0 — ajout de sept formations professionnelles
+
+- Ajout du parcours 08 : Bonnes pratiques de distribution et GDP.
+- Ajout du parcours 09 : Maîtrise de la contamination et environnements propres.
+- Ajout du parcours 10 : Fabrication pharmaceutique et contrôles en cours de procédé.
+- Ajout du parcours 11 : Gestion des fournisseurs, matières premières et articles de conditionnement.
+- Ajout du parcours 12 : Microbiologie pharmaceutique et maîtrise des procédés aseptiques.
+- Ajout du parcours 13 : Systèmes informatisés, validation et gouvernance des données.
+- Ajout du parcours 14 : Gestion des changements, maîtrise des écarts et amélioration de la performance.
+- Chaque parcours comporte cinq leçons, quatre questions d’évaluation, une étude de cas, des objectifs, des compétences visées et des références externes.
+- Migration non destructive : les sept nouveaux parcours sont ajoutés sans écraser les contenus personnalisés ou les parcours déjà enregistrés.
+- Les comptes et habilitations restent gérés par QUALEXA CORE ; le stockage local de développement n’est pas centralisé ni GMP-validé.
+
 ## QUALEXA ACADEMOE V1.5.0 — affectations pédagogiques et espace apprenant
 
 - Ajout de l'affectation d'un parcours publié à un identifiant de compte existant, fourni par QUALEXA CORE.
