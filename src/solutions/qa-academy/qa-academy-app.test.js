@@ -173,7 +173,7 @@ test("le bilan apprenant agrège les leçons et la dernière évaluation", () =>
 });
 
 
-test("le catalogue V1.6.0 expose les sept parcours AQ complets", () => {
+test("le catalogue V1.6.0 expose les quatorze parcours AQ complets", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-v14" });
   const courses = store.listCourses();
   const academyCourses = courses.filter(course => course.id.startsWith("academoe-aq-"));
