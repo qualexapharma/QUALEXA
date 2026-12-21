@@ -1,17 +1,17 @@
 /**
- * QUALEXA QA ACADÉMIE — plateforme d'apprentissage en assurance qualité
+ * QUALEXA ACADEMOE — plateforme d'apprentissage en assurance qualité
  * et management de la qualité.
- * Version du module : 1.0.0
+ * Version du module : 1.1.0
  *
  * Mode de développement : catalogue, contenus et progression sont stockés
  * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
  * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
  */
-export const QA_ACADEMY_VERSION = "1.0.0";
+export const ACADEMOE_VERSION = "1.1.0";
 
-const CATALOG_KEY = "qualexa.qa-academy.catalog.local.v1";
-const PROGRESS_PREFIX = "qualexa.qa-academy.progress.local.v1:";
-const CASE_KEY = "qualexa.qa-academy.case.local.v1";
+const CATALOG_KEY = "qualexa.academoe.catalog.local.v1";
+const PROGRESS_PREFIX = "qualexa.academoe.progress.local.v1:";
+const CASE_KEY = "qualexa.academoe.case.local.v1";
 
 const STARTER_COURSES = Object.freeze([
   {
@@ -86,10 +86,10 @@ export function validateAcademyCourse(course) {
 /** Store local injectable pour les tests et le mode de développement mono-navigateur. */
 export function createAcademyStore({ storage, userId }) {
   if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
-    throw new TypeError("QA_ACADEMY_LOCAL_STORAGE_REQUIRED");
+    throw new TypeError("ACADEMOE_LOCAL_STORAGE_REQUIRED");
   }
   const learnerId = safeId(userId);
-  if (!learnerId) throw new TypeError("QA_ACADEMY_USER_REQUIRED");
+  if (!learnerId) throw new TypeError("ACADEMOE_USER_REQUIRED");
   const progressKey = PROGRESS_PREFIX + learnerId;
 
   function readJSON(key, fallback) {
@@ -122,13 +122,13 @@ export function createAcademyStore({ storage, userId }) {
       return course ? clone(course) : null;
     },
     saveCourse(input) {
-      if (!validateAcademyCourse(input)) throw new TypeError("QA_ACADEMY_COURSE_INVALID");
+      if (!validateAcademyCourse(input)) throw new TypeError("ACADEMOE_COURSE_INVALID");
       const catalog = getCatalog();
       const course = {
         id: safeId(input.id) || "course-" + Date.now().toString(36),
         title: text(input.title), domain: text(input.domain), level: text(input.level) || "Fondamental",
         duration: text(input.duration), objective: text(input.objective), description: text(input.description),
-        status: input.status === "draft" ? "draft" : "published",
+        status: input.status === "published" ? "published" : "draft",
         lessons: Array.isArray(input.lessons) ? clone(input.lessons) : [],
         quiz: Array.isArray(input.quiz) ? clone(input.quiz) : []
       };
@@ -138,18 +138,47 @@ export function createAcademyStore({ storage, userId }) {
       return clone(course);
     },
     addLesson(courseId, lesson) {
-      if (!text(lesson?.title) || !text(lesson?.content)) throw new TypeError("QA_ACADEMY_LESSON_INVALID");
+      if (!text(lesson?.title) || !text(lesson?.content)) throw new TypeError("ACADEMOE_LESSON_INVALID");
       const catalog = getCatalog();
       const course = catalog.find(item => item.id === courseId);
-      if (!course) throw new Error("QA_ACADEMY_COURSE_NOT_FOUND");
+      if (!course) throw new Error("ACADEMOE_COURSE_NOT_FOUND");
       course.lessons = Array.isArray(course.lessons) ? course.lessons : [];
       course.lessons.push({ id: "lesson-" + Date.now().toString(36), title: text(lesson.title), content: text(lesson.content) });
       writeJSON(CATALOG_KEY, catalog);
       return clone(course);
     },
+    /** Ajoute une question de quiz avec trois choix et une réponse correcte validée. */
+    addQuizQuestion(courseId, question) {
+      const choices = Array.isArray(question?.choices) ? question.choices.map(text) : [];
+      const answer = Number(question?.answer);
+      if (!text(question?.question) || choices.length < 2 || choices.some(choice => !choice) ||
+          !Number.isInteger(answer) || answer < 0 || answer >= choices.length) {
+        throw new TypeError("ACADEMOE_QUIZ_QUESTION_INVALID");
+      }
+      const catalog = getCatalog();
+      const course = catalog.find(item => item.id === courseId);
+      if (!course) throw new Error("ACADEMOE_COURSE_NOT_FOUND");
+      course.quiz = Array.isArray(course.quiz) ? course.quiz : [];
+      course.quiz.push({ question: text(question.question), choices, answer });
+      writeJSON(CATALOG_KEY, catalog);
+      return clone(course);
+    },
+    /** Contrôle explicitement le cycle brouillon/publié dans l'administration locale. */
+    setCourseStatus(courseId, status) {
+      if (!["draft", "published"].includes(status)) throw new TypeError("ACADEMOE_COURSE_STATUS_INVALID");
+      const catalog = getCatalog();
+      const course = catalog.find(item => item.id === courseId);
+      if (!course) throw new Error("ACADEMOE_COURSE_NOT_FOUND");
+      if (status === "published" && (!course.lessons?.length || !course.quiz?.length)) {
+        throw new Error("ACADEMOE_COURSE_CONTENT_INCOMPLETE");
+      }
+      course.status = status;
+      writeJSON(CATALOG_KEY, catalog);
+      return clone(course);
+    },
     markLessonComplete(courseId, lessonId) {
       const course = getCatalog().find(item => item.id === courseId);
-      if (!course || !course.lessons?.some(lesson => lesson.id === lessonId)) throw new Error("QA_ACADEMY_LESSON_NOT_FOUND");
+      if (!course || !course.lessons?.some(lesson => lesson.id === lessonId)) throw new Error("ACADEMOE_LESSON_NOT_FOUND");
       const progress = getProgress();
       progress[courseId] = progress[courseId] || { completedLessons: [], quizResults: [] };
       if (!progress[courseId].completedLessons.includes(lessonId)) progress[courseId].completedLessons.push(lessonId);
@@ -158,8 +187,8 @@ export function createAcademyStore({ storage, userId }) {
     },
     submitQuiz(courseId, answers) {
       const course = getCatalog().find(item => item.id === courseId);
-      if (!course || !Array.isArray(course.quiz) || !course.quiz.length) throw new Error("QA_ACADEMY_QUIZ_UNAVAILABLE");
-      if (!Array.isArray(answers) || answers.length !== course.quiz.length) throw new TypeError("QA_ACADEMY_QUIZ_ANSWERS_INVALID");
+      if (!course || !Array.isArray(course.quiz) || !course.quiz.length) throw new Error("ACADEMOE_QUIZ_UNAVAILABLE");
+      if (!Array.isArray(answers) || answers.length !== course.quiz.length) throw new TypeError("ACADEMOE_QUIZ_ANSWERS_INVALID");
       const score = course.quiz.reduce((total, question, index) => total + (Number(answers[index]) === question.answer ? 1 : 0), 0);
       const result = { score, total: course.quiz.length, percentage: Math.round(score / course.quiz.length * 100), completedAt: new Date().toISOString() };
       const progress = getProgress();
@@ -185,8 +214,8 @@ const isAcademyAdmin = user => user?.id === "local-admin" || user?.role === "glo
 
 /** Monte l'espace pédagogique et vérifie le contexte d'identité fourni par le portail. */
 export function mountQaAcademy(container, { user, storage = globalThis.localStorage } = {}) {
-  if (!container || typeof container.replaceChildren !== "function") throw new TypeError("QA_ACADEMY_CONTAINER_REQUIRED");
-  if (!user?.id) throw new Error("QA_ACADEMY_AUTHENTICATED_USER_REQUIRED");
+  if (!container || typeof container.replaceChildren !== "function") throw new TypeError("ACADEMOE_CONTAINER_REQUIRED");
+  if (!user?.id) throw new Error("ACADEMOE_AUTHENTICATED_USER_REQUIRED");
   const store = createAcademyStore({ storage, userId: user.id });
   const admin = isAcademyAdmin(user);
   let activeView = "dashboard";
@@ -197,7 +226,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   shell.innerHTML = `
     <aside class="qxa-sidebar">
       <div class="qxa-brand"><span class="qxa-mark">QA</span><span><b>QUALEXA</b><small>ACADÉMIE · QUALITY LEARNING</small></span></div>
-      <div class="qxa-version">QUALEXA QA ACADÉMIE <b>V${QA_ACADEMY_VERSION}</b></div>
+      <div class="qxa-version">QUALEXA ACADEMOE <b>V${ACADEMOE_VERSION}</b></div>
       <nav class="qxa-nav" aria-label="Navigation Académie">
         <button type="button" data-view="dashboard">Vue d'ensemble</button>
         <button type="button" data-view="courses">Parcours pédagogiques</button>
@@ -210,7 +239,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     <main class="qxa-main">
       <header class="qxa-topbar"><div><span class="qxa-eyebrow">FORMATION EN ASSURANCE QUALITÉ ET MANAGEMENT QUALITÉ</span><h1 class="qxa-title">Espace d'apprentissage</h1></div><span class="qxa-user-chip">${admin ? "Équipe pédagogique" : "Apprenant"}</span></header>
       <section class="qxa-content" aria-live="polite"></section>
-      <footer class="qxa-footer">QUALEXA QA ACADÉMIE · V${QA_ACADEMY_VERSION} · Mode développement local</footer>
+      <footer class="qxa-footer">QUALEXA ACADEMOE · V${ACADEMOE_VERSION} · Mode développement local</footer>
     </main>`;
   container.replaceChildren(shell);
   const content = shell.querySelector(".qxa-content");
@@ -256,7 +285,12 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   function renderAdmin() {
     if (!admin) return renderDashboard();
     const courses = store.listCourses({ includeDrafts: true });
-    content.innerHTML = `<div class="qxa-section-heading"><div><span class="qxa-eyebrow">ESPACE RÉSERVÉ</span><h2>Administration pédagogique</h2><p>Créer des parcours et structurer les leçons de formation.</p></div></div><form class="qxa-admin-form" data-course-form><label>Titre du parcours *<input name="title" required minlength="4"></label><label>Domaine *<select name="domain"><option>Assurance qualité</option><option>Management de la qualité</option><option>Opérations qualité</option><option>Audits et conformité</option><option>Validation et qualification</option><option>Réglementation pharmaceutique</option></select></label><label>Niveau<select name="level"><option>Fondamental</option><option>Intermédiaire</option><option>Avancé</option><option>Expert</option></select></label><label>Durée indicative<input name="duration" placeholder="Ex. 2 h 30"></label><label class="qxa-field-wide">Objectif pédagogique *<textarea name="objective" required minlength="10"></textarea></label><label class="qxa-field-wide">Présentation du parcours *<textarea name="description" required minlength="10"></textarea></label><button type="submit" class="qxa-primary">Créer le parcours</button><p class="qxa-form-status" aria-live="polite"></p></form><h3 class="qxa-admin-list-title">Parcours gérés localement</h3><div class="qxa-admin-list">${courses.map(course => `<article><div><b>${escapeHTML(course.title)}</b><small>${escapeHTML(course.domain)} · ${course.lessons.length} leçon(s) · ${escapeHTML(course.status)}</small></div><button type="button" data-course="${escapeHTML(course.id)}">Gérer les leçons</button></article>`).join("")}</div><p class="qxa-local-warning">Les créations sont visibles uniquement dans ce navigateur de développement. Aucun workflow de validation pédagogique centralisé n'est encore raccordé.</p>`;
+    content.innerHTML = `<div class="qxa-section-heading"><div><span class="qxa-eyebrow">ESPACE RÉSERVÉ</span><h2>Administration pédagogique</h2><p>Créer des parcours et structurer les leçons de formation.</p></div></div><form class="qxa-admin-form" data-course-form><label>Titre du parcours *<input name="title" required minlength="4"></label><label>Domaine *<select name="domain"><option>Assurance qualité</option><option>Management de la qualité</option><option>Opérations qualité</option><option>Audits et conformité</option><option>Validation et qualification</option><option>Réglementation pharmaceutique</option></select></label><label>Statut<select name="status"><option value="draft">Brouillon</option><option value="published">Publié (après ajout des leçons et du quiz)</option></select></label><label>Niveau<select name="level"><option>Fondamental</option><option>Intermédiaire</option><option>Avancé</option><option>Expert</option></select></label><label>Durée indicative<input name="duration" placeholder="Ex. 2 h 30"></label><label class="qxa-field-wide">Objectif pédagogique *<textarea name="objective" required minlength="10"></textarea></label><label class="qxa-field-wide">Présentation du parcours *<textarea name="description" required minlength="10"></textarea></label><button type="submit" class="qxa-primary">Créer le parcours</button><p class="qxa-form-status" aria-live="polite"></p></form><h3 class="qxa-admin-list-title">Parcours gérés localement</h3><div class="qxa-admin-list">${courses.map(course => `<article><div><b>${escapeHTML(course.title)}</b><small>${escapeHTML(course.domain)} · ${course.lessons.length} leçon(s) · ${escapeHTML(course.status)}</small></div><button type="button" data-course="${escapeHTML(course.id)}">Gérer les leçons</button><button type="button" data-edit-quiz="${escapeHTML(course.id)}">Gérer le quiz (${course.quiz?.length || 0})</button><button type="button" data-course-status="${escapeHTML(course.id)}" data-status="${course.status === "published" ? "draft" : "published"}">${course.status === "published" ? "Repasser en brouillon" : "Publier"}</button></article>`).join("")}</div><p class="qxa-local-warning">Les créations sont visibles uniquement dans ce navigateur de développement. Aucun workflow de validation pédagogique centralisé n'est encore raccordé.</p>`;
+  }
+  function renderQuizEditor() {
+    const course = store.getCourse(selectedCourseId);
+    if (!admin || !course) return renderAdmin();
+    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="admin">← Retour à l'administration</button><h2>Évaluation : ${escapeHTML(course.title)}</h2><div class="qxa-admin-list">${(course.quiz || []).map((item, index) => `<article><div><b>Question ${index + 1} : ${escapeHTML(item.question)}</b><small>${item.choices.length} choix · Réponse correcte : ${escapeHTML(item.choices[item.answer])}</small></div></article>`).join("") || '<p class="qxa-empty">Aucune question enregistrée.</p>'}</div><form class="qxa-admin-form" data-quiz-question-form><label class="qxa-field-wide">Question *<textarea name="question" required minlength="8"></textarea></label><label>Choix 1 *<input name="choice0" required></label><label>Choix 2 *<input name="choice1" required></label><label>Choix 3<input name="choice2"></label><label>Réponse correcte<select name="answer"><option value="0">Choix 1</option><option value="1">Choix 2</option><option value="2">Choix 3</option></select></label><button type="submit" class="qxa-primary">Ajouter la question</button><p class="qxa-form-status" aria-live="polite"></p></form><p class="qxa-local-warning">Les questions sont enregistrées dans le catalogue local de développement.</p>`;
   }
   function renderAddLesson() {
     const course = store.getCourse(selectedCourseId);
@@ -265,13 +299,14 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   }
   function navigate(view) {
     activeView = view;
-    title.textContent = ({ dashboard: "Espace d'apprentissage", courses: "Parcours pédagogiques", cases: "Ateliers pratiques", admin: "Administration pédagogique", lesson: "Contenu pédagogique" })[view] || "QUALEXA QA ACADÉMIE";
+    title.textContent = ({ dashboard: "Espace d'apprentissage", courses: "Parcours pédagogiques", cases: "Ateliers pratiques", admin: "Administration pédagogique", lesson: "Contenu pédagogique" })[view] || "QUALEXA ACADEMOE";
     shell.querySelectorAll("[data-view]").forEach(button => button.classList.toggle("active", button.dataset.view === view));
     if (view === "dashboard") renderDashboard();
     else if (view === "courses") renderCourses();
     else if (view === "cases") renderCases();
     else if (view === "admin") renderAdmin();
     else if (view === "lesson") renderAddLesson();
+    else if (view === "quiz") renderQuizEditor();
   }
   shell.querySelector(".qxa-nav").addEventListener("click", event => {
     const button = event.target.closest("[data-view]");
@@ -286,7 +321,14 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
       renderCourse(selectedCourseId);
       return;
     }
-    if (event.target.closest("[data-add-lesson]")) { navigate("lesson"); }
+    if (event.target.closest("[data-add-lesson]")) { navigate("lesson"); return; }
+    const quizButton = event.target.closest("[data-edit-quiz]");
+    if (quizButton) { selectedCourseId = quizButton.dataset.editQuiz; navigate("quiz"); return; }
+    const statusButton = event.target.closest("[data-course-status]");
+    if (statusButton && admin) {
+      try { store.setCourseStatus(statusButton.dataset.courseStatus, statusButton.dataset.status); renderAdmin(); }
+      catch (error) { window.alert(error.message === "ACADEMOE_COURSE_CONTENT_INCOMPLETE" ? "Ajoute au moins une leçon et une question de quiz avant publication." : "Changement de statut impossible."); }
+    }
   });
   content.addEventListener("submit", event => {
     event.preventDefault();
@@ -294,7 +336,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     const data = new FormData(form);
     if (form.matches("[data-course-form]")) {
       try {
-        const course = store.saveCourse({ title: data.get("title"), domain: data.get("domain"), level: data.get("level"), duration: data.get("duration"), objective: data.get("objective"), description: data.get("description") });
+        const course = store.saveCourse({ title: data.get("title"), domain: data.get("domain"), level: data.get("level"), duration: data.get("duration"), objective: data.get("objective"), description: data.get("description"), status: data.get("status") });
         renderAdmin();
         content.querySelector(".qxa-form-status").textContent = "Parcours créé dans le stockage local de développement.";
         selectedCourseId = course.id;
@@ -302,6 +344,13 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     } else if (form.matches("[data-lesson-form]")) {
       try { store.addLesson(selectedCourseId, { title: data.get("title"), content: data.get("content") }); renderCourse(selectedCourseId); }
       catch { form.querySelector(".qxa-form-status").textContent = "Leçon non enregistrée : vérifie le contenu."; }
+    } else if (form.matches("[data-quiz-question-form]")) {
+      const choices = [data.get("choice0"), data.get("choice1"), data.get("choice2")].map(text).filter(Boolean);
+      try {
+        store.addQuizQuestion(selectedCourseId, { question: data.get("question"), choices, answer: Number(data.get("answer")) });
+        renderQuizEditor();
+        content.querySelector(".qxa-form-status").textContent = "Question ajoutée au quiz.";
+      } catch { form.querySelector(".qxa-form-status").textContent = "Question invalide : vérifie l'énoncé, les choix et la réponse correcte."; }
     } else if (form.matches("[data-case-form]")) {
       store.saveCaseReflection({ immediateActions: data.get("immediateActions"), impact: data.get("impact"), causes: data.get("causes"), capa: data.get("capa") });
       form.querySelector(".qxa-form-status").textContent = "Réflexion enregistrée localement.";
@@ -312,7 +361,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
       form.querySelector(".qxa-quiz-result").textContent = "Résultat : " + result.score + "/" + result.total + " (" + result.percentage + "%). Tentative enregistrée localement.";
     }
   });
-  shell.querySelector(".qxa-back").addEventListener("click", () => container.dispatchEvent(new CustomEvent("qa-academy:back", { bubbles: true })));
+  shell.querySelector(".qxa-back").addEventListener("click", () => container.dispatchEvent(new CustomEvent("academoe:back", { bubbles: true })));
   navigate("dashboard");
-  return Object.freeze({ version: QA_ACADEMY_VERSION, navigate, store });
+  return Object.freeze({ version: ACADEMOE_VERSION, navigate, store });
 }
