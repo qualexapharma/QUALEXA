@@ -552,7 +552,6 @@ export function mountQaAcademy(container, { user, storage } = {}) {
       form.querySelector(".qxa-quiz-result").innerHTML = '<p>Résultat : ' + result.score + '/' + result.total + ' (' + result.percentage + '%). ' + (result.passed ? "Seuil atteint : évaluation réussie." : "Seuil non atteint : poursuis les révisions.") + ' Tentative enregistrée localement.</p><details class="qxa-quiz-review"><summary>Consulter la correction détaillée</summary><ol>' + review + '</ol></details>';
     }
   });
-  shell.querySelector(".qxa-back").addEventListener("click", () => container.dispatchEvent(new CustomEvent("academoe:back", { bubbles: true })));
   navigate("dashboard");
   return Object.freeze({ version: ACADEMIE_VERSION, navigate, store });
 }
