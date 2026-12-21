@@ -3,17 +3,18 @@ import { ACADEMIE_CURRICULUM } from "./academoe-curriculum.js";
 /**
  * QUALEXA ACADEMIE — plateforme d'apprentissage en assurance qualité
  * et management de la qualité.
- * Version du module : 1.6.0
+ * Version du module : 1.7.0
  *
  * Mode de développement : catalogue, contenus et progression sont stockés
  * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
  * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
  */
-export const ACADEMIE_VERSION = "1.6.0";
+export const ACADEMIE_VERSION = "1.7.0";
 
 const CATALOG_KEY = "qualexa.academoe.catalog.local.v1";
 const PROGRESS_PREFIX = "qualexa.academoe.progress.local.v1:";
 const CASE_KEY = "qualexa.academoe.case.local.v1";
+const COURSE_CASE_PREFIX = "qualexa.academoe.course-case.local.v1:";
 const ASSIGNMENTS_KEY = "qualexa.academoe.assignments.local.v1";
 
 const STARTER_COURSES = ACADEMIE_CURRICULUM;
@@ -228,7 +229,19 @@ export function createAcademyStore({ storage, userId }) {
       writeJSON(CASE_KEY + ":" + learnerId, value);
       return clone(value);
     },
-    getCaseReflection() { return readJSON(CASE_KEY + ":" + learnerId, {}); }
+    getCaseReflection() { return readJSON(CASE_KEY + ":" + learnerId, {}); },
+    /** Enregistre les réponses d'un cas par apprenant et par parcours dans le stockage local. */
+    saveCourseCaseResponse(courseId, answers) {
+      const id = safeId(courseId);
+      if (!id || !answers || typeof answers !== "object" || Array.isArray(answers)) throw new TypeError("ACADEMIE_CASE_RESPONSE_INVALID");
+      const clean = Object.fromEntries(Object.entries(answers).map(([key, value]) => [safeId(key), text(value).slice(0, 5000)]));
+      const record = { courseId: id, learnerId, answers: clean, updatedAt: new Date().toISOString() };
+      writeJSON(COURSE_CASE_PREFIX + learnerId + ":" + id, record);
+      return clone(record);
+    },
+    getCourseCaseResponse(courseId) {
+      return readJSON(COURSE_CASE_PREFIX + learnerId + ":" + safeId(courseId), {});
+    }
   });
 }
 
@@ -272,13 +285,17 @@ function learningCompetencies(store) {
 }
 
 /** Affiche les compétences, prérequis, cas pratique et références du parcours. */
-function renderCourseExtras(course) {
+function renderCourseExtras(course, store) {
   const outcomes = (course.outcomes || []).map(item => "<li>" + escapeHTML(item) + "</li>").join("");
   const tasks = (course.caseStudy?.tasks || []).map(item => "<li>" + escapeHTML(item) + "</li>").join("");
   const refs = (course.references || []).map(ref => '<li><a class="qxa-resource-link" href="' + escapeHTML(ref.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(ref.title) + " ↗</a></li>").join("");
   return (outcomes ? '<section class="qxa-course-extras"><h3>Compétences visées</h3><ul>' + outcomes + "</ul></section>" : "") +
     (course.prerequisites ? '<section class="qxa-course-extras"><h3>Prérequis</h3><p>' + escapeHTML(course.prerequisites) + "</p></section>" : "") +
-    (course.caseStudy ? '<section class="qxa-course-extras qxa-case-study"><span class="qxa-eyebrow">MISE EN SITUATION PROFESSIONNELLE</span><h3>' + escapeHTML(course.caseStudy.title) + "</h3><p>" + escapeHTML(course.caseStudy.scenario) + "</p><h4>Travail demandé</h4><ol>" + tasks + "</ol>" + (course.caseStudy.correction ? '<h4>Repères de correction</h4><p>' + escapeHTML(course.caseStudy.correction) + "</p>" : "") + "</section>" : "") +
+    (course.caseStudy ? (() => {
+      const saved = store.getCourseCaseResponse(course.id);
+      const fields = (course.caseStudy.tasks || []).map((task, index) => '<label class="qxa-case-answer"><span>' + (index + 1) + '. ' + escapeHTML(task) + '</span><textarea name="answer' + index + '" rows="3" maxlength="5000">' + escapeHTML(saved.answers?.["answer" + index] || "") + '</textarea></label>').join("");
+      return '<section class="qxa-course-extras qxa-case-study"><span class="qxa-eyebrow">ATELIER INTERACTIF · CAS PÉDAGOGIQUE</span><h3>' + escapeHTML(course.caseStudy.title) + '</h3><p>' + escapeHTML(course.caseStudy.scenario) + '</p><form data-course-case-form data-course-id="' + escapeHTML(course.id) + '">' + fields + '<button type="submit" class="qxa-primary">Enregistrer mes réponses</button><p class="qxa-form-status" aria-live="polite">' + (saved.updatedAt ? 'Dernière sauvegarde locale : ' + escapeHTML(new Date(saved.updatedAt).toLocaleString("fr-FR")) : 'Réponds aux questions puis enregistre ton analyse.') + '</p></form>' + (course.caseStudy.correction ? '<details class="qxa-case-correction"><summary>Afficher les repères de correction</summary><p>' + escapeHTML(course.caseStudy.correction) + '</p></details>' : '') + '<small>Cas fictif de formation. Les réponses sont conservées localement sur cet appareil ; elles ne sont ni notées ni transmises à un formateur.</small></section>';
+    })() : "") +
     (refs ? '<section class="qxa-course-extras"><h3>Références réglementaires et techniques</h3><ul>' + refs + '</ul><small>Vérifier la version en vigueur et l’applicabilité au contexte du site.</small></section>' : "");
 }
 
@@ -351,7 +368,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     selectedCourseId = courseId;
     const p = courseProgress(course);
     const record = store.getProgress()[course.id] || {};
-    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small><p class="qxa-assessment-rule">Seuil de réussite : <b>${Number(course.passingScore) || 70}%</b></p></section><div class="qxa-lesson-list">${renderLessonGroups(course, record)}</div>${renderCourseExtras(course)}${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Évaluation finale du parcours</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mon évaluation</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
+    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small><p class="qxa-assessment-rule">Seuil de réussite : <b>${Number(course.passingScore) || 70}%</b></p></section><div class="qxa-lesson-list">${renderLessonGroups(course, record)}</div>${renderCourseExtras(course, store)}${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Évaluation finale du parcours</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mon évaluation</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
   }
   function renderCases() {
     const saved = store.getCaseReflection();
@@ -434,6 +451,16 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
         renderQuizEditor();
         content.querySelector(".qxa-form-status").textContent = "Question ajoutée au quiz.";
       } catch { form.querySelector(".qxa-form-status").textContent = "Question invalide : vérifie l'énoncé, les choix et la réponse correcte."; }
+    } else if (form.matches("[data-course-case-form]")) {
+      const courseId = form.dataset.courseId;
+      const course = store.getCourse(courseId);
+      const answers = Object.fromEntries((course?.caseStudy?.tasks || []).map((_, index) => ["answer" + index, data.get("answer" + index)]));
+      try {
+        const saved = store.saveCourseCaseResponse(courseId, answers);
+        form.querySelector(".qxa-form-status").textContent = "Réponses sauvegardées localement le " + new Date(saved.updatedAt).toLocaleString("fr-FR") + ". Compare ensuite ton raisonnement aux repères de correction.";
+      } catch {
+        form.querySelector(".qxa-form-status").textContent = "Sauvegarde impossible. Vérifie les réponses puis réessaie.";
+      }
     } else if (form.matches("[data-case-form]")) {
       store.saveCaseReflection({ immediateActions: data.get("immediateActions"), impact: data.get("impact"), causes: data.get("causes"), capa: data.get("capa") });
       form.querySelector(".qxa-form-status").textContent = "Réflexion enregistrée localement.";
