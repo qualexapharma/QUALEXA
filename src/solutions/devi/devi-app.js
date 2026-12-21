@@ -64,7 +64,7 @@ const now=()=>new Date().toISOString().slice(0,16);
 const badge=s=>'<span class="dv-badge '+(s==="Critique"?"critical":s==="Majeure"?"major":s==="Mineure"?"minor":"neutral")+'">'+esc(s)+'</span>';
 const table=(heads,rows)=>rows.length?'<div class="dv-table-wrap"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>':'<div class="dv-empty">Aucun enregistrement.</div>';
 const dateLabel=value=>value?new Date(value).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"—";
-const deviationExportRows=()=>db.deviations.map(d=>({
+const deviationExportRows=()=>visibleDeviations().map(d=>({
  "Référence":d.number||"",
  "Date d’initiation (système)":d.createdAt||"",
  "Date d’acceptation AQ":d.aqAcceptedAt||"",
@@ -240,7 +240,7 @@ function workspaceSvg(workspace){
 }
 function investigationWorkspacePage(host){
  const methods=INVESTIGATION_METHODS.map(m=>'<option value="'+m.id+'">'+esc(m.label)+'</option>').join("");
- const deviations=db.deviations.filter(d=>getDeviationStatus(d)==="En cours");
+ const deviations=visibleDeviations().filter(d=>getDeviationStatus(d)==="En cours");
  const deviationOptions='<option value="">Sélectionner une déviation…</option>'+deviations.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.number+" — "+(d.designation||d.description||"").slice(0,55))+'</option>').join("");
  host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ATELIER D’INVESTIGATION</span><h2>Créer un espace interactif d’investigation</h2><p>Choisis une déviation et une méthode, puis construis l’analyse dans son espace interactif avant de la rattacher à une investigation existante.</p></div></div><section class="dv-card dv-workspace-create"><div class="dv-form-grid"><label>Méthode d’investigation<select id="dv-ws-method">'+methods+'</select></label><label>N° de déviation<select id="dv-ws-deviation-create">'+deviationOptions+'</select></label></div><button type="button" class="dv-btn dv-btn-primary" id="dv-ws-create">＋ Ouvrir l’espace de travail</button><p class="dv-form-feedback" id="dv-ws-create-feedback" role="status" aria-live="polite"></p></section><div id="dv-ws-editor" class="dv-workspace-editor"></div><section class="dv-card"><h3>Espaces de travail enregistrés</h3><div id="dv-ws-saved-list">'+(investigationWorkspaces.length?investigationWorkspaces.map(w=>'<button type="button" class="dv-btn dv-btn-secondary" data-ws-open="'+esc(w.id)+'">'+esc(w.deviationNumber||"Déviation non liée")+' · '+esc(w.title)+' · '+esc(w.status||"Brouillon")+'</button>').join(" "):'<p class="dv-empty">Aucun espace créé.</p>')+'</div></section>';
  const editor=$("#dv-ws-editor",host);
@@ -255,7 +255,7 @@ function investigationWorkspacePage(host){
   const inputLabel=isWhy?"Réponse au pourquoi":isBrain?"Nouvelle idée à examiner":"Cause / élément à examiner";
   const inputPlaceholder=isWhy?"Parce que…":isBrain?"Proposer une idée sans la juger…":"Saisir une hypothèse vérifiable";
   const entriesMarkup=w.entries.map((e,i)=>'<article><span><b>'+esc(isWhy?("Pourquoi "+(e.depth||1)):isBrain?("Idée "+(i+1)+" · "+(e.category||"Sans catégorie")):(e.group||"Élément"))+'</b><p>'+esc(e.content)+'</p>'+(isBrain?'<small>'+esc(e.status||"À examiner")+' · '+Number(e.votes||0)+' vote(s)</small>':"")+'</span><div><button type="button" class="dv-btn dv-btn-small" data-ws-edit="'+esc(e.id)+'">Modifier</button> <button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-ws-delete="'+esc(e.id)+'">Supprimer</button> '+(isWhy?'<button type="button" class="dv-btn dv-btn-small" data-ws-root="'+esc(e.id)+'">'+(e.rootCause?"Retirer cause racine":"Marquer cause racine")+'</button>':"")+'</div></article>').join("");
-  const linkedDeviation=db.deviations.find(d=>d.id===w.deviationId);
+  const linkedDeviation=db.deviations.find(d=>d.id===w.deviationId&&canAccessDeviationRecord(d));
   const deviationLabel=linkedDeviation?.number||w.deviationNumber||"Déviation non liée";
   const legacyLinkMarkup=!linkedDeviation?'<label>Associer cette ancienne zone à un N° de déviation<select id="dv-ws-link-deviation"><option value="">Sélectionner une déviation…</option>'+deviations.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.number+" — "+(d.designation||d.description||"").slice(0,55))+'</option>').join("")+'</select></label>':"";
   const targetOptions='<option value="">Sélectionner une investigation…</option>'+(linkedDeviation?.investigations||[]).map((inv,i)=>'<option value="'+i+'">'+esc(inv.number||("INV-"+String(i+1).padStart(2,"0")))+" — "+esc(INVESTIGATION_METHODS.find(m=>m.id===inv.methodId)?.label||inv.methodId)+'</option>').join("");
@@ -311,14 +311,14 @@ function investigationWorkspacePage(host){
    refresh();
   };
   const legacyLink=$("#dv-ws-link-deviation",editor);
-  if(legacyLink)legacyLink.onchange=()=>{const selected=db.deviations.find(d=>d.id===legacyLink.value);if(!selected)return;w.deviationId=selected.id;w.deviationNumber=selected.number;w.problem=selected.description||w.problem;w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w)};
+  if(legacyLink)legacyLink.onchange=()=>{const selected=db.deviations.find(d=>d.id===legacyLink.value&&canAccessDeviationRecord(d));if(!selected)return;w.deviationId=selected.id;w.deviationNumber=selected.number;w.problem=selected.description||w.problem;w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w)};
   const target=$("#dv-ws-target",editor),assign=$("#dv-ws-assign",editor),feedback=$("#dv-ws-feedback",editor);
   target.onchange=()=>{assign.disabled=!target.value};
   assign.onclick=()=>{
    if(!w.deviationId){feedback.textContent="Cet espace n’est pas lié à une déviation. Recrée-le depuis une déviation sélectionnée.";return}
    if(target.value===""){feedback.textContent="Sélectionne une investigation cible.";return}
    if(!w.entries.length){feedback.textContent="Ajoute au moins un élément avant de rattacher l’analyse.";return}
-   const d=db.deviations.find(x=>x.id===w.deviationId),index=Number(target.value),inv=d?.investigations?.[index];
+   const d=db.deviations.find(x=>x.id===w.deviationId&&canAccessDeviationRecord(x)),index=Number(target.value),inv=d?.investigations?.[index];
    if(!d||!inv){feedback.textContent="Investigation cible introuvable.";return}
    if(inv.methodId!==w.methodId){feedback.textContent="La méthode de l’espace doit correspondre à celle de l’investigation cible.";return}
    if(inv.status==="Analyse terminée"){feedback.textContent="Cette investigation est terminée. Crée une nouvelle investigation pour préserver son contenu.";return}
@@ -332,7 +332,7 @@ function investigationWorkspacePage(host){
   };
  };
  $("#dv-ws-create",host).onclick=()=>{
-  const methodId=$("#dv-ws-method",host).value,method=INVESTIGATION_METHODS.find(m=>m.id===methodId),deviationId=$("#dv-ws-deviation-create",host).value,selectedDeviation=db.deviations.find(d=>d.id===deviationId),feedback=$("#dv-ws-create-feedback",host);
+  const methodId=$("#dv-ws-method",host).value,method=INVESTIGATION_METHODS.find(m=>m.id===methodId),deviationId=$("#dv-ws-deviation-create",host).value,selectedDeviation=db.deviations.find(d=>d.id===deviationId&&canAccessDeviationRecord(d)),feedback=$("#dv-ws-create-feedback",host);
   if(!method){feedback.textContent="Sélectionne une méthode d’investigation.";return}
   if(!selectedDeviation){feedback.textContent="Sélectionne le numéro de déviation.";$("#dv-ws-deviation-create",host).focus();return}
   const at=new Date().toISOString(),w={id:crypto.randomUUID(),methodId,title:method.label+" · "+selectedDeviation.number,problem:selectedDeviation.description||"",deviationId:selectedDeviation.id,deviationNumber:selectedDeviation.number,entries:[],selectedId:"problem",selectedGroup:"",status:"Brouillon",createdBy:currentActor(),createdAt:at,updatedAt:at};
@@ -345,12 +345,13 @@ function investigationWorkspacePage(host){
 
 function render(root,page){
  const host=$("#dv-content",root);if(!host)return;
- const open=db.deviations.filter(d=>getDeviationStatus(d)==="En cours");
- const pending=db.incidents.filter(i=>i.status==="En attente AQ");
- const stats='<div class="dv-stats"><article><span>Événements</span><b>'+db.events.length+'</b><small>Déclarations reçues</small></article><article><span>Incidents en attente AQ</span><b>'+pending.length+'</b><small>Qualification obligatoire</small></article><article><span>Déviations ouvertes</span><b>'+open.length+'</b><small>Dossiers en cours</small></article><article><span>Actions non vérifiées</span><b>'+db.deviations.reduce((n,d)=>n+(d.actions||[]).filter(a=>a.status!=="Vérifiée").length,0)+'</b><small>Suivi des actions</small></article></div>';
- const events=[...db.events].reverse().map(e=>'<tr><td><b>'+esc(e.number)+'</b></td><td>'+esc(String(e.observedAt||"").replace("T"," "))+'</td><td>'+esc(e.companyName||e.companyId)+' / '+esc(e.structureName||e.structureId)+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.orientation)+'</td><td>'+esc(e.status)+'</td><td><button class="dv-btn dv-btn-small" data-view-event="'+e.id+'">Voir</button></td></tr>');
- const incidents=[...db.incidents].reverse().map(i=>'<tr><td><b>'+esc(i.number)+'</b></td><td>'+esc(i.eventNumber)+'</td><td>'+esc(i.description)+'</td><td>'+esc(i.status)+'</td><td>'+(["En attente AQ","Complément reçu — en attente AQ"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq="dev" data-id="'+i.id+'">Confirmer / qualifier déviation</button> <button class="dv-btn dv-btn-small" data-aq="info" data-id="'+i.id+'">Demander un complément</button> <button class="dv-btn dv-btn-small" data-aq="no" data-id="'+i.id+'">Conclure non-déviation</button>':["Complément demandé au déclarant","Demande envoyée au déclarant"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-complete="'+i.id+'">Compléter le dossier</button>':i.status==="Clôture proposée — approbation requise"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-close="'+i.id+'">Approuver la clôture</button>':'—')+'</td></tr>');
- const devRows=[...db.deviations].reverse().map(d=>{
+ const scopedDeviations=visibleDeviations(),scopedEvents=visibleEvents(),scopedIncidents=visibleIncidents();
+ const open=scopedDeviations.filter(d=>getDeviationStatus(d)==="En cours");
+ const pending=scopedIncidents.filter(i=>i.status==="En attente AQ");
+ const stats='<div class="dv-stats"><article><span>Événements</span><b>'+db.events.length+'</b><small>Déclarations reçues</small></article><article><span>Incidents en attente AQ</span><b>'+pending.length+'</b><small>Qualification obligatoire</small></article><article><span>Déviations ouvertes</span><b>'+open.length+'</b><small>Dossiers en cours</small></article><article><span>Actions non vérifiées</span><b>'+scopedDeviations.reduce((n,d)=>n+(d.actions||[]).filter(a=>a.status!=="Vérifiée").length,0)+'</b><small>Suivi des actions</small></article></div>';
+ const events=[...scopedEvents].reverse().map(e=>'<tr><td><b>'+esc(e.number)+'</b></td><td>'+esc(String(e.observedAt||"").replace("T"," "))+'</td><td>'+esc(e.companyName||e.companyId)+' / '+esc(e.structureName||e.structureId)+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.orientation)+'</td><td>'+esc(e.status)+'</td><td><button class="dv-btn dv-btn-small" data-view-event="'+e.id+'">Voir</button></td></tr>');
+ const incidents=[...scopedIncidents].reverse().map(i=>'<tr><td><b>'+esc(i.number)+'</b></td><td>'+esc(i.eventNumber)+'</td><td>'+esc(i.description)+'</td><td>'+esc(i.status)+'</td><td>'+(["En attente AQ","Complément reçu — en attente AQ"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq="dev" data-id="'+i.id+'">Confirmer / qualifier déviation</button> <button class="dv-btn dv-btn-small" data-aq="info" data-id="'+i.id+'">Demander un complément</button> <button class="dv-btn dv-btn-small" data-aq="no" data-id="'+i.id+'">Conclure non-déviation</button>':["Complément demandé au déclarant","Demande envoyée au déclarant"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-complete="'+i.id+'">Compléter le dossier</button>':i.status==="Clôture proposée — approbation requise"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-close="'+i.id+'">Approuver la clôture</button>':'—')+'</td></tr>');
+ const devRows=[...scopedDeviations].reverse().map(d=>{
  const confirmed=(d.causes||[]).filter(c=>c.status==="Confirmée").map(c=>c.description).join("; ")||"À définir";
  const productName=d.designation||d.product||"";
  const productCell=productName?'<button type="button" class="dv-product-link" data-product-name="'+esc(productName)+'" data-product-company="'+esc(d.companyId||"")+'">'+esc(productName)+'</button>':"—";
@@ -364,7 +365,7 @@ function render(root,page){
  if(page==="incidents")host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">QUALIFICATION AQ</span><h2>Incidents à évaluer</h2><p>Tout incident non initié directement comme déviation passe par l’évaluation AQ.</p></div></div>'+card("File AQ",table(["Référence","Événement source","Description","Statut","Décision AQ"],incidents));
  if(page==="deviations")host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">DOSSIERS QUALITÉ</span><h2>Registre des déviations</h2><p>Suivi chronologique, qualification AQ, lots et classification finale.</p></div><div class="dv-form-actions"><button class="dv-btn dv-btn-secondary" data-export-deviations="csv">Exporter CSV</button><button class="dv-btn dv-btn-primary" data-export-deviations="pdf">Exporter PDF</button></div></div>'+card("Tableau de suivi des déviations",table(["Référence","Date d’initiation","Date d’acceptation AQ","Désignation","N° de lot","Description de la déviation","Quantité impactée","Causes définies","Type","Classification finale","Statut","Actions"],devRows))+'<p class="dv-muted">La clôture est réservée au workflow d’approbation AQ. Les statuts « Annulée » et « Refusée » sont terminaux.</p>';
  if(page==="investigations")investigationWorkspacePage(host);
- if(page==="actions"){const acts=db.deviations.flatMap(d=>(d.actions||[]).map(a=>'<tr><td>'+esc(d.number)+'</td><td>'+esc(a.description)+'</td><td>'+esc(a.type)+'</td><td>'+esc(a.owner)+'</td><td>'+esc(a.dueDate)+'</td><td>'+esc(a.observation||"—")+'</td><td>'+esc(a.status)+'</td></tr>'));host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">PLAN D’ACTIONS</span><h2>Actions liées aux déviations</h2></div></div>'+card("Actions",table(["Déviation","Action","Type","Responsable","Échéance","Observation","Statut"],acts))}
+ if(page==="actions"){const acts=scopedDeviations.flatMap(d=>(d.actions||[]).map(a=>'<tr><td>'+esc(d.number)+'</td><td>'+esc(a.description)+'</td><td>'+esc(a.type)+'</td><td>'+esc(a.owner)+'</td><td>'+esc(a.dueDate)+'</td><td>'+esc(a.observation||"—")+'</td><td>'+esc(a.status)+'</td></tr>'));host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">PLAN D’ACTIONS</span><h2>Actions liées aux déviations</h2></div></div>'+card("Actions",table(["Déviation","Action","Type","Responsable","Échéance","Observation","Statut"],acts))}
  if(page==="my-tasks"){const context=coreContext(),tasks=window.QUALEXA_NOTIFICATIONS?.listTasks(context?.user?.id)||[];host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ESPACE PERSONNEL</span><h2>Mes tâches attribuées</h2><p>Tâches reçues depuis les solutions QUALEXA via le service CORE partagé.</p></div></div>'+card("Tâches",table(["Solution","Objet","Description","Échéance","Statut"],tasks.map(t=>'<tr><td>'+esc(t.solution)+'</td><td>'+esc(t.title)+'</td><td>'+esc(t.description||"—")+'</td><td>'+esc(t.dueAt||"—")+'</td><td>'+esc(t.status)+'</td></tr>')))}
  if(page==="settings")settings(host,root);
  host.querySelectorAll("[data-page-go]").forEach(b=>b.onclick=()=>nav(root,b.dataset.pageGo));
@@ -374,7 +375,7 @@ function render(root,page){
  host.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>detail(b.dataset.open,root));
  host.querySelectorAll("[data-product-name]").forEach(button=>button.onclick=()=>openProductDialog(button.dataset.productName,button.dataset.productCompany,root));
  host.querySelectorAll("[data-deviation-status]").forEach(select=>select.onchange=()=>{
-  const d=db.deviations.find(item=>item.id===select.dataset.deviationStatus);if(!d)return;
+  const d=db.deviations.find(item=>item.id===select.dataset.deviationStatus&&canAccessDeviationRecord(item));if(!d)return;
   const next=select.value,current=getDeviationStatus(d);if(next===current)return;
   if(next==="Clôturée"){alert("La clôture doit être réalisée depuis le dossier après les approbations AQ obligatoires.");select.value=current;return}
   if(["Clôturée","Annulée","Refusée"].includes(current)){alert("Un statut terminal ne peut pas être modifié.");select.value=current;return}
@@ -391,7 +392,7 @@ function render(root,page){
 }
 
 function decideDeviationAQ(id,decision,root){
- const d=db.deviations.find(x=>x.id===id);if(!d||d.aqReview?.decision)return;
+ const d=db.deviations.find(x=>x.id===id&&canAccessDeviationRecord(x));if(!d||d.aqReview?.decision)return;
  const accepting=decision==="accept",dialog=document.createElement("dialog");dialog.className="dv-dialog dv-decision-dialog";
  dialog.innerHTML='<div class="dv-dialog-inner"><button type="button" class="dv-close" aria-label="Fermer">×</button><span class="dv-kicker">DÉCISION AQ</span><h2>'+esc(d.number)+'</h2><p class="dv-muted">'+(accepting?"Confirmer la prise en charge de cette déviation.":"Refuser la qualification de cette déclaration comme déviation. Le dossier et son historique seront conservés.")+'</p><form id="dv-aq-decision-form" class="dv-form"><label class="dv-block-label">Justification AQ *<textarea name="rationale" rows="4" required minlength="10" placeholder="Motiver la décision et préciser les éléments examinés…"></textarea></label><label class="dv-block-label">Suite à donner (facultatif)<textarea name="followUp" rows="2" placeholder="Complément attendu, requalification, autre orientation…"></textarea></label><div class="dv-form-actions"><button type="button" class="dv-btn dv-btn-secondary" data-cancel>Annuler</button><button type="submit" class="dv-btn '+(accepting?"dv-btn-primary":"dv-btn-danger")+'">'+(accepting?"Confirmer l’acceptation":"Confirmer le refus")+'</button></div></form></div>';
  root.append(dialog);dialog.showModal();dialog.querySelector(".dv-close").onclick=()=>dialog.close();dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
@@ -408,6 +409,26 @@ function decideDeviationAQ(id,decision,root){
 
 function nav(root,p){root.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render(root,p)}
 function coreContext(){return window.QUALEXA_CORE_CONTEXT?.()||null}
+function canAccessOrganizationRecord(record){
+ const user=coreContext()?.user;if(!user||!record)return false;
+ if(user.role==="global_admin"||user.id==="local-admin")return true;
+ const companyId=record.companyId||record.company_id||"";
+ const structureId=record.structureId||record.structure_id||"";
+ const department=record.department||record.structureName||"";
+ if(!user.company_id||companyId!==user.company_id)return false;
+ if(user.role==="structure_moderator")return true;
+ if(user.role==="quality_assurance"){
+  const allowed=Array.isArray(user.authorized_structure_ids)?user.authorized_structure_ids:null;
+  return !allowed||(!!structureId&&allowed.includes(structureId));
+ }
+ if(user.structure_id&&structureId)return user.structure_id===structureId;
+ return String(user.department||"").trim()===String(department||"").trim();
+}
+function canAccessDeviationRecord(deviation){return canAccessOrganizationRecord(deviation)}
+function canAccessEventRecord(event){return canAccessOrganizationRecord(event)}
+function visibleDeviations(){return db.deviations.filter(canAccessDeviationRecord)}
+function visibleEvents(){return db.events.filter(canAccessEventRecord)}
+function visibleIncidents(){const eventIds=new Set(visibleEvents().map(event=>event.id));return db.incidents.filter(incident=>eventIds.has(incident.eventId))}
 function currentActor(){const u=coreContext()?.user;return u?.username||u?.full_name||"Utilisateur connecté"}
 function companyUsers(){return coreContext()?.users||[]}
 function userOptions(){return companyUsers().map(u=>'<option value="'+esc(u.full_name||u.username)+'"></option><option value="'+esc(u.username)+'"></option>').join("")}
@@ -672,17 +693,18 @@ function bindApprovalPanel(host,d,key){
  };
 }
 function dashboardMarkup(){
- const data=buildDashboard({events:db.events,incidents:db.incidents,deviations:db.deviations});
+ const scoped={events:visibleEvents(),incidents:visibleIncidents(),deviations:visibleDeviations()};
+ const data=buildDashboard(scoped);
  const pct=n=>Math.max(0,Math.min(100,Number(n)||0));
  const monthlyRows=data.monthly.map(m=>'<tr><td><b>'+esc(m.month)+'</b></td><td>'+m.total+'</td><td>'+m.classifications.Mineure.toFixed(1)+' %</td><td>'+m.classifications.Majeure.toFixed(1)+' %</td><td>'+m.classifications.Critique.toFixed(1)+' %</td><td>'+m.closureRate.toFixed(1)+' %</td></tr>');
  const causeRows=data.fiveMLabels.map(k=>{const x=data.causes5M[k];return '<tr><td>'+esc(k)+'</td><td>'+x.count+'</td><td><div class="dv-metric-bar"><span style="width:'+pct(x.rate)+'%"></span></div><small>'+x.rate.toFixed(1)+' %</small></td></tr>'});
  const classificationRows=data.classificationLabels.map(k=>'<tr><td>'+esc(k)+'</td><td>'+data.severity[k]+'</td></tr>');
  const monthChart=data.monthly.map(m=>'<div class="dv-month-bar"><span>'+esc(m.month)+'</span><i><b style="height:'+pct(data.monthly.length?m.total/Math.max(1,...data.monthly.map(x=>x.total))*100:0)+'%"></b></i><strong>'+m.total+'</strong></div>').join("");
- return '<div class="dv-title"><div><span class="dv-kicker">TABLEAU DE BORD</span><h2>Suivi des déviations</h2><p>Indicateurs calculés à partir des dossiers enregistrés.</p></div><button class="dv-btn dv-btn-primary" data-page-go="declare">＋ Nouvelle déclaration</button></div><div class="dv-stats"><article><span>Déviations enregistrées</span><b>'+db.deviations.length+'</b><small>Sur l’ensemble des dossiers</small></article><article><span>Déviations ouvertes</span><b>'+data.kpis.deviationsOpen+'</b><small>Dossiers non clôturés</small></article><article><span>Déviations clôturées</span><b>'+data.kpis.closed+'</b><small>Statut clôturé</small></article><article><span>Taux de clôture</span><b>'+data.kpis.closureRate.toFixed(1)+' %</b><small>Clôturées / enregistrées</small></article></div><div class="dv-dashboard-grid">'+card("Nombre de déviations par mois",'<div class="dv-month-chart">'+(monthChart||'<p class="dv-empty">Aucune donnée mensuelle disponible.</p>')+'</div>')+card("Classification finale par mois",table(["Mois","Total","Mineure","Majeure","Critique","Taux de clôture"],monthlyRows))+card("Nature des causes · 5M",table(["Famille 5M","Occurrences","Part"],causeRows))+card("Répartition globale par classification",table(["Classification finale","Nombre"],classificationRows))+'</div><p class="dv-muted">Le taux de clôture global correspond au nombre de déviations au statut « Clôturée » divisé par le nombre total de déviations. La répartition 5M est calculée à partir des familles renseignées dans les éléments d’investigation.</p>';
+ return '<div class="dv-title"><div><span class="dv-kicker">TABLEAU DE BORD</span><h2>Suivi des déviations</h2><p>Indicateurs calculés à partir des dossiers enregistrés.</p></div><button class="dv-btn dv-btn-primary" data-page-go="declare">＋ Nouvelle déclaration</button></div><div class="dv-stats"><article><span>Déviations enregistrées</span><b>'+scoped.deviations.length+'</b><small>Sur l’ensemble des dossiers</small></article><article><span>Déviations ouvertes</span><b>'+data.kpis.deviationsOpen+'</b><small>Dossiers non clôturés</small></article><article><span>Déviations clôturées</span><b>'+data.kpis.closed+'</b><small>Statut clôturé</small></article><article><span>Taux de clôture</span><b>'+data.kpis.closureRate.toFixed(1)+' %</b><small>Clôturées / enregistrées</small></article></div><div class="dv-dashboard-grid">'+card("Nombre de déviations par mois",'<div class="dv-month-chart">'+(monthChart||'<p class="dv-empty">Aucune donnée mensuelle disponible.</p>')+'</div>')+card("Classification finale par mois",table(["Mois","Total","Mineure","Majeure","Critique","Taux de clôture"],monthlyRows))+card("Nature des causes · 5M",table(["Famille 5M","Occurrences","Part"],causeRows))+card("Répartition globale par classification",table(["Classification finale","Nombre"],classificationRows))+'</div><p class="dv-muted">Le taux de clôture global correspond au nombre de déviations au statut « Clôturée » divisé par le nombre total de déviations. La répartition 5M est calculée à partir des familles renseignées dans les éléments d’investigation.</p>';
 }
 
 function openProductDialog(productName,companyId,root){
- const rows=getProductDeviationLots(db.deviations,companyId,productName);
+ const rows=getProductDeviationLots(visibleDeviations(),companyId,productName);
  const dialog=document.createElement("dialog");dialog.className="dv-dialog dv-product-dialog";
  const body=rows.length?rows.map(row=>'<tr><td><b>'+esc(row.lot)+'</b></td><td>'+row.deviations.map(item=>'<button type="button" class="dv-product-deviation-link" data-product-deviation="'+esc(item.id)+'">'+esc(item.number)+'</button>').join(" · ")+'</td></tr>').join(""):'<tr><td colspan="2">Aucun lot ou dossier de déviation associé à ce produit.</td></tr>';
  dialog.innerHTML='<div class="dv-dialog-inner"><button type="button" class="dv-close" aria-label="Fermer">×</button><div class="dv-detail"><span class="dv-kicker">RÉFÉRENTIEL PRODUITS · DEVI</span><h2>'+esc(productName)+'</h2><p class="dv-muted">Entreprise : '+esc(coreContext()?.company?.name||"Entreprise associée")+'</p><div class="dv-table-wrap"><table><thead><tr><th>Numéro de lot</th><th>Déviations associées</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="dv-muted">Les références de déviation ouvrent directement le dossier correspondant.</p></div></div>';
@@ -690,7 +712,7 @@ function openProductDialog(productName,companyId,root){
  dialog.onclick=event=>{const button=event.target.closest("[data-product-deviation]");if(!button)return;const deviationId=button.dataset.productDeviation;dialog.close();detail(deviationId,root)};
 }
 function detail(id,root){
- const d=db.deviations.find(x=>x.id===id);if(!d)return;
+ const d=db.deviations.find(x=>x.id===id&&canAccessDeviationRecord(x));if(!d)return;
  const opts=k=>db.grid.scales[k].map(x=>'<option value="'+x.value+'">'+x.value+' — '+esc(x.label)+' : '+esc(x.criterion)+'</option>').join("");
  const dialog=document.createElement("dialog");dialog.className="dv-dialog";
  // L'évaluation et l’approbation AQ sont deux opérations séparées :
@@ -837,7 +859,7 @@ function detail(id,root){
 
 }
 function actionPlan(id,root){
- const d=db.deviations.find(x=>x.id===id);if(!d)return;
+ const d=db.deviations.find(x=>x.id===id&&canAccessDeviationRecord(x));if(!d)return;
  const dialog=document.createElement("dialog");dialog.className="dv-dialog dv-plan-dialog";
  const statuses=["À faire","En cours","En attente","Terminée — vérification requise","Vérifiée","Rejetée","Annulée"];
  const causes=()=>d.causes||[];
