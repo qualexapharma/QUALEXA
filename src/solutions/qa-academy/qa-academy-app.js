@@ -1,0 +1,318 @@
+/**
+ * QUALEXA QA ACADÉMIE — plateforme d'apprentissage en assurance qualité
+ * et management de la qualité.
+ * Version du module : 1.0.0
+ *
+ * Mode de développement : catalogue, contenus et progression sont stockés
+ * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
+ * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
+ */
+export const QA_ACADEMY_VERSION = "1.0.0";
+
+const CATALOG_KEY = "qualexa.qa-academy.catalog.local.v1";
+const PROGRESS_PREFIX = "qualexa.qa-academy.progress.local.v1:";
+const CASE_KEY = "qualexa.qa-academy.case.local.v1";
+
+const STARTER_COURSES = Object.freeze([
+  {
+    id: "qa-smq-001", title: "Fondamentaux du système qualité pharmaceutique",
+    domain: "Assurance qualité", level: "Fondamental", duration: "3 h",
+    objective: "Comprendre la structure d'un système qualité pharmaceutique et le rôle de ses processus.",
+    description: "Découvrir les composantes du système qualité, les responsabilités et les mécanismes d'amélioration.",
+    status: "published", lessons: [
+      { id: "smq-1", title: "Le système qualité pharmaceutique", content: "Un système qualité pharmaceutique organise les responsabilités, les processus, les ressources et les contrôles nécessaires pour garantir que les médicaments sont fabriqués et contrôlés selon les exigences applicables. Il s'appuie sur une approche fondée sur les risques et sur l'amélioration continue." },
+      { id: "smq-2", title: "Processus, responsabilités et documentation", content: "Cartographier les processus, définir leurs interfaces et attribuer les responsabilités. La documentation doit être maîtrisée : approbation, diffusion, formation, révision, archivage et retrait des versions obsolètes." },
+      { id: "smq-3", title: "Revue et amélioration du système", content: "Les indicateurs, audits, réclamations, déviations, CAPA et revues de direction alimentent l'évaluation de la performance du système et la priorisation des améliorations." }
+    ],
+    quiz: [
+      { question: "Quel est l'objectif principal d'un système qualité pharmaceutique ?", choices: ["Remplacer les contrôles qualité", "Organiser les processus et maîtriser les risques qualité", "Réduire uniquement les coûts"], answer: 1 },
+      { question: "Que faut-il faire d'une version documentaire obsolète ?", choices: ["La laisser en circulation", "La retirer des points d'utilisation et la maîtriser en archive", "La modifier sans historique"], answer: 1 }
+    ]
+  },
+  {
+    id: "qa-devi-001", title: "Déviations, investigations et CAPA",
+    domain: "Opérations qualité", level: "Intermédiaire", duration: "4 h",
+    objective: "Structurer le traitement d'une déviation, de sa déclaration à la vérification d'efficacité des CAPA.",
+    description: "Apprendre à documenter les faits, évaluer les impacts, investiguer les causes et définir des actions adaptées.",
+    status: "published", lessons: [
+      { id: "devi-1", title: "Déclaration et actions immédiates", content: "Décrire les faits observés sans interprétation, identifier le périmètre concerné, préserver les preuves et mettre en œuvre les mesures immédiates nécessaires pour maîtriser la situation." },
+      { id: "devi-2", title: "Investigation et analyse des causes", content: "Définir une investigation proportionnée au risque. Examiner les données, les personnes, les méthodes, les équipements, les matières et l'environnement. Distinguer cause directe, cause racine et facteurs contributifs." },
+      { id: "devi-3", title: "CAPA et efficacité", content: "Une action doit être reliée à une cause démontrée, avoir un responsable et une échéance. La vérification d'efficacité doit être définie à l'avance avec des critères mesurables." }
+    ],
+    quiz: [
+      { question: "Quelle est la meilleure première description d'une déviation ?", choices: ["Une conclusion sur la faute d'un opérateur", "Un récit factuel, daté et vérifiable", "Une hypothèse de cause racine"], answer: 1 },
+      { question: "Une CAPA efficace doit principalement répondre à :", choices: ["La cause démontrée", "La personne la plus disponible", "La date de clôture souhaitée"], answer: 0 }
+    ]
+  },
+  {
+    id: "qa-risk-001", title: "Gestion des risques qualité",
+    domain: "Management de la qualité", level: "Intermédiaire", duration: "2 h 30",
+    objective: "Appliquer une démarche structurée d'identification, d'analyse, d'évaluation et de maîtrise des risques.",
+    description: "Introduction à la gestion des risques qualité et à la proportionnalité des décisions.",
+    status: "published", lessons: [
+      { id: "risk-1", title: "Identifier le danger et le risque", content: "Définir clairement le problème, le danger, les situations d'exposition et les conséquences possibles. Un risque se discute au regard de la probabilité, de la gravité et, selon la méthode, de la détectabilité." },
+      { id: "risk-2", title: "Évaluer et maîtriser", content: "Choisir une méthode adaptée à la complexité. Documenter les hypothèses, les données utilisées, les mesures de maîtrise, le risque résiduel et les critères de réévaluation." }
+    ],
+    quiz: [
+      { question: "Une évaluation des risques doit être :", choices: ["Toujours identique quel que soit le sujet", "Proportionnée à la complexité et à l'importance du risque", "Réalisée uniquement après un incident"], answer: 1 }
+    ]
+  },
+  {
+    id: "qa-audit-001", title: "Préparation et conduite d'un audit qualité",
+    domain: "Audits et conformité", level: "Fondamental", duration: "3 h",
+    objective: "Préparer un audit, recueillir des preuves objectives et formuler des constats clairs.",
+    description: "Méthodologie d'audit, échantillonnage, entretiens, preuves et rédaction des constats.",
+    status: "published", lessons: [
+      { id: "audit-1", title: "Objectifs et préparation", content: "Définir le périmètre, les critères, les objectifs, l'équipe et le programme. Préparer une approche par les risques sans transformer la checklist en questionnaire rigide." },
+      { id: "audit-2", title: "Preuves et constats", content: "Une preuve doit être pertinente, vérifiable et reliée à un critère. Un constat distingue le critère, la preuve observée et l'écart éventuel, sans jugement personnel." }
+    ],
+    quiz: [
+      { question: "Un constat d'audit doit être fondé sur :", choices: ["Une impression", "Une preuve objective reliée à un critère", "Une rumeur"], answer: 1 }
+    ]
+  }
+]);
+
+const clone = value => JSON.parse(JSON.stringify(value));
+const text = value => String(value ?? "").trim();
+const safeId = value => text(value).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+
+/** Vérifie les champs indispensables d'un parcours avant sa sauvegarde locale. */
+export function validateAcademyCourse(course) {
+  if (!course || typeof course !== "object" || Array.isArray(course)) return false;
+  return text(course.title).length >= 4 && text(course.domain).length >= 2 &&
+    text(course.objective).length >= 10 && text(course.description).length >= 10;
+}
+
+/** Store local injectable pour les tests et le mode de développement mono-navigateur. */
+export function createAcademyStore({ storage, userId }) {
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+    throw new TypeError("QA_ACADEMY_LOCAL_STORAGE_REQUIRED");
+  }
+  const learnerId = safeId(userId);
+  if (!learnerId) throw new TypeError("QA_ACADEMY_USER_REQUIRED");
+  const progressKey = PROGRESS_PREFIX + learnerId;
+
+  function readJSON(key, fallback) {
+    try {
+      const value = storage.getItem(key);
+      return value ? JSON.parse(value) : clone(fallback);
+    } catch {
+      return clone(fallback);
+    }
+  }
+  function writeJSON(key, value) {
+    storage.setItem(key, JSON.stringify(value));
+    return value;
+  }
+  function getCatalog() {
+    const existing = readJSON(CATALOG_KEY, null);
+    if (Array.isArray(existing)) return existing;
+    return writeJSON(CATALOG_KEY, clone(STARTER_COURSES));
+  }
+  function getProgress() {
+    const value = readJSON(progressKey, {});
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  }
+  return Object.freeze({
+    listCourses({ includeDrafts = false } = {}) {
+      return getCatalog().filter(course => includeDrafts || course.status === "published").map(clone);
+    },
+    getCourse(courseId) {
+      const course = getCatalog().find(item => item.id === courseId);
+      return course ? clone(course) : null;
+    },
+    saveCourse(input) {
+      if (!validateAcademyCourse(input)) throw new TypeError("QA_ACADEMY_COURSE_INVALID");
+      const catalog = getCatalog();
+      const course = {
+        id: safeId(input.id) || "course-" + Date.now().toString(36),
+        title: text(input.title), domain: text(input.domain), level: text(input.level) || "Fondamental",
+        duration: text(input.duration), objective: text(input.objective), description: text(input.description),
+        status: input.status === "draft" ? "draft" : "published",
+        lessons: Array.isArray(input.lessons) ? clone(input.lessons) : [],
+        quiz: Array.isArray(input.quiz) ? clone(input.quiz) : []
+      };
+      const index = catalog.findIndex(item => item.id === course.id);
+      if (index >= 0) catalog[index] = course; else catalog.push(course);
+      writeJSON(CATALOG_KEY, catalog);
+      return clone(course);
+    },
+    addLesson(courseId, lesson) {
+      if (!text(lesson?.title) || !text(lesson?.content)) throw new TypeError("QA_ACADEMY_LESSON_INVALID");
+      const catalog = getCatalog();
+      const course = catalog.find(item => item.id === courseId);
+      if (!course) throw new Error("QA_ACADEMY_COURSE_NOT_FOUND");
+      course.lessons = Array.isArray(course.lessons) ? course.lessons : [];
+      course.lessons.push({ id: "lesson-" + Date.now().toString(36), title: text(lesson.title), content: text(lesson.content) });
+      writeJSON(CATALOG_KEY, catalog);
+      return clone(course);
+    },
+    markLessonComplete(courseId, lessonId) {
+      const course = getCatalog().find(item => item.id === courseId);
+      if (!course || !course.lessons?.some(lesson => lesson.id === lessonId)) throw new Error("QA_ACADEMY_LESSON_NOT_FOUND");
+      const progress = getProgress();
+      progress[courseId] = progress[courseId] || { completedLessons: [], quizResults: [] };
+      if (!progress[courseId].completedLessons.includes(lessonId)) progress[courseId].completedLessons.push(lessonId);
+      writeJSON(progressKey, progress);
+      return clone(progress[courseId]);
+    },
+    submitQuiz(courseId, answers) {
+      const course = getCatalog().find(item => item.id === courseId);
+      if (!course || !Array.isArray(course.quiz) || !course.quiz.length) throw new Error("QA_ACADEMY_QUIZ_UNAVAILABLE");
+      if (!Array.isArray(answers) || answers.length !== course.quiz.length) throw new TypeError("QA_ACADEMY_QUIZ_ANSWERS_INVALID");
+      const score = course.quiz.reduce((total, question, index) => total + (Number(answers[index]) === question.answer ? 1 : 0), 0);
+      const result = { score, total: course.quiz.length, percentage: Math.round(score / course.quiz.length * 100), completedAt: new Date().toISOString() };
+      const progress = getProgress();
+      progress[courseId] = progress[courseId] || { completedLessons: [], quizResults: [] };
+      progress[courseId].quizResults.push(result);
+      writeJSON(progressKey, progress);
+      return clone(result);
+    },
+    getProgress() { return clone(getProgress()); },
+    saveCaseReflection(reflection) {
+      const value = { immediateActions: text(reflection?.immediateActions), impact: text(reflection?.impact), causes: text(reflection?.causes), capa: text(reflection?.capa), updatedAt: new Date().toISOString() };
+      writeJSON(CASE_KEY + ":" + learnerId, value);
+      return clone(value);
+    },
+    getCaseReflection() { return readJSON(CASE_KEY + ":" + learnerId, {}); }
+  });
+}
+
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const isAcademyAdmin = user => user?.id === "local-admin" || user?.role === "global_admin" ||
+  (Array.isArray(user?.roles) && user.roles.some(role => ["global_admin", "qa_academy_admin", "academy_admin", "pedagogical_manager"].includes(role))) ||
+  ["qa_academy_admin", "academy_admin", "pedagogical_manager"].includes(user?.role);
+
+/** Monte l'espace pédagogique et vérifie le contexte d'identité fourni par le portail. */
+export function mountQaAcademy(container, { user, storage = globalThis.localStorage } = {}) {
+  if (!container || typeof container.replaceChildren !== "function") throw new TypeError("QA_ACADEMY_CONTAINER_REQUIRED");
+  if (!user?.id) throw new Error("QA_ACADEMY_AUTHENTICATED_USER_REQUIRED");
+  const store = createAcademyStore({ storage, userId: user.id });
+  const admin = isAcademyAdmin(user);
+  let activeView = "dashboard";
+  let selectedCourseId = null;
+
+  const shell = document.createElement("div");
+  shell.className = "qxa-shell";
+  shell.innerHTML = `
+    <aside class="qxa-sidebar">
+      <div class="qxa-brand"><span class="qxa-mark">QA</span><span><b>QUALEXA</b><small>ACADÉMIE · QUALITY LEARNING</small></span></div>
+      <div class="qxa-version">QUALEXA QA ACADÉMIE <b>V${QA_ACADEMY_VERSION}</b></div>
+      <nav class="qxa-nav" aria-label="Navigation Académie">
+        <button type="button" data-view="dashboard">Vue d'ensemble</button>
+        <button type="button" data-view="courses">Parcours pédagogiques</button>
+        <button type="button" data-view="cases">Ateliers pratiques</button>
+        ${admin ? '<button type="button" data-view="admin">Administration pédagogique</button>' : ""}
+      </nav>
+      <div class="qxa-sidebar-foot">Compte QUALEXA : ${escapeHTML(user.full_name || user.name || user.username || user.id)}</div>
+      <button type="button" class="qxa-back">← Retour aux solutions</button>
+    </aside>
+    <main class="qxa-main">
+      <header class="qxa-topbar"><div><span class="qxa-eyebrow">FORMATION EN ASSURANCE QUALITÉ ET MANAGEMENT QUALITÉ</span><h1 class="qxa-title">Espace d'apprentissage</h1></div><span class="qxa-user-chip">${admin ? "Équipe pédagogique" : "Apprenant"}</span></header>
+      <section class="qxa-content" aria-live="polite"></section>
+      <footer class="qxa-footer">QUALEXA QA ACADÉMIE · V${QA_ACADEMY_VERSION} · Mode développement local</footer>
+    </main>`;
+  container.replaceChildren(shell);
+  const content = shell.querySelector(".qxa-content");
+  const title = shell.querySelector(".qxa-title");
+
+  function courseProgress(course) {
+    const record = store.getProgress()[course.id] || {};
+    const completed = Array.isArray(record.completedLessons) ? record.completedLessons.length : 0;
+    const total = course.lessons?.length || 0;
+    return { completed, total, percentage: total ? Math.round(completed / total * 100) : 0 };
+  }
+  function renderDashboard() {
+    const courses = store.listCourses();
+    const progress = store.getProgress();
+    const completed = Object.values(progress).reduce((sum, item) => sum + (item.completedLessons?.length || 0), 0);
+    const cards = courses.slice(0, 3).map(course => {
+      const p = courseProgress(course);
+      return `<article class="qxa-course-card"><span class="qxa-card-domain">${escapeHTML(course.domain)}</span><h3>${escapeHTML(course.title)}</h3><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>${p.completed}/${p.total} leçons terminées</small><button type="button" data-course="${escapeHTML(course.id)}">Continuer le parcours →</button></article>`;
+    }).join("");
+    content.innerHTML = `
+      <section class="qxa-hero"><span class="qxa-eyebrow">DÉVELOPPER LES COMPÉTENCES QUALITÉ</span><h2>Apprendre. Pratiquer. Maîtriser.</h2><p>Des enseignements spécialisés, des situations professionnelles et des méthodes applicables au quotidien des équipes qualité.</p></section>
+      <div class="qxa-stats"><article><b>${courses.length}</b><span>Parcours publiés</span></article><article><b>${completed}</b><span>Leçons terminées</span></article><article><b>${Object.keys(progress).length}</b><span>Parcours commencés</span></article></div>
+      <div class="qxa-section-heading"><div><span class="qxa-eyebrow">SÉLECTION PÉDAGOGIQUE</span><h2>Reprendre son apprentissage</h2></div><button type="button" class="qxa-secondary" data-view="courses">Tous les parcours</button></div>
+      <div class="qxa-course-grid">${cards || '<p class="qxa-empty">Aucun parcours publié pour le moment.</p>'}</div>
+      <p class="qxa-local-warning">Mode développement : les contenus et la progression sont conservés dans le navigateur de cet appareil. Ils ne sont pas synchronisés entre utilisateurs ou postes.</p>`;
+  }
+  function renderCourses() {
+    const courses = store.listCourses({ includeDrafts: admin });
+    content.innerHTML = `<div class="qxa-section-heading"><div><span class="qxa-eyebrow">OFFRE PÉDAGOGIQUE</span><h2>Parcours spécialisés</h2><p>Assurance qualité, opérations qualité, management et conformité réglementaire.</p></div>${admin ? '<button type="button" class="qxa-primary" data-view="admin">Créer un parcours</button>' : ""}</div><div class="qxa-course-grid">${courses.map(course => { const p = courseProgress(course); return `<article class="qxa-course-card"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h3>${escapeHTML(course.title)}</h3><p>${escapeHTML(course.description)}</p><div class="qxa-card-meta"><span>◷ ${escapeHTML(course.duration || "À définir")}</span><span>${course.lessons.length} leçons</span><span>${p.percentage}%</span></div><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><button type="button" data-course="${escapeHTML(course.id)}">Ouvrir le parcours →</button></article>`; }).join("") || '<p class="qxa-empty">Aucun parcours disponible.</p>'}</div>`;
+  }
+  function renderCourse(courseId) {
+    const course = store.getCourse(courseId);
+    if (!course || (course.status !== "published" && !admin)) return renderCourses();
+    selectedCourseId = courseId;
+    const p = courseProgress(course);
+    const record = store.getProgress()[course.id] || {};
+    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small></section><div class="qxa-lesson-list">${(course.lessons || []).map((lesson, index) => `<article class="qxa-lesson"><span class="qxa-lesson-index">${String(index + 1).padStart(2, "0")}</span><div><h3>${escapeHTML(lesson.title)}</h3><p>${escapeHTML(lesson.content)}</p></div><button type="button" data-complete="${escapeHTML(lesson.id)}" ${record.completedLessons?.includes(lesson.id) ? "disabled" : ""}>${record.completedLessons?.includes(lesson.id) ? "Terminée ✓" : "Marquer comme terminée"}</button></article>`).join("") || '<p class="qxa-empty">Ce parcours ne contient pas encore de leçon.</p>'}</div>${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Quiz de consolidation</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mes réponses</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
+  }
+  function renderCases() {
+    const saved = store.getCaseReflection();
+    content.innerHTML = `<section class="qxa-section-heading"><div><span class="qxa-eyebrow">APPRENTISSAGE PAR LA PRATIQUE</span><h2>Atelier : investigation d'une déviation</h2><p>Un cas pédagogique fictif pour structurer le raisonnement qualité. Il ne constitue pas une procédure opérationnelle.</p></div></section><article class="qxa-case-scenario"><b>Situation</b><p>Lors de la revue du dossier de lot, l'équipe constate qu'une vérification en cours de conditionnement n'est pas documentée. Le lot est encore en quarantaine. Les informations disponibles ne permettent pas de déterminer immédiatement si le contrôle a été réalisé.</p><p><b>Consigne :</b> propose une démarche argumentée sans présumer de la cause ni conclure prématurément à la conformité du lot.</p></article><form class="qxa-case-form" data-case-form><label>1. Quelles actions immédiates proposes-tu ?<textarea name="immediateActions" required>${escapeHTML(saved.immediateActions || "")}</textarea></label><label>2. Quels impacts et périmètres dois-tu évaluer ?<textarea name="impact" required>${escapeHTML(saved.impact || "")}</textarea></label><label>3. Quelles pistes d'investigation permettraient d'identifier les causes ?<textarea name="causes" required>${escapeHTML(saved.causes || "")}</textarea></label><label>4. Quelles CAPA envisagerais-tu après confirmation des causes ?<textarea name="capa" required>${escapeHTML(saved.capa || "")}</textarea></label><button type="submit" class="qxa-primary">Enregistrer ma réflexion</button><p class="qxa-form-status" aria-live="polite"></p></form><p class="qxa-local-warning">La réflexion est enregistrée localement sur cet appareil. Elle n'est pas soumise à un formateur et ne fait pas l'objet d'une notation.</p>`;
+  }
+  function renderAdmin() {
+    if (!admin) return renderDashboard();
+    const courses = store.listCourses({ includeDrafts: true });
+    content.innerHTML = `<div class="qxa-section-heading"><div><span class="qxa-eyebrow">ESPACE RÉSERVÉ</span><h2>Administration pédagogique</h2><p>Créer des parcours et structurer les leçons de formation.</p></div></div><form class="qxa-admin-form" data-course-form><label>Titre du parcours *<input name="title" required minlength="4"></label><label>Domaine *<select name="domain"><option>Assurance qualité</option><option>Management de la qualité</option><option>Opérations qualité</option><option>Audits et conformité</option><option>Validation et qualification</option><option>Réglementation pharmaceutique</option></select></label><label>Niveau<select name="level"><option>Fondamental</option><option>Intermédiaire</option><option>Avancé</option><option>Expert</option></select></label><label>Durée indicative<input name="duration" placeholder="Ex. 2 h 30"></label><label class="qxa-field-wide">Objectif pédagogique *<textarea name="objective" required minlength="10"></textarea></label><label class="qxa-field-wide">Présentation du parcours *<textarea name="description" required minlength="10"></textarea></label><button type="submit" class="qxa-primary">Créer le parcours</button><p class="qxa-form-status" aria-live="polite"></p></form><h3 class="qxa-admin-list-title">Parcours gérés localement</h3><div class="qxa-admin-list">${courses.map(course => `<article><div><b>${escapeHTML(course.title)}</b><small>${escapeHTML(course.domain)} · ${course.lessons.length} leçon(s) · ${escapeHTML(course.status)}</small></div><button type="button" data-course="${escapeHTML(course.id)}">Gérer les leçons</button></article>`).join("")}</div><p class="qxa-local-warning">Les créations sont visibles uniquement dans ce navigateur de développement. Aucun workflow de validation pédagogique centralisé n'est encore raccordé.</p>`;
+  }
+  function renderAddLesson() {
+    const course = store.getCourse(selectedCourseId);
+    if (!admin || !course) return renderCourses();
+    content.innerHTML = `<button type="button" class="qxa-back-inline" data-course="${escapeHTML(course.id)}">← Retour au parcours</button><h2>Ajouter une leçon à « ${escapeHTML(course.title)} »</h2><form class="qxa-admin-form" data-lesson-form><label>Titre de la leçon *<input name="title" required></label><label class="qxa-field-wide">Contenu pédagogique *<textarea name="content" rows="9" required></textarea></label><button type="submit" class="qxa-primary">Enregistrer la leçon</button><p class="qxa-form-status" aria-live="polite"></p></form>`;
+  }
+  function navigate(view) {
+    activeView = view;
+    title.textContent = ({ dashboard: "Espace d'apprentissage", courses: "Parcours pédagogiques", cases: "Ateliers pratiques", admin: "Administration pédagogique", lesson: "Contenu pédagogique" })[view] || "QUALEXA QA ACADÉMIE";
+    shell.querySelectorAll("[data-view]").forEach(button => button.classList.toggle("active", button.dataset.view === view));
+    if (view === "dashboard") renderDashboard();
+    else if (view === "courses") renderCourses();
+    else if (view === "cases") renderCases();
+    else if (view === "admin") renderAdmin();
+    else if (view === "lesson") renderAddLesson();
+  }
+  shell.querySelector(".qxa-nav").addEventListener("click", event => {
+    const button = event.target.closest("[data-view]");
+    if (button) navigate(button.dataset.view);
+  });
+  content.addEventListener("click", event => {
+    const courseButton = event.target.closest("[data-course]");
+    if (courseButton) { renderCourse(courseButton.dataset.course); return; }
+    const completeButton = event.target.closest("[data-complete]");
+    if (completeButton && selectedCourseId) {
+      store.markLessonComplete(selectedCourseId, completeButton.dataset.complete);
+      renderCourse(selectedCourseId);
+      return;
+    }
+    if (event.target.closest("[data-add-lesson]")) { navigate("lesson"); }
+  });
+  content.addEventListener("submit", event => {
+    event.preventDefault();
+    const form = event.target;
+    const data = new FormData(form);
+    if (form.matches("[data-course-form]")) {
+      try {
+        const course = store.saveCourse({ title: data.get("title"), domain: data.get("domain"), level: data.get("level"), duration: data.get("duration"), objective: data.get("objective"), description: data.get("description") });
+        renderAdmin();
+        content.querySelector(".qxa-form-status").textContent = "Parcours créé dans le stockage local de développement.";
+        selectedCourseId = course.id;
+      } catch (error) { form.querySelector(".qxa-form-status").textContent = "Création impossible : vérifie les champs obligatoires."; }
+    } else if (form.matches("[data-lesson-form]")) {
+      try { store.addLesson(selectedCourseId, { title: data.get("title"), content: data.get("content") }); renderCourse(selectedCourseId); }
+      catch { form.querySelector(".qxa-form-status").textContent = "Leçon non enregistrée : vérifie le contenu."; }
+    } else if (form.matches("[data-case-form]")) {
+      store.saveCaseReflection({ immediateActions: data.get("immediateActions"), impact: data.get("impact"), causes: data.get("causes"), capa: data.get("capa") });
+      form.querySelector(".qxa-form-status").textContent = "Réflexion enregistrée localement.";
+    } else if (form.matches("[data-quiz-form]")) {
+      const course = store.getCourse(selectedCourseId);
+      const answers = course.quiz.map((question, index) => Number(data.get("q" + index)));
+      const result = store.submitQuiz(selectedCourseId, answers);
+      form.querySelector(".qxa-quiz-result").textContent = "Résultat : " + result.score + "/" + result.total + " (" + result.percentage + "%). Tentative enregistrée localement.";
+    }
+  });
+  shell.querySelector(".qxa-back").addEventListener("click", () => container.dispatchEvent(new CustomEvent("qa-academy:back", { bubbles: true })));
+  navigate("dashboard");
+  return Object.freeze({ version: QA_ACADEMY_VERSION, navigate, store });
+}
