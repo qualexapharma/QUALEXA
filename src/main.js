@@ -483,14 +483,17 @@ function setupCoreAdminWorkspace() {
   root.querySelector("#coreAdminBackBtn")?.addEventListener("click",()=>{
     root.classList.add("hidden");document.getElementById("moduleView")?.classList.remove("hidden");
   });
-  root.querySelector("#coreAdminLogoutBtn")?.addEventListener("click",()=>document.getElementById("moduleLogoutBtn")?.click());
+  root.querySelector("#coreAdminLogoutBtn")?.addEventListener("click",()=>document.getElementById("logoutBtn")?.click());
   window.QUALEXA_CORE_ADMIN=Object.freeze({open(){
     if(!admin()){setUnavailable("Accès refusé : seul l’administrateur global peut ouvrir cette interface.");return false;}
     document.getElementById("landingView")?.classList.add("hidden");
     document.getElementById("loginView")?.classList.add("hidden");
     document.getElementById("moduleView")?.classList.add("hidden");
     document.getElementById("appView")?.classList.add("hidden");
-    root.classList.remove("hidden");selectTab("overview");loadDashboard();return true;
+    root.classList.remove("hidden");
+    const user=context()?.user||{};const name=[user.firstName,user.lastName].filter(Boolean).join(" ")||user.full_name||user.username||"Administrateur";
+    const label=root.querySelector("#coreAdminUserName");if(label)label.textContent=name;
+    selectTab("overview");loadDashboard();return true;
   }});
   setUnavailable("Le service d’administration CORE n’est pas encore raccordé.");
 }
