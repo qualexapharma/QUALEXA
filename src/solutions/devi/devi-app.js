@@ -349,7 +349,7 @@ function render(root,page){
  const scopedDeviations=visibleDeviations(),scopedEvents=visibleEvents(),scopedIncidents=visibleIncidents();
  const open=scopedDeviations.filter(d=>getDeviationStatus(d)==="En cours");
  const pending=scopedIncidents.filter(i=>i.status==="En attente AQ");
- const stats='<div class="dv-stats"><article><span>Événements</span><b>'+db.events.length+'</b><small>Déclarations reçues</small></article><article><span>Incidents en attente AQ</span><b>'+pending.length+'</b><small>Qualification obligatoire</small></article><article><span>Déviations ouvertes</span><b>'+open.length+'</b><small>Dossiers en cours</small></article><article><span>Actions non vérifiées</span><b>'+scopedDeviations.reduce((n,d)=>n+(d.actions||[]).filter(a=>a.status!=="Vérifiée").length,0)+'</b><small>Suivi des actions</small></article></div>';
+ const stats='<div class="dv-stats"><article><span>Événements</span><b>'+scopedEvents.length+'</b><small>Déclarations reçues</small></article><article><span>Incidents en attente AQ</span><b>'+pending.length+'</b><small>Qualification obligatoire</small></article><article><span>Déviations ouvertes</span><b>'+open.length+'</b><small>Dossiers en cours</small></article><article><span>Actions non vérifiées</span><b>'+scopedDeviations.reduce((n,d)=>n+(d.actions||[]).filter(a=>a.status!=="Vérifiée").length,0)+'</b><small>Suivi des actions</small></article></div>';
  const events=[...scopedEvents].reverse().map(e=>'<tr><td><b>'+esc(e.number)+'</b></td><td>'+esc(String(e.observedAt||"").replace("T"," "))+'</td><td>'+esc(e.companyName||e.companyId)+' / '+esc(e.structureName||e.structureId)+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.orientation)+'</td><td>'+esc(e.status)+'</td><td><button class="dv-btn dv-btn-small" data-view-event="'+e.id+'">Voir</button></td></tr>');
  const incidents=[...scopedIncidents].reverse().map(i=>'<tr><td><b>'+esc(i.number)+'</b></td><td>'+esc(i.eventNumber)+'</td><td>'+esc(i.description)+'</td><td>'+esc(i.status)+'</td><td>'+(["En attente AQ","Complément reçu — en attente AQ"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq="dev" data-id="'+i.id+'">Confirmer / qualifier déviation</button> <button class="dv-btn dv-btn-small" data-aq="info" data-id="'+i.id+'">Demander un complément</button> <button class="dv-btn dv-btn-small" data-aq="no" data-id="'+i.id+'">Conclure non-déviation</button>':["Complément demandé au déclarant","Demande envoyée au déclarant"].includes(i.status)?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-complete="'+i.id+'">Compléter le dossier</button>':i.status==="Clôture proposée — approbation requise"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-incident-close="'+i.id+'">Approuver la clôture</button>':'—')+'</td></tr>');
  const devRows=[...scopedDeviations].reverse().map(d=>{
@@ -357,8 +357,10 @@ function render(root,page){
  const productName=d.designation||d.product||"";
  const productCell=productName?'<button type="button" class="dv-product-link" data-product-name="'+esc(productName)+'" data-product-company="'+esc(d.companyId||"")+'">'+esc(productName)+'</button>':"—";
  const currentStatus=getDeviationStatus(d);
- const statusOptions=DEVIATION_STATUSES.map(status=>'<option value="'+esc(status)+'"'+(currentStatus===status?" selected":"")+'>'+esc(status)+'</option>').join("");
- return '<tr><td><b>'+esc(d.number)+'</b></td><td>'+esc(dateLabel(d.createdAt))+'</td><td>'+esc(dateLabel(d.aqAcceptedAt))+'</td><td>'+productCell+'</td><td>'+esc(d.lots||"—")+'</td><td>'+esc(d.description)+'</td><td>'+esc([d.impactedQuantity,d.impactedUnit].filter(Boolean).join(" ")||"—")+'</td><td>'+esc(confirmed)+'</td><td>'+esc(d.type||"—")+'</td><td>'+esc(d.finalClassification||"À déterminer")+'</td><td><select class="dv-status-select" data-deviation-status="'+esc(d.id)+'" aria-label="Statut de la déviation '+esc(d.number)+'"'+(["Clôturée","Annulée","Refusée"].includes(currentStatus)?" disabled":"")+'>'+statusOptions+'</select></td><td><button class="dv-btn dv-btn-small" data-open="'+d.id+'">Ouvrir</button> <button class="dv-btn dv-btn-small" data-plan="'+d.id+'">Plan d’action</button> '+(!d.aqReview?.decision&&currentStatus==="En cours"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq-decision="accept" data-id="'+d.id+'">Accepter AQ</button> <button class="dv-btn dv-btn-small dv-btn-danger" data-aq-decision="reject" data-id="'+d.id+'">Refuser AQ</button>':d.aqReview?.decision?'<span class="dv-muted">Décision AQ : '+esc(d.aqReview.decision)+'</span>':'<span class="dv-muted">Dossier '+esc(currentStatus.toLowerCase())+'</span>')+'</td></tr>';
+ const severity=String(d.finalClassification||"").toLocaleLowerCase("fr");
+ const severityClass=severity.includes("critique")?"critical":severity.includes("majeure")?"major":severity.includes("mineure")?"minor":"neutral";
+ const statusClass=currentStatus==="Clôturée"?"success":currentStatus==="Refusée"?"danger":currentStatus==="Annulée"?"muted":"progress";
+ return '<tr><td data-label="Référence"><b class="dv-reference">'+esc(d.number)+'</b></td><td data-label="Initiation">'+esc(dateLabel(d.createdAt))+'</td><td data-label="Acceptation AQ">'+esc(dateLabel(d.aqAcceptedAt))+'</td><td data-label="Produit">'+productCell+'</td><td data-label="Lot">'+esc(d.lots||"—")+'</td><td data-label="Description"><span class="dv-cell-description">'+esc(d.description)+'</span></td><td data-label="Quantité">'+esc([d.impactedQuantity,d.impactedUnit].filter(Boolean).join(" ")||"—")+'</td><td data-label="Causes">'+esc(confirmed)+'</td><td data-label="Type">'+esc(d.type||"—")+'</td><td data-label="Classification"><span class="dv-state-pill '+severityClass+'">'+esc(d.finalClassification||"À déterminer")+'</span></td><td data-label="Statut"><span class="dv-state-pill '+statusClass+'">'+esc(currentStatus)+'</span></td><td data-label="Actions"><div class="dv-row-actions"><button class="dv-btn dv-btn-primary dv-btn-small" data-open="'+d.id+'">Ouvrir</button><button class="dv-btn dv-btn-small" data-plan="'+d.id+'">Plan d’action</button> '+(!d.aqReview?.decision&&currentStatus==="En cours"?'<button class="dv-btn dv-btn-small" data-aq-decision="accept" data-id="'+d.id+'">Accepter AQ</button> <button class="dv-btn dv-btn-small dv-btn-danger" data-aq-decision="reject" data-id="'+d.id+'">Refuser AQ</button>':d.aqReview?.decision?'<span class="dv-muted">Décision AQ : '+esc(d.aqReview.decision)+'</span>':'<span class="dv-muted">Dossier '+esc(currentStatus.toLowerCase())+'</span>')+'</div></td></tr>';
 });
  if(page==="dashboard")host.innerHTML=dashboardMarkup();
  if(page==="declare")declaration(host,root);
@@ -376,17 +378,6 @@ function render(root,page){
  host.querySelectorAll("[data-incident-close]").forEach(b=>b.onclick=()=>approveIncidentClosure(b.dataset.incidentClose,root));
  host.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>detail(b.dataset.open,root));
  host.querySelectorAll("[data-product-name]").forEach(button=>button.onclick=()=>openProductDialog(button.dataset.productName,button.dataset.productCompany,root));
- host.querySelectorAll("[data-deviation-status]").forEach(select=>select.onchange=()=>{
-  const d=db.deviations.find(item=>item.id===select.dataset.deviationStatus&&canAccessDeviationRecord(item));if(!d)return;
-  const next=select.value,current=getDeviationStatus(d);if(next===current)return;
-  if(next==="Clôturée"){alert("La clôture doit être réalisée depuis le dossier après les approbations AQ obligatoires.");select.value=current;return}
-  if(["Clôturée","Annulée","Refusée"].includes(current)){alert("Un statut terminal ne peut pas être modifié.");select.value=current;return}
-  const reason=prompt("Motif obligatoire du changement de statut vers « "+next+" » :");
-  if(!reason?.trim()){select.value=current;return}
-  const at=new Date().toISOString(),actor=currentActor();d.deviationStatus=next;d.deviationStatusChangedAt=at;d.deviationStatusChangedBy=actor;d.deviationStatusReason=reason.trim();d.statusHistory??=[];d.statusHistory.push({status:next,at,actor,reason:reason.trim()});d.history??=[];d.history.push({at,action:next==="Annulée"?"DEVIATION_CANCELLED":"DEVIATION_REJECTED",actor,details:reason.trim()});
-  if(next==="Refusée"){d.aqRejectedAt=at;d.aqRejectedBy=actor;d.aqRejectionRationale=reason.trim()}
-  const source=db.events.find(event=>event.deviationId===d.id);if(source)source.status=next;save("DEVIATION_STATUS_CHANGED",d.number+" — "+next);render(root,"deviations");
- });
  host.querySelectorAll("[data-export-deviations]").forEach(b=>b.onclick=()=>b.dataset.exportDeviations==="csv"?exportDeviationsCSV():exportDeviationsPDF());
  host.querySelectorAll("[data-aq-decision]").forEach(b=>b.onclick=()=>decideDeviationAQ(b.dataset.id,b.dataset.aqDecision,root));
  host.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>actionPlan(b.dataset.plan,root));
@@ -440,7 +431,19 @@ function decideDeviationAQ(id,decision,root){
  };
 }
 
-function nav(root,p){root.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render(root,p)}
+function updateNavIndicators(root){
+ const pending=visibleIncidents().filter(i=>["En attente AQ","Complément reçu — en attente AQ"].includes(i.status)).length;
+ const open=visibleDeviations().filter(d=>getDeviationStatus(d)==="En cours").length;
+ const late=buildCapaRows(visibleDeviations()).filter(row=>row.status==="En retard").length;
+ const counts={incidents:pending,deviations:open,capa:late};
+ root.querySelectorAll("[data-page]").forEach(button=>{
+  const count=counts[button.dataset.page]||0;
+  let badge=button.querySelector(".dv-nav-count");
+  if(count&&!badge){badge=document.createElement("span");badge.className="dv-nav-count";button.append(badge)}
+  if(badge){badge.textContent=String(count);badge.hidden=!count;button.setAttribute("aria-label",button.textContent.trim())}
+ });
+}
+function nav(root,p){root.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));updateNavIndicators(root);render(root,p)}
 function coreContext(){return window.QUALEXA_CORE_CONTEXT?.()||null}
 function canAccessOrganizationRecord(record){
  const user=coreContext()?.user;if(!user||!record)return false;
@@ -977,5 +980,5 @@ export function mountDevi(root){
  const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("./devi.css",import.meta.url).href;document.head.append(link);
  root.classList.remove("hidden");root.innerHTML='<div class="dv-app"><header class="dv-header"><div><span class="dv-kicker">QUALEXA / QUALITY MANAGEMENT</span><h1>DEVI <small>Deviation Management</small></h1></div><div class="dv-header-right"><span class="dv-local">● ENVIRONNEMENT LOCAL</span><button class="dv-btn dv-btn-light" data-back>← Espace QUALEXA</button></div></header><nav class="dv-nav"><button class="active" data-page="dashboard">Vue générale</button><button data-page="declare">Déclarer un événement</button><button data-page="events">Événements</button><button data-page="incidents">Incidents AQ</button><button data-page="deviations">Déviations</button><button data-page="investigations">Investigations</button><button data-page="actions">Actions</button><button data-page="capa">Suivi des CAPA</button><button data-page="my-tasks">Mes tâches</button><button data-page="settings">Configuration AQ</button></nav><main class="dv-main" id="dv-content"></main><footer class="dv-footer">Prototype fonctionnel local · Données conservées dans ce navigateur · Non validé pour usage GMP</footer></div>';
  root.querySelector("[data-back]").onclick=()=>{root.classList.add("hidden");root.dispatchEvent(new CustomEvent("devi:back",{bubbles:true}))};
- root.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>nav(root,b.dataset.page));render(root,"dashboard");
+ root.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>nav(root,b.dataset.page));updateNavIndicators(root);render(root,"dashboard");
 }
