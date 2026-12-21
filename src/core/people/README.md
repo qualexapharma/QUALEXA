@@ -66,7 +66,7 @@ Les erreurs de session sont capturées par le handler ; les corps JSON malformé
 
 ## Principe directeur — compte QUALEXA centralisé (V2.0.0)
 
-**Le compte utilisateur appartient exclusivement à QUALEXA CORE.** Aucun module, y compris QUALEXA NETWORK, ne constitue un compte ou un fournisseur d'identité.
+**Le compte utilisateur appartient exclusivement à QUALEXA CORE.** Aucun module, y compris QUALEXA Q-NETWORK, ne constitue un compte ou un fournisseur d'identité.
 
 - CORE est l'autorité unique pour l'identifiant, le nom, le prénom, l'adresse e-mail, l'authentification, les coordonnées personnelles, l'avatar, les préférences, les sessions, les rôles, les habilitations, les notifications et la messagerie privée.
 - Un utilisateur possède un seul compte QUALEXA, quel que soit le nombre de modules auxquels il est habilité.
