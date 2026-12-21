@@ -56,6 +56,14 @@ export function createNotificationService({ getContext = () => null, now = () =>
     }
     return structuredClone(task);
   }
+  function notifyUser(input = {}) {
+    const userId=clean(input.userId);if(!userId)throw new Error("Destinataire de notification obligatoire.");
+    const state=read(),at=now().toISOString();
+    const notification={id:input.id||globalThis.crypto?.randomUUID?.()||"notification-"+Date.now(),userId,type:clean(input.type)||"REMINDER",title:clean(input.title)||"Rappel QUALEXA",message:clean(input.message),solution:clean(input.solution)||"QUALEXA",entityId:clean(input.entityId),readAt:null,createdAt:at};
+    state.notifications.push(notification);write(state);
+    if(typeof globalThis.dispatchEvent==="function"&&typeof globalThis.CustomEvent==="function")globalThis.dispatchEvent(new CustomEvent("qualexa:notification-created",{detail:{notification:structuredClone(notification)}}));
+    return structuredClone(notification);
+  }
   function listTasks(userId) {
     const id = clean(userId);
     return read().tasks.filter(task => !id || task.assigneeId === id).map(task => structuredClone(task));
@@ -72,5 +80,5 @@ export function createNotificationService({ getContext = () => null, now = () =>
     write(state);
     return structuredClone(item);
   }
-  return Object.freeze({ assignTask, listTasks, listNotifications, markNotificationRead });
+  return Object.freeze({ assignTask, notifyUser, listTasks, listNotifications, markNotificationRead });
 }
