@@ -50,3 +50,15 @@ L'adaptateur exige explicitement :
 - `avatarStorage` qui inspecte/réencode les images et conserve les objets en privé.
 
 L'adaptateur n'est pas importé par `src/main.js` et n'est pas exposé au navigateur. Il ne peut pas être activé avant intégration à un serveur HTTP authentifié. La migration SQL n'a pas été exécutée sur une base.
+
+## Handler HTTP V1.0.0
+`src/server/core/people/http-handler.js` expose un handler Web Request/Response à monter dans le serveur HTTP choisi. Routes prévues :
+- `GET/PUT /api/core/people/profile`
+- `POST /api/core/people/avatar` (multipart, champ `avatar`)
+- `GET /api/core/people/messages/inbox` et `/sent`
+- `POST /api/core/people/messages`
+- `PATCH /api/core/people/messages/:id/read`
+- `GET /api/core/people/notifications`
+- `PATCH /api/core/people/notifications/:id/read`
+
+Le handler exige une session CORE via `getContext` et une validation CSRF via `verifyCsrf`. Il n'est volontairement pas branché sur un serveur inexistant dans ce dépôt. L'intégrateur doit limiter la taille totale des requêtes HTTP au niveau du serveur/proxy et monter ce handler derrière le middleware de session.
