@@ -111,7 +111,7 @@ function renderModuleWorkspace() {
       try {
         // DEVI est chargé à la demande : une erreur dans ce module ne doit
         // jamais empêcher le portail, E-Logbook ou l'authentification de démarrer.
-        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=1.39");
+        const { mountDevi } = await import("./solutions/devi/devi-app.js");
         mountDevi(workspace);
         workspace.addEventListener("devi:back", () => {
           workspace.replaceChildren();
