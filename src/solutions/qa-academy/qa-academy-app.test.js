@@ -219,7 +219,7 @@ test("le suivi des compétences distingue acquis, en cours et à démarrer", () 
   assert.ok(summary.filter(item => item.courseId === course.id).every(item => item.status === "acquise"));
 });
 
-test("V1.6.0 affecte un parcours publié à un identifiant CORE existant sans créer de compte", () => {
+test("V1.7.0 affecte un parcours publié à un identifiant CORE existant sans créer de compte", () => {
   const storage = memoryStorage();
   const admin = createAcademyStore({ storage, userId: "admin-1" });
   const assignment = admin.assignCourse("academoe-aq-01", "core-user-42", "admin-1");
