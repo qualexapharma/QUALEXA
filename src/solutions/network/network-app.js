@@ -77,6 +77,8 @@ function readCoreContext() {
 
 /** Récupère les notifications via l'instance CORE partagée, sans stockage local NETWORK. */
 function readCoreNotifications(userId) {
+  // Sans identifiant issu de CORE, ne jamais demander une liste globale de notifications.
+  if (!userId) return [];
   try {
     const service = window.QUALEXA_NOTIFICATIONS;
     if (!service || typeof service.listNotifications !== "function") return [];
@@ -94,6 +96,8 @@ export function mountNetwork(container) {
 
   const context = readCoreContext();
   const user = context?.user ?? null;
+  // NETWORK exige une identité déjà authentifiée par CORE ; aucun identifiant navigateur n'est accepté.
+  if (!user?.id) throw new Error("Contexte d'identité CORE absent : accès à NETWORK impossible.");
   const organization = context?.company ?? context?.organization ?? null;
   let activePage = "dashboard";
 
