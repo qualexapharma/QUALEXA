@@ -557,3 +557,35 @@
 .dv-declaration-tab-actions{padding-top:4px}
 @media(max-width:760px){.dv-declaration-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.dv-orientation{grid-template-columns:1fr}.dv-declaration-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.dv-declaration-tab{min-height:50px;padding:7px}}
+
+
+/* DEVI 1.36 — déclaration en accordéons verticaux et choix Incident/Déviation compact. */
+.dv-orientation{gap:8px!important;margin:8px 0 12px!important}
+.dv-orientation label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-height:0!important;height:auto!important;padding:8px 12px!important;margin:0!important;border-radius:8px!important}
+.dv-orientation label>input{width:16px!important;height:16px!important;min-height:16px!important;flex:0 0 16px!important;margin:0!important}
+.dv-orientation label>span{display:flex!important;flex-direction:column!important;gap:2px!important}
+.dv-orientation label>span b{font-size:11px!important}
+.dv-orientation label>span small{font-size:9px!important;line-height:1.25!important;margin:0!important}
+.dv-accordion-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 9px;padding:8px 10px;background:#f4f7fa;border:1px solid var(--line);border-radius:9px}
+.dv-accordion-toolbar>span{font-size:10px;font-weight:800;color:#536579}
+.dv-accordion-toolbar>div{display:flex;gap:6px;flex-wrap:wrap}
+.dv-accordion-toolbar .dv-btn{padding:6px 9px;font-size:9px}
+.dv-declaration-panel{padding:0!important;margin:0 0 8px!important;border:1px solid #dce5ec!important;border-radius:10px!important;overflow:hidden;background:#fff!important}
+.dv-accordion-heading{width:100%;display:flex;align-items:center;gap:11px;padding:12px 14px;border:0;background:#f7f9fb;color:var(--navy);text-align:left;cursor:pointer;font:inherit}
+.dv-accordion-heading>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.dv-accordion-heading b{font-size:12px;line-height:1.3}
+.dv-accordion-heading small{font-size:10px;color:var(--muted);font-weight:500;line-height:1.3}
+.dv-accordion-heading .dv-tab-number{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:8px;background:#e7eff5;color:#315e7a;font-size:10px;font-weight:800}
+.dv-accordion-chevron{font-size:20px;line-height:1;color:#54758b;transition:transform .18s ease}
+.dv-declaration-panel.is-open>.dv-accordion-heading{background:#eaf4f8;border-bottom:1px solid #d4e5ed}
+.dv-declaration-panel.is-open .dv-accordion-chevron{transform:rotate(180deg)}
+.dv-declaration-panel:not(.is-open)>:not(.dv-accordion-heading){display:none!important}
+.dv-declaration-panel.is-open>.dv-accordion-heading~.dv-form-grid{display:grid}
+.dv-declaration-panel.is-open>.dv-accordion-heading~.dv-block-label{display:flex}
+.dv-declaration-panel.is-open>.dv-accordion-heading~.dv-muted{display:block}
+.dv-declaration-panel.is-open>.dv-accordion-heading~p{display:block}
+.dv-declaration-panel.is-open>.dv-accordion-heading~div{padding-left:14px;padding-right:14px}
+.dv-declaration-panel.is-open>.dv-accordion-heading~label{margin-left:14px;margin-right:14px}
+.dv-accordion-heading:focus-visible{outline:3px solid #78b9d3;outline-offset:-3px}
+@media(max-width:650px){.dv-accordion-toolbar{align-items:flex-start;flex-direction:column}.dv-accordion-toolbar>div{width:100%}.dv-accordion-toolbar .dv-btn{flex:1}.dv-orientation{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:480px){.dv-orientation{grid-template-columns:1fr!important}}
