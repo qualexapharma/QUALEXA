@@ -32,23 +32,47 @@ export function validateAcademyCourse(course) {
 
 /** Store local injectable pour les tests et le mode de développement mono-navigateur. */
 export function createAcademyStore({ storage, userId }) {
-  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
-    throw new TypeError("ACADEMIE_LOCAL_STORAGE_REQUIRED");
+  // Le navigateur peut bloquer l'accès au stockage (navigation privée,
+  // sandbox, politique de sécurité ou quota). Le mode mémoire permet alors
+  // d'ouvrir le module sans prétendre que les données sont persistantes.
+  let persistentStorage = storage;
+  if (!persistentStorage) {
+    try { persistentStorage = globalThis.localStorage; } catch { persistentStorage = null; }
   }
+  let persistenceAvailable = Boolean(persistentStorage &&
+    typeof persistentStorage.getItem === "function" &&
+    typeof persistentStorage.setItem === "function");
+  const volatileData = new Map();
+  const safeStorage = {
+    getItem(key) {
+      if (persistenceAvailable) {
+        try { return persistentStorage.getItem(key); }
+        catch { persistenceAvailable = false; }
+      }
+      return volatileData.has(key) ? volatileData.get(key) : null;
+    },
+    setItem(key, value) {
+      if (persistenceAvailable) {
+        try { persistentStorage.setItem(key, value); return; }
+        catch { persistenceAvailable = false; }
+      }
+      volatileData.set(key, String(value));
+    }
+  };
   const learnerId = safeId(userId);
   if (!learnerId) throw new TypeError("ACADEMIE_USER_REQUIRED");
   const progressKey = PROGRESS_PREFIX + learnerId;
 
   function readJSON(key, fallback) {
     try {
-      const value = storage.getItem(key);
+      const value = safeStorage.getItem(key);
       return value ? JSON.parse(value) : clone(fallback);
     } catch {
       return clone(fallback);
     }
   }
   function writeJSON(key, value) {
-    storage.setItem(key, JSON.stringify(value));
+    safeStorage.setItem(key, JSON.stringify(value));
     return value;
   }
   function getCatalog() {
@@ -68,6 +92,7 @@ export function createAcademyStore({ storage, userId }) {
     return value && typeof value === "object" && !Array.isArray(value) ? value : {};
   }
   return Object.freeze({
+    get storageMode() { return persistenceAvailable ? "persistent" : "memory-only"; },
     listCourses({ includeDrafts = false } = {}) {
       return getCatalog().filter(course => includeDrafts || course.status === "published").map(clone);
     },
@@ -300,7 +325,7 @@ function renderCourseExtras(course, store) {
 }
 
 /** Monte l'espace pédagogique et vérifie le contexte d'identité fourni par le portail. */
-export function mountQaAcademy(container, { user, storage = globalThis.localStorage } = {}) {
+export function mountQaAcademy(container, { user, storage } = {}) {
   if (!container || typeof container.replaceChildren !== "function") throw new TypeError("ACADEMIE_CONTAINER_REQUIRED");
   if (!user?.id) throw new Error("ACADEMIE_AUTHENTICATED_USER_REQUIRED");
   const store = createAcademyStore({ storage, userId: user.id });
@@ -353,7 +378,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
       <div class="qxa-section-heading"><div><span class="qxa-eyebrow">SÉLECTION PÉDAGOGIQUE</span><h2>Reprendre son apprentissage</h2></div><button type="button" class="qxa-secondary" data-view="courses">Tous les parcours</button></div>
       <div class="qxa-course-grid">${cards || '<p class="qxa-empty">Aucun parcours publié pour le moment.</p>'}</div>
       <section class="qxa-competency-panel"><div class="qxa-section-heading"><div><span class="qxa-eyebrow">DÉVELOPPEMENT PROFESSIONNEL</span><h2>Suivi des compétences</h2><p>Une compétence est considérée comme acquise lorsque les leçons du parcours sont terminées et que l’évaluation finale est réussie.</p></div></div><div class="qxa-competency-list">${learningCompetencies(store).map(item => '<article><span>' + escapeHTML(item.competency) + '</span><small>' + escapeHTML(item.courseTitle) + '</small><b class="qxa-competency-status ' + item.status.replace(/\s/g, '-') + '">' + escapeHTML(item.status) + '</b></article>').join('') || '<p class="qxa-empty">Aucune compétence définie.</p>'}</div></section>
-      <p class="qxa-local-warning">Mode développement : les contenus et la progression sont conservés dans le navigateur de cet appareil. Ils ne sont pas synchronisés entre utilisateurs ou postes.</p>`;
+      <p class="qxa-local-warning">Mode mémoire temporaire : le navigateur bloque le stockage local. Les données saisies seront perdues à la fermeture ou au rechargement de cette page.</p>`;
   }
   function renderCourses() {
     const allCourses = store.listCourses({ includeDrafts: admin });
