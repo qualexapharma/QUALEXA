@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMOE expose une version de module explicite", () => {
-  assert.equal(ACADEMIE_VERSION, "1.7.0");
+  assert.equal(ACADEMIE_VERSION, "1.8.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -173,11 +173,11 @@ test("le bilan apprenant agrège les leçons et la dernière évaluation", () =>
 });
 
 
-test("le catalogue V1.7.0 expose les vingt-et-un parcours AQ complets", () => {
+test("le catalogue V1.8.0 expose les vingt-deux parcours AQ complets", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-v14" });
   const courses = store.listCourses();
   const academyCourses = courses.filter(course => course.id.startsWith("academoe-aq-"));
-  assert.equal(academyCourses.length, 21);
+  assert.equal(academyCourses.length, 22);
   assert.ok(academyCourses.every(course => course.lessons.length >= 5));
   assert.ok(academyCourses.every(course => course.quiz.length >= 4));
   assert.ok(academyCourses.every(course => course.references.length >= 3));
@@ -194,7 +194,7 @@ test("la migration du catalogue ajoute les vingt-et-un parcours sans écraser le
   const courses = store.listCourses({ includeDrafts: true });
   assert.ok(courses.some(course => course.id === "custom-local-course"));
   assert.equal(courses.find(course => course.id === "qa-smq-001").title, "Cours existant modifié");
-  assert.equal(courses.filter(course => course.id.startsWith("academoe-aq-")).length, 21);
+  assert.equal(courses.filter(course => course.id.startsWith("academoe-aq-")).length, 22);
 });
 
 test("les métadonnées pédagogiques des parcours sont conservées", () => {
@@ -263,5 +263,24 @@ test("les réponses aux études de cas sont sauvegardées séparément par appre
   assert.deepEqual(learnerA.getCourseCaseResponse("academoe-aq-16"), {});
   const learnerB = createAcademyStore({ storage, userId: "learner-b" });
   assert.deepEqual(learnerB.getCourseCaseResponse("academoe-aq-15"), {});
+});
+
+test("le parcours de validation du nettoyage est interactif et fondé sur des références officielles", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-cleaning-validation" });
+  const course = store.getCourse("academoe-aq-22");
+  assert.ok(course);
+  assert.match(course.title, /Validation du nettoyage/);
+  assert.equal(course.lessons.length, 8);
+  assert.equal(course.quiz.length, 8);
+  assert.equal(course.caseStudy.tasks.length, 5);
+  assert.ok(course.references.some(ref => ref.title.includes("EMA")));
+  assert.ok(course.references.some(ref => ref.title.includes("PIC/S")));
+  assert.ok(course.references.some(ref => ref.title.includes("FDA")));
+  course.lessons.forEach(lesson => store.markLessonComplete(course.id, lesson.id));
+  const attempt = store.submitQuiz(course.id, course.quiz.map(question => question.answer));
+  assert.equal(attempt.percentage, 100);
+  assert.equal(attempt.passed, true);
+  store.saveCourseCaseResponse(course.id, { answer0: "Cartographier la cuve et les accessoires" });
+  assert.equal(store.getCourseCaseResponse(course.id).answers.answer0, "Cartographier la cuve et les accessoires");
 });
 
