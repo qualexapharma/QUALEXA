@@ -109,7 +109,7 @@ function migrateEntryStructureIds(){
   const canSeeEntry = entry => permissionService
     ? permissionService.canSeeEntry(entry)
     : !!entry && !entry.deleted && sameCompany(entry) && canSeeDepartment(entry.department || entry.equipment?.department, entry.company_id, entry.structure_id || entry.equipment?.structure_id);
-  // Pont de lecture strict : la visibilité E-Logbook reste décidée par CORE.
+  // Pont de lecture strict : la visibilité Q-Logbook reste décidée par CORE.
   if (typeof window.QUALEXA_ELOGBOOK_DEVI_FACTORY?.createElogbookDeviBridge === "function") {
     window.QUALEXA_ELOGBOOK_DEVI = window.QUALEXA_ELOGBOOK_DEVI_FACTORY.createElogbookDeviBridge({
       getDatabase: () => db,
@@ -272,7 +272,7 @@ init();
 
 
 // Administration CORE : l'identité, les comptes, les entreprises et les structures
-// sont accessibles depuis le portail QUALEXA, indépendamment de l'espace E-Logbook.
+// sont accessibles depuis le portail QUALEXA, indépendamment de l'espace Q-Logbook.
 function openCoreAdmin(){
   if(!canManageUsers()){
     toast("Accès réservé aux administrateurs globaux et modérateurs entreprise.");
