@@ -70,3 +70,6 @@
 .qxn-company-detail-card h3{margin:0 0 8px;color:#31536e;font-size:12px}
 .qxn-company-detail-card p{margin:0;color:#687d90;font-size:11px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:680px){.qxn-company-profile-grid{grid-template-columns:1fr}}
+
+/* V2.3.2 — annuaire intégré QUALEXA EXPERT NETWORK. */
+.qxn-expert-profile-tag{font-size:10px;color:#27817f}
