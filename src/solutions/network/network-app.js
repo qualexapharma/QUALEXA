@@ -8,7 +8,9 @@
  * tant que leur contrat et leur persistance ne sont pas disponibles.
  */
 
-export const NETWORK_VERSION = "2.0.0";
+import { createNetworkCoreAdapter } from "./network-core-adapter.js";
+
+export const NETWORK_VERSION = "2.0.1";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }] },
@@ -65,40 +67,20 @@ function element(tag, className, text) {
   return node;
 }
 
-/** Récupère le contexte CORE courant ; aucune identité n'est acceptée depuis l'URL. */
-function readCoreContext() {
-  try {
-    return window.QUALEXA_CORE_CONTEXT?.() ?? null;
-  } catch (error) {
-    console.error("[NETWORK] Impossible de lire le contexte CORE.", error);
-    return null;
-  }
-}
-
-/** Récupère les notifications via l'instance CORE partagée, sans stockage local NETWORK. */
-function readCoreNotifications(userId) {
-  // Sans identifiant issu de CORE, ne jamais demander une liste globale de notifications.
-  if (!userId) return [];
-  try {
-    const service = window.QUALEXA_NOTIFICATIONS;
-    if (!service || typeof service.listNotifications !== "function") return [];
-    return service.listNotifications(userId) || [];
-  } catch (error) {
-    console.error("[NETWORK] Lecture des notifications CORE impossible.", error);
-    return [];
-  }
-}
-
 export function mountNetwork(container) {
   if (!container || typeof container.replaceChildren !== "function") {
     throw new TypeError("QUALEXA NETWORK nécessite un conteneur DOM valide.");
   }
 
-  const context = readCoreContext();
-  const user = context?.user ?? null;
-  // NETWORK exige une identité déjà authentifiée par CORE ; aucun identifiant navigateur n'est accepté.
-  if (!user?.id) throw new Error("Contexte d'identité CORE absent : accès à NETWORK impossible.");
-  const organization = context?.company ?? context?.organization ?? null;
+  // La façade CORE centralise identité, notifications et accès CONNECT.
+  const core = createNetworkCoreAdapter({
+    getContext: () => window.QUALEXA_CORE_CONTEXT?.() ?? null,
+    notifications: window.QUALEXA_NOTIFICATIONS,
+    connect: window.QUALEXA_CONNECT
+  });
+  const executionContext = core.getExecutionContext();
+  const user = executionContext.user;
+  const organization = executionContext.organization;
   let activePage = "dashboard";
 
   const shell = element("div", "qx-network");
@@ -167,7 +149,7 @@ export function mountNetwork(container) {
   }
 
   function renderDashboard() {
-    const notifications = readCoreNotifications(user?.id);
+    const notifications = core.getNotifications();
     const unread = notifications.filter(item => !item.readAt).length;
     notifCount.textContent = String(unread);
     const welcome = element("section", "qxn-welcome");
@@ -207,9 +189,18 @@ export function mountNetwork(container) {
   }
 
   function renderNotifications() {
-    const notifications = readCoreNotifications(user?.id).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    const notifications = core.getNotifications().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     const heading = element("div", "qxn-section-intro");
-    heading.append(element("span", "qxn-eyebrow", "SERVICES TRANSVERSAUX · CORE"), element("h2", "", "Notifications"), element("p", "", "Notifications transmises par les solutions QUALEXA via le service commun CORE."));
+    heading.append(
+      element("span", "qxn-eyebrow", "SERVICES TRANSVERSAUX · CORE"),
+      element("h2", "", "Notifications"),
+      element("p", "", "Notifications transmises par les solutions QUALEXA via le service commun CORE.")
+    );
+    const markAll = element("button", "qxn-mark-all", "Tout marquer comme lu");
+    markAll.type = "button";
+    markAll.dataset.markAllNotifications = "true";
+    markAll.disabled = !notifications.some(item => !item.readAt);
+    heading.append(markAll);
     const list = element("div", "qxn-notification-list");
     if (!notifications.length) {
       list.append(element("div", "qxn-empty", "Aucune notification disponible dans CORE."));
@@ -217,12 +208,23 @@ export function mountNetwork(container) {
       for (const item of notifications) {
         const row = element("article", "qxn-notification-item" + (!item.readAt ? " unread" : ""));
         const body = element("div", "qxn-notification-body");
-        body.append(element("b", "", item.title || "Notification QUALEXA"), element("p", "", item.message || ""), element("small", "", item.createdAt ? new Date(item.createdAt).toLocaleString() : ""));
+        body.append(
+          element("b", "", item.title || "Notification QUALEXA"),
+          element("p", "", item.message || ""),
+          element("small", "", item.createdAt ? new Date(item.createdAt).toLocaleString() : "")
+        );
         row.append(element("span", "qxn-notification-indicator"), body);
+        if (!item.readAt) {
+          const markRead = element("button", "qxn-mark-read", "Marquer comme lu");
+          markRead.type = "button";
+          markRead.dataset.markNotification = item.id;
+          row.append(markRead);
+        }
         list.append(row);
       }
     }
     content.replaceChildren(heading, list);
+    notifCount.textContent = String(notifications.filter(item => !item.readAt).length);
   }
 
   function renderModulePage(id) {
@@ -251,6 +253,26 @@ export function mountNetwork(container) {
     if (button) navigate(button.dataset.page);
   });
   content.addEventListener("click", event => {
+    const markOne = event.target.closest("[data-mark-notification]");
+    if (markOne) {
+      try {
+        core.markNotificationAsRead(markOne.dataset.markNotification);
+        renderNotifications();
+      } catch (error) {
+        console.error("[NETWORK] Impossible de marquer la notification comme lue.", error);
+      }
+      return;
+    }
+    const markAll = event.target.closest("[data-mark-all-notifications]");
+    if (markAll) {
+      try {
+        core.markAllNotificationsAsRead();
+        renderNotifications();
+      } catch (error) {
+        console.error("[NETWORK] Impossible de marquer les notifications comme lues.", error);
+      }
+      return;
+    }
     const button = event.target.closest("[data-page]");
     if (button) navigate(button.dataset.page);
   });
@@ -258,7 +280,7 @@ export function mountNetwork(container) {
 
   shell.querySelector(".qxn-connect").addEventListener("click", () => {
     // CONNECT est un service transversal : NETWORK ne crée pas de messagerie de substitution.
-    const opened = window.QUALEXA_CONNECT?.open?.();
+    const opened = core.openConnect();
     if (!opened) {
       content.replaceChildren();
       const notice = element("div", "qxn-development-notice");
@@ -273,5 +295,9 @@ export function mountNetwork(container) {
 
   renderNavigation();
   navigate("dashboard");
-  return Object.freeze({ version: NETWORK_VERSION, navigate });
+  return Object.freeze({
+    version: NETWORK_VERSION,
+    navigate,
+    refreshNotifications: renderNotifications
+  });
 }
