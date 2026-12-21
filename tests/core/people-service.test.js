@@ -71,3 +71,9 @@ test("pagination is bounded",async()=>{
   const service=createCorePeopleServices(fixture());
   await assert.rejects(service.messaging.listInbox({page:1,pageSize:101}),/CORE_INVALID_PAGINATION/);
 });
+
+test("repository incomplet est refusé dès la construction du service",()=>{
+  const f=fixture();
+  delete f.repository.sendMessage;
+  assert.throws(()=>createCorePeopleServices(f),/CORE_PEOPLE_REPOSITORY_INCOMPLETE:sendMessage/);
+});
