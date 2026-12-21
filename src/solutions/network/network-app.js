@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.4.1 (consultations et demandes de devis).
+ * Version du module : 2.4.2 (recrutement et candidatures).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -9,9 +9,9 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.4.1";
+export const NETWORK_VERSION = "2.4.2";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -113,6 +113,12 @@ export function mountNetwork(container) {
   const consultations = createNetworkRequestAdapter(consultationService, "consultations");
   const quoteService = window.QUALEXA_NETWORK_SERVICES?.quotes ?? null;
   const quotes = createNetworkRequestAdapter(quoteService, "quotes");
+
+  // Recrutement : les offres et candidatures sont persistées par le service métier.
+  // L'organisation et l'identité du candidat sont toujours déterminées côté serveur via CORE.
+  const jobService = window.QUALEXA_NETWORK_SERVICES?.jobs ?? null;
+  const jobs = createNetworkJobAdapter(jobService);
+
 
   const shell = element("div", "qx-network");
   shell.innerHTML = `
@@ -1118,6 +1124,155 @@ export function mountNetwork(container) {
     }
   }
 
+
+  /** Annuaire des offres d'emploi : aucune offre n'est fabriquée côté navigateur. */
+  async function renderJobsDirectory() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "QUALEXA NETWORK · RECRUTEMENT · V2.4.2"),
+      element("h2", "", "Offres d'emploi"),
+      element("p", "", "Consulter les opportunités de l'industrie pharmaceutique et candidater depuis ton espace professionnel.")
+    );
+    const actions = element("div", "qxn-mission-actions");
+    const publish = element("button", "qxn-search-submit", "Publier une offre");
+    publish.type = "button";
+    publish.disabled = !jobService || typeof jobService.create !== "function";
+    publish.addEventListener("click", () => renderJobForm());
+    actions.append(publish);
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input"); query.type = "search"; query.placeholder = "Poste, compétence ou mot-clé";
+    const country = element("input", "qxn-search-input"); country.placeholder = "Pays";
+    const discipline = element("input", "qxn-search-input"); discipline.placeholder = "Domaine / spécialité";
+    const submit = element("button", "qxn-search-submit", "Rechercher"); submit.type = "submit";
+    form.append(query, country, discipline, submit);
+    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
+    const results = element("div", "qxn-directory-results"); results.setAttribute("aria-live", "polite");
+    if (!jobService) {
+      status.textContent = "Le service de recrutement n'est pas raccordé. Les offres, publications et candidatures sont indisponibles ; aucune donnée fictive n'est affichée.";
+      for (const control of [query, country, discipline, submit]) control.disabled = true;
+    } else status.textContent = "Les offres sont chargées depuis le service de recrutement avec contrôle d'accès serveur.";
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); if (!jobService) return;
+      submit.disabled = true; status.textContent = "Recherche des offres…"; results.replaceChildren();
+      try {
+        const response = await jobs.list({ query: query.value.trim(), country: country.value.trim(), discipline: discipline.value.trim() }, { page: 1, pageSize: 20 });
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length + " offre(s) retournée(s).";
+        for (const job of items) {
+          const card = element("article", "qxn-directory-card");
+          card.append(
+            element("h3", "", job.title || "Offre sans intitulé"),
+            element("span", "", [job.companyName, job.country, job.contractType, job.status].filter(Boolean).join(" · ") || "Offre professionnelle"),
+            element("p", "", job.summary || job.description || "")
+          );
+          if (job.id) {
+            const open = element("button", "qxn-company-open", "Consulter l'offre →");
+            open.type = "button"; open.dataset.jobId = job.id; card.append(open);
+          }
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = "Impossible de charger les offres. Vérifie le service et les autorisations CORE.";
+        console.error("[NETWORK] Chargement des offres impossible.", error);
+      } finally { submit.disabled = false; }
+    });
+    content.replaceChildren(heading, actions, form, status, results);
+    if (jobService) form.requestSubmit?.();
+  }
+
+  /** Publication d'une offre ; le serveur déduit l'organisation depuis le contexte CORE authentifié. */
+  function renderJobForm() {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour au recrutement"); back.type = "button";
+    back.addEventListener("click", () => navigate("jobs"));
+    const form = element("form", "qxn-mission-form");
+    const titleLabel = element("label", "qxn-preference-field", "Intitulé du poste");
+    const title = element("input", "qxn-preference-control"); title.required = true; title.maxLength = 180; titleLabel.append(title);
+    const disciplineLabel = element("label", "qxn-preference-field", "Domaine / spécialité");
+    const discipline = element("input", "qxn-preference-control"); discipline.maxLength = 120; disciplineLabel.append(discipline);
+    const countryLabel = element("label", "qxn-preference-field", "Pays / localisation");
+    const country = element("input", "qxn-preference-control"); country.maxLength = 120; countryLabel.append(country);
+    const contractLabel = element("label", "qxn-preference-field", "Type de contrat");
+    const contract = element("select", "qxn-preference-control");
+    for (const [value, label] of [["", "À préciser"], ["CDI", "CDI"], ["CDD", "CDD"], ["Stage", "Stage"], ["Freelance", "Freelance"], ["Mission", "Mission"]]) {
+      const option = element("option", "", label); option.value = value; contract.append(option);
+    }
+    contractLabel.append(contract);
+    const descriptionLabel = element("label", "qxn-preference-field", "Description, responsabilités et profil recherché");
+    const description = element("textarea", "qxn-preference-control"); description.required = true; description.rows = 7; descriptionLabel.append(description);
+    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
+    const save = element("button", "qxn-search-submit", "Publier l'offre"); save.type = "submit";
+    const canCreate = Boolean(jobService && typeof jobService.create === "function");
+    save.disabled = !canCreate;
+    if (!canCreate) status.textContent = "Publication indisponible : service de recrutement non raccordé.";
+    form.append(titleLabel, disciplineLabel, countryLabel, contractLabel, descriptionLabel, save);
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); if (!canCreate) return;
+      save.disabled = true; status.textContent = "Publication de l'offre…";
+      try {
+        const created = await jobs.create({ title: title.value.trim(), discipline: discipline.value.trim(), country: country.value.trim(), contractType: contract.value || null, description: description.value.trim() });
+        status.textContent = "Le service a confirmé la publication de l'offre.";
+        if (created?.id) await renderJobProfile(created.id); else navigate("jobs");
+      } catch (error) {
+        status.textContent = "L'offre n'a pas été publiée. Vérifie les champs, les autorisations et le service.";
+        console.error("[NETWORK] Publication d'offre impossible.", error);
+      } finally { save.disabled = false; }
+    });
+    panel.append(back, element("h2", "", "Publier une offre d'emploi"), form, status);
+    content.replaceChildren(panel);
+  }
+
+  /** Fiche d'offre et candidature ; le serveur vérifie identité, statut et doublons. */
+  async function renderJobProfile(jobId) {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour aux offres"); back.type = "button";
+    back.addEventListener("click", () => navigate("jobs"));
+    const status = element("p", "qxn-search-status", "Chargement de l'offre…");
+    panel.append(back, status); content.replaceChildren(panel);
+    try {
+      const job = await jobs.getById(jobId);
+      if (!job || typeof job !== "object") { status.textContent = "Aucune offre retournée par le service."; return; }
+      const details = element("div", "qxn-company-profile-grid");
+      for (const [label, value] of [
+        ["Description", job.description || job.summary], ["Entreprise", job.companyName || job.organizationName],
+        ["Domaine / spécialité", job.discipline], ["Localisation", job.country || job.location],
+        ["Type de contrat", job.contractType], ["Statut", job.status], ["Date de publication", job.publishedAt]
+      ]) {
+        const card = element("article", "qxn-company-detail-card");
+        card.append(element("h3", "", label), element("p", "", value || "Information non renseignée.")); details.append(card);
+      }
+      const applyForm = element("form", "qxn-mission-form");
+      applyForm.append(element("h3", "", "Déposer une candidature"));
+      const noteLabel = element("label", "qxn-preference-field", "Message de motivation");
+      const note = element("textarea", "qxn-preference-control"); note.rows = 5; note.maxLength = 5000; noteLabel.append(note);
+      const cvLabel = element("label", "qxn-preference-field", "Référence du CV (document déjà enregistré dans le service documentaire)");
+      const cv = element("input", "qxn-preference-control"); cv.maxLength = 180; cv.placeholder = "Référence documentaire sécurisée, si disponible"; cvLabel.append(cv);
+      const applyStatus = element("p", "qxn-search-status"); applyStatus.setAttribute("role", "status");
+      const apply = element("button", "qxn-search-submit", "Envoyer ma candidature"); apply.type = "submit";
+      const canApply = Boolean(jobService && typeof jobService.apply === "function" && !["closed", "cancelled", "filled"].includes(String(job.status || "").toLowerCase()));
+      apply.disabled = !canApply;
+      if (!canApply) applyStatus.textContent = "Candidature indisponible : offre clôturée ou service de candidature non raccordé.";
+      applyForm.append(noteLabel, cvLabel, apply, applyStatus);
+      applyForm.addEventListener("submit", async event => {
+        event.preventDefault(); if (!canApply) return;
+        apply.disabled = true; applyStatus.textContent = "Transmission de la candidature…";
+        try {
+          await jobs.apply(jobId, { message: note.value.trim(), cvDocumentReference: cv.value.trim() || null });
+          applyStatus.textContent = "Le service a confirmé la transmission de ta candidature.";
+          applyForm.reset();
+        } catch (error) {
+          applyStatus.textContent = "La candidature n'a pas été confirmée. Vérifie les autorisations, la référence documentaire et réessaie.";
+          console.error("[NETWORK] Candidature impossible.", error);
+        } finally { apply.disabled = false; }
+      });
+      panel.replaceChildren(back, element("h2", "", job.title || "Offre d'emploi"), details, applyForm);
+      content.replaceChildren(panel);
+    } catch (error) {
+      status.textContent = "Impossible de charger cette offre. Vérifie les autorisations et le service.";
+      console.error("[NETWORK] Détail d'offre impossible.", error);
+    }
+  }
+
   function renderModulePage(id) {
     const details = PAGE_DETAILS[id];
     if (!details) return renderDashboard();
@@ -1136,6 +1291,7 @@ export function mountNetwork(container) {
     if (page === "companies") renderCompaniesDirectory();
     else if (page === "missions" || page === "marketplace") renderMissionsDirectory();
     else if (page === "consultations" || page === "quotes") renderProfessionalRequests(page);
+    else if (page === "jobs") renderJobsDirectory();
     else if (page === "experts") renderExpertsDirectory();
     else if (page === "suppliers") renderSuppliersDirectory();
     else if (page === "laboratories") renderLaboratoriesDirectory();
@@ -1169,6 +1325,8 @@ export function mountNetwork(container) {
     }
     const requestButton = event.target.closest("[data-request-id]");
     if (requestButton) { renderProfessionalRequestDetail(requestButton.dataset.requestKind, requestButton.dataset.requestId); return; }
+    const jobButton = event.target.closest("[data-job-id]");
+    if (jobButton) { renderJobProfile(jobButton.dataset.jobId); return; }
     const missionButton = event.target.closest("[data-mission-id]");
     if (missionButton) { renderMissionProfile(missionButton.dataset.missionId); return; }
     const laboratoryButton = event.target.closest("[data-laboratory-id]");
