@@ -468,7 +468,11 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
       const course = store.getCourse(selectedCourseId);
       const answers = course.quiz.map((question, index) => Number(data.get("q" + index)));
       const result = store.submitQuiz(selectedCourseId, answers);
-      form.querySelector(".qxa-quiz-result").textContent = "Résultat : " + result.score + "/" + result.total + " (" + result.percentage + "%). " + (result.passed ? "Seuil atteint : évaluation réussie." : "Seuil non atteint : poursuis les révisions.") + " Tentative enregistrée localement.";
+      const review = course.quiz.map((item, index) => {
+        const correct = Number(answers[index]) === item.answer;
+        return '<li><b>' + (correct ? "Correct" : "À revoir") + ' · ' + escapeHTML(item.question) + '</b><br><span>Réponse attendue : ' + escapeHTML(item.choices[item.answer]) + '</span></li>';
+      }).join("");
+      form.querySelector(".qxa-quiz-result").innerHTML = '<p>Résultat : ' + result.score + '/' + result.total + ' (' + result.percentage + '%). ' + (result.passed ? "Seuil atteint : évaluation réussie." : "Seuil non atteint : poursuis les révisions.") + ' Tentative enregistrée localement.</p><details class="qxa-quiz-review"><summary>Consulter la correction détaillée</summary><ol>' + review + '</ol></details>';
     }
   });
   shell.querySelector(".qxa-back").addEventListener("click", () => container.dispatchEvent(new CustomEvent("academoe:back", { bubbles: true })));
