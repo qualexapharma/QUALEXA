@@ -12,8 +12,9 @@
 const clean = value => String(value ?? "").trim();
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const PROFILE_FIELDS = ["firstName", "lastName", "phone", "linkedinUrl", "headline", "bio"];
+const PROFILE_FIELDS = ["phone", "linkedinUrl", "headline", "bio", "language", "timeZone", "visibility"];
 const VISIBILITY = new Set(["private", "company", "network"]);
+const LANGUAGES = new Set(["fr", "en", "ar"]);
 const REQUIRED_REPOSITORY_METHODS = Object.freeze([
   "getProfile", "updateProfile", "uploadAvatar", "listMessages",
   "sendMessage", "markMessageRead", "listNotifications", "markNotificationRead"
@@ -49,13 +50,15 @@ function requireActor(getContext) {
 
 function normalizeProfile(input = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("CORE_PROFILE_INVALID");
+  // L'identité officielle et les droits sont administrés par CORE, pas par ce formulaire.
   const profile = Object.fromEntries(PROFILE_FIELDS.map(key => [key, clean(input[key])]));
   profile.visibility = clean(input.visibility || "company");
-  if (!profile.firstName || !profile.lastName) throw new Error("CORE_PROFILE_NAME_REQUIRED");
+  profile.language = clean(input.language || "fr");
+  profile.timeZone = clean(input.timeZone || "Africa/Algiers");
   if (!VISIBILITY.has(profile.visibility)) throw new Error("CORE_PROFILE_VISIBILITY_INVALID");
-  if (profile.firstName.length > 100 || profile.lastName.length > 100 ||
-      profile.phone.length > 40 || profile.linkedinUrl.length > 300 ||
-      profile.headline.length > 160 || profile.bio.length > 2000) {
+  if (!LANGUAGES.has(profile.language)) throw new Error("CORE_PROFILE_LANGUAGE_INVALID");
+  if (profile.phone.length > 40 || profile.linkedinUrl.length > 300 ||
+      profile.headline.length > 160 || profile.bio.length > 2000 || profile.timeZone.length > 80) {
     throw new Error("CORE_PROFILE_FIELD_TOO_LONG");
   }
   if (profile.linkedinUrl && !/^https:\/\/(www\.)?linkedin\.com\//i.test(profile.linkedinUrl)) {
