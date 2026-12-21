@@ -1,0 +1,41 @@
+# QUALEXA CORE — Profils et messagerie privée
+**Contrat technique V1.1.0 — 21 décembre 2026**
+
+## Statut
+La couche métier `people-service.js` est présente. Aucun adaptateur HTTP/serveur ni repository persistant n'existe actuellement dans ce dépôt. Les services restent donc inactifs tant qu'une infrastructure serveur authentifiée n'est pas raccordée. Ne pas remplacer cette absence par localStorage ou une base simulée.
+
+## Contrat repository
+L'adaptateur injecté dans `createCorePeopleServices` doit fournir les méthodes suivantes :
+
+| Méthode | Entrée attendue | Responsabilité obligatoire |
+|---|---|---|
+| `getProfile` | `userId, companyId` | Retourner uniquement le profil autorisé |
+| `updateProfile` | `userId, companyId, profile` | Valider les droits et les champs modifiables |
+| `uploadAvatar` | `userId, companyId, file` | Inspecter le contenu réel, réencoder et stocker en privé |
+| `listMessages` | `userId, companyId, folder, pagination` | Filtrer strictement inbox/sent et les participants |
+| `sendMessage` | `senderId, senderCompanyId, recipientEmail, subject, body` | Résoudre le destinataire, vérifier les règles de contact et enregistrer message + notification dans une transaction |
+| `markMessageRead` | `userId, companyId, messageId` | Vérifier que l'utilisateur est destinataire |
+| `listNotifications` | `userId, companyId, pagination` | Retourner uniquement les notifications du compte |
+| `markNotificationRead` | `userId, companyId, notificationId` | Vérifier la propriété avant modification |
+
+## Règles de sécurité non négociables
+1. L'identité authentifiée doit être extraite de la session/cookie/token vérifié côté serveur. Les identifiants transmis par le navigateur ne constituent jamais une preuve d'identité.
+2. Le serveur revalide l'appartenance à l'organisation active et applique l'isolation multi-entreprise sur chaque requête. `companyId` transmis par la couche métier est un contexte indicatif, jamais une autorisation.
+3. Un message n'est visible que par son expéditeur et son destinataire. Les listes, lectures, changements d'état et pièces jointes doivent appliquer ce contrôle côté serveur.
+4. Les profils `private`, `company` et `network` sont des règles de visibilité à appliquer dans le repository avant toute restitution.
+5. Les avatars sont privés par défaut : contrôle du type réel, réencodage, limite de taille, noms générés, absence d'exécution de contenu, accès signé à durée courte ou proxy authentifié.
+6. L'enregistrement du message et de sa notification est atomique. Une erreur ne doit pas laisser un message sans notification ou une notification sans message.
+7. Journaliser les événements de sécurité utiles sans recopier le contenu privé des messages dans les logs.
+8. Protéger les routes contre CSRF selon le mécanisme de session, limiter le débit d'envoi et prévenir l'énumération des comptes par les réponses d'erreur.
+
+## Critères d'acceptation avant activation
+- Tests d'accès croisé entre deux utilisateurs et deux entreprises (lecture, inbox, sent, statut lu, notifications, avatar).
+- Tests de visibilité des profils pour les trois niveaux.
+- Tests de rollback transactionnel de l'envoi.
+- Tests d'upload avec MIME falsifié, fichiers trop volumineux et contenu non-image.
+- Tests d'expiration/révocation des accès avatar.
+- Tests d'authentification absente/expirée et de CSRF.
+- Revue sécurité de l'adaptateur et tests d'intégration sur environnement isolé.
+
+## Limite actuelle
+Ce document définit le contrat et les exigences ; il ne crée ni base de données, ni endpoint, ni stockage de fichiers. Le dépôt ne contient actuellement aucun dossier `api/`, `server/` ou `functions/` ni adaptateur persistant identifié. Le choix de l'infrastructure serveur et du stockage doit précéder l'implémentation opérationnelle.
