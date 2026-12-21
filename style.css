@@ -748,3 +748,41 @@ body.qx-overview-open{overflow:hidden}
 @media(max-width:760px){
   .qx-hero-logo{width:min(210px,78%);max-height:210px}
 }
+
+
+/* QUALEXA — logo du portail sans cercle ni animation décorative. */
+.hero-art{height:340px;display:grid;place-items:center;overflow:visible}
+.hero-emblem{
+  display:grid;
+  place-items:center;
+  width:min(100%,300px);
+  height:auto;
+  min-height:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  filter:none;
+  animation:none;
+}
+.qx-hero-logo{
+  display:block;
+  width:clamp(170px,22vw,245px);
+  height:auto;
+  max-height:245px;
+  aspect-ratio:auto;
+  object-fit:contain;
+  object-position:center;
+  filter:none;
+  mix-blend-mode:normal;
+}
+@media(max-width:850px){
+  .hero-art{height:260px}
+  .hero-emblem{width:min(100%,250px)}
+  .qx-hero-logo{width:clamp(155px,42vw,210px);max-height:210px}
+}
+@media(max-width:560px){
+  .hero-art{height:220px}
+  .qx-hero-logo{width:180px;max-height:180px}
+}
