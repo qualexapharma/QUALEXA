@@ -1,4 +1,4 @@
-# Inventaire technique et dépendances — migration E-Logbook v9.30
+# Inventaire technique et dépendances — migration Q-Logbook v9.30
 
 Date de référence : 19 décembre 2026  
 Branche : `Local-dev`  
@@ -104,7 +104,7 @@ Ce découpage est une cible de conception. Les responsabilités seront séparée
 3. **Persistance** : adaptateur local avec tests de lecture, sauvegarde, migration v1/v2 et données incomplètes.
 4. **Contexte et habilitations** : rôles, entreprises, structures et périmètres.
 5. **Audit et signatures** : événements et règles d'attribution.
-6. **Services métier E-Logbook** : équipements, opérations, registres et exports.
+6. **Services métier Q-Logbook** : équipements, opérations, registres et exports.
 7. **Interface et portail** : vues et navigation.
 
 Les fonctions ayant des effets de bord ou des dépendances importantes ne sont pas déplacées avant l'établissement de leurs contrats et de leurs tests.
