@@ -1,3 +1,11 @@
+## QUALEXA CORE V2.4.0 — backend PostgreSQL d'administration
+- Ajout du schéma PostgreSQL des organisations, structures, comptes centraux, rôles, accès modules, invitations et événements d'audit.
+- Ajout du repository PostgreSQL transactionnel et des routes HTTP d'administration protégées par session CORE, rôle global_admin et validation CSRF.
+- Les invitations sont déléguées à une outbox transactionnelle ; les comptes commencent en attente d'activation et aucun secret n'est exposé à l'interface.
+- Protection des identités global_admin, audit append-only et refus de désactivation d'une structure encore utilisée.
+- Correction de la validation d'e-mail et ajout de tests d'accès HTTP, CSRF et anti-usurpation d'identité.
+- Migration non exécutée ; aucun pool PostgreSQL, fournisseur d'identité, dispatcher d'invitation ou montage HTTP n'est raccordé. Aucune activation en production n'est revendiquée.
+
 ## QUALEXA CORE V2.3.0 — tableau de bord de l'administrateur global
 - Remplacement de l'écran d'administration exposé depuis E-Logbook par un espace CORE dédié : vue générale, comptes, organisations, structures, rôles/habilitations et audit.
 - Interface responsive et navigation par sections ; le tableau de bord est réservé au rôle `global_admin` présent dans le contexte CORE.
