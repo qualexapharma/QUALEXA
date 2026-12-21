@@ -165,10 +165,10 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.6.0";
+          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.7.0";
           document.head.append(stylesheet);
         }
-        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.6.0");
+        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.7.0");
         mountQaAcademy(workspace, { user });
         workspace.addEventListener("academoe:back", () => {
           workspace.replaceChildren();
