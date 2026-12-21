@@ -41,7 +41,7 @@ L'adaptateur injecté dans `createCorePeopleServices` doit fournir les méthodes
 Ce document définit le contrat et les exigences ; il ne crée ni base de données, ni endpoint, ni stockage de fichiers. Le dépôt ne contient actuellement aucun dossier `api/`, `server/` ou `functions/` ni adaptateur persistant identifié. Le choix de l'infrastructure serveur et du stockage doit précéder l'implémentation opérationnelle.
 
 ## Adaptateur PostgreSQL serveur V1.0.0
-Un repository injectable est disponible dans `src/server/core/people/postgres-people-repository.js`. Il utilise une interface compatible avec `pg.Pool`, sans imposer ni configurer un fournisseur de base de données. Le schéma se trouve dans `migrations/20261221_core_people_messaging_v1.sql`.
+Un repository injectable est disponible dans `src/server/core/people/postgres-people-repository.js`. Il utilise une interface compatible avec `pg.Pool`, sans imposer ni configurer un fournisseur de base de données. Le périmètre entreprise absent est stocké sous forme de chaîne vide dans la clé de profil (pour rester compatible avec une clé primaire PostgreSQL composite). Un profil doit être créé avant le dépôt d'un avatar. Le schéma se trouve dans `migrations/20261221_core_people_messaging_v1.sql`.
 
 L'adaptateur exige explicitement :
 - `getAuthenticatedActor()` adossé à une session serveur vérifiée ;
