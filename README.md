@@ -79,3 +79,10 @@ Les pièces jointes sont stockées localement dans IndexedDB ; les anciennes pi�
 ## Périmètre technique
 
 Le chantier reste limité au développement local sur Local-dev. Neon, Vercel, les services externes d'identité et tout déploiement restent hors périmètre.
+
+### QUALEXA ACADEMOE V1.3.0
+
+- Seuil de réussite configurable par parcours (50 à 100 %, valeur par défaut 70 %).
+- Résultats d'évaluation avec score, seuil, réussite/non-réussite et historique local.
+- Synthèse apprenant des leçons terminées et des évaluations réussies.
+- Ces indicateurs sont pédagogiques et locaux : ils ne constituent ni une certification ni un dossier de formation réglementaire.
