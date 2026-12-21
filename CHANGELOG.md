@@ -1,3 +1,7 @@
+## QUALEXA CORE — Profils & messagerie V1.1.0
+- Transmission systématique du contexte organisationnel CORE à l'adaptateur repository pour permettre les contrôles d'isolation multi-entreprise côté serveur.
+- Documentation du contrat repository, des règles de confidentialité et des critères de sécurité avant activation.
+
 ## QUALEXA CORE — Profils & messagerie V1.0.0
 - Ajout d'une couche métier CORE commune pour les profils, avatars, messagerie privée et notifications.
 - Identité expéditeur/propriétaire toujours dérivée du contexte CORE ; champs de profil en liste blanche.
