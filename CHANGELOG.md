@@ -1,3 +1,12 @@
+## QUALEXA ACADEMIE V1.8.0 — formation interactive en validation du nettoyage
+
+- Ajout du parcours 22 « Validation du nettoyage — parcours opérationnel interactif ».
+- 8 leçons structurées, 8 questions d'évaluation avec correction, 5 travaux pratiques dans une étude de cas fil rouge.
+- Contenus : stratégie fondée sur le risque, HBEL/PDE, choix du worst-case, justification des limites, swab/rinçage, récupération, méthodes analytiques, exécution des runs, gestion des écarts et surveillance continue.
+- Références officielles : EMA, PIC/S PI 006-4, FDA, Health Canada, EudraLex et OMS.
+- Les réponses aux ateliers sont sauvegardées localement par apprenant et par formation. Les évaluations restent formatives et ne constituent pas une qualification professionnelle ou une validation réglementaire.
+- Catalogue porté à 22 parcours, 113 leçons et 92 questions.
+
 ## QUALEXA ACADEMIE V1.7.0 — parcours spécialisés et pédagogie interactive
 
 - Ajout de sept parcours spécialisés (15 à 21) : gestion des risques ICH Q9(R1), qualification des équipements/utilités, validation du nettoyage, audits internes, réclamations et rappels, revue qualité produit et gestion des fournisseurs.
