@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.3.2 (annuaire entreprises — première brique V2.3).
+ * Version du module : 2.3.3 (annuaire entreprises — première brique V2.3).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -11,7 +11,7 @@
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.3.2";
+export const NETWORK_VERSION = "2.3.3";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -95,6 +95,9 @@ export function mountNetwork(container) {
   // L'annuaire experts utilise le même contrat sécurisé que les autres annuaires.
   const expertService = window.QUALEXA_NETWORK_SERVICES?.experts ?? null;
   const experts = createNetworkDirectoryAdapter(expertService, "experts");
+  // Annuaire fournisseurs : service métier distinct, sans stockage local.
+  const supplierService = window.QUALEXA_NETWORK_SERVICES?.suppliers ?? null;
+  const suppliers = createNetworkDirectoryAdapter(supplierService, "suppliers");
 
   const shell = element("div", "qx-network");
   shell.innerHTML = `
@@ -508,10 +511,93 @@ export function mountNetwork(container) {
 
 
   /** Affiche l'annuaire des experts uniquement depuis l'API métier raccordée. */
+
+  /** Annuaire fournisseurs : données exclusivement issues du service métier. */
+  async function renderSuppliersDirectory() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · FOURNISSEURS · V2.3.3"), element("h2", "", "Annuaire des fournisseurs"), element("p", "", "Rechercher des fournisseurs pharmaceutiques, leurs catalogues, capacités et services."));
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input");
+    query.type = "search"; query.placeholder = "Fournisseur, produit ou référence";
+    const category = element("select", "qxn-search-input");
+    for (const pair of [["", "Toutes les catégories"], ["raw-materials", "Matières premières"], ["packaging", "Articles de conditionnement"], ["equipment", "Équipements"], ["reagents", "Réactifs et standards"], ["consumables", "Consommables"], ["services", "Services"]]) {
+      const option = element("option", "", pair[1]); option.value = pair[0]; category.append(option);
+    }
+    const country = element("input", "qxn-search-input"); country.placeholder = "Pays";
+    const submit = element("button", "qxn-search-submit", "Rechercher"); submit.type = "submit";
+    form.append(query, category, country, submit);
+    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
+    const results = element("div", "qxn-directory-results"); results.setAttribute("aria-live", "polite");
+    if (!supplierService) {
+      status.textContent = "Le service persistant fournisseurs n'est pas raccordé. Aucun fournisseur fictif n'est affiché.";
+      for (const control of [query, category, country, submit]) control.disabled = true;
+    } else status.textContent = "Annuaire fournisseurs prêt.";
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); if (!supplierService) return;
+      submit.disabled = true; status.textContent = "Recherche des fournisseurs…"; results.replaceChildren();
+      try {
+        const response = await suppliers.list({ query: query.value.trim(), category: category.value, country: country.value.trim() }, { page: 1, pageSize: 20 });
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length ? items.length + " fournisseur(s) retourné(s)." : "Aucun fournisseur ne correspond aux critères.";
+        for (const supplier of items) {
+          const card = element("article", "qxn-directory-card");
+          card.append(element("h3", "", supplier.name || supplier.legalName || "Fournisseur"), element("span", "", [supplier.country, supplier.category].filter(Boolean).join(" · ") || "Profil fournisseur"), element("p", "", supplier.description || ""));
+          if (supplier.id) { const open = element("button", "qxn-company-open", "Consulter le fournisseur →"); open.type = "button"; open.dataset.supplierId = supplier.id; card.append(open); }
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = "Impossible de charger l'annuaire fournisseurs. Vérifie le service et les autorisations.";
+        console.error("[NETWORK] Lecture de l'annuaire fournisseurs impossible.", error);
+      } finally { submit.disabled = false; }
+    });
+    content.replaceChildren(heading, form, status, results);
+    if (supplierService) form.requestSubmit?.();
+  }
+
+  /** Fiche fournisseur avec catalogue renvoyé par l'API autorisée. */
+  async function renderSupplierProfile(supplierId) {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour à l'annuaire fournisseurs"); back.type = "button";
+    back.addEventListener("click", () => navigate("suppliers"));
+    const status = element("p", "qxn-search-status", "Chargement de la fiche fournisseur…");
+    panel.append(back, status); content.replaceChildren(panel);
+    try {
+      const supplier = await suppliers.getById(supplierId);
+      if (!supplier || typeof supplier !== "object") { status.textContent = "Aucune fiche fournisseur retournée."; return; }
+      const title = element("h2", "", supplier.name || supplier.legalName || "Fournisseur");
+      const subtitle = element("p", "qxn-company-subtitle", [supplier.country, supplier.category, supplier.website].filter(Boolean).join(" · "));
+      const details = element("div", "qxn-company-profile-grid");
+      const sections = [["Présentation", supplier.description || supplier.activities], ["Catégories et spécialités", supplier.categories || supplier.specialties], ["Certifications et qualifications", supplier.certifications], ["Capacités et services", supplier.capabilities || supplier.services], ["Coordonnées professionnelles", supplier.businessContact || supplier.contact]];
+      for (const pair of sections) {
+        const card = element("article", "qxn-company-detail-card"); card.append(element("h3", "", pair[0]));
+        const value = pair[1];
+        const display = Array.isArray(value) ? value.map(item => typeof item === "string" ? item : (item?.name || item?.title || "")).filter(Boolean).join(" · ") : (typeof value === "object" && value !== null ? value.name || value.title || "" : value);
+        card.append(element("p", "", display || "Information non renseignée.")); details.append(card);
+      }
+      const catalog = element("article", "qxn-company-detail-card"); catalog.append(element("h3", "", "Catalogue produits et services"));
+      const items = Array.isArray(supplier.catalog) ? supplier.catalog : (Array.isArray(supplier.products) ? supplier.products : []);
+      if (!items.length) catalog.append(element("p", "", "Aucun article de catalogue communiqué par le service."));
+      else {
+        const list = element("ul", "qxn-supplier-catalog");
+        for (const item of items) {
+          const row = element("li", "");
+          row.append(element("strong", "", typeof item === "string" ? item : item?.name || item?.title || "Article"));
+          row.append(element("span", "", typeof item === "object" && item ? [item.category, item.reference, item.description].filter(Boolean).join(" · ") : ""));
+          list.append(row);
+        }
+        catalog.append(list);
+      }
+      details.append(catalog); panel.replaceChildren(back, title, subtitle, details); content.replaceChildren(panel);
+    } catch (error) {
+      status.textContent = "Impossible de charger cette fiche fournisseur. Vérifie les autorisations et le service métier.";
+      console.error("[NETWORK] Lecture de la fiche fournisseur impossible.", error);
+    }
+  }
+
   async function renderExpertsDirectory() {
     const heading = element("div", "qxn-section-intro");
     heading.append(
-      element("span", "qxn-eyebrow", "QUALEXA EXPERT NETWORK · V2.3.2"),
+      element("span", "qxn-eyebrow", "QUALEXA EXPERT NETWORK · V2.3.3"),
       element("h2", "", "Annuaire des experts"),
       element("p", "", "Identifier les compétences, expériences, certifications et prestations des professionnels du secteur pharmaceutique.")
     );
@@ -670,7 +756,7 @@ export function mountNetwork(container) {
     const section = element("section", "qxn-section-intro");
     section.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · ESPACE MÉTIER"), element("h2", "", details[0]), element("p", "", details[1]));
     const notice = element("div", "qxn-development-notice");
-    notice.append(element("b", "", "Développement progressif — version 2.3.2"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
+    notice.append(element("b", "", "Développement progressif — version 2.3.3"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
     content.replaceChildren(section, notice);
   }
 
@@ -681,6 +767,7 @@ export function mountNetwork(container) {
     renderNavigation();
     if (page === "companies") renderCompaniesDirectory();
     else if (page === "experts") renderExpertsDirectory();
+    else if (page === "suppliers") renderSuppliersDirectory();
     else if (page === "dashboard") renderDashboard();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
@@ -702,6 +789,11 @@ export function mountNetwork(container) {
     const expertButton = event.target.closest("[data-expert-id]");
     if (expertButton) {
       renderExpertProfile(expertButton.dataset.expertId);
+      return;
+    }
+    const supplierButton = event.target.closest("[data-supplier-id]");
+    if (supplierButton) {
+      renderSupplierProfile(supplierButton.dataset.supplierId);
       return;
     }
     const markOne = event.target.closest("[data-mark-notification]");
