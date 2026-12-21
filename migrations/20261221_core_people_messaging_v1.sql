@@ -6,7 +6,7 @@
 
 CREATE TABLE IF NOT EXISTS core_people_profiles (
   user_id TEXT NOT NULL,
-  company_id TEXT NULL,
+  company_id TEXT NOT NULL DEFAULT '',
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NOT NULL,
   phone VARCHAR(40) NOT NULL DEFAULT '',
