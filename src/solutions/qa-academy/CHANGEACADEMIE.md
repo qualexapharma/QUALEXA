@@ -1,3 +1,8 @@
+## V1.23.0 — confort de lecture
+- Augmentation nette de la taille des textes des leçons, titres, contenus, quiz et ressources.
+- Interlignage renforcé (jusqu'à 1.9 pour le corps des leçons), marges et espacements augmentés entre chapitres et leçons.
+- Ajustements responsive pour conserver une lecture confortable sur mobile.
+
 ## V1.22.0 (espace d'échanges — prototype local)
 - L'espace sous chaque leçon devient un espace d'échanges pédagogiques entre apprenants, et non un simple bloc de notes.
 - Catégories de contribution : idée, question, expérience et ressource ; filtre par catégorie, réponses sous chaque contribution et signalement local.
