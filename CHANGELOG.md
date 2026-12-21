@@ -1,3 +1,8 @@
+## QUALEXA CORE V2.4.1 — raccordement du client d'administration HTTP
+- Le tableau de bord consomme désormais exclusivement les routes HTTP `/api/core/admin/*` ; aucun repository ni service PostgreSQL n'est exposé dans le navigateur.
+- Ajout d'un client HTTP same-origin avec cookies de session, cache désactivé et transmission du jeton CSRF disponible.
+- Les indicateurs sont chargés depuis les réponses API ; en cas d'API absente, la page reste en état indisponible sans données de substitution.
+
 ## QUALEXA CORE V2.4.0 — backend PostgreSQL d'administration
 - Ajout du schéma PostgreSQL des organisations, structures, comptes centraux, rôles, accès modules, invitations et événements d'audit.
 - Ajout du repository PostgreSQL transactionnel et des routes HTTP d'administration protégées par session CORE, rôle global_admin et validation CSRF.
