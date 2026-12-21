@@ -409,7 +409,30 @@ function render(root,page){
   const rows=mine.slice().reverse().map(d=>'<tr><td><b>'+esc(d.number)+'</b></td><td>'+esc(dateLabel(d.createdAt))+'</td><td>'+esc(d.designation||d.product||d.affectedElement||"—")+'</td><td>'+esc(d.finalClassification||"À déterminer")+'</td><td>'+esc(getDeviationStatus(d))+'</td><td>'+esc(d.workflowStage||d.stage||"Traitement du dossier")+'</td><td><button type="button" class="dv-btn dv-btn-primary dv-btn-small" data-open="'+esc(d.id)+'">Ouvrir</button></td></tr>');
   host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ESPACE PERSONNEL</span><h2>Mes déviations</h2><p>Déviations dont tu es le responsable désigné. Tu pilotes leur avancement et leur clôture selon le workflow AQ.</p></div></div><div class="dv-stats"><article><span>Mes dossiers</span><b>'+mine.length+'</b><small>Responsable actuel</small></article><article><span>En cours</span><b>'+mine.filter(d=>getDeviationStatus(d)==="En cours").length+'</b><small>À suivre</small></article><article><span>En retard</span><b>'+mine.filter(d=>(d.actions||[]).some(a=>a.dueDate&&new Date(a.dueDate+"T23:59:59")<new Date()&&a.status!=="Vérifiée")).length+'</b><small>Au moins une action échue</small></article></div>'+card("Dossiers sous ma responsabilité",table(["Référence","Date de création","Produit / élément","Classification","Statut","Étape",""],rows));
  }
- if(page==="my-tasks"){const context=coreContext(),tasks=window.QUALEXA_NOTIFICATIONS?.listTasks(context?.user?.id)||[];host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ESPACE PERSONNEL</span><h2>Mes tâches attribuées</h2><p>Tâches reçues depuis les solutions QUALEXA via le service CORE partagé.</p></div></div>'+card("Tâches",table(["Solution","Objet","Description","Échéance","Statut"],tasks.map(t=>'<tr><td>'+esc(t.solution)+'</td><td>'+esc(t.title)+'</td><td>'+esc(t.description||"—")+'</td><td>'+esc(t.dueAt||"—")+'</td><td>'+esc(t.status)+'</td></tr>')))}
+ if(page==="my-tasks"){
+  const context=coreContext(),tasks=window.QUALEXA_NOTIFICATIONS?.listTasks(context?.user?.id)||[];
+  // Rattache chaque tâche à son dossier DEVI à partir de l'identifiant de l'action.
+  // Le numéro de déviation est une donnée calculée depuis le dossier, jamais saisi librement.
+  const taskRows=tasks.map(task=>{
+   const deviation=scopedDeviations.find(item=>[...(item.actions||[]),...(item.containment||[])].some(action=>action.id===task.entityId||action.taskId===task.id));
+   const reference=deviation?.number||"—";
+   const searchable=[task.solution,task.title,task.description,task.dueAt,task.status,reference,task.assigneeName].join(" ").toLocaleLowerCase("fr");
+   return {task,reference,searchable};
+  });
+  const references=[...new Set(taskRows.map(row=>row.reference).filter(value=>value!=="—"))].sort((a,b)=>a.localeCompare(b,"fr"));
+  host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ESPACE PERSONNEL</span><h2>Mes actions</h2><p>Actions qui te sont attribuées dans les solutions QUALEXA, avec leur déviation de rattachement et leur échéance.</p></div></div>'+card("Mes actions",'<div class="dv-action-filters"><label>Rechercher une action<input id="dv-my-actions-search" type="search" placeholder="Référence, action, description, solution…"></label><label>Filtrer par déviation<select id="dv-my-actions-deviation"><option value="">Toutes les déviations</option>'+references.map(reference=>'<option value="'+esc(reference)+'">'+esc(reference)+'</option>').join("")+'</select></label><button type="button" class="dv-btn dv-btn-secondary" id="dv-my-actions-reset">Réinitialiser</button></div><p class="dv-muted" id="dv-my-actions-count" aria-live="polite"></p><div id="dv-my-actions-table"></div>');
+  const search=$("#dv-my-actions-search",host),filter=$("#dv-my-actions-deviation",host),tableHost=$("#dv-my-actions-table",host),count=$("#dv-my-actions-count",host);
+  // Les deux filtres sont combinés ; la recherche porte sur toutes les colonnes visibles et la référence.
+  const renderMyActions=()=>{
+   const query=search.value.trim().toLocaleLowerCase("fr"),selected=filter.value;
+   const visible=taskRows.filter(row=>(!selected||row.reference===selected)&&(!query||row.searchable.includes(query)));
+   count.textContent=visible.length+" action(s) affichée(s) sur "+taskRows.length+".";
+   tableHost.innerHTML=visible.length?table(["Déviation","Solution","Action","Description","Échéance","Statut"],visible.map(({task,reference})=>'<tr><td>'+esc(reference)+'</td><td>'+esc(task.solution)+'</td><td>'+esc(task.title)+'</td><td>'+esc(task.description||"—")+'</td><td>'+esc(task.dueAt||"—")+'</td><td>'+esc(task.status)+'</td></tr>')):'<div class="dv-empty">Aucune action ne correspond aux filtres sélectionnés.</div>';
+  };
+  search.addEventListener("input",renderMyActions);filter.addEventListener("change",renderMyActions);
+  $("#dv-my-actions-reset",host).onclick=()=>{search.value="";filter.value="";renderMyActions()};
+  renderMyActions();
+ }
  if(page==="settings")settings(host,root);
  host.querySelectorAll("[data-page-go]").forEach(b=>b.onclick=()=>nav(root,b.dataset.pageGo));
  host.querySelectorAll("[data-aq]").forEach(b=>b.onclick=()=>aqDecision(b.dataset.id,b.dataset.aq,root));
@@ -1067,7 +1090,7 @@ export function mountDevi(root){
   return;
  }
  const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("./devi.css",import.meta.url).href;document.head.append(link);
- root.classList.remove("hidden");root.innerHTML='<div class="dv-app"><header class="dv-header"><div><span class="dv-kicker">QUALEXA / QUALITY MANAGEMENT</span><h1>DEVI <small>Deviation Management</small></h1></div><div class="dv-header-right"><span class="dv-local">● ENVIRONNEMENT LOCAL</span><button class="dv-btn dv-btn-light" data-back>← Espace QUALEXA</button></div></header><nav class="dv-nav"><button class="active" data-page="dashboard">Vue générale</button><button data-page="declare">Déclarer un événement</button><button data-page="events">Événements</button><button data-page="incidents">Incidents AQ</button><button data-page="deviations">Déviations</button><button data-page="investigations">Investigations</button><button data-page="actions">Actions</button><button data-page="capa">Suivi des CAPA</button><button data-page="my-deviations">Mes déviations</button><button data-page="my-tasks">Mes tâches</button><button data-page="settings">Configuration AQ</button></nav><main class="dv-main" id="dv-content"></main><footer class="dv-footer">Prototype fonctionnel local · Données conservées dans ce navigateur · Non validé pour usage GMP</footer></div>';
+ root.classList.remove("hidden");root.innerHTML='<div class="dv-app"><header class="dv-header"><div><span class="dv-kicker">QUALEXA / QUALITY MANAGEMENT</span><h1>DEVI <small>Deviation Management</small></h1></div><div class="dv-header-right"><span class="dv-local">● ENVIRONNEMENT LOCAL</span><button class="dv-btn dv-btn-light" data-back>← Espace QUALEXA</button></div></header><nav class="dv-nav"><button class="active" data-page="dashboard">Vue générale</button><button data-page="declare">Déclarer un événement</button><button data-page="events">Événements</button><button data-page="incidents">Incidents AQ</button><button data-page="deviations">Déviations</button><button data-page="investigations">Investigations</button><button data-page="actions">Actions</button><button data-page="capa">Suivi des CAPA</button><button data-page="my-deviations">Mes déviations</button><button data-page="my-tasks">Mes actions</button><button data-page="settings">Configuration AQ</button></nav><main class="dv-main" id="dv-content"></main><footer class="dv-footer">Prototype fonctionnel local · Données conservées dans ce navigateur · Non validé pour usage GMP</footer></div>';
  root.querySelector("[data-back]").onclick=()=>{root.classList.add("hidden");root.dispatchEvent(new CustomEvent("devi:back",{bubbles:true}))};
  root.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>nav(root,b.dataset.page));updateNavIndicators(root);render(root,"dashboard");
 }
