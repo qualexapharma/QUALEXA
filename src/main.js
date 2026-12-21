@@ -25,7 +25,43 @@ window.QUALEXA_ELOGBOOK_DEVI_FACTORY = Object.freeze({ createElogbookDeviBridge 
 window.QUALEXA_AUDIT_SERVICE = Object.freeze({ createAuditService });
 window.QUALEXA_ORGANIZATION_SERVICE = Object.freeze({ createOrganizationService });
 // Factory CORE commune ; nécessite un repository serveur authentifié pour activer les données personnelles.
-window.QUALEXA_CORE_ADMIN_FACTORY = Object.freeze({ createCoreAdminServices });
+// Client HTTP adapter : repository PostgreSQL et service métier restent exclusivement serveur.
+window.QUALEXA_CORE_ADMIN_API = (() => {
+  async function request(path, { method = "GET", body } = {}) {
+    const headers = { accept: "application/json" };
+    if (body !== undefined) headers["content-type"] = "application/json";
+    if (method !== "GET" && method !== "HEAD") {
+      const csrf = window.QUALEXA_CSRF_TOKEN?.() || document.querySelector('meta[name="csrf-token"]')?.content;
+      if (csrf) headers["x-csrf-token"] = csrf;
+    }
+    const response = await fetch(path, { method, headers, credentials: "same-origin", cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(payload.error || "CORE_ADMIN_HTTP_ERROR"), { status: response.status });
+    return payload.data;
+  }
+  const query = values => new URLSearchParams(Object.entries(values).filter(([, value]) => value !== undefined && value !== null && value !== "")).toString();
+  return Object.freeze({
+    accounts: Object.freeze({
+      list: (filters = {}, pagination = {}) => request("/api/core/admin/accounts?" + query({ q: filters.query, companyId: filters.companyId, status: filters.status, page: pagination.page || 1, pageSize: pagination.pageSize || 25 })),
+      create: account => request("/api/core/admin/accounts", { method: "POST", body: account }),
+      update: (id, account) => request("/api/core/admin/accounts/" + encodeURIComponent(id), { method: "PUT", body: account }),
+      setStatus: (id, status, reason) => request("/api/core/admin/accounts/" + encodeURIComponent(id) + "/status", { method: "PATCH", body: { status, reason } }),
+      audit: (id, pagination = {}) => request("/api/core/admin/accounts/" + encodeURIComponent(id) + "/audit?" + query(pagination))
+    }),
+    organizations: Object.freeze({
+      list: pagination => request("/api/core/admin/organizations?" + query(pagination || {})),
+      create: organization => request("/api/core/admin/organizations", { method: "POST", body: organization }),
+      update: (id, organization) => request("/api/core/admin/organizations/" + encodeURIComponent(id), { method: "PUT", body: organization })
+    }),
+    structures: Object.freeze({
+      list: (companyId, pagination = {}) => request("/api/core/admin/structures?" + query({ companyId, ...pagination })),
+      create: structure => request("/api/core/admin/structures", { method: "POST", body: structure }),
+      setStatus: (id, active, reason) => request("/api/core/admin/structures/" + encodeURIComponent(id) + "/status", { method: "PATCH", body: { active, reason } })
+    }),
+    roles: Object.freeze({ list: () => request("/api/core/admin/roles") }),
+    access: Object.freeze({ assignModules: (id, modules, reason) => request("/api/core/admin/accounts/" + encodeURIComponent(id) + "/modules", { method: "PUT", body: { modules, reason } }) })
+  });
+})();
 window.QUALEXA_CORE_PEOPLE_FACTORY = Object.freeze({ createCorePeopleServices });
 // Activation uniquement si l’infrastructure fournit un repository serveur de confiance.
 // En son absence, les écrans NETWORK restent en mode indisponible (aucune fausse persistance).
@@ -460,24 +496,27 @@ function setupCoreAdminWorkspace() {
   }
   async function loadDashboard(){
     if(!admin()){setUnavailable("Accès refusé : cette interface est réservée au rôle global_admin attribué par QUALEXA CORE.");return;}
-    const repository=window.QUALEXA_CORE_ADMIN_REPOSITORY;
-    if(!repository){setUnavailable("Le compte administrateur est reconnu dans le contexte de développement, mais le repository serveur d’administration CORE n’est pas raccordé. Les données et actions restent désactivées ; aucune donnée locale n’est utilisée.");return;}
+    const api=window.QUALEXA_CORE_ADMIN_API;
+    if(!api){setUnavailable("Le client HTTP CORE n’est pas initialisé. Les données administratives restent indisponibles.");return;}
     try{
-      const api=window.QUALEXA_CORE_ADMIN_FACTORY?.createCoreAdminServices({repository,getContext:context});
-      if(!api)throw new Error("CORE_ADMIN_FACTORY_UNAVAILABLE");
-      const [accounts,organizations,roles]=await Promise.all([api.accounts.list({}, {page:1,pageSize:1}),api.organizations.list({page:1,pageSize:1}),api.roles.list()]);
+      const [accounts,organizations]=await Promise.all([
+        api.accounts.list({}, {page:1,pageSize:1}),
+        api.organizations.list({page:1,pageSize:100})
+      ]);
       const count=x=>Number(x?.total??x?.count??0);
       main.querySelector("#coreAdminAccountCount").textContent=count(accounts);
       main.querySelector("#coreAdminOrgCount").textContent=count(organizations);
-      main.querySelector("#coreAdminStructureCount").textContent="—";
+      let structureCount=0;
+      for(const organization of (organizations.items||[])){
+        const structures=await api.structures.list(organization.id,{page:1,pageSize:1});
+        structureCount+=count(structures);
+      }
+      main.querySelector("#coreAdminStructureCount").textContent=structureCount;
       main.querySelector("#coreAdminAccessCount").textContent="—";
-      mode.textContent="CORE connecté";
-      status.className="core-admin-status success";status.textContent="Repository CORE raccordé. Les listes détaillées et formulaires doivent être chargés via les services sécurisés.";
-      // L’activation des écritures attend le raccordement des formulaires dédiés et de leur validation serveur.
+      mode.textContent="API CORE disponible";
+      status.className="core-admin-status success";status.textContent="Connexion à l’API d’administration CORE réussie. Les écritures restent indisponibles tant que les formulaires d’administration ne sont pas activés.";
       main.querySelector("#coreAdminRefresh").disabled=false;
-      main.querySelector("#coreAdminRefresh").onclick=()=>loadDashboard();
-      void roles;
-    }catch(error){setUnavailable("Le service d’administration CORE a refusé la requête ou n’a pas pu charger les données. Vérifie la session et le repository serveur.");console.error("[CORE ADMIN] Dashboard load failed",error);}
+    }catch(error){setUnavailable(error.status===401?"Session expirée : reconnecte-toi pour accéder à l’administration CORE.":error.status===403?"Accès refusé par le serveur : le rôle global_admin est requis.":"L’API d’administration CORE n’est pas encore montée ou la base n’est pas raccordée. Aucune donnée locale n’est utilisée.");console.error("[CORE ADMIN] Dashboard load failed",error);}
   }
   main.querySelector("#coreAdminRefresh").addEventListener("click",loadDashboard);
   root.querySelector("#coreAdminBackBtn")?.addEventListener("click",()=>{
