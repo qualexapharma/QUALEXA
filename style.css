@@ -799,3 +799,113 @@ body.qx-overview-open{overflow:hidden}
   padding:0;
   box-shadow:none;
 }
+
+
+/* QUALEXA 2026 — accueil vivant, transitions et profondeur visuelle */
+#landingView .hero{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  min-height: min(720px, calc(100svh - 76px));
+  padding-top:clamp(64px,8vw,112px);
+  padding-bottom:clamp(56px,7vw,96px);
+}
+#landingView .hero:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:min(56vw,720px);aspect-ratio:1;
+  right:-12%;top:2%;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(40,190,181,.13),rgba(40,190,181,.035) 42%,transparent 70%);
+  filter:blur(8px);
+  animation:qxAmbient 13s ease-in-out infinite alternate;
+  pointer-events:none;
+}
+#landingView .hero-copy{animation:qxHeroCopyIn .9s cubic-bezier(.2,.7,.2,1) both}
+#landingView .hero-kicker{display:inline-flex;align-items:center;gap:10px}
+#landingView .hero-kicker:before{content:"";width:26px;height:1px;background:currentColor;opacity:.8}
+#landingView .hero h1{max-width:760px;text-wrap:balance}
+#landingView .hero h1 em{background:linear-gradient(100deg,#48cfc4 8%,#b4f2e9 48%,#42bdb5 90%);background-clip:text;-webkit-background-clip:text;color:transparent}
+#landingView .hero-copy>p{max-width:560px}
+#landingView .hero-actions a{transition:transform .28s ease,box-shadow .28s ease,background .28s ease}
+#landingView .hero-actions a:hover{transform:translateY(-3px)}
+#landingView .cta-primary:hover{box-shadow:0 12px 32px #31c8bd35}
+#landingView .hero-art{perspective:1000px}
+#landingView .hero-emblem{
+  width:min(350px,82%);
+  height:auto;
+  aspect-ratio:1;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+  filter:drop-shadow(0 24px 34px #0005) drop-shadow(0 0 35px #2bc8bd20);
+  animation:qxMetalFloat 7s ease-in-out infinite;
+  transform-style:preserve-3d;
+}
+#landingView .qx-hero-logo{
+  display:block;
+  width:100%;
+  max-width:350px;
+  height:auto;
+  object-fit:contain;
+  transform:translateZ(24px);
+  animation:qxMetalSheen 8s ease-in-out infinite;
+}
+#landingView .art-caption{letter-spacing:2.6px;opacity:.8}
+#landingView .hero-proof span{position:relative;transition:color .25s ease,transform .25s ease}
+#landingView .hero-proof span:hover{color:#55d8ce;transform:translateY(-2px)}
+#landingView .trust-strip{backdrop-filter:blur(12px)}
+#landingView .landing-section{scroll-margin-top:30px}
+#landingView .section-intro{gap:32px}
+#landingView .section-intro h2{max-width:700px;text-wrap:balance}
+#landingView .product-grid{align-items:stretch;perspective:1200px}
+#landingView .product-card{
+  overflow:hidden;
+  transform:translateZ(0);
+  transition:transform .38s cubic-bezier(.2,.7,.2,1),border-color .3s ease,box-shadow .38s ease,background .3s ease;
+}
+#landingView .product-card:after{
+  content:"";
+  position:absolute;inset:0;
+  background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.055) 48%,transparent 72%);
+  transform:translateX(-120%);
+  transition:transform .75s ease;
+  pointer-events:none;
+}
+#landingView .product-card:hover{
+  transform:translateY(-8px) rotateX(1.2deg);
+  border-color:#43d2c588;
+  box-shadow:0 22px 48px #0003,0 0 0 1px #43d2c51a;
+}
+#landingView .product-card:hover:after{transform:translateX(120%)}
+#landingView .product-symbol,#landingView .product-icon{
+  transition:transform .35s cubic-bezier(.2,.7,.2,1),filter .35s ease;
+}
+#landingView .product-card:hover .product-symbol,
+#landingView .product-card:hover .product-icon{transform:translateY(-4px) scale(1.06);filter:drop-shadow(0 8px 14px #35c9be35)}
+#landingView .product-link{position:relative;z-index:1;transition:transform .25s ease,filter .25s ease}
+#landingView .product-link:hover{transform:translateX(4px);filter:brightness(1.08)}
+#landingView .regulatory-note{transition:transform .3s ease,border-color .3s ease}
+#landingView .regulatory-note:hover{transform:translateY(-3px)}
+@keyframes qxHeroCopyIn{from{opacity:0;transform:translate3d(0,24px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes qxMetalFloat{0%,100%{transform:translate3d(0,0,0) rotateY(-5deg) rotateX(2deg)}50%{transform:translate3d(0,-16px,0) rotateY(5deg) rotateX(-1deg)}}
+@keyframes qxMetalSheen{0%,100%{filter:brightness(1) saturate(1)}50%{filter:brightness(1.08) saturate(1.08)}}
+@keyframes qxAmbient{from{transform:translate3d(-3%,0,0) scale(.94)}to{transform:translate3d(4%,5%,0) scale(1.08)}}
+@media(max-width:850px){
+  #landingView .hero{min-height:0;gap:8px}
+  #landingView .hero-art{height:300px}
+  #landingView .hero-emblem{width:min(270px,72%)}
+  #landingView .section-intro{gap:12px}
+}
+@media(max-width:560px){
+  #landingView .hero{padding-top:38px}
+  #landingView .hero-art{height:230px}
+  #landingView .hero-emblem{width:190px}
+  #landingView .hero-proof{row-gap:12px}
+  #landingView .product-card:hover{transform:translateY(-3px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #landingView .hero:before,#landingView .hero-copy,#landingView .hero-emblem,#landingView .qx-hero-logo{animation:none!important}
+  #landingView .product-card,#landingView .hero-actions a,#landingView .product-link{transition:none!important}
+}
