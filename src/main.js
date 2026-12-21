@@ -568,9 +568,11 @@ function setupCoreAppSwitcher() {
     if(!allowed.length){const empty=document.createElement("p");empty.className="qx-app-switcher-empty";empty.textContent="Aucune autre application n’est attribuée à ce compte.";menu.append(empty);}
     allowed.forEach(([id,label,description])=>{
      const button=document.createElement("button");button.type="button";button.className="qx-app-switcher-item";button.dataset.switchToModule=id;button.setAttribute("role","menuitem");
+     const icon=document.createElement("span");icon.className="qx-app-mini-icon";icon.textContent=label.replace("Q-","").slice(0,2);
+     const copy=document.createElement("span");copy.className="qx-app-switcher-copy";
      const title=document.createElement("b");title.textContent=label;
      const detail=document.createElement("small");detail.textContent=description;
-     button.append(title,detail);menu.append(button);
+     copy.append(title,detail);button.append(icon,copy);menu.append(button);
     });
     menu.classList.remove("hidden");toggle.setAttribute("aria-expanded","true");
    }
@@ -588,6 +590,15 @@ function setupCoreAppSwitcher() {
   if(!event.target.closest("[data-app-switcher-menu]"))closeAll();
  });
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAll();});
+ document.querySelectorAll("#modulePortalBackBtn,#appPortalBackBtn").forEach(button=>button.addEventListener("click",()=>{
+  document.getElementById("appView")?.classList.add("hidden");
+  document.getElementById("coreAdminView")?.classList.add("hidden");
+  document.getElementById("moduleView")?.classList.remove("hidden");
+  document.querySelectorAll("#deviWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>node.replaceChildren());
+  const grid=document.querySelector("#moduleView .module-grid");grid?.classList.remove("hidden");
+  document.getElementById("moduleDetailPage")?.classList.add("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+ }));
 }
 
 /** Espace personnel central CORE V2.2.0 — aucune persistance locale de substitution. */
