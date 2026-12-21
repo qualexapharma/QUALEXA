@@ -1,4 +1,4 @@
-# QUALEXA DEVI — Spécification fonctionnelle de référence
+# QUALEXA Q-DEVI — Spécification fonctionnelle de référence
 
 ## Principes de conception
 - Une déclaration unique, courte et accessible depuis un seul écran.
@@ -256,7 +256,7 @@ Le prototype local comprend une première interface de navigation, déclaration 
 
 ## Version 1.29 — Contrats d'intégration avec l'écosystème QUALEXA
 
-- Définition de cibles d'intégration contrôlées : CORE, E-Logbook, CAPA, RISKI, CLEAN et QA Academy.
+- Définition de cibles d'intégration contrôlées : CORE, Q-Logbook, CAPA, RISKI, CLEAN et QA Academy.
 - Définition des types de données autorisés par cible et des directions entrant / sortant / bidirectionnel.
 - Chaque contrat comporte une finalité, un responsable, un état, une trace de création et une approbation distincte.
 - L'approbation autorise la conception détaillée, mais n'active aucune connexion.
