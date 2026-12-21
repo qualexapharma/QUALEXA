@@ -72,3 +72,24 @@ export function createNetworkPreferencesAdapter(preferencesService) {
     }
   });
 }
+
+
+/** Contrat commun des annuaires NETWORK ; les droits et filtres sont appliqués côté serveur. */
+export function createNetworkDirectoryAdapter(directoryService, directoryName = "directory") {
+  return Object.freeze({
+    list(filters = {}, pagination = {}) {
+      if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+        throw new Error("NETWORK_DIRECTORY_FILTERS_INVALID");
+      }
+      return requireMethod(directoryService, "list", directoryName)({
+        filters: structuredClone(filters),
+        pagination: normalizePagination(pagination)
+      });
+    },
+    getById(recordId) {
+      const id = String(recordId ?? "").trim();
+      if (!id) throw new Error("NETWORK_DIRECTORY_ID_REQUIRED");
+      return requireMethod(directoryService, "getById", directoryName)({ id });
+    }
+  });
+}
