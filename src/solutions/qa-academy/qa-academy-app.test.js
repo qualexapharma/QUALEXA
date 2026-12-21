@@ -205,3 +205,16 @@ test("les métadonnées pédagogiques des parcours sont conservées", () => {
   assert.ok(course.references.some(ref => ref.title.includes("ICH Q9")));
   assert.ok(course.caseStudy.tasks.length >= 3);
 });
+
+
+test("le suivi des compétences distingue acquis, en cours et à démarrer", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-skills" });
+  let summary = store.getCompetencySummary();
+  assert.ok(summary.length >= 28);
+  assert.ok(summary.every(item => item.status === "à démarrer"));
+  const course = store.getCourse("academoe-aq-01");
+  course.lessons.forEach(item => store.markLessonComplete(course.id, item.id));
+  store.submitQuiz(course.id, [1, 2, 1, 1]);
+  summary = store.getCompetencySummary();
+  assert.ok(summary.filter(item => item.courseId === course.id).every(item => item.status === "acquise"));
+});
