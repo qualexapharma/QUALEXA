@@ -104,3 +104,10 @@
 .qxn-mission-form select.qxn-preference-control{min-height:36px}
 .qxn-mission-form input:focus,.qxn-mission-form select:focus{outline:2px solid #438b9d;outline-offset:2px}
 .qxn-mission-form button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* QUALEXA NETWORK V2.6.0 — profil professionnel et messagerie privée. */
+.qxn-profile-editor{max-width:980px}.qxn-profile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.qxn-profile-form .qxn-preference-field{min-width:0}.qxn-profile-form input[readonly]{background:#f1f5f8;color:#64798a;cursor:not-allowed}
+.qxn-profile-avatar-box{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:16px;border:1px solid #e1e8ef;border-radius:12px;background:#fff}.qxn-profile-avatar{width:88px;height:88px;object-fit:cover;border-radius:50%;border:3px solid #e2edf2}.qxn-profile-initials{width:88px;height:88px;display:grid;place-items:center;border-radius:50%;background:#dcebf5;color:#2b6389;font-size:25px;font-weight:850}.qxn-profile-avatar-label{display:grid;gap:8px;color:#31536e;font-size:11px;font-weight:750}
+.qxn-message-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.qxn-message-toolbar button.active{background:#e6f2f5;border-color:#9abdc8;color:#1e6074}.qxn-message-compose{max-width:850px;margin:10px 0 18px}.qxn-message-list{display:grid;gap:10px;max-width:1000px}.qxn-message-item{display:grid;gap:7px;padding:16px;border:1px solid #e1e8ef;border-radius:10px;background:#fff}.qxn-message-item.unread{border-left:4px solid #278b85;background:#fcfefe}.qxn-message-item>b{font-size:13px;color:#203c55}.qxn-message-item>span{font-size:10px;color:#27817f}.qxn-message-item>p{margin:0;color:#52697b;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.qxn-message-item>small{font-size:9px;color:#8998a7}
+@media(max-width:680px){.qxn-profile-form{grid-template-columns:1fr}.qxn-profile-avatar-box{grid-column:1;align-items:flex-start;flex-direction:column}.qxn-message-toolbar button{flex:1 1 auto}}
