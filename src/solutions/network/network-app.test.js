@@ -9,7 +9,7 @@ import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.3.0", () => {
-  assert.equal(NETWORK_VERSION, "2.3.2");
+  assert.equal(NETWORK_VERSION, "2.3.3");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -153,4 +153,14 @@ test("NETWORK experts directory delegates profile reads to the experts service",
   assert.equal(result.items[0].id, "expert-1");
   assert.deepEqual(await directory.getById("expert-1"), { id: "expert-1", name: "Expert Exemple" });
   assert.deepEqual(calls[1], { id: "expert-1" });
+});
+
+test("NETWORK suppliers directory delegates filters and profile reads", async () => {
+  const calls = [];
+  const directory = createNetworkDirectoryAdapter({ list: payload => { calls.push(payload); return { items: [{ id: "supplier-1" }] }; }, getById: payload => { calls.push(payload); return { id: payload.id, name: "Fournisseur Exemple" }; } }, "suppliers");
+  const result = await directory.list({ category: "raw-materials", country: "DZ" }, { page: 1, pageSize: 20 });
+  assert.equal(result.items[0].id, "supplier-1");
+  assert.deepEqual(await directory.getById("supplier-1"), { id: "supplier-1", name: "Fournisseur Exemple" });
+  assert.deepEqual(calls[0].filters, { category: "raw-materials", country: "DZ" });
+  assert.deepEqual(calls[1], { id: "supplier-1" });
 });
