@@ -189,10 +189,20 @@ function deviationReportPDF(d,root){
 }
 // Centralise la création des dossiers afin que toutes les voies de qualification
 // produisent la même structure métier et conservent le lien avec l’événement source.
+// Référence indépendante par entreprise et par année : chaque entreprise a sa propre séquence.
+function nextCompanyDeviationNumber(companyId){
+ const company=String(companyId||"").trim();
+ if(!company)throw new Error("Impossible de créer une déviation sans entreprise associée.");
+ const code=company.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(-8)||"ENT";
+ const year=new Date().getFullYear(),prefix="DEV-"+year+"-"+code+"-";
+ const sequences=db.deviations.filter(item=>String(item.companyId||"")===company&&String(item.number||"").startsWith(prefix)).map(item=>Number(String(item.number).slice(prefix.length))).filter(Number.isFinite);
+ return prefix+String((sequences.length?Math.max(...sequences):0)+1).padStart(4,"0");
+}
 function makeDev(e){
+ const companyId=e.companyId||e.company_id||"";
  const dossier=createDeviationDossier(e,{
   id:crypto.randomUUID(),
-  number:nextNumber("DEV",db.deviations),
+  number:nextCompanyDeviationNumber(companyId),
   createdAt:new Date().toISOString(),
   origin:e.orientation==="incident"?"Requalification AQ d'un incident":"Déclaration directe"
  });
@@ -378,7 +388,7 @@ function render(root,page){
  const severity=String(d.finalClassification||"").toLocaleLowerCase("fr");
  const severityClass=severity.includes("critique")?"critical":severity.includes("majeure")?"major":severity.includes("mineure")?"minor":"neutral";
  const statusClass=currentStatus==="Clôturée"?"success":currentStatus==="Refusée"?"danger":currentStatus==="Annulée"?"muted":"progress";
- return '<tr><td data-label="Référence"><b class="dv-reference">'+esc(d.number)+'</b></td><td data-label="Initiation">'+esc(dateLabel(d.createdAt))+'</td><td data-label="Acceptation AQ">'+esc(dateLabel(d.aqAcceptedAt))+'</td><td data-label="Produit">'+productCell+'</td><td data-label="Lot">'+esc(d.lots||"—")+'</td><td data-label="Description"><span class="dv-cell-description">'+esc(d.description)+'</span></td><td data-label="Quantité">'+esc([d.impactedQuantity,d.impactedUnit].filter(Boolean).join(" ")||"—")+'</td><td data-label="Causes">'+esc(confirmed)+'</td><td data-label="Type">'+esc(d.type||"—")+'</td><td data-label="Classification"><span class="dv-state-pill '+severityClass+'">'+esc(d.finalClassification||"À déterminer")+'</span></td><td data-label="Statut"><span class="dv-state-pill '+statusClass+'">'+esc(currentStatus)+'</span></td><td data-label="Actions"><div class="dv-row-actions"><button class="dv-btn dv-btn-primary dv-btn-small" data-open="'+d.id+'">Ouvrir</button><button class="dv-btn dv-btn-small" data-plan="'+d.id+'">Plan d’action</button> '+(!d.aqReview?.decision&&currentStatus==="En cours"?'<button class="dv-btn dv-btn-small" data-aq-decision="accept" data-id="'+d.id+'">Accepter AQ</button> <button class="dv-btn dv-btn-small dv-btn-danger" data-aq-decision="reject" data-id="'+d.id+'">Refuser AQ</button>':d.aqReview?.decision?'<span class="dv-muted">Décision AQ : '+esc(d.aqReview.decision)+'</span>':'<span class="dv-muted">Dossier '+esc(currentStatus.toLowerCase())+'</span>')+'</div></td></tr>';
+ return '<tr><td data-label="Référence"><button type="button" class="dv-reference-link" data-open="'+esc(d.id)+'" aria-label="Ouvrir la déviation '+esc(d.number)+'">'+esc(d.number)+'</button></td><td data-label="Initiation">'+esc(dateLabel(d.createdAt))+'</td><td data-label="Acceptation AQ">'+esc(dateLabel(d.aqAcceptedAt))+'</td><td data-label="Produit">'+productCell+'</td><td data-label="Lot">'+esc(d.lots||"—")+'</td><td data-label="Description"><span class="dv-cell-description">'+esc(d.description)+'</span></td><td data-label="Quantité">'+esc([d.impactedQuantity,d.impactedUnit].filter(Boolean).join(" ")||"—")+'</td><td data-label="Causes">'+esc(confirmed)+'</td><td data-label="Type">'+esc(d.type||"—")+'</td><td data-label="Classification"><span class="dv-state-pill '+severityClass+'">'+esc(d.finalClassification||"À déterminer")+'</span></td><td data-label="Statut"><span class="dv-state-pill '+statusClass+'">'+esc(currentStatus)+'</span></td><td data-label="Actions"><div class="dv-row-actions dv-icon-actions"><button type="button" class="dv-icon-action" data-open="'+esc(d.id)+'" data-tooltip="Ouvrir le détail" aria-label="Ouvrir le détail" title="Ouvrir le détail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="dv-icon-action" data-plan="'+esc(d.id)+'" data-tooltip="Ouvrir le plan d’action" aria-label="Ouvrir le plan d’action" title="Ouvrir le plan d’action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1Z"/><rect x="5" y="5" width="14" height="17" rx="2"/><path d="m8 12 2 2 5-5M8 17h8"/></svg></button>'+(!d.aqReview?.decision&&currentStatus==="En cours"?'<button type="button" class="dv-icon-action is-accept" data-aq-decision="accept" data-id="'+esc(d.id)+'" data-tooltip="Accepter la déviation (AQ)" aria-label="Accepter la déviation (AQ)" title="Accepter la déviation (AQ)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button><button type="button" class="dv-icon-action is-reject" data-aq-decision="reject" data-id="'+esc(d.id)+'" data-tooltip="Refuser la déviation (AQ)" aria-label="Refuser la déviation (AQ)" title="Refuser la déviation (AQ)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>':d.aqReview?.decision?'<span class="dv-muted">Décision AQ : '+esc(d.aqReview.decision)+'</span>':'<span class="dv-muted">Dossier '+esc(currentStatus.toLowerCase())+'</span>')+'</div></td></tr>';
 });
  if(page==="dashboard")host.innerHTML=dashboardMarkup();
  if(page==="declare")declaration(host,root);
