@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.0.2 (socle V2.0 — recherche globale raccordable).
+ * Version du module : 2.0.3 (socle V2.0 — recherche, contexte et préférences).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -9,12 +9,12 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.0.2";
+export const NETWORK_VERSION = "2.0.3";
 
 const NAVIGATION = Object.freeze([
-  { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }] },
+  { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
   { group: "Annuaire professionnel", items: [
     { id: "companies", label: "Entreprises", icon: "▦" },
     { id: "experts", label: "Experts", icon: "✦" },
@@ -86,6 +86,10 @@ export function mountNetwork(container) {
   // Le service de recherche est injecté par l'intégration applicative ; aucun stockage local n'est utilisé.
   const searchService = window.QUALEXA_NETWORK_SERVICES?.search ?? null;
   const search = createNetworkSearchAdapter(searchService);
+  const contextService = window.QUALEXA_NETWORK_SERVICES?.context ?? null;
+  const contextAdapter = createNetworkContextAdapter(contextService);
+  const preferencesService = window.QUALEXA_NETWORK_SERVICES?.preferences ?? null;
+  const preferencesAdapter = createNetworkPreferencesAdapter(preferencesService);
 
   const shell = element("div", "qx-network");
   shell.innerHTML = `
@@ -109,6 +113,8 @@ export function mountNetwork(container) {
         <div><span class="qxn-eyebrow">RÉSEAU PROFESSIONNEL PHARMACEUTIQUE</span><h1 class="qxn-page-title">Tableau de bord</h1></div>
         <div class="qxn-top-actions">
           <span class="qxn-context"></span>
+          <button class="qxn-context-switch" type="button" ${contextService ? "" : "disabled"}>Changer de contexte</button>
+          <button class="qxn-global-search" type="button">Recherche</button>
           <button class="qxn-connect" type="button">CONNECT ↗</button>
           <button class="qxn-notifications" type="button">Notifications <span class="qxn-notif-count">0</span></button>
           <span class="qxn-avatar" aria-label="Utilisateur connecté"></span>
@@ -290,13 +296,142 @@ export function mountNetwork(container) {
     content.replaceChildren(heading, form, status, results);
   }
 
+
+  function renderPreferences() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "CONFIGURATION PERSONNELLE · NETWORK"),
+      element("h2", "", "Préférences"),
+      element("p", "", "Paramètres d'affichage, de langue, de recherche et de visibilité de ton espace professionnel.")
+    );
+    const form = element("form", "qxn-preferences-form");
+    const status = element("p", "qxn-search-status");
+    const fields = [
+      ["language", "Langue de l'interface", "select", [["fr", "Français"], ["en", "English"], ["ar", "العربية"]]],
+      ["profileVisibility", "Visibilité du profil", "select", [["public", "Public"], ["connections", "Connexions uniquement"], ["private", "Privé"]]],
+      ["emailNotifications", "Notifications par e-mail", "checkbox", []],
+      ["showRecommendations", "Afficher les recommandations", "checkbox", []]
+    ];
+    const controls = new Map();
+    if (!preferencesService) {
+      status.textContent = "Service de préférences non raccordé. Les paramètres ne sont pas modifiables tant que la persistance sécurisée n'est pas disponible.";
+    } else {
+      status.textContent = "Chargement des préférences…";
+      preferencesAdapter.get().then(values => {
+        for (const [key, , type] of fields) {
+          const control = controls.get(key);
+          if (!control) continue;
+          if (type === "checkbox") control.checked = Boolean(values?.[key]);
+          else if (values?.[key] != null) control.value = values[key];
+        }
+        status.textContent = "Préférences chargées depuis le service applicatif.";
+      }).catch(error => {
+        status.textContent = "Impossible de charger les préférences.";
+        console.error("[NETWORK] Chargement des préférences impossible.", error);
+      });
+    }
+    for (const [key, labelText, type, options] of fields) {
+      const label = element("label", "qxn-preference-field");
+      label.append(element("span", "", labelText));
+      let control;
+      if (type === "select") {
+        control = element("select", "qxn-preference-control");
+        for (const [value, text] of options) {
+          const option = element("option", "", text);
+          option.value = value;
+          control.append(option);
+        }
+      } else {
+        control = element("input", "qxn-preference-checkbox");
+        control.type = "checkbox";
+      }
+      control.name = key;
+      control.disabled = !preferencesService;
+      controls.set(key, control);
+      label.append(control);
+      form.append(label);
+    }
+    const save = element("button", "qxn-search-submit", "Enregistrer les préférences");
+    save.type = "submit";
+    save.disabled = !preferencesService;
+    form.append(save);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const values = {};
+      for (const [key, , type] of fields) {
+        const control = controls.get(key);
+        values[key] = type === "checkbox" ? control.checked : control.value;
+      }
+      save.disabled = true;
+      status.textContent = "Enregistrement…";
+      try {
+        await preferencesAdapter.update(values);
+        status.textContent = "Préférences enregistrées.";
+      } catch (error) {
+        status.textContent = "Échec de l'enregistrement. Les préférences n'ont pas été confirmées.";
+        console.error("[NETWORK] Enregistrement des préférences impossible.", error);
+      } finally {
+        save.disabled = false;
+      }
+    });
+    content.replaceChildren(heading, form, status);
+  }
+
+  async function openContextSwitcher() {
+    if (!contextService) return;
+    const panel = element("div", "qxn-context-panel");
+    panel.append(element("b", "", "Sélection du contexte professionnel"));
+    const status = element("p", "qxn-search-status", "Chargement des contextes CORE…");
+    const select = element("select", "qxn-preference-control");
+    select.setAttribute("aria-label", "Contexte professionnel");
+    const confirm = element("button", "qxn-search-submit", "Activer ce contexte");
+    confirm.type = "button";
+    confirm.disabled = true;
+    panel.append(select, confirm, status);
+    content.replaceChildren(panel);
+    try {
+      const contexts = await contextAdapter.getAvailableContexts();
+      if (!Array.isArray(contexts) || !contexts.length) {
+        status.textContent = "Aucun contexte professionnel n'est disponible dans CORE.";
+        return;
+      }
+      for (const item of contexts) {
+        if (!item?.id) continue;
+        const option = element("option", "", item.name || item.label || item.id);
+        option.value = item.id;
+        select.append(option);
+      }
+      confirm.disabled = !select.options.length;
+      status.textContent = "Sélectionne un contexte proposé par CORE.";
+      confirm.addEventListener("click", async () => {
+        confirm.disabled = true;
+        status.textContent = "Changement de contexte en cours…";
+        try {
+          await contextAdapter.setActiveContext(select.value);
+          const refreshed = core.getExecutionContext();
+          contextLabel.textContent = refreshed.organization?.name || refreshed.organization?.legal_name || "Contexte professionnel CORE";
+          status.textContent = "Contexte activé par CORE.";
+          navigate("dashboard");
+        } catch (error) {
+          status.textContent = "CORE n'a pas confirmé le changement de contexte.";
+          console.error("[NETWORK] Changement de contexte refusé ou indisponible.", error);
+        } finally {
+          confirm.disabled = false;
+        }
+      });
+    } catch (error) {
+      status.textContent = "Impossible de récupérer les contextes disponibles depuis CORE.";
+      console.error("[NETWORK] Lecture des contextes CORE impossible.", error);
+    }
+  }
+
   function renderModulePage(id) {
     const details = PAGE_DETAILS[id];
     if (!details) return renderDashboard();
     const section = element("section", "qxn-section-intro");
     section.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · ESPACE MÉTIER"), element("h2", "", details[0]), element("p", "", details[1]));
     const notice = element("div", "qxn-development-notice");
-    notice.append(element("b", "", "Développement progressif — version 2.0.1"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
+    notice.append(element("b", "", "Développement progressif — version 2.0.3"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
     content.replaceChildren(section, notice);
   }
 
@@ -307,6 +442,8 @@ export function mountNetwork(container) {
     renderNavigation();
     if (page === "dashboard") renderDashboard();
     else if (page === "notifications") renderNotifications();
+    else if (page === "search") renderSearch();
+    else if (page === "preferences") renderPreferences();
     else renderModulePage(page);
   }
 
@@ -340,6 +477,8 @@ export function mountNetwork(container) {
     if (button) navigate(button.dataset.page);
   });
   notifButton.addEventListener("click", () => navigate("notifications"));
+  shell.querySelector(".qxn-global-search").addEventListener("click", () => navigate("search"));
+  shell.querySelector(".qxn-context-switch").addEventListener("click", openContextSwitcher);
   shell.querySelector(".qxn-global-search").addEventListener("click", () => navigate("search"));
 
   shell.querySelector(".qxn-connect").addEventListener("click", () => {
