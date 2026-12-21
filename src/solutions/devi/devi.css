@@ -394,3 +394,8 @@
  .dv-report-table tr{break-inside:avoid}
  .dv-report-section>h2{break-after:avoid}
 }
+
+
+.dv-why-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.dv-why-actions .dv-btn{font-size:.74rem}
+@media(max-width:640px){.dv-why-toolbar{font-size:9px}.dv-why-actions{align-items:stretch}.dv-why-actions .dv-btn{flex:1 1 150px}}
