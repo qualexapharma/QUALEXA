@@ -184,6 +184,20 @@ export function createAcademyStore({ storage, userId }) {
       });
       return { lessonsCompleted, lessonsTotal, lessonPercentage: lessonsTotal ? Math.round(lessonsCompleted / lessonsTotal * 100) : 0, assessmentsPassed: assessments.filter(item => item.passed).length, assessmentsTotal: assessments.length, assessments };
     },
+    /** Suit l'acquisition des compétences à partir des leçons et de l'évaluation finale. */
+    getCompetencySummary() {
+      const catalog = getCatalog().filter(course => course.status === "published");
+      const progress = getProgress();
+      return catalog.flatMap(course => {
+        const outcomes = Array.isArray(course.outcomes) ? course.outcomes : [];
+        const completed = progress[course.id]?.completedLessons?.length || 0;
+        const total = course.lessons?.length || 0;
+        const attempts = progress[course.id]?.quizResults || [];
+        const passed = Boolean(attempts.at(-1)?.passed);
+        const status = passed && total > 0 && completed >= total ? "acquise" : completed > 0 || attempts.length ? "en cours" : "à démarrer";
+        return outcomes.map(competency => ({ courseId: course.id, courseTitle: course.title, competency, status }));
+      });
+    },
     getProgress() { return clone(getProgress()); },
     saveCaseReflection(reflection) {
       const value = { immediateActions: text(reflection?.immediateActions), impact: text(reflection?.impact), causes: text(reflection?.causes), capa: text(reflection?.capa), updatedAt: new Date().toISOString() };
@@ -228,6 +242,11 @@ function renderLessonGroups(course, record) {
 }
 
 
+/** Formate les compétences suivies dans le tableau de bord apprenant. */
+function learningCompetencies(store) {
+  return store.getCompetencySummary();
+}
+
 /** Affiche les compétences, prérequis, cas pratique et références du parcours. */
 function renderCourseExtras(course) {
   const outcomes = (course.outcomes || []).map(item => "<li>" + escapeHTML(item) + "</li>").join("");
@@ -235,7 +254,7 @@ function renderCourseExtras(course) {
   const refs = (course.references || []).map(ref => '<li><a class="qxa-resource-link" href="' + escapeHTML(ref.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(ref.title) + " ↗</a></li>").join("");
   return (outcomes ? '<section class="qxa-course-extras"><h3>Compétences visées</h3><ul>' + outcomes + "</ul></section>" : "") +
     (course.prerequisites ? '<section class="qxa-course-extras"><h3>Prérequis</h3><p>' + escapeHTML(course.prerequisites) + "</p></section>" : "") +
-    (course.caseStudy ? '<section class="qxa-course-extras qxa-case-study"><span class="qxa-eyebrow">MISE EN SITUATION PROFESSIONNELLE</span><h3>' + escapeHTML(course.caseStudy.title) + "</h3><p>" + escapeHTML(course.caseStudy.scenario) + "</p><h4>Travail demandé</h4><ol>" + tasks + "</ol></section>" : "") +
+    (course.caseStudy ? '<section class="qxa-course-extras qxa-case-study"><span class="qxa-eyebrow">MISE EN SITUATION PROFESSIONNELLE</span><h3>' + escapeHTML(course.caseStudy.title) + "</h3><p>" + escapeHTML(course.caseStudy.scenario) + "</p><h4>Travail demandé</h4><ol>" + tasks + "</ol>" + (course.caseStudy.correction ? '<h4>Repères de correction</h4><p>' + escapeHTML(course.caseStudy.correction) + "</p>" : "") + "</section>" : "") +
     (refs ? '<section class="qxa-course-extras"><h3>Références réglementaires et techniques</h3><ul>' + refs + '</ul><small>Vérifier la version en vigueur et l’applicabilité au contexte du site.</small></section>' : "");
 }
 
@@ -292,6 +311,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
       <div class="qxa-stats"><article><b>${courses.length}</b><span>Parcours publiés</span></article><article><b>${completed}</b><span>Leçons terminées</span></article><article><b>${Object.keys(progress).length}</b><span>Parcours commencés</span></article><article><b>${learning.assessmentsPassed}/${learning.assessmentsTotal}</b><span>Évaluations réussies</span></article></div>
       <div class="qxa-section-heading"><div><span class="qxa-eyebrow">SÉLECTION PÉDAGOGIQUE</span><h2>Reprendre son apprentissage</h2></div><button type="button" class="qxa-secondary" data-view="courses">Tous les parcours</button></div>
       <div class="qxa-course-grid">${cards || '<p class="qxa-empty">Aucun parcours publié pour le moment.</p>'}</div>
+      <section class="qxa-competency-panel"><div class="qxa-section-heading"><div><span class="qxa-eyebrow">DÉVELOPPEMENT PROFESSIONNEL</span><h2>Suivi des compétences</h2><p>Une compétence est considérée comme acquise lorsque les leçons du parcours sont terminées et que l’évaluation finale est réussie.</p></div></div><div class="qxa-competency-list">${learningCompetencies(store).map(item => '<article><span>' + escapeHTML(item.competency) + '</span><small>' + escapeHTML(item.courseTitle) + '</small><b class="qxa-competency-status ' + item.status.replace(/\s/g, '-') + '">' + escapeHTML(item.status) + '</b></article>').join('') || '<p class="qxa-empty">Aucune compétence définie.</p>'}</div></section>
       <p class="qxa-local-warning">Mode développement : les contenus et la progression sont conservés dans le navigateur de cet appareil. Ils ne sont pas synchronisés entre utilisateurs ou postes.</p>`;
   }
   function renderCourses() {
@@ -304,7 +324,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     selectedCourseId = courseId;
     const p = courseProgress(course);
     const record = store.getProgress()[course.id] || {};
-    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small><p class="qxa-assessment-rule">Seuil de réussite : <b>${Number(course.passingScore) || 70}%</b></p></section><div class="qxa-lesson-list">${renderLessonGroups(course, record)}</div>${renderCourseExtras(course)}${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Quiz de consolidation</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mes réponses</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
+    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small><p class="qxa-assessment-rule">Seuil de réussite : <b>${Number(course.passingScore) || 70}%</b></p></section><div class="qxa-lesson-list">${renderLessonGroups(course, record)}</div>${renderCourseExtras(course)}${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Évaluation finale du parcours</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mon évaluation</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
   }
   function renderCases() {
     const saved = store.getCaseReflection();
