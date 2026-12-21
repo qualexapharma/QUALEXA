@@ -1,3 +1,10 @@
+## QUALEXA CORE V2.3.0 — tableau de bord de l'administrateur global
+- Remplacement de l'écran d'administration exposé depuis E-Logbook par un espace CORE dédié : vue générale, comptes, organisations, structures, rôles/habilitations et audit.
+- Interface responsive et navigation par sections ; le tableau de bord est réservé au rôle `global_admin` présent dans le contexte CORE.
+- Ajout d'un pont de contexte explicitement limité au runtime local de développement ; il ne constitue pas une authentification serveur ni une preuve d'autorisation.
+- Sans repository serveur d'administration, les données restent indisponibles et les actions de création/modification sont désactivées. Aucun stockage local n'est utilisé comme source de vérité CORE.
+- Le service métier V1.0.0 et ses validations restent le contrat de raccordement du futur repository persistant.
+
 ## QUALEXA CORE — Administration centrale V1.0.0
 - Ajout du service métier central pour la gestion des comptes, organisations, structures, rôles, habilitations de modules et consultation de l'audit.
 - Seul le rôle CORE `global_admin` peut appeler les opérations d'administration ; l'identité de l'acteur est dérivée du contexte CORE.
