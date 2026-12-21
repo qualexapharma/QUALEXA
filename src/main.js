@@ -33,6 +33,105 @@ window.QUALEXA_OPERATION_TRANSITIONS = Object.freeze({ prepareOperationRejection
 export { SOLUTIONS, getSolutionById, getAvailableSolutions } from "./portal/applications/solution-registry.js";
 export { renderSolutionCatalogue } from "./portal/applications/portal-bootstrap.js";
 
+/**
+ * QUALEXA — présentation flottante des solutions depuis la grille d'accueil.
+ * V1.47.0 : une seule fenêtre réutilisable, calquée sur la présentation E-Logbook.
+ * Les descriptions distinguent les fonctions disponibles des éléments en préparation.
+ */
+function setupSolutionOverviewModal() {
+  const modal = document.getElementById("solutionOverviewModal");
+  if (!modal || modal.dataset.bound === "true") return;
+  modal.dataset.bound = "true";
+  const catalogue = {
+    elogbook: {
+      code: "EL / 01", name: "QUALEXA E-Logbook",
+      lead: "Digitalisez les registres et opérations pharmaceutiques tout en renforçant la traçabilité des équipements et des interventions.",
+      features: ["Registres électroniques des équipements et opérations", "Enregistrements structurés et suivi des statuts", "Circuits de vérification et signatures", "Audit trail et traçabilité des actions", "Recherche et consultation des enregistrements", "Extraction et rapports PDF"],
+      note: "Solution disponible en version locale de développement. Les fonctions et habilitations dépendent de la configuration de l’environnement."
+    },
+    devi: {
+      code: "DV / 02", name: "QUALEXA DEVI",
+      lead: "Structurez le traitement des événements qualité, de leur déclaration jusqu'à l'investigation et au suivi des actions.",
+      features: ["Déclaration et qualification des incidents", "Ouverture et suivi des déviations avec référence par entreprise", "Investigation et analyse des causes", "Méthodes 5 Pourquoi et brainstorming", "CAPA intégrées, responsables et échéances", "Suivi des preuves et vérification d'efficacité"],
+      note: "Prototype accessible en environnement de développement. Les fonctionnalités opérationnelles sont soumises aux habilitations attribuées."
+    },
+    capa: {
+      code: "CP / 03", name: "QUALEXA CAPA",
+      lead: "Un espace prévu pour planifier, suivre et évaluer les actions correctives et préventives issues des processus qualité.",
+      features: ["Plans d'actions correctives et préventives", "Attribution des responsables et échéances", "Suivi de l'avancement et des retards", "Collecte des preuves de réalisation", "Évaluation documentée de l'efficacité"],
+      note: "Solution en préparation : cette présentation décrit le périmètre fonctionnel envisagé, pas une disponibilité opérationnelle."
+    },
+    riski: {
+      code: "RK / 04", name: "QUALEXA RISKI",
+      lead: "Un espace prévu pour structurer l'identification, l'évaluation et la maîtrise des risques qualité.",
+      features: ["Analyses de risques et matrices AMDEC", "Identification des dangers, causes et conséquences", "Évaluation de la criticité", "Définition des mesures de maîtrise", "Suivi des risques résiduels et réévaluations"],
+      note: "Solution en préparation : les fonctionnalités présentées correspondent au périmètre envisagé."
+    },
+    clean: {
+      code: "CL / 06", name: "QUALEXA CLEAN",
+      lead: "Un espace prévu pour accompagner la préparation, la documentation et le suivi des activités de validation du nettoyage.",
+      features: ["Évaluation des risques et justification du worst-case", "Définition des familles d'équipements", "Préparation et suivi des protocoles", "Traçabilité des prélèvements et méthodes analytiques", "Calcul et évaluation des limites", "Consolidation des résultats et rapports"],
+      note: "Solution en préparation. Les limites de nettoyage doivent être établies et justifiées selon les données scientifiques et exigences applicables au site."
+    },
+    academy: {
+      code: "QA / 05", name: "QUALEXA ACADEMIE",
+      lead: "Une plateforme de formation spécialisée dans l'assurance qualité, le management de la qualité et les pratiques pharmaceutiques.",
+      features: ["Parcours de formation structurés par thématique", "Leçons détaillées et ressources pédagogiques", "Études de cas et exercices interactifs", "Quiz avec corrections expliquées", "Suivi de progression et compétences", "Échanges pédagogiques associés aux leçons"],
+      note: "Parcours accessibles selon les habilitations attribuées par l'administrateur. Les échanges pédagogiques sont en mode local de développement et ne sont pas encore partagés entre comptes."
+    },
+    network: {
+      code: "NW / 07", name: "QUALEXA NETWORK",
+      lead: "Un espace professionnel conçu pour connecter les acteurs, les expertises et les organisations de l'industrie pharmaceutique.",
+      features: ["Profils professionnels et espaces entreprises", "Annuaire des professionnels et organisations", "Présentation des expertises et compétences", "Mise en relation entre acteurs du secteur", "Publication et consultation d'opportunités"],
+      note: "Solution en développement. La disponibilité des espaces et fonctions dépendra des habilitations et des services activés."
+    }
+  };
+  const title = modal.querySelector("#solutionOverviewTitle");
+  const lead = modal.querySelector("#solutionOverviewLead");
+  const eyebrow = modal.querySelector("#solutionOverviewEyebrow");
+  const mark = modal.querySelector("#solutionOverviewMark");
+  const visualLabel = modal.querySelector("#solutionOverviewVisualLabel");
+  const features = modal.querySelector("#solutionOverviewFeatures");
+  const note = modal.querySelector("#solutionOverviewNote");
+  let lastTrigger = null;
+  const close = () => {
+    modal.classList.add("hidden");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("qx-overview-open");
+    lastTrigger?.focus();
+  };
+  document.addEventListener("click", event => {
+    const trigger = event.target.closest("[data-open-solution-overview]");
+    if (trigger) {
+      const item = catalogue[trigger.dataset.openSolutionOverview];
+      if (!item) return;
+      lastTrigger = trigger;
+      eyebrow.textContent = "SOLUTION / " + item.code;
+      title.textContent = item.name;
+      lead.textContent = item.lead;
+      mark.textContent = item.code.split(" / ")[0];
+      visualLabel.textContent = item.name.toLocaleUpperCase("fr-FR");
+      features.replaceChildren(...item.features.map((feature, index) => {
+        const article = document.createElement("article");
+        const number = document.createElement("span"); number.textContent = String(index + 1).padStart(2, "0");
+        const text = document.createElement("b"); text.textContent = feature;
+        article.append(number, text);
+        return article;
+      }));
+      note.textContent = item.note;
+      modal.classList.remove("hidden");
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("qx-overview-open");
+      modal.querySelector("[data-close-solution-overview]")?.focus();
+      return;
+    }
+    if (event.target.closest("[data-close-solution-overview]") || event.target === modal) close();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !modal.classList.contains("hidden")) close();
+  });
+}
+
 function renderModuleWorkspace() {
   const hub = document.querySelector("#moduleView .module-hub-main");
   const grid = hub?.querySelector(".module-grid");
@@ -289,6 +388,7 @@ function renderModuleWorkspace() {
 }
 
 export async function startQualexa() {
+  setupSolutionOverviewModal();
   if (window.__QUALEXA_LEGACY_RUNTIME_STARTED__) return;
   window.__QUALEXA_LEGACY_RUNTIME_STARTED__ = true;
   try {
