@@ -45,7 +45,7 @@ function normalizeLocalDatabase(value){
   approvalHistory:d?.approvalHistory&&typeof d.approvalHistory==="object"?d.approvalHistory:{},
   history:Array.isArray(d?.history)?d.history:[]
  }));
- data.products=buildProductIndex([...data.events,...data.deviations]);
+ data.products=buildProductIndex([...data.events.map(event=>({...event,sourceType:"event"})),...data.deviations.map(deviation=>({...deviation,sourceType:"deviation"}))]);
  if(!data.grid||!data.grid.scales||!Array.isArray(data.grid.thresholds))data.grid=base.grid;
  // Migration des anciennes grilles : chaque niveau reçoit un critère intégré par défaut.
  for(const key of ["G","O","D"]){
@@ -58,7 +58,7 @@ function normalizeLocalDatabase(value){
  return data;
 }
 let db;try{db=normalizeLocalDatabase(JSON.parse(localStorage.getItem(KEY)))}catch{db=blank()}
-const syncProducts=()=>{db.products=buildProductIndex([...(db.events||[]),...(db.deviations||[])]);};
+const syncProducts=()=>{db.products=buildProductIndex([...(db.events||[]).map(event=>({...event,sourceType:"event"})),...(db.deviations||[]).map(deviation=>({...deviation,sourceType:"deviation"}))]);};
 const save=(action,detail)=>{syncProducts();db.audit.push({at:new Date().toISOString(),action,detail});localStorage.setItem(KEY,JSON.stringify(db))};
 const now=()=>new Date().toISOString().slice(0,16);
 const badge=s=>'<span class="dv-badge '+(s==="Critique"?"critical":s==="Majeure"?"major":s==="Mineure"?"minor":"neutral")+'">'+esc(s)+'</span>';
