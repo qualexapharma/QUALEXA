@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.0.1 (socle Phase 1).
+ * Version du module : 2.0.2 (socle V2.0 — recherche globale raccordable).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -9,8 +9,9 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
+import { createNetworkSearchAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.0.1";
+export const NETWORK_VERSION = "2.0.2";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }] },
@@ -82,6 +83,9 @@ export function mountNetwork(container) {
   const user = executionContext.user;
   const organization = executionContext.organization;
   let activePage = "dashboard";
+  // Le service de recherche est injecté par l'intégration applicative ; aucun stockage local n'est utilisé.
+  const searchService = window.QUALEXA_NETWORK_SERVICES?.search ?? null;
+  const search = createNetworkSearchAdapter(searchService);
 
   const shell = element("div", "qx-network");
   shell.innerHTML = `
@@ -227,6 +231,65 @@ export function mountNetwork(container) {
     notifCount.textContent = String(notifications.filter(item => !item.readAt).length);
   }
 
+  function renderSearch() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "RECHERCHE TRANSVERSALE · NETWORK"),
+      element("h2", "", "Recherche professionnelle"),
+      element("p", "", "Rechercher des entreprises, experts, fournisseurs, laboratoires, missions, formations, événements et ressources.")
+    );
+    const form = element("form", "qxn-search-form");
+    const input = element("input", "qxn-search-input");
+    input.type = "search";
+    input.name = "query";
+    input.placeholder = "Nom, compétence, activité, prestation…";
+    input.setAttribute("aria-label", "Terme de recherche");
+    input.minLength = 2;
+    const submit = element("button", "qxn-search-submit", "Rechercher");
+    submit.type = "submit";
+    form.append(input, submit);
+    const status = element("p", "qxn-search-status");
+    status.setAttribute("role", "status");
+    const results = element("div", "qxn-search-results");
+    results.setAttribute("aria-live", "polite");
+    if (!searchService) {
+      status.textContent = "Service de recherche non raccordé dans cet environnement. Aucun résultat fictif n'est affiché.";
+      submit.disabled = true;
+      input.disabled = true;
+    }
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const query = input.value.trim();
+      if (query.length < 2) {
+        status.textContent = "Saisis au moins deux caractères.";
+        return;
+      }
+      submit.disabled = true;
+      status.textContent = "Recherche en cours…";
+      results.replaceChildren();
+      try {
+        const response = await search.search(query, {}, { page: 1, pageSize: 20 });
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length ? `${items.length} résultat(s) retourné(s).` : "Aucun résultat pour cette recherche.";
+        for (const item of items) {
+          const card = element("article", "qxn-search-result");
+          card.append(
+            element("b", "", item.title || item.name || "Résultat professionnel"),
+            element("span", "", item.category || item.type || "Réseau professionnel"),
+            element("p", "", item.description || "")
+          );
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = "La recherche n'a pas pu aboutir. Vérifie la disponibilité du service et réessaie.";
+        console.error("[NETWORK] Échec de la recherche globale.", error);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    content.replaceChildren(heading, form, status, results);
+  }
+
   function renderModulePage(id) {
     const details = PAGE_DETAILS[id];
     if (!details) return renderDashboard();
@@ -277,6 +340,7 @@ export function mountNetwork(container) {
     if (button) navigate(button.dataset.page);
   });
   notifButton.addEventListener("click", () => navigate("notifications"));
+  shell.querySelector(".qxn-global-search").addEventListener("click", () => navigate("search"));
 
   shell.querySelector(".qxn-connect").addEventListener("click", () => {
     // CONNECT est un service transversal : NETWORK ne crée pas de messagerie de substitution.
