@@ -1,0 +1,74 @@
+/**
+ * Contrats des services métier transversaux consommés par QUALEXA NETWORK.
+ *
+ * Ces adaptateurs ne stockent aucune donnée localement et ne remplacent pas
+ * les contrôles serveur. Les services doivent être fournis par CORE ou par
+ * une API NETWORK authentifiée avant activation d'une fonctionnalité.
+ */
+
+function requireMethod(service, method, serviceName) {
+  if (typeof service?.[method] !== "function") {
+    throw new Error(`NETWORK_SERVICE_UNAVAILABLE:${serviceName}.${method}`);
+  }
+  return service[method].bind(service);
+}
+
+function normalizePagination(pagination = {}) {
+  const page = Number(pagination.page ?? 1);
+  const pageSize = Number(pagination.pageSize ?? 20);
+  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) {
+    throw new Error("NETWORK_INVALID_PAGINATION");
+  }
+  return { page, pageSize };
+}
+
+/** Recherche globale ; le filtrage d'autorisation doit être exécuté côté serveur. */
+export function createNetworkSearchAdapter(searchService) {
+  return Object.freeze({
+    getSuggestions(query) {
+      const value = String(query ?? "").trim();
+      if (value.length < 2) return Promise.resolve([]);
+      return requireMethod(searchService, "getSuggestions", "search")({ query: value });
+    },
+    search(query, filters = {}, pagination = {}) {
+      const value = String(query ?? "").trim();
+      if (!value) throw new Error("NETWORK_SEARCH_QUERY_REQUIRED");
+      return requireMethod(searchService, "search", "search")({
+        query: value,
+        filters: structuredClone(filters),
+        pagination: normalizePagination(pagination)
+      });
+    }
+  });
+}
+
+/** Contexte professionnel : CORE demeure l'unique autorité sur les contextes accessibles. */
+export function createNetworkContextAdapter(contextService) {
+  return Object.freeze({
+    getAvailableContexts() {
+      return requireMethod(contextService, "getAvailableContexts", "CORE_CONTEXT")();
+    },
+    setActiveContext(contextId) {
+      const id = String(contextId ?? "").trim();
+      if (!id) throw new Error("NETWORK_CONTEXT_ID_REQUIRED");
+      return requireMethod(contextService, "setActiveContext", "CORE_CONTEXT")({ contextId: id });
+    }
+  });
+}
+
+/** Préférences propres à NETWORK, persistées par le service applicatif authentifié. */
+export function createNetworkPreferencesAdapter(preferencesService) {
+  return Object.freeze({
+    get() {
+      return requireMethod(preferencesService, "get", "NETWORK_PREFERENCES")();
+    },
+    update(preferences) {
+      if (!preferences || typeof preferences !== "object" || Array.isArray(preferences)) {
+        throw new Error("NETWORK_PREFERENCES_INVALID");
+      }
+      return requireMethod(preferencesService, "update", "NETWORK_PREFERENCES")({
+        preferences: structuredClone(preferences)
+      });
+    }
+  });
+}
