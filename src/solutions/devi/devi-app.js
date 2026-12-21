@@ -541,7 +541,7 @@ function aqDecision(id,choice,root){
   i.aqDecision={decision:"Non-déviation",reason:reason.trim(),at:new Date().toISOString(),by:currentActor()};
   e.status="Non-déviation — clôture à approuver";
  }else if(i.deviationId){
-  const d=db.deviations.find(x=>x.id===i.deviationId);if(!d)return;
+  const d=db.deviations.find(x=>x.id===i.deviationId&&canAccessDeviationRecord(x));if(!d)return;
   d.status="À compléter par AQ";
   d.aqAcceptedAt=new Date().toISOString();d.aqAcceptedBy=currentActor();d.aqAcceptanceRationale="Déviation confirmée après évaluation AQ de l’incident.";
   d.aqReview={decision:"Déviation confirmée",at:d.aqAcceptedAt,by:currentActor(),rationale:d.aqAcceptanceRationale};
