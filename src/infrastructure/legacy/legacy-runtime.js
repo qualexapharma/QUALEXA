@@ -1,5 +1,5 @@
 /**
- * Adaptateur de compatibilité du runtime E-Logbook historique.
+ * Adaptateur de compatibilité du runtime QUALEXA Q-LOGBOOK historique.
  *
  * Responsabilité unique : charger les scripts classiques conservés, dans
  * l'ordre validé, jusqu'à l'extraction complète de leurs dépendances.
