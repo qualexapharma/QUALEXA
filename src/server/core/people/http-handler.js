@@ -15,7 +15,7 @@ function statusFor(error) {
   if (code === "CORE_AUTHENTICATED_USER_REQUIRED") return 401;
   if (code.includes("FORBIDDEN") || code.includes("ACTOR_MISMATCH") || code.includes("COMPANY_MISMATCH")) return 403;
   if (code.includes("NOT_FOUND")) return 404;
-  if (code.includes("INVALID") || code.includes("REQUIRED") || code.includes("TOO_LONG") || code.includes("MUST_EXIST")) return 400;
+  if (code.includes("INVALID") || code.includes("REQUIRED") || code.includes("TOO_LONG") || code.includes("MUST_EXIST") || code.includes("RECIPIENT_NOT_AVAILABLE") || error instanceof SyntaxError || error instanceof URIError) return 400;
   if (code.includes("UNAVAILABLE") || code.includes("INCOMPLETE")) return 503;
   return 500;
 }
@@ -36,10 +36,9 @@ export function createCorePeopleHttpHandler({ repository, getContext, verifyCsrf
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "");
     const method = request.method.toUpperCase();
-    const context = await getContext();
-    if (!context?.user?.id) return json({ error: "AUTHENTICATION_REQUIRED" }, 401);
-
     try {
+      const context = await getContext();
+      if (!context?.user?.id) return json({ error: "AUTHENTICATION_REQUIRED" }, 401);
       if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
         const csrfOk = await verifyCsrf(request, context);
         if (!csrfOk) return json({ error: "CSRF_VALIDATION_FAILED" }, 403);
