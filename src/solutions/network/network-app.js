@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.4.2 (recrutement et candidatures).
+ * Version du module : 2.4.3 (navigation simplifiée).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -11,7 +11,7 @@
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.4.2";
+export const NETWORK_VERSION = "2.4.3";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -24,10 +24,7 @@ const NAVIGATION = Object.freeze([
   { group: "Opportunités", items: [
     { id: "marketplace", label: "Marketplace", icon: "▤" },
     { id: "missions", label: "Missions", icon: "↗" },
-    { id: "consultations", label: "Consultations experts", icon: "◎" },
-    { id: "quotes", label: "Demandes de devis", icon: "▧" },
-    { id: "jobs", label: "Recrutement", icon: "▣" },
-    { id: "training", label: "Formation", icon: "◈" }
+    { id: "jobs", label: "Recrutement", icon: "▣" }
   ] },
   { group: "Communauté", items: [
     { id: "groups", label: "Groupes & communautés", icon: "♧" },
