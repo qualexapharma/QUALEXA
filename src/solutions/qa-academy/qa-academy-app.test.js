@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAcademyStore, validateAcademyCourse, QA_ACADEMY_VERSION } from "./qa-academy-app.js";
+import { createAcademyStore, validateAcademyCourse, ACADEMOE_VERSION } from "./qa-academy-app.js";
 
 function memoryStorage() {
   const values = new Map();
@@ -10,8 +10,8 @@ function memoryStorage() {
   };
 }
 
-test("QA ACADÉMIE expose une version de module explicite", () => {
-  assert.equal(QA_ACADEMY_VERSION, "1.0.0");
+test("QUALEXA ACADEMOE expose une version de module explicite", () => {
+  assert.equal(ACADEMOE_VERSION, "1.1.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -57,8 +57,8 @@ test("l'administration pédagogique peut créer un parcours et ajouter une leço
 
 test("le store refuse les données de cours et leçons invalides", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
-  assert.throws(() => store.saveCourse({ title: "x" }), { message: "QA_ACADEMY_COURSE_INVALID" });
-  assert.throws(() => store.addLesson("qa-smq-001", { title: "", content: "" }), { message: "QA_ACADEMY_LESSON_INVALID" });
+  assert.throws(() => store.saveCourse({ title: "x" }), { message: "ACADEMOE_COURSE_INVALID" });
+  assert.throws(() => store.addLesson("qa-smq-001", { title: "", content: "" }), { message: "ACADEMOE_LESSON_INVALID" });
 });
 
 test("le store conserve la réflexion de cas pratique sans mélanger les apprenants", () => {
@@ -71,6 +71,37 @@ test("le store conserve la réflexion de cas pratique sans mélanger les apprena
 });
 
 test("le store refuse l'absence d'identité et de stockage", () => {
-  assert.throws(() => createAcademyStore({ storage: memoryStorage(), userId: "" }), { message: "QA_ACADEMY_USER_REQUIRED" });
-  assert.throws(() => createAcademyStore({ storage: null, userId: "learner-1" }), { message: "QA_ACADEMY_LOCAL_STORAGE_REQUIRED" });
+  assert.throws(() => createAcademyStore({ storage: memoryStorage(), userId: "" }), { message: "ACADEMOE_USER_REQUIRED" });
+  assert.throws(() => createAcademyStore({ storage: null, userId: "learner-1" }), { message: "ACADEMOE_LOCAL_STORAGE_REQUIRED" });
+});
+
+test("l'administration ajoute une question de quiz valide", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
+  const course = store.addQuizQuestion("qa-smq-001", {
+    question: "Quel est le but de la revue qualité ?",
+    choices: ["Évaluer la performance du système", "Remplacer les audits"],
+    answer: 0
+  });
+  assert.equal(course.quiz.length, 3);
+  assert.equal(course.quiz.at(-1).answer, 0);
+});
+
+test("la publication exige au moins une leçon et une question", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
+  const course = store.saveCourse({
+    title: "Formation qualité avancée", domain: "Management qualité",
+    objective: "Développer une analyse structurée", description: "Parcours approfondi de management de la qualité.",
+    status: "draft"
+  });
+  assert.equal(course.status, "draft");
+  assert.throws(() => store.setCourseStatus(course.id, "published"), { message: "ACADEMOE_COURSE_CONTENT_INCOMPLETE" });
+  store.addLesson(course.id, { title: "Pilotage", content: "Définir les indicateurs de pilotage." });
+  store.addQuizQuestion(course.id, { question: "Quel est le bon indicateur ?", choices: ["Mesurable", "Flou"], answer: 0 });
+  assert.equal(store.setCourseStatus(course.id, "published").status, "published");
+});
+
+test("le store refuse les questions de quiz invalides et les statuts inconnus", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
+  assert.throws(() => store.addQuizQuestion("qa-smq-001", { question: "Test ?", choices: ["A", "B"], answer: 5 }), { message: "ACADEMOE_QUIZ_QUESTION_INVALID" });
+  assert.throws(() => store.setCourseStatus("qa-smq-001", "approved"), { message: "ACADEMOE_COURSE_STATUS_INVALID" });
 });
