@@ -23,7 +23,7 @@ test("E-Logbook provides navigation back to the central QUALEXA workspace", () =
   assert.match(bindings, /bindElement\("returnModuleHubBtn","click",showModuleHub\)/);
 });
 
-test("the portal and E-Logbook use the unified QUALEXA 10.04 version", () => {
+test("the portal and E-Logbook display their current version labels", () => {
   assert.match(html, /id="appVersion">QUALEXA · 10\.04/);
   assert.match(html, /QUALEXA 10\.04 · Version locale/);
   assert.doesNotMatch(html, /V9\.\d+/);
