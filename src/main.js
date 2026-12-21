@@ -400,8 +400,33 @@ function renderModuleWorkspace() {
   });
 }
 
+/** Espace personnel central CORE V2.2.0 — aucune persistance locale de substitution. */
+function setupCoreAccountDialog() {
+ const dialog=document.getElementById("coreAccountDialog"),form=document.getElementById("coreAccountForm");
+ if(!dialog||!form||dialog.dataset.bound==="true") return; dialog.dataset.bound="true";
+ const status=dialog.querySelector("#coreAccountStatus"),save=dialog.querySelector("#coreAccountSave");
+ const fields=["phone","linkedinUrl","headline","bio","language","timeZone","visibility"];
+ const setStatus=(message,warning=false)=>{status.className="notice"+(warning?" warning":"");status.textContent=message;};
+ const enable=ok=>{fields.forEach(k=>form.elements[k].disabled=!ok);form.elements.avatar.disabled=!ok;save.disabled=!ok;};
+ async function openAccount(){
+  const user=window.QUALEXA_CORE_CONTEXT?.()?.user||{};
+  const fullName=[user.firstName,user.lastName].filter(Boolean).join(" ")||user.full_name||user.name||"Compte QUALEXA";
+  dialog.querySelector("#coreAccountName").textContent=fullName;
+  dialog.querySelector("#coreAccountEmail").textContent=user.email||user.username||"Identité attribuée par l'administrateur global";
+  dialog.querySelector("#coreAccountAvatar").textContent=(fullName.match(/\b\p{L}/gu)||["Q"]).slice(0,2).join("").toUpperCase();
+  form.reset();form.elements.timeZone.value="Africa/Algiers";enable(false);dialog.showModal();
+  const api=window.QUALEXA_CORE_SERVICES;
+  if(!api?.profile?.get||!api?.profile?.update||!api?.profile?.uploadAvatar){setStatus("Le profil central n'est pas raccordé au serveur CORE authentifié. Consultation et modification indisponibles ; aucune donnée ne sera enregistrée localement.",true);return;}
+  try{const p=await api.profile.get();fields.forEach(k=>form.elements[k].value=p?.[k]??(k==="language"?"fr":k==="timeZone"?"Africa/Algiers":k==="visibility"?"company":""));enable(true);setStatus("Profil chargé depuis QUALEXA CORE. L'identité et les habilitations restent administrées centralement.");}
+  catch(e){setStatus("Impossible de charger le profil CORE. Contacte l'administrateur.",true);console.error("[CORE] Profile read failed",e);}
+ }
+ document.addEventListener("click",e=>{if(e.target.closest("[data-open-core-account]"))openAccount();if(e.target.closest("[data-close-core-account]"))dialog.close();});
+ form.addEventListener("submit",async e=>{e.preventDefault();const api=window.QUALEXA_CORE_SERVICES;if(!api?.profile?.update)return;save.disabled=true;try{await api.profile.update(Object.fromEntries(fields.map(k=>[k,form.elements[k].value])));const file=form.elements.avatar.files?.[0];if(file)await api.profile.uploadAvatar(file);setStatus("Préférences personnelles enregistrées dans QUALEXA CORE.");}catch(err){setStatus("Enregistrement refusé ou indisponible. Vérifie les informations et réessaie.",true);console.error("[CORE] Profile update failed",err);}finally{save.disabled=false;}});
+}
+
 export async function startQualexa() {
   setupSolutionOverviewModal();
+  setupCoreAccountDialog();
   if (window.__QUALEXA_LEGACY_RUNTIME_STARTED__) return;
   window.__QUALEXA_LEGACY_RUNTIME_STARTED__ = true;
   try {
