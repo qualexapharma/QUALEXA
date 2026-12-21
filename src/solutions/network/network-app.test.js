@@ -6,10 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.3.0", () => {
-  assert.equal(NETWORK_VERSION, "2.4.0");
+  assert.equal(NETWORK_VERSION, "2.4.1");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -198,4 +198,30 @@ test("NETWORK mission adapter fails closed without a mission service", () => {
   const adapter = createNetworkMissionAdapter(null);
   assert.throws(() => adapter.list({}), { message: "NETWORK_SERVICE_UNAVAILABLE:missions.list" });
   assert.throws(() => adapter.apply("mission-1"), { message: "NETWORK_SERVICE_UNAVAILABLE:missions.apply" });
+});
+
+
+test("NETWORK request adapter validates consultation and quotation workflows", async () => {
+  const calls = [];
+  const adapter = createNetworkRequestAdapter({
+    list: payload => { calls.push(["list", payload]); return { items: [{ id: "request-1" }] }; },
+    getById: payload => { calls.push(["get", payload]); return { id: payload.id, title: "Demande de devis" }; },
+    create: payload => { calls.push(["create", payload]); return { id: "request-2", ...payload.request }; },
+    respond: payload => { calls.push(["respond", payload]); return { responseId: "response-1" }; }
+  }, "quotes");
+  const listed = await adapter.list({ status: "open" }, { page: 1, pageSize: 10 });
+  assert.equal(listed.items[0].id, "request-1");
+  assert.deepEqual(await adapter.getById("request-1"), { id: "request-1", title: "Demande de devis" });
+  assert.equal((await adapter.create({ title: "Devis API", description: "Besoin de matières premières" })).id, "request-2");
+  await adapter.respond("request-1", { message: "Offre disponible", amount: "100 EUR" });
+  assert.deepEqual(calls[3], ["respond", { requestId: "request-1", response: { message: "Offre disponible", amount: "100 EUR" } }]);
+  assert.throws(() => adapter.create({ title: "Sans description" }), { message: "NETWORK_REQUEST_REQUIRED_FIELDS" });
+  assert.throws(() => adapter.getById(" "), { message: "NETWORK_REQUEST_ID_REQUIRED" });
+  assert.throws(() => adapter.respond("request-1", null), { message: "NETWORK_REQUEST_RESPONSE_INVALID" });
+});
+
+test("NETWORK request adapter fails closed when the service is absent", () => {
+  const adapter = createNetworkRequestAdapter(null, "consultations");
+  assert.throws(() => adapter.list({}), { message: "NETWORK_SERVICE_UNAVAILABLE:consultations.list" });
+  assert.throws(() => adapter.create({ title: "A", description: "B" }), { message: "NETWORK_SERVICE_UNAVAILABLE:consultations.create" });
 });
