@@ -522,7 +522,6 @@ function setupCoreAccountDialog() {
 export async function startQualexa() {
   setupSolutionOverviewModal();
   setupCoreAccountDialog();
-  setupCoreAdminWorkspace();
   if (window.__QUALEXA_LEGACY_RUNTIME_STARTED__) return;
   window.__QUALEXA_LEGACY_RUNTIME_STARTED__ = true;
   try {
