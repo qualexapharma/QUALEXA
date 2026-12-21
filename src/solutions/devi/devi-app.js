@@ -72,7 +72,7 @@ const deviationExportRows=()=>db.deviations.map(d=>({
  "Causes définies":(d.causes||[]).filter(c=>c.status==="Confirmée").map(c=>c.description).join(" | ")||"À définir",
  "Type":d.type||"Non renseigné",
  "Classification finale":d.finalClassification||"À déterminer",
- "Statut":d.status||""
+ "Statut":getDeviationStatus(d)
 }));
 const csvCell=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
 function exportDeviationsCSV(){
@@ -140,7 +140,7 @@ function deviationReportPDF(d,root){
   tr("Commentaire AQ",risk.validation?.comment||d.finalClassificationRationale||"—")
  ];
  const identity=simpleTable([
-  tr("Référence",d.number),tr("Statut",d.status),tr("Type / catégorie",d.type),
+  tr("Référence",d.number),tr("Statut",getDeviationStatus(d)),tr("Type / catégorie",d.type),
   tr("Produit / désignation",d.designation||d.product||d.affectedElement),tr("N° de lot",d.lots),
   tr("Date et heure de détection",dateLabel(d.observedAt)),tr("Date d’initiation système",dateLabel(d.createdAt)),
   tr("Date d’acceptation AQ",dateLabel(d.aqAcceptedAt)),tr("Déclarant",d.reporter),
@@ -175,12 +175,15 @@ function deviationReportPDF(d,root){
 // Centralise la création des dossiers afin que toutes les voies de qualification
 // produisent la même structure métier et conservent le lien avec l’événement source.
 function makeDev(e){
- return createDeviationDossier(e,{
+ const dossier=createDeviationDossier(e,{
   id:crypto.randomUUID(),
   number:nextNumber("DEV",db.deviations),
   createdAt:new Date().toISOString(),
   origin:e.orientation==="incident"?"Requalification AQ d'un incident":"Déclaration directe"
  });
+ dossier.type=DEVIATION_TYPES.includes(dossier.type)?dossier.type:({"Process":"Process/Produit","Produit":"Process/Produit","Documentation":"Documentation/Spécifications","Environnement":"Milieu/Environnement","Équipements":"Équipement/Qualification","Systèmes informatiques":"Système informatique"}[dossier.type]||dossier.type||"");
+ dossier.deviationStatus="En cours";
+ return dossier;
 }
 
 const WORKSPACE_KEY="qualexa.devi.investigation-workspaces.v1";
@@ -348,7 +351,7 @@ function render(root,page){
  const confirmed=(d.causes||[]).filter(c=>c.status==="Confirmée").map(c=>c.description).join("; ")||"À définir";
  const currentStatus=getDeviationStatus(d);
  const statusOptions=DEVIATION_STATUSES.map(status=>'<option value="'+esc(status)+'"'+(currentStatus===status?" selected":"")+'>'+esc(status)+'</option>').join("");
- return '<tr><td><b>'+esc(d.number)+'</b></td><td>'+esc(dateLabel(d.createdAt))+'</td><td>'+esc(dateLabel(d.aqAcceptedAt))+'</td><td>'+esc(d.designation||d.product||"—")+'</td><td>'+esc(d.lots||"—")+'</td><td>'+esc(d.description)+'</td><td>'+esc([d.impactedQuantity,d.impactedUnit].filter(Boolean).join(" ")||"—")+'</td><td>'+esc(confirmed)+'</td><td>'+esc(d.type||"—")+'</td><td>'+esc(d.finalClassification||"À déterminer")+'</td><td><select class="dv-status-select" data-deviation-status="'+esc(d.id)+'" aria-label="Statut de la déviation '+esc(d.number)+'"'+(["Clôturée","Annulée","Refusée"].includes(currentStatus)?" disabled":"")+'>'+statusOptions+'</select></td><td><button class="dv-btn dv-btn-small" data-open="'+d.id+'">Ouvrir</button> <button class="dv-btn dv-btn-small" data-plan="'+d.id+'">Plan d’action</button> '+(!d.aqReview?.decision?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq-decision="accept" data-id="'+d.id+'">Accepter AQ</button> <button class="dv-btn dv-btn-small dv-btn-danger" data-aq-decision="reject" data-id="'+d.id+'">Refuser AQ</button>':'<span class="dv-muted">Décision AQ : '+esc(d.aqReview.decision)+'</span>')+'</td></tr>';
+ return '<tr><td><b>'+esc(d.number)+'</b></td><td>'+esc(dateLabel(d.createdAt))+'</td><td>'+esc(dateLabel(d.aqAcceptedAt))+'</td><td>'+esc(d.designation||d.product||"—")+'</td><td>'+esc(d.lots||"—")+'</td><td>'+esc(d.description)+'</td><td>'+esc([d.impactedQuantity,d.impactedUnit].filter(Boolean).join(" ")||"—")+'</td><td>'+esc(confirmed)+'</td><td>'+esc(d.type||"—")+'</td><td>'+esc(d.finalClassification||"À déterminer")+'</td><td><select class="dv-status-select" data-deviation-status="'+esc(d.id)+'" aria-label="Statut de la déviation '+esc(d.number)+'"'+(["Clôturée","Annulée","Refusée"].includes(currentStatus)?" disabled":"")+'>'+statusOptions+'</select></td><td><button class="dv-btn dv-btn-small" data-open="'+d.id+'">Ouvrir</button> <button class="dv-btn dv-btn-small" data-plan="'+d.id+'">Plan d’action</button> '+(!d.aqReview?.decision&&currentStatus==="En cours"?'<button class="dv-btn dv-btn-primary dv-btn-small" data-aq-decision="accept" data-id="'+d.id+'">Accepter AQ</button> <button class="dv-btn dv-btn-small dv-btn-danger" data-aq-decision="reject" data-id="'+d.id+'">Refuser AQ</button>':d.aqReview?.decision?'<span class="dv-muted">Décision AQ : '+esc(d.aqReview.decision)+'</span>':'<span class="dv-muted">Dossier '+esc(currentStatus.toLowerCase())+'</span>')+'</td></tr>';
 });
  if(page==="dashboard")host.innerHTML=dashboardMarkup();
  if(page==="declare")declaration(host,root);
