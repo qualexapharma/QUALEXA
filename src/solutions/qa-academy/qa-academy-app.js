@@ -418,7 +418,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
       const course = store.getCourse(selectedCourseId);
       const answers = course.quiz.map((question, index) => Number(data.get("q" + index)));
       const result = store.submitQuiz(selectedCourseId, answers);
-      form.querySelector(".qxa-quiz-result").textContent = "Résultat : " + result.score + "/" + result.total + " (" + result.percentage + "%). Tentative enregistrée localement.";
+      form.querySelector(".qxa-quiz-result").textContent = "Résultat : " + result.score + "/" + result.total + " (" + result.percentage + "%). " + (result.passed ? "Seuil atteint : évaluation réussie." : "Seuil non atteint : poursuis les révisions.") + " Tentative enregistrée localement.";
     }
   });
   shell.querySelector(".qxa-back").addEventListener("click", () => container.dispatchEvent(new CustomEvent("academoe:back", { bubbles: true })));
