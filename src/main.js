@@ -175,7 +175,12 @@ function renderModuleWorkspace() {
           grid.classList.remove("hidden");
         }, { once: true });
       } catch (error) {
-        console.error("[QUALEXA ACADEMIE] Échec du chargement du module.", error);
+        console.error("[QUALEXA ACADEMIE] Échec du chargement du module.", {
+          version: "1.8.0",
+          name: error?.name || "Erreur inconnue",
+          message: error?.message || String(error),
+          stack: error?.stack || null
+        });
         workspace.replaceChildren();
         const panel = document.createElement("div");
         panel.className = "local-mode-banner";
