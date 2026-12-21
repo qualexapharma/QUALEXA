@@ -34,3 +34,29 @@ Ce contrat ne crée pas à lui seul un serveur, une base de données, une invita
 
 ## Accès aux modules
 Les identifiants autorisés sont : `elogbook`, `devi`, `capa`, `riski`, `clean`, `qa-academy`, `network`. Les droits métier détaillés restent gérés par les rôles et services de chaque module ; l'accès au module n'accorde pas automatiquement un rôle métier.
+
+## Implémentation PostgreSQL V1.1.0
+Fichiers ajoutés :
+- `migrations/20261221_core_admin_v1.sql` : organisations, structures, comptes CORE, rôles, habilitations, invitations et audit.
+- `src/server/core/admin/postgres-admin-repository.js` : repository PostgreSQL transactionnel.
+- `src/server/core/admin/http-handler.js` : routes HTTP sous `/api/core/admin/*`.
+- `tests/core/admin-http-and-postgres.test.js` : contrôles d'accès HTTP, CSRF et identité serveur.
+
+### Sécurité et invariants
+- L'identité de l'administrateur est relue depuis la session serveur pour chaque opération ; l'`actorId` transmis par le service est comparé à cette session.
+- Création, modifications, rôles, accès modules et audit sont écrits dans une transaction PostgreSQL.
+- L'invitation est déléguée à `invitationDispatcher.enqueue(client, ...)`, qui doit écrire dans une outbox fiable dans la même transaction. Aucun mot de passe ni jeton n'est retourné à l'interface.
+- Les comptes sont initialisés en `pending_activation`. Le raccordement au fournisseur d'identité doit lier `auth_subject_id`, vérifier le jeton d'invitation et faire passer le compte à `active` après acceptation.
+- Les rôles `global_admin` ne sont pas attribuables depuis l'interface ordinaire. Les comptes administrateurs globaux existants sont protégés contre les modifications et changements de statut standards.
+- L'audit est protégé contre UPDATE et DELETE par un trigger PostgreSQL. Les événements métier et audit sont atomiques.
+- La désactivation d'une structure est refusée tant qu'elle contient des comptes actifs ou en attente d'activation.
+
+### Raccordements qui restent obligatoires
+1. Fournir le `Pool` PostgreSQL et exécuter la migration via le pipeline contrôlé.
+2. Fournir `getAuthenticatedActor` adossé à une session CORE vérifiée, jamais à un rôle envoyé par le navigateur.
+3. Fournir un `invitationDispatcher` qui chiffre/protège les secrets, stocke une référence d'outbox et livre l'invitation par le canal officiel.
+4. Raccorder le parcours d'acceptation d'invitation à l'IdP et au lien `auth_subject_id`.
+5. Monter le handler dans le serveur HTTP réel, avec protection CSRF et limitation de débit.
+6. Accorder les droits SQL minimaux au rôle technique runtime et configurer les sauvegardes, la rétention et la supervision.
+
+**Important :** la migration n'a pas été exécutée et aucun serveur PostgreSQL, IdP, dispatcher d'invitation ou routeur HTTP n'est connecté dans cette branche. Le repository est une implémentation serveur prête à intégrer, pas un backend actuellement opérationnel. Le tableau de bord reste en mode indisponible tant que ces dépendances ne sont pas injectées.
