@@ -4,12 +4,14 @@
  * Les contenus sont des supports de formation et doivent être adaptés
  * aux textes applicables, aux procédures approuvées et au contexte du site.
  */
-export const ACADEMOE_CURRICULUM_VERSION = "1.6.0";
+import { ACADEMIE_ADVANCED_CURRICULUM } from "./academoe-advanced-curriculum.js";
+
+export const ACADEMIE_CURRICULUM_VERSION = "1.7.0";
 
 const lesson = (id, chapter, subchapter, title, content) => ({ id, chapter, subchapter, title, content, resources: [] });
 const question = (question, choices, answer) => ({ question, choices, answer });
 
-export const ACADEMOE_CURRICULUM = Object.freeze([
+export const ACADEMIE_CURRICULUM = Object.freeze([
   {
     id: "academoe-aq-01", title: "01 — Fondamentaux de l’Assurance Qualité pharmaceutique et BPF",
     domain: "Assurance qualité", level: "Fondamental", duration: "12 à 14 h", passingScore: 70,
