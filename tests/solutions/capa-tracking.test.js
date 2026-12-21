@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildCapaRows,getCapaStatus,recordCapaProgress,addCapaEvidence,markCapaTransferred} from "../src/solutions/devi/capa-tracking.js";
+import {buildCapaRows,getCapaStatus,recordCapaProgress,addCapaEvidence,markCapaTransferred} from "../../src/solutions/devi/capa-tracking.js";
 const dossier=()=>({id:"d1",number:"DEV-001",description:"Écart",deviationStatus:"Clôturée",status:"Clôturée",actions:[{id:"a1",number:"ACT-1",description:"Corriger",owner:"A",dueDate:"2026-12-20",status:"À faire",history:[]}]});
 test("CAPA list contains only actions from closed deviations and derives overdue status",()=>{const rows=buildCapaRows([dossier(),{...dossier(),id:"d2",deviationStatus:"En cours"}],{today:"2026-12-21"});assert.equal(rows.length,1);assert.equal(rows[0].status,"En retard")});
 test("CAPA completion requires an execution report and remains distinct from effectiveness verification",()=>{const d=dossier();assert.throws(()=>recordCapaProgress(d,"a1",{status:"Réalisée",actor:"AQ"}),/compte rendu/);const updated=recordCapaProgress(d,"a1",{status:"Réalisée",actor:"AQ",comment:"Action exécutée"});assert.equal(updated.actions[0].status,"Terminée — vérification requise");assert.equal(buildCapaRows([updated])[0].status,"Réalisée")});
