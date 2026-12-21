@@ -1,5 +1,12 @@
 # QUALEXA
 
+## QUALEXA ACADEMOE V1.5.0
+
+- Affectation locale de parcours publiés à des identifiants de comptes déjà gérés par QUALEXA CORE.
+- Vue apprenant filtrée sur les parcours affectés lorsqu'une affectation existe ; le catalogue reste accessible en l'absence d'affectation.
+- Aucun compte autonome créé par ACADEMOE. Les affectations et contenus restent locaux au navigateur en développement ; le raccordement à un service CORE côté serveur reste nécessaire pour un usage multi-utilisateur.
+
+
 Plateforme modulaire de solutions dédiées à la qualité pharmaceutique.
 
 ## Solutions
