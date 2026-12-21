@@ -8,8 +8,8 @@ import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter } from "./network-service-contracts.js";
 
-test("NETWORK expose la version fonctionnelle 2.0.1", () => {
-  assert.equal(NETWORK_VERSION, "2.0.2");
+test("NETWORK expose la version fonctionnelle 2.0.3", () => {
+  assert.equal(NETWORK_VERSION, "2.0.3");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -82,6 +82,12 @@ test("NETWORK search adapter validates query and pagination before calling the A
   assert.deepEqual(calls[0].pagination, { page: 2, pageSize: 10 });
   assert.throws(() => search.search("", {}), { message: "NETWORK_SEARCH_QUERY_REQUIRED" });
   assert.throws(() => search.search("test", {}, { page: 0 }), { message: "NETWORK_INVALID_PAGINATION" });
+});
+
+test("NETWORK preferences adapter rejects non-object payloads", () => {
+  const preferences = createNetworkPreferencesAdapter({ get: () => ({}), update: payload => payload });
+  assert.throws(() => preferences.update(null), { message: "NETWORK_PREFERENCES_INVALID" });
+  assert.throws(() => preferences.update(["fr"]), { message: "NETWORK_PREFERENCES_INVALID" });
 });
 
 test("NETWORK context adapter delegates context selection to CORE", async () => {
