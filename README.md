@@ -1,6 +1,6 @@
 # QUALEXA
 
-## QUALEXA ACADEMIE V1.7.0 — vingt-et-un parcours professionnels
+## QUALEXA ACADEMIE V1.8.0 — vingt-deux parcours professionnels
 
 - Ajout de sept formations : GDP/distribution, maîtrise de la contamination, fabrication et contrôles en cours, fournisseurs et matières, microbiologie/asepsie, systèmes informatisés GxP, gestion des changements et performance qualité.
 - Catalogue porté à quatorze parcours, avec cinq leçons, quatre questions d’évaluation, étude de cas et références pour chacun.
