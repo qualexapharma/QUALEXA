@@ -403,3 +403,14 @@
 /* Statut métier normalisé dans le registre des déviations. */
 .dv-status-select{min-width:145px;max-width:175px;padding:7px 9px;border:1px solid var(--dv-border,#cbd5e1);border-radius:8px;background:var(--dv-surface,#fff);color:inherit;font:inherit;font-size:.86rem}
 .dv-status-select:disabled{opacity:.78;cursor:not-allowed;font-weight:600}
+
+/* Référentiel produits et consultation croisée E-Logbook / DEVI. */
+.dv-product-link,.dv-product-deviation-link{border:0;background:transparent;color:var(--dv-accent,#087e8b);font:inherit;font-weight:650;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer;padding:2px 3px;border-radius:4px}
+.dv-product-link:hover,.dv-product-deviation-link:hover{background:rgba(8,126,139,.12);color:var(--dv-accent-strong,#075d68)}
+.dv-product-link:focus-visible,.dv-product-deviation-link:focus-visible{outline:2px solid var(--dv-accent,#087e8b);outline-offset:2px}
+.dv-product-dialog{width:min(760px,calc(100vw - 28px))}
+.dv-elogbook-evidence{margin-top:22px}
+.dv-elogbook-results{margin-top:12px}
+.dv-elogbook-trace{margin:10px 0;padding:12px 14px;border:1px solid var(--dv-border,#d8e0e7);border-radius:10px;background:var(--dv-surface,#fff)}
+.dv-elogbook-trace summary{cursor:pointer;font-weight:650}
+.dv-elogbook-trace li{margin:8px 0;line-height:1.45}
