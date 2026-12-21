@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAcademyStore, validateAcademyCourse, ACADEMOE_VERSION } from "./qa-academy-app.js";
+import { createAcademyStore, validateAcademyCourse, ACADEMIE_VERSION } from "./qa-academy-app.js";
 
 function memoryStorage() {
   const values = new Map();
@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMOE expose une version de module explicite", () => {
-  assert.equal(ACADEMOE_VERSION, "1.6.0");
+  assert.equal(ACADEMIE_VERSION, "1.7.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
