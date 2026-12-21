@@ -9,7 +9,7 @@ import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.3.0", () => {
-  assert.equal(NETWORK_VERSION, "2.3.1");
+  assert.equal(NETWORK_VERSION, "2.3.2");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -141,4 +141,16 @@ test("NETWORK company directory detail requires a non-empty identifier", () => {
     getById: ({ id }) => ({ id, name: "Société test" })
   }, "companies");
   assert.throws(() => directory.getById(""), { message: "NETWORK_DIRECTORY_ID_REQUIRED" });
+});
+
+test("NETWORK experts directory delegates profile reads to the experts service", async () => {
+  const calls = [];
+  const directory = createNetworkDirectoryAdapter({
+    list: payload => { calls.push(payload); return { items: [{ id: "expert-1" }] }; },
+    getById: payload => { calls.push(payload); return { id: payload.id, name: "Expert Exemple" }; }
+  }, "experts");
+  const result = await directory.list({ specialty: "Qualité" }, { page: 1, pageSize: 20 });
+  assert.equal(result.items[0].id, "expert-1");
+  assert.deepEqual(await directory.getById("expert-1"), { id: "expert-1", name: "Expert Exemple" });
+  assert.deepEqual(calls[1], { id: "expert-1" });
 });
