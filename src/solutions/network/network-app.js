@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.0.3 (socle V2.0 — recherche, contexte et préférences).
+ * Version du module : 2.3.0 (annuaire entreprises — première brique V2.3).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -9,9 +9,9 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.0.3";
+export const NETWORK_VERSION = "2.3.0";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -90,6 +90,8 @@ export function mountNetwork(container) {
   const contextAdapter = createNetworkContextAdapter(contextService);
   const preferencesService = window.QUALEXA_NETWORK_SERVICES?.preferences ?? null;
   const preferencesAdapter = createNetworkPreferencesAdapter(preferencesService);
+  const companyService = window.QUALEXA_NETWORK_SERVICES?.companies ?? null;
+  const companies = createNetworkDirectoryAdapter(companyService, "companies");
 
   const shell = element("div", "qx-network");
   shell.innerHTML = `
@@ -425,13 +427,82 @@ export function mountNetwork(container) {
     }
   }
 
+  async function renderCompaniesDirectory() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "ANNUAIRE PROFESSIONNEL · V2.3"),
+      element("h2", "", "Entreprises pharmaceutiques"),
+      element("p", "", "Découvrir les organisations, leurs activités, capacités industrielles, produits et services.")
+    );
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input");
+    query.type = "search";
+    query.placeholder = "Nom de l'entreprise ou mot-clé";
+    query.setAttribute("aria-label", "Rechercher une entreprise");
+    const country = element("input", "qxn-search-input");
+    country.type = "text";
+    country.placeholder = "Pays";
+    country.setAttribute("aria-label", "Filtrer par pays");
+    const sector = element("input", "qxn-search-input");
+    sector.type = "text";
+    sector.placeholder = "Secteur / activité";
+    sector.setAttribute("aria-label", "Filtrer par secteur ou activité");
+    const submit = element("button", "qxn-search-submit", "Rechercher");
+    submit.type = "submit";
+    form.append(query, country, sector, submit);
+    const status = element("p", "qxn-search-status");
+    status.setAttribute("role", "status");
+    const results = element("div", "qxn-directory-results");
+    results.setAttribute("aria-live", "polite");
+    if (!companyService) {
+      status.textContent = "Le service persistant de l'annuaire entreprises n'est pas raccordé. La consultation est désactivée ; aucune entreprise fictive n'est affichée.";
+      for (const control of [query, country, sector, submit]) control.disabled = true;
+    } else {
+      status.textContent = "Recherche disponible via le service métier entreprises.";
+    }
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!companyService) return;
+      submit.disabled = true;
+      status.textContent = "Chargement des entreprises…";
+      results.replaceChildren();
+      try {
+        const response = await companies.list({
+          query: query.value.trim(),
+          country: country.value.trim(),
+          sector: sector.value.trim()
+        }, { page: 1, pageSize: 20 });
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length
+          ? `${items.length} entreprise(s) affichée(s) — page 1.`
+          : "Aucune entreprise ne correspond aux critères.";
+        for (const company of items) {
+          const card = element("article", "qxn-directory-card");
+          card.append(
+            element("h3", "", company.name || company.legalName || "Entreprise sans nom"),
+            element("span", "", [company.country, company.sector].filter(Boolean).join(" · ") || "Informations complémentaires non renseignées"),
+            element("p", "", company.description || company.activities || "")
+          );
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = "Impossible de charger l'annuaire entreprises. Vérifie le service et réessaie.";
+        console.error("[NETWORK] Lecture de l'annuaire entreprises impossible.", error);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    content.replaceChildren(heading, form, status, results);
+    if (companyService) form.requestSubmit?.();
+  }
+
   function renderModulePage(id) {
     const details = PAGE_DETAILS[id];
     if (!details) return renderDashboard();
     const section = element("section", "qxn-section-intro");
     section.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · ESPACE MÉTIER"), element("h2", "", details[0]), element("p", "", details[1]));
     const notice = element("div", "qxn-development-notice");
-    notice.append(element("b", "", "Développement progressif — version 2.0.3"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
+    notice.append(element("b", "", "Développement progressif — version 2.3.0"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
     content.replaceChildren(section, notice);
   }
 
@@ -440,7 +511,7 @@ export function mountNetwork(container) {
     const title = page === "dashboard" ? "Tableau de bord" : page === "notifications" ? "Notifications" : (PAGE_DETAILS[page]?.[0] || "QUALEXA NETWORK");
     pageTitle.textContent = title;
     renderNavigation();
-    if (page === "dashboard") renderDashboard();
+    if (page === "companies") renderCompaniesDirectory();\n    else if (page === "dashboard") renderDashboard();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
     else if (page === "preferences") renderPreferences();
