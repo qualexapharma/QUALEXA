@@ -1,8 +1,8 @@
-# Plan de migration — QUALEXA E-Logbook
+# Plan de migration — QUALEXA Q-LOGBOOK
 
 ## 1. Règle de conservation
 
-Aucun fichier historique de l'E-Logbook ne sera supprimé, renommé ou déplacé avant que son équivalent dans la nouvelle architecture ait été :
+Aucun fichier historique de l'Q-Logbook ne sera supprimé, renommé ou déplacé avant que son équivalent dans la nouvelle architecture ait été :
 1. implémenté ;
 2. relié à ses dépendances ;
 3. vérifié par comparaison fonctionnelle ;
@@ -36,12 +36,12 @@ Ces fichiers sont toujours présents dans leur emplacement historique. Le dernie
 | Source historique | Responsabilités identifiées | Destination cible principale |
 |---|---|---|
 | `index.html` | Structure des vues, portail, connexion, tableau de bord, formulaires et dialogues | `src/portal/` et `src/solutions/elogbook/pages/` ; découpage à effectuer par vue |
-| `style.css` | Styles du portail, identité, navigation, composants et pages E-Logbook | `src/portal/` et `src/solutions/elogbook/styles/` ; séparation par périmètre |
+| `style.css` | Styles du portail, identité, navigation, composants et pages Q-Logbook | `src/portal/` et `src/solutions/elogbook/styles/` ; séparation par périmètre |
 | `js/01-core.js` | État local, initialisation DB, références, audit, navigation, vues, demandes de conseil | `src/core/` et `src/solutions/elogbook/services/` ; fichier transversal à décomposer en priorité |
 | `js/02-landing.js` | Langue et préférences de la page d'accueil | `src/portal/` |
 | `js/03-supplementary-registers.js` | Registres complémentaires, événements, signatures, détails et exports | `src/solutions/elogbook/modules/` |
 | `js/04-app-dashboard-equipment.js` | Initialisation UI, tableau de bord, équipements, recherche et affichage des opérations | `src/solutions/elogbook/pages/` et `components/` |
-| `js/05-audit.js` | Présentation et filtrage de l'audit trail | `src/core/audit-trail/` et interface E-Logbook |
+| `js/05-audit.js` | Présentation et filtrage de l'audit trail | `src/core/audit-trail/` et interface Q-Logbook |
 | `js/06-operations-workflow.js` | Équipements, opérations, fin d'opération, signatures, annulation, vérification et détails | `src/solutions/elogbook/modules/` et `src/core/signatures/` |
 | `js/07-exports-settings.js` | Archives, import/export, rapports et paramètres de nettoyage | `src/solutions/elogbook/services/`, `modules/` et `src/infrastructure/backup/` |
 | `js/08-authentication.js` | Connexion et déconnexion locales | `src/core/authentication/` |
@@ -69,7 +69,7 @@ Cette cartographie est une première affectation par responsabilité. Les foncti
 - Maintenir des adaptateurs de compatibilité tant que les modules métier historiques en dépendent.
 - Comparer les résultats et les droits avec la version de référence.
 
-### Phase 3 — Migration métier E-Logbook
+### Phase 3 — Migration métier Q-Logbook
 - Portail et navigation.
 - Tableau de bord et équipements.
 - Registre principal et workflow de réalisation/vérification.
