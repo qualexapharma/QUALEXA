@@ -42,6 +42,7 @@ function renderModuleWorkspace() {
   const modules = [
     ["elogbook", "EL / 01", "E-Logbook GMP", "Registres électroniques, traçabilité des événements sur les équipements et suivi des opérations.", "EL"],
     ["devi", "DV / 02", "QUALEXA DEVI", "Gestion des déviations, des plans d’action et du suivi CAPA dans un espace unique.", "DV"],
+    ["core-admin", "CORE", "Administration CORE", "Comptes utilisateurs, entreprises, structures et habilitations communes à toutes les solutions.", "CORE"],
     ["riski", "RK / 04", "QUALEXA RISKI", "Gestion des risques qualité.", "RK"],
     ["qa-academy", "QA / 05", "QUALEXA QA Academy", "Formation et développement des compétences qualité.", "QA"],
     ["clean", "CL / 06", "QUALEXA CLEAN", "Validation du nettoyage et suivi des projets.", "CL"]
@@ -51,13 +52,13 @@ function renderModuleWorkspace() {
   grid.classList.add("qx-module-grid");
   for (const [id, code, name, description, icon] of modules) {
     const card = document.createElement("article");
-    card.className = "module-card" + (id === "elogbook" || id === "devi" ? " module-card-active" : " module-card-disabled");
+    card.className = "module-card" + (["elogbook", "devi", "core-admin"].includes(id) ? " module-card-active" : " module-card-disabled");
     const codeEl = document.createElement("div"); codeEl.className = "module-card-code"; codeEl.textContent = code;
     const iconEl = document.createElement("div"); iconEl.className = "module-card-icon"; iconEl.textContent = icon;
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
-    const button = document.createElement("button"); button.type = "button"; button.className = id === "elogbook" || id === "devi" ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.01" : id === "devi" ? "Prototype fonctionnel · Développement" : "En cours de création";
+    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : "Découvrir le module →";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -75,6 +76,19 @@ function renderModuleWorkspace() {
     if (id === "elogbook") {
       if (typeof window.enterElogbook === "function") { window.enterElogbook(); }
       else { console.error("[QUALEXA] Le point d’entrée E-Logbook n’est pas exposé."); }
+      return;
+    }
+    if (id === "core-admin") {
+      const opened = window.QUALEXA_CORE_ADMIN?.open?.();
+      if (!opened) {
+        const message = document.createElement("p");
+        message.className = "local-mode-banner";
+        message.setAttribute("role", "alert");
+        message.textContent = "Accès réservé aux administrateurs globaux et modérateurs entreprise.";
+        detail.replaceChildren(message);
+        grid.classList.add("hidden");
+        detail.classList.remove("hidden");
+      }
       return;
     }
     if (id === "devi") {
@@ -97,7 +111,7 @@ function renderModuleWorkspace() {
       try {
         // DEVI est chargé à la demande : une erreur dans ce module ne doit
         // jamais empêcher le portail, E-Logbook ou l'authentification de démarrer.
-        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=1.38");
+        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=1.39");
         mountDevi(workspace);
         workspace.addEventListener("devi:back", () => {
           workspace.replaceChildren();
