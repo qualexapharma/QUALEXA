@@ -1,4 +1,4 @@
-/** DEVI 1.28 — Matrice RBAC de référence, à alimenter par QUALEXA CORE. */
+/** DEVI 1.30 — Matrice RBAC de référence, à alimenter par QUALEXA CORE. */
 export const DEVI_PERMISSIONS=Object.freeze({
 "declarant":["event:create","event:read-own","event:complete-request"],
 "responsable":["event:create","event:read-scope","event:qualify-request"],
