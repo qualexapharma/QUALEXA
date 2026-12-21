@@ -5,6 +5,8 @@
 import { createCoreAdminServices } from "../../../core/admin/admin-service.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 function statusFor(error){
+ if(error?.code==="23505")return 409;
+ if(error?.code==="23503")return 400;
  const code=String(error?.message||"");
  if(code.includes("AUTHENTICATED")||code.includes("SESSION"))return 401;
  if(code.includes("FORBIDDEN")||code.includes("GLOBAL_ADMIN")||code.includes("ACTOR_MISMATCH"))return 403;
