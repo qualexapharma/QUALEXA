@@ -567,7 +567,7 @@ function declaration(host,root){
  '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="complement"><span class="dv-tab-number">03</span><span class="dv-tab-label">Compléments</span><small class="dv-tab-status" data-tab-state>Facultatif</small></button>'+
  '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="attachments"><span class="dv-tab-number">04</span><span class="dv-tab-label">Justificatifs</span><small class="dv-tab-status" data-tab-state>Facultatif</small></button></div>'+
  '<section class="dv-declaration-panel is-open active" data-declaration-panel="identity">'+
- '<button type="button" class="dv-accordion-heading" data-accordion-toggle="identity" aria-expanded="true"><span class="dv-tab-number">01</span><span><b>Identification et circonstances</b><small>Contexte, moment et périmètre de la déviation</small></span><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
+ '<button type="button" class="dv-accordion-heading" data-accordion-toggle="identity" aria-expanded="true"><span class="dv-tab-number">01</span><span><b>Identification et circonstances</b><small>Contexte, moment et périmètre de la déviation</small></span><small class="dv-accordion-state" data-tab-state>À compléter</small><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
  '<div class="dv-form-grid"><label>Date et heure de détection *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'" required></label>'+
  '<label>Source de la déviation *<select name="deviationSource" required><option value="">Sélectionner une source</option>'+deviationSources.map(x=>'<option value="'+esc(x)+'"'+(draft.deviationSource===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
  '<label>Type de déviation<select name="type">'+deviationTypes.map(x=>'<option value="'+esc(x)+'"'+(draft.type===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
@@ -578,12 +578,12 @@ function declaration(host,root){
  '<label>Quantité potentiellement impactée<input name="impactedQuantity" type="number" min="0" step="any" value="'+val("impactedQuantity")+'"></label>'+
  '<label>Unité<select name="impactedUnit">'+["","unités","kg","g","mg","L","mL","lots","autre"].map(x=>'<option value="'+x+'"'+(draft.impactedUnit===x?' selected':'')+'>'+ (x||"Sélectionner") +'</option>').join("")+'</select></label></div></section>'+
  '<section class="dv-declaration-panel" data-declaration-panel="description">'+
- '<button type="button" class="dv-accordion-heading" data-accordion-toggle="description" aria-expanded="false"><span class="dv-tab-number">02</span><span><b>Description de la déviation</b><small>Décrire les faits de manière objective, sans conclure sur les causes</small></span><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
+ '<button type="button" class="dv-accordion-heading" data-accordion-toggle="description" aria-expanded="false"><span class="dv-tab-number">02</span><span><b>Description de la déviation</b><small>Décrire les faits de manière objective, sans conclure sur les causes</small></span><small class="dv-accordion-state" data-tab-state>À compléter</small><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
  '<label class="dv-block-label">Description factuelle de l’écart constaté *<textarea name="description" rows="5" minlength="10" required placeholder="Que s’est-il passé ? Où ? Quand ? Dans quelles circonstances ?">'+val("description")+'</textarea></label>'+
  '<div class="dv-form-grid"><label>Situation attendue<textarea name="expectedSituation" rows="3" placeholder="Ce qui aurait dû se produire…">'+val("expectedSituation")+'</textarea></label>'+
  '<label>Situation constatée<textarea name="observedSituation" rows="3" placeholder="Ce qui a réellement été observé…">'+val("observedSituation")+'</textarea></label></div></section>'+
  '<section class="dv-declaration-panel" data-declaration-panel="complement">'+
- '<button type="button" class="dv-accordion-heading" data-accordion-toggle="complement" aria-expanded="false"><span class="dv-tab-number">03</span><span><b>Informations complémentaires</b><small>Exigence concernée, première évaluation et mesures déjà prises</small></span><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
+ '<button type="button" class="dv-accordion-heading" data-accordion-toggle="complement" aria-expanded="false"><span class="dv-tab-number">03</span><span><b>Informations complémentaires</b><small>Exigence concernée, première évaluation et mesures déjà prises</small></span><small class="dv-accordion-state" data-tab-state>Facultatif</small><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
  '<div class="dv-form-grid"><label>Nature de la déviation<select name="deviationNature">'+["","Écart aux BPF","Écart à une procédure / instruction","Écart au procédé","Écart documentaire","Écart équipement / utilités","Écart contrôle qualité","Écart environnemental","Autre"].map(x=>'<option'+((draft.deviationNature||"")===x?' selected':'')+'>'+ (x||"Sélectionner") +'</option>').join("")+'</select></label>'+
  '<label>Classification initiale<select name="initialClassification">'+["À déterminer","Mineure","Majeure","Critique"].map(x=>'<option'+((draft.initialClassification||"À déterminer")===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'+
  '<label>Exigence / procédure non respectée<input name="requirementReference" value="'+val("requirementReference")+'" placeholder="Exigence BPF, SOP, instruction…"></label>'+
@@ -592,7 +592,7 @@ function declaration(host,root){
  '<label>Impact potentiel identifié<textarea name="potentialImpact" rows="3" placeholder="Qualité produit, lot, procédé, patient, données…">'+val("potentialImpact")+'</textarea></label></div>'+
  '<p class="dv-muted">La classification et l’impact définitifs seront évalués et validés par AQ. La cause racine sera traitée pendant l’investigation.</p></section>'+
  '<section class="dv-declaration-panel" data-declaration-panel="attachments">'+
- '<button type="button" class="dv-accordion-heading" data-accordion-toggle="attachments" aria-expanded="false"><span class="dv-tab-number">04</span><span><b>Pièces justificatives</b><small>Ajouter les éléments utiles à la compréhension de la déviation</small></span><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
+ '<button type="button" class="dv-accordion-heading" data-accordion-toggle="attachments" aria-expanded="false"><span class="dv-tab-number">04</span><span><b>Pièces justificatives</b><small>Ajouter les éléments utiles à la compréhension de la déviation</small></span><small class="dv-accordion-state" data-tab-state>Facultatif</small><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
  '<label class="dv-block-label">Documents, photos ou enregistrements<input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"></label>'+
  '<div id="dv-file-list" class="dv-file-list"><span class="dv-muted">Aucun fichier sélectionné.</span></div>'+
  '<p class="dv-muted">Prototype local : seuls les noms, formats et tailles des fichiers sont conservés ; le contenu n’est pas encore stocké.</p></section>'+
@@ -610,9 +610,9 @@ function declaration(host,root){
    const required=[...(panel?.querySelectorAll("[required]")||[])];
    const missing=required.filter(field=>!String(field.value||"").trim()||(field.minLength>0&&String(field.value||"").trim().length<field.minLength));
    const state=tab.querySelector("[data-tab-state]");
-   tab.classList.toggle("has-errors",missing.length>0);
+   panel?.classList.toggle("has-errors",missing.length>0);
    if(state)state.textContent=required.length?(missing.length?missing.length+" obligatoire(s) manquant(s)":"Complet"):"Facultatif";
-   tab.setAttribute("aria-label",tab.querySelector(".dv-tab-label")?.textContent+" : "+(required.length?(missing.length?missing.length+" champ(s) obligatoire(s) manquant(s)":"champs obligatoires renseignés"):"aucun champ obligatoire"));
+   tab.setAttribute("aria-label",(tab.querySelector("b")?.textContent||"Rubrique")+" : "+(required.length?(missing.length?missing.length+" champ(s) obligatoire(s) manquant(s)":"champs obligatoires renseignés"):"aucun champ obligatoire"));
   });
  };
  const firstIncompleteTab=()=>[...deviationFields.querySelectorAll("[data-declaration-tab]")].find(tab=>{
