@@ -9,7 +9,7 @@ test("the portal presents CAPA as integrated into DEVI, not as an independent mo
   for (const id of ["elogbook", "devi", "riski", "qa-academy", "clean"]) {
     assert.match(entry, new RegExp('"' + id + '"'));
   }
-  assert.doesNotMatch(entry, /\\["capa",/);
+  assert.doesNotMatch(entry, /"capa",/);
   assert.match(entry, /suivi CAPA dans un espace unique/);
 });
 
