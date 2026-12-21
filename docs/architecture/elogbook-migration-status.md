@@ -14,10 +14,10 @@ Les sources historiques style.css et les dix scripts js/*.js restent intactes. `
 | Portail | Catalogue six solutions et rendu des cartes | Catalogue disponible ; cinq solutions non opérationnelles |
 | Core | Formatters, résultats, permissions, service permissions, audit, service audit, politique de signature, événement d'audit | Composants extraits ; raccordement global incomplet |
 | Infrastructure | Adaptateur de base locale historique et store JSON versionné | Adaptateurs disponibles ; le store JSON est distinct du format historique |
-| E-Logbook | Politique workflow, domaine équipement, archive-service, façade applicative, frontière legacy | Logique de domaine partielle ; façade non raccordée à l'interface historique |
+| Q-Logbook | Politique workflow, domaine équipement, archive-service, façade applicative, frontière legacy | Logique de domaine partielle ; façade non raccordée à l'interface historique |
 | Intégrations | Bus d'événements et schéma d'enveloppe | Infrastructure de base ; aucun flux métier complet validé |
 
-## Façade applicative E-Logbook
+## Façade applicative Q-Logbook
 
 Le fichier src/solutions/elogbook/services/elogbook-application.js compose les services de validation/préparation et mutation d'équipement, l'éligibilité des actions du workflow, la création d'archives et la validation d'une restauration. Les dépendances d'accès aux données, de sauvegarde, de génération de références et d'audit sont injectées.
 
@@ -65,9 +65,9 @@ Développement uniquement sur Local-dev. Neon, Vercel, déploiement et authentif
 
 ### Limites et statut
 
-Cette étape est une extraction structurelle réelle, mais l'application métier E-Logbook utilise encore les scripts historiques via cet adaptateur. Les services déjà extraits (persistance, références, habilitations, audit, signatures, archivage, équipements et politiques de workflow) ne sont pas encore tous raccordés à l'interface. La migration fonctionnelle n'est donc pas déclarée terminée.
+Cette étape est une extraction structurelle réelle, mais l'application métier Q-Logbook utilise encore les scripts historiques via cet adaptateur. Les services déjà extraits (persistance, références, habilitations, audit, signatures, archivage, équipements et politiques de workflow) ne sont pas encore tous raccordés à l'interface. La migration fonctionnelle n'est donc pas déclarée terminée.
 
-Le chargement historique reste volontairement en place jusqu'à l'extraction et la validation des dépendances métier et des parcours navigateur. Les modules DEVI, CAPA, RISKI, QA Academy et CLEAN restent hors du périmètre de cette phase : l'objectif est la restructuration du socle E-Logbook, pas leur développement.
+Le chargement historique reste volontairement en place jusqu'à l'extraction et la validation des dépendances métier et des parcours navigateur. Les modules DEVI, CAPA, RISKI, QA Academy et CLEAN restent hors du périmètre de cette phase : l'objectif est la restructuration du socle Q-Logbook, pas leur développement.
 
 **Contrôles requis avant la prochaine bascule :** exécution complète de `npm test`, vérification navigateur des parcours connexion/déconnexion, registres, équipements, opérations, signatures, audit, exports, import CSV et restauration d'archives. Aucun résultat CI n'est revendiqué tant qu'un workflow GitHub Actions n'est pas effectivement retourné.
 
@@ -133,7 +133,7 @@ Le commit correctif `6246beb8a5658c82116df18eceb45e9c3f43d3f6` a été vérifié
 
 ## Finalisation des extractions partielles — 20 décembre 2026
 
-Les domaines suivants ont été raccordés au runtime E-Logbook historique par délégation vers les services modulaires, tout en conservant des fallbacks de compatibilité :
+Les domaines suivants ont été raccordés au runtime Q-Logbook historique par délégation vers les services modulaires, tout en conservant des fallbacks de compatibilité :
 
 - **Entreprises et structures** : création d'entreprise, structures par défaut, création de structure, activation/désactivation, périmètre modérateur et blocage si la structure est encore utilisée. Service : `src/core/companies/organization-service.js`.
 - **Archives** : export versionné et restauration compatible avec les archives historiques schema v3/v4 ; conservation de l'administrateur local, fusion des événements d'audit, conservation des compteurs les plus élevés, normalisation des champs historiques et exclusion du compte global admin de l'export. Service : `src/solutions/elogbook/services/archive-service.js`.
