@@ -631,3 +631,19 @@
 .dv-deviation-fields .dv-accordion-heading:focus-visible{outline:3px solid #78b9d3;outline-offset:-3px}
 .dv-deviation-fields .dv-accordion-heading .dv-accordion-chevron{margin-left:auto;transition:transform .18s ease}
 .dv-deviation-fields .dv-declaration-panel.is-open .dv-accordion-chevron{transform:rotate(180deg)}
+
+/* DEVI 1.41 — édition des quatre rubriques déclaratives du dossier. */
+.dv-detail-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:12px 0 20px}
+.dv-detail-edit-grid>label{display:grid;gap:6px;min-width:0;color:#536579;font-size:11px;font-weight:750}
+.dv-detail-edit-grid input,.dv-detail-edit-grid select,.dv-detail-edit-grid textarea{width:100%;min-width:0;box-sizing:border-box;padding:10px 11px;border:1px solid #d5e0e8;border-radius:8px;background:#fff;color:#203246;font:inherit;font-weight:450}
+.dv-detail-edit-grid textarea{resize:vertical;line-height:1.5}
+.dv-detail-edit-grid input:focus,.dv-detail-edit-grid select:focus,.dv-detail-edit-grid textarea:focus{outline:3px solid #78b9d344;border-color:#4d91ad}
+.dv-declaration-edit-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 22px;padding:13px;border:1px solid #dbe7ef;border-radius:10px;background:#f6fafc}
+.dv-declaration-edit-actions .dv-form-feedback{flex:1;min-width:220px;margin:0}
+.dv-detail-attachments ul{display:grid;gap:8px;padding:0;list-style:none}
+.dv-detail-attachments li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e0e8ef;border-radius:9px;background:#fff}
+.dv-detail-attachments li>div{display:grid;gap:4px;min-width:0}
+.dv-detail-attachments li span{color:#64778a;font-size:10px;overflow-wrap:anywhere}
+.dv-attachment-add{display:grid;gap:7px;max-width:520px;margin:12px 0;color:#536579;font-size:11px;font-weight:750}
+.dv-attachment-add input{padding:9px;border:1px solid #d5e0e8;border-radius:8px;background:#fff}
+@media(max-width:650px){.dv-detail-edit-grid{grid-template-columns:1fr}.dv-declaration-edit-actions{align-items:stretch;flex-direction:column}.dv-declaration-edit-actions .dv-btn{width:100%}.dv-detail-attachments li{align-items:flex-start;flex-direction:column}}
