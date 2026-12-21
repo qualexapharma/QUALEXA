@@ -1,3 +1,9 @@
+## QUALEXA PORTAIL V1.48.0 — accès direct et grille modernisée
+- Accès direct à QUALEXA ACADEMIE et QUALEXA NETWORK depuis leurs cartes dans la grille de l'espace connecté, avec contrôle d'habilitation CORE conservé.
+- Libellés des actions harmonisés : « Accéder à… » pour les modules ouvrables.
+- Grille responsive modernisée : cartes hiérarchisées, repères visuels, statuts, survols sobres et adaptation mobile.
+- Les modules en préparation restent clairement distingués et ne deviennent pas artificiellement accessibles.
+
 ## QUALEXA NETWORK V2.5.0 — profil professionnel CORE
 
 - Ajout de l’écran « Mon profil professionnel » en lecture seule, alimenté par l’identité et l’organisation active fournies par CORE.
