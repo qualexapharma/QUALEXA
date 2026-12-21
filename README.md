@@ -24,7 +24,7 @@ Plateforme modulaire de solutions dédiées à la qualité pharmaceutique.
 La phase actuelle vise à livrer une plateforme QUALEXA avec un portail principal et un catalogue de six solutions indépendantes :
 
 - **E-Logbook** : solution disponible dans cette branche, ouverte depuis l'espace QUALEXA en réutilisant le runtime historique.
-- **QUALEXA ACADEMOE** : module pédagogique V1.1.0 disponible en développement local, spécialisé dans la formation en assurance qualité et management de la qualité. Il propose des parcours, des leçons, des quiz, un atelier pratique et un espace d'administration pédagogique local.
+- **QUALEXA ACADEMOE** : module pédagogique V1.2.0 disponible en développement local, spécialisé dans la formation en assurance qualité et management de la qualité. Il propose des parcours, des leçons, des quiz, un atelier pratique et un espace d'administration pédagogique local.
 - **DEVI, CAPA, RISKI et CLEAN** : autres solutions en évolution, selon leur état fonctionnel respectif.
 
 Le parcours utilisateur est : page publique QUALEXA → authentification locale → espace central des solutions → ouverture d'E-Logbook. Depuis E-Logbook, le bouton « Espace QUALEXA » permet de revenir au portail sans fermer la session. L'écran de connexion permet également de revenir à la page publique.
