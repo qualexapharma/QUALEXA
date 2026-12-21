@@ -9,7 +9,7 @@ import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.3.0", () => {
-  assert.equal(NETWORK_VERSION, "2.3.0");
+  assert.equal(NETWORK_VERSION, "2.3.1");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -133,4 +133,12 @@ test("NETWORK directory adapter validates filters and delegates paginated reads"
 test("NETWORK directory adapter fails closed when company service is absent", () => {
   const directory = createNetworkDirectoryAdapter(null, "companies");
   assert.throws(() => directory.list({}), { message: "NETWORK_SERVICE_UNAVAILABLE:companies.list" });
+});
+
+test("NETWORK company directory detail requires a non-empty identifier", () => {
+  const directory = createNetworkDirectoryAdapter({
+    list: () => ({ items: [] }),
+    getById: ({ id }) => ({ id, name: "Société test" })
+  }, "companies");
+  assert.throws(() => directory.getById(""), { message: "NETWORK_DIRECTORY_ID_REQUIRED" });
 });
