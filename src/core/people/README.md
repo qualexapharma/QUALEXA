@@ -1,8 +1,8 @@
 # QUALEXA CORE — Profils et messagerie privée
-**Contrat technique V1.1.0 — 21 décembre 2026**
+**Contrat technique V1.2.0 — 21 décembre 2026**
 
 ## Statut
-La couche métier `people-service.js` est présente. Aucun adaptateur HTTP/serveur ni repository persistant n'existe actuellement dans ce dépôt. Les services restent donc inactifs tant qu'une infrastructure serveur authentifiée n'est pas raccordée. Ne pas remplacer cette absence par localStorage ou une base simulée.
+La couche métier `people-service.js` est présente. Le service refuse maintenant tout repository qui ne fournit pas l'intégralité des huit méthodes contractuelles. Aucun adaptateur HTTP/serveur ni repository persistant n'existe actuellement dans ce dépôt. Les services restent donc inactifs tant qu'une infrastructure serveur authentifiée n'est pas raccordée. Ne pas remplacer cette absence par localStorage ou une base simulée.
 
 ## Contrat repository
 L'adaptateur injecté dans `createCorePeopleServices` doit fournir les méthodes suivantes :
