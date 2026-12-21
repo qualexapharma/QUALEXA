@@ -15,7 +15,7 @@
 - [ ] Audit et signatures avec exigences de sécurité définies.
 - [ ] Notifications et gestion documentaire.
 
-## Gate 2 — Migration E-Logbook
+## Gate 2 — Migration Q-Logbook
 - [ ] Comparaison exhaustive des fonctions historiques et nouvelles.
 - [ ] Équipements et référentiels.
 - [ ] Registre principal et workflow complet.
