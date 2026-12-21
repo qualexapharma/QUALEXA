@@ -130,17 +130,12 @@ const saveInvestigationWorkspaces=()=>localStorage.setItem(WORKSPACE_KEY,JSON.st
 function workspaceSvg(workspace){
  const entries=workspace.entries||[],method=INVESTIGATION_METHODS.find(x=>x.id===workspace.methodId);
  if(method?.kind==="category"){
-  const groups=method.groups||[],W=1120,H=540,spineY=270,spineStart=110,spineEnd=910,effectX=930;
-  let svg='<svg class="dv-workspace-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Diagramme Ishikawa 6M"><defs><marker id="w-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#39718e"/></marker></defs><path d="M'+spineStart+' '+spineY+' H'+spineEnd+'" stroke="#39718e" stroke-width="4" marker-end="url(#w-arrow)"/><rect x="'+effectX+'" y="'+(spineY-54)+'" width="175" height="108" rx="12" fill="#e8f2f8" stroke="#39718e" stroke-width="2"/><text x="'+(effectX+12)+'" y="'+(spineY-23)+'" class="ws-label">EFFET / PROBLÈME</text>';
-  svg+='<text x="'+(effectX+12)+'" y="'+(spineY+5)+'" class="ws-text">'+esc((workspace.problem||"Problème à analyser").slice(0,25))+'</text>';
-  groups.forEach((group,i)=>{
-   const upper=i<3,x=220+(i%3)*235,y=upper?110:430,branchX=x+65;
-   svg+='<path d="M'+branchX+' '+y+' L'+(branchX+90)+' '+spineY+'" stroke="#39718e" stroke-width="2.5"/><text x="'+branchX+'" y="'+(upper?y-18:y+25)+'" text-anchor="middle" class="ws-label">'+esc(group.toUpperCase())+'</text>';
+  const groups=method.groups||[];
+  const cards=groups.map((group,i)=>{
    const causes=entries.filter(e=>e.group===group);
-   causes.slice(0,5).forEach((e,j)=>{const ty=upper?y+25+j*27:y-65-j*27;svg+='<circle cx="'+branchX+'" cy="'+ty+'" r="4" fill="#0e7490"/><text x="'+(branchX+10)+'" y="'+(ty+4)+'" class="ws-text">'+esc(e.content.slice(0,27))+'</text>'});
-   if(!causes.length)svg+='<text x="'+(branchX+8)+'" y="'+(upper?y+34:y-45)+'" class="ws-muted">Aucune cause</text>';
-  });
-  return svg+'</svg>';
+   return '<section class="dv-ishikawa-family '+(i<3?'upper':'lower')+'"><header><span class="dv-ishikawa-index">'+String(i+1).padStart(2,"0")+'</span><div><b>'+esc(group)+'</b><small>'+causes.length+' cause(s) enregistrée(s)</small></div></header><div class="dv-ishikawa-causes">'+(causes.length?causes.map(e=>'<button type="button" class="dv-ishikawa-cause" data-ws-edit="'+esc(e.id)+'" title="Cliquer pour modifier cette cause">'+esc(e.content)+'</button>').join(""):'<p class="dv-ishikawa-empty">Aucune cause renseignée</p>')+'</div><button type="button" class="dv-btn dv-btn-small dv-ishikawa-add" data-ws-add-group="'+esc(group)+'">＋ Ajouter une cause</button></section>';
+  }).join("");
+  return '<div class="dv-ishikawa-interactive"><div class="dv-ishikawa-effect"><span>EFFET / PROBLÈME À ANALYSER</span><b>'+esc(workspace.problem||"Problème à analyser")+'</b></div><div class="dv-ishikawa-spine" aria-hidden="true"><span></span></div><div class="dv-ishikawa-families">'+cards+'</div><p class="dv-ishikawa-hint">Clique sur une cause pour la modifier, ou sur « Ajouter une cause » dans la famille correspondante.</p></div>';
  }
  if(method?.kind==="why"){
   const W=1240,NW=175,CG=28,HEAD=54,ROW=100,levels=[[],[],[],[],[],[]];
@@ -169,6 +164,25 @@ function investigationWorkspacePage(host){
   const groupOptions=(method?.groups||[]).map(g=>'<option>'+esc(g)+'</option>').join("");
   editor.innerHTML='<section class="dv-card dv-workspace-active" data-ws-id="'+esc(w.id)+'"><div class="dv-title"><div><span class="dv-kicker">'+esc(method?.label||w.methodId)+'</span><h3>'+esc(w.title)+'</h3><p>'+esc(w.problem||"Problème non renseigné")+'</p></div><span class="dv-tag">'+esc(w.status||"Brouillon")+'</span></div><div class="dv-workspace-canvas">'+workspaceSvg(w)+'</div><form id="dv-ws-entry-form" class="dv-form"><div class="dv-form-grid">'+(isFish?'<label>Famille 6M<select name="group">'+groupOptions+'</select></label>':"")+(isWhy?'<label>Rattacher à<select name="parentId"><option value="problem">Problème initial</option>'+parentOptions+'</select></label>':"")+'<label class="dv-span-2">'+(isWhy?"Réponse au pourquoi":"Cause / élément à examiner")+'<input name="content" maxlength="180" required placeholder="'+(isWhy?"Parce que…":"Saisir une hypothèse vérifiable")+'"></label></div><button class="dv-btn dv-btn-primary" type="submit">＋ Ajouter au diagramme</button></form><div class="dv-workspace-entry-list">'+w.entries.map(e=>'<article><span><b>'+esc(isWhy?("Pourquoi "+(e.depth||1)):((e.group||"Élément")))+'</b><p>'+esc(e.content)+'</p></span><div><button type="button" class="dv-btn dv-btn-small" data-ws-edit="'+esc(e.id)+'">Modifier</button> <button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-ws-delete="'+esc(e.id)+'">Supprimer</button> '+(isWhy?'<button type="button" class="dv-btn dv-btn-small" data-ws-root="'+esc(e.id)+'">'+(e.rootCause?"Retirer cause racine":"Marquer cause racine")+'</button>':"")+'</div></article>').join("")+'</div>'+(isWhy?'<div class="dv-muted">La profondeur est limitée à cinq niveaux. Chaque réponse peut ouvrir une nouvelle branche. Sélectionne le parent avant d’ajouter un nouveau « Pourquoi ».</div>':"")+'<hr><h4>Rattacher ce diagramme à une investigation</h4><div class="dv-form-grid"><label>Déviation<select id="dv-ws-deviation"><option value="">Sélectionner une déviation…</option>'+deviations.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.number+' — '+(d.designation||d.description).slice(0,55))+'</option>').join("")+'</select></label><label>Investigation existante<select id="dv-ws-target" disabled><option value="">Sélectionne d’abord une déviation</option></select></label></div><button type="button" class="dv-btn dv-btn-primary" id="dv-ws-assign" disabled>Attribuer le diagramme à l’investigation</button><p class="dv-form-feedback" id="dv-ws-feedback" role="status" aria-live="polite"></p></section>';
   const form=$("#dv-ws-entry-form",editor);
+  const fishboneCanvas=editor.querySelector(".dv-workspace-canvas");
+  fishboneCanvas?.addEventListener("click",ev=>{
+   const add=ev.target.closest("[data-ws-add-group]");
+   if(add){
+    const groupSelect=form.querySelector('[name="group"]');
+    if(groupSelect)groupSelect.value=add.dataset.wsAddGroup;
+    form.querySelector('[name="content"]')?.focus();
+    return;
+   }
+   const edit=ev.target.closest("[data-ws-edit]");
+   if(edit){
+    const item=w.entries.find(e=>e.id===edit.dataset.wsEdit);
+    if(!item)return;
+    const value=prompt("Modifier cette cause Ishikawa :",item.content);
+    if(value===null||!value.trim())return;
+    item.content=value.trim();w.updatedAt=new Date().toISOString();
+    saveInvestigationWorkspaces();drawWorkspace(w);
+   }
+  });
   form.onsubmit=ev=>{ev.preventDefault();const f=new FormData(form),content=String(f.get("content")||"").trim();if(!content)return;let parentId=f.get("parentId")||null,depth=1;if(isWhy){const parent=parentId==="problem"?null:w.entries.find(e=>e.id===parentId);depth=parent?(parent.depth||1)+1:1;if(depth>5){alert("Le niveau maximal de cinq pourquoi est atteint.");return}}w.entries.push({id:crypto.randomUUID(),content,group:f.get("group")||null,parentId,depth,createdBy:currentActor(),createdAt:new Date().toISOString()});w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w);};
   const entryList=editor.querySelector(".dv-workspace-entry-list");
   entryList.onclick=ev=>{const edit=ev.target.closest("[data-ws-edit]"),del=ev.target.closest("[data-ws-delete]"),root=ev.target.closest("[data-ws-root]");const item=w.entries.find(e=>e.id===(edit||del||root)?.dataset[edit?"wsEdit":del?"wsDelete":"wsRoot"]);if(!item)return;if(edit){const value=prompt("Modifier cet élément du diagramme :",item.content);if(value===null||!value.trim())return;item.content=value.trim()}else if(root){item.rootCause=!item.rootCause}else if(del){if(w.entries.some(e=>e.parentId===item.id)){alert("Supprime d’abord les sous-causes rattachées à cet élément.");return}if(!confirm("Supprimer cet élément du diagramme ?"))return;w.entries=w.entries.filter(e=>e.id!==item.id)}w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w);};
