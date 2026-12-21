@@ -136,3 +136,49 @@ export function createNetworkMissionAdapter(missionService) {
     }
   });
 }
+
+
+/**
+ * Contrat commun des demandes de consultation et de devis.
+ * Le service métier vérifie le rôle, l'organisation, les accès et la transition d'état côté serveur.
+ */
+export function createNetworkRequestAdapter(requestService, requestName = "requests") {
+  return Object.freeze({
+    list(filters = {}, pagination = {}) {
+      if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+        throw new Error("NETWORK_REQUEST_FILTERS_INVALID");
+      }
+      return requireMethod(requestService, "list", requestName)({
+        filters: structuredClone(filters),
+        pagination: normalizePagination(pagination)
+      });
+    },
+    getById(requestId) {
+      const id = String(requestId ?? "").trim();
+      if (!id) throw new Error("NETWORK_REQUEST_ID_REQUIRED");
+      return requireMethod(requestService, "getById", requestName)({ id });
+    },
+    create(request) {
+      if (!request || typeof request !== "object" || Array.isArray(request)) {
+        throw new Error("NETWORK_REQUEST_INVALID");
+      }
+      const title = String(request.title ?? "").trim();
+      const description = String(request.description ?? "").trim();
+      if (!title || !description) throw new Error("NETWORK_REQUEST_REQUIRED_FIELDS");
+      return requireMethod(requestService, "create", requestName)({
+        request: { ...structuredClone(request), title, description }
+      });
+    },
+    respond(requestId, response) {
+      const id = String(requestId ?? "").trim();
+      if (!id) throw new Error("NETWORK_REQUEST_ID_REQUIRED");
+      if (!response || typeof response !== "object" || Array.isArray(response)) {
+        throw new Error("NETWORK_REQUEST_RESPONSE_INVALID");
+      }
+      return requireMethod(requestService, "respond", requestName)({
+        requestId: id,
+        response: structuredClone(response)
+      });
+    }
+  });
+}
