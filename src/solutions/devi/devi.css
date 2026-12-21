@@ -589,3 +589,8 @@
 .dv-accordion-heading:focus-visible{outline:3px solid #78b9d3;outline-offset:-3px}
 @media(max-width:650px){.dv-accordion-toolbar{align-items:flex-start;flex-direction:column}.dv-accordion-toolbar>div{width:100%}.dv-accordion-toolbar .dv-btn{flex:1}.dv-orientation{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:480px){.dv-orientation{grid-template-columns:1fr!important}}
+
+.dv-accordion-state{font-size:9px;font-weight:700;color:#238064;white-space:nowrap}
+.dv-declaration-panel.has-errors>.dv-accordion-heading .dv-accordion-state{color:#b54735}
+.dv-declaration-panel.has-errors:not(.is-open){border-color:#e5b5ad!important}
+@media(max-width:560px){.dv-accordion-heading{gap:8px;padding:10px}.dv-accordion-heading small{font-size:9px}.dv-accordion-state{white-space:normal;text-align:right;max-width:92px}}
