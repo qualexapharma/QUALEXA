@@ -514,13 +514,16 @@ function nav(root,p){root.querySelectorAll("[data-page]").forEach(b=>b.classList
 function coreContext(){return window.QUALEXA_CORE_CONTEXT?.()||null}
 function canAccessOrganizationRecord(record){
  const user=coreContext()?.user;if(!user||!record)return false;
- if(user.role==="global_admin"||user.id==="local-admin")return true;
+ if(user.role==="global_admin"||user.id==="local-admin"||(Array.isArray(user.roles)&&user.roles.includes("global_admin")))return true;
  const companyId=record.companyId||record.company_id||"";
  const structureId=record.structureId||record.structure_id||"";
  const department=record.department||record.structureName||"";
  if(!user.company_id||companyId!==user.company_id)return false;
- if(user.role==="structure_moderator")return true;
- if(user.role==="quality_assurance"){
+ const assignedRoles=Array.isArray(user.roles)&&user.roles.length?user.roles:[user.role];
+ // Les investigateurs DEVI disposent d’un périmètre de lecture et d’intervention à l’échelle de leur entreprise.
+ if(assignedRoles.includes("devi_investigator")||assignedRoles.includes("devi_lead_investigator"))return true;
+ if(assignedRoles.includes("structure_moderator"))return true;
+ if(assignedRoles.includes("quality_assurance")){
   const allowed=Array.isArray(user.authorized_structure_ids)?user.authorized_structure_ids:[];
   return !!structureId&&allowed.includes(structureId);
  }
