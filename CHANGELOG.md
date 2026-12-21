@@ -1,3 +1,10 @@
+## QUALEXA NETWORK V2.5.0 — profil professionnel CORE
+
+- Ajout de l’écran « Mon profil professionnel » en lecture seule, alimenté par l’identité et l’organisation active fournies par CORE.
+- Affichage des informations principales : compte, fonction, rôles, organisation, secteur, pays et site web lorsqu’ils sont disponibles.
+- Aucune modification locale du compte : les mises à jour d’identité et d’organisation restent du ressort du service central autorisé.
+- Nettoyage des références de formation dans les espaces d’opportunités et la recherche NETWORK ; le catalogue de formation relève de QUALEXA ACADEMIE.
+
 ## QUALEXA NETWORK V2.4.4 — nettoyage de navigation et cohérence fonctionnelle
 
 - Retrait définitif des écrans, routes et services front-end de demandes de devis et de consultations d’experts, conformément au périmètre de navigation retenu.
