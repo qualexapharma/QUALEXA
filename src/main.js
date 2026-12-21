@@ -158,7 +158,7 @@ function renderModuleWorkspace() {
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
     const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : id === "network" ? "Découvrir QUALEXA NETWORK →" : id === "qa-academy" ? "Ouvrir QUALEXA ACADEMIE →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.4.2 · Espace professionnel" : id === "qa-academy" ? "ACADEMIE V1.23.2 · 22 parcours AQ" : "En cours de création";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.4.2 · Espace professionnel" : id === "qa-academy" ? "ACADEMIE V1.24.0 · 22 parcours AQ" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -264,10 +264,10 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.23.2";
+          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.24.0";
           document.head.append(stylesheet);
         }
-        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.23.2");
+        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.24.0");
         mountQaAcademy(workspace, { user });
         workspace.addEventListener("academoe:back", () => {
           workspace.replaceChildren();
@@ -275,7 +275,7 @@ function renderModuleWorkspace() {
         }, { once: true });
       } catch (error) {
         console.error("[QUALEXA ACADEMIE] Échec du chargement du module.", {
-          version: "1.23.2",
+          version: "1.24.0",
           name: error?.name || "Erreur inconnue",
           message: error?.message || String(error),
           stack: error?.stack || null
