@@ -42,9 +42,9 @@ test("les fonctions de signature métier ne sont pas déclarées deux fois", asy
   assert.equal((source.match(/function signBusinessEvent\s*\(/g) || []).length, 1);
 });
 
-test("QUALEXA ACADEMOE V1.3.0 est chargée à la demande et reste isolée du démarrage", async () => {
+test("QUALEXA ACADEMOE V1.4.0 est chargée à la demande et reste isolée du démarrage", async () => {
   const main = await read("../../src/main.js");
   assert.doesNotMatch(main, /^import\s+.*qa-academy-app\.js/m);
-  assert.ok(main.includes('await import("./solutions/qa-academy/qa-academy-app.js?v=1.3.0")'));
+  assert.ok(main.includes('await import("./solutions/qa-academy/qa-academy-app.js?v=1.4.0")'));
   assert.ok(main.includes('hasAccess(user, "qa-academy")'));
 });
