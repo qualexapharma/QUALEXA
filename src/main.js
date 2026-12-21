@@ -402,6 +402,99 @@ function renderModuleWorkspace() {
   });
 }
 
+
+/** Administration centrale CORE V2.3.0 — interface globale, sans stockage local. */
+function setupCoreAdminWorkspace() {
+  const root=document.getElementById("coreAdminView");
+  if(!root||root.dataset.coreAdminV23==="true") return;
+  root.dataset.coreAdminV23="true";
+  const main=root.querySelector(".module-hub-main");
+  if(!main) return;
+  const legacyPage=main.querySelector("#usersPage");
+  if(legacyPage) legacyPage.classList.add("hidden");
+  main.innerHTML=`
+    <div class="core-admin-shell">
+      <div class="core-admin-heading"><div><span class="section-tag">CORE / ADMINISTRATION CENTRALE · V2.3.0</span><h1>Administration QUALEXA</h1><p>Gouvernance centralisée des comptes, organisations, structures et habilitations.</p></div><span class="core-admin-mode" id="coreAdminMode">Vérification de la connexion…</span></div>
+      <div class="core-admin-status" id="coreAdminStatus" role="status" aria-live="polite">Vérification du service d’administration CORE…</div>
+      <nav class="core-admin-tabs" aria-label="Sections d'administration">
+        <button type="button" class="active" data-admin-tab="overview">Vue générale</button>
+        <button type="button" data-admin-tab="accounts">Comptes</button>
+        <button type="button" data-admin-tab="organizations">Organisations</button>
+        <button type="button" data-admin-tab="structures">Structures</button>
+        <button type="button" data-admin-tab="access">Rôles & accès</button>
+        <button type="button" data-admin-tab="audit">Audit</button>
+      </nav>
+      <section class="core-admin-panel" data-admin-panel="overview">
+        <div class="core-admin-kpis"><article><span>Comptes utilisateurs</span><strong id="coreAdminAccountCount">—</strong><small>Comptes CORE</small></article><article><span>Organisations</span><strong id="coreAdminOrgCount">—</strong><small>Référentiel central</small></article><article><span>Structures</span><strong id="coreAdminStructureCount">—</strong><small>Unités organisationnelles</small></article><article><span>Accès modules</span><strong id="coreAdminAccessCount">—</strong><small>Habilitations attribuées</small></article></div>
+        <div class="core-admin-columns"><article class="core-admin-card"><h2>Gouvernance des comptes</h2><p>Créer et administrer une identité QUALEXA unique. Les comptes sont attribués par l’administrateur global ; aucune inscription autonome n’est proposée.</p><button type="button" class="primary" data-admin-tab-link="accounts" disabled>Gérer les comptes</button></article><article class="core-admin-card"><h2>Accès aux solutions</h2><p>Attribuer individuellement les modules autorisés. L’accès à un module ne confère pas automatiquement ses rôles métier.</p><button type="button" class="secondary" data-admin-tab-link="access" disabled>Gérer les habilitations</button></article></div>
+      </section>
+      <section class="core-admin-panel hidden" data-admin-panel="accounts"><div class="core-admin-section-head"><div><h2>Comptes QUALEXA</h2><p>Identité, coordonnées officielles, organisation et statut du compte.</p></div><button type="button" class="primary" id="coreAdminCreateAccount" disabled>+ Créer un compte</button></div><div class="core-admin-filters"><input id="coreAdminAccountSearch" type="search" placeholder="Rechercher un nom, identifiant ou e-mail" disabled><select id="coreAdminAccountStatus" disabled><option value="all">Tous les statuts</option><option value="active">Actifs</option><option value="suspended">Suspendus</option><option value="disabled">Désactivés</option></select></div><div id="coreAdminAccountsTable" class="table-wrap core-admin-table"><p class="muted">Les comptes seront affichés depuis le repository CORE sécurisé.</p></div></section>
+      <section class="core-admin-panel hidden" data-admin-panel="organizations"><div class="core-admin-section-head"><div><h2>Organisations</h2><p>Référentiel des entreprises rattachées à QUALEXA.</p></div><button type="button" class="primary" id="coreAdminCreateOrg" disabled>+ Ajouter une organisation</button></div><div id="coreAdminOrganizationsTable" class="table-wrap core-admin-table"><p class="muted">Les organisations seront chargées depuis CORE.</p></div></section>
+      <section class="core-admin-panel hidden" data-admin-panel="structures"><div class="core-admin-section-head"><div><h2>Structures organisationnelles</h2><p>Services, départements et unités associés à chaque organisation.</p></div><button type="button" class="primary" id="coreAdminCreateStructure" disabled>+ Ajouter une structure</button></div><div id="coreAdminStructuresTable" class="table-wrap core-admin-table"><p class="muted">Sélectionne une organisation après raccordement du service CORE.</p></div></section>
+      <section class="core-admin-panel hidden" data-admin-panel="access"><div class="core-admin-section-head"><div><h2>Rôles et habilitations</h2><p>Un compte peut cumuler plusieurs rôles et accéder à plusieurs solutions.</p></div></div><div class="core-admin-access-grid"><article><h3>Solutions QUALEXA</h3><ul><li>E-Logbook</li><li>DEVI</li><li>CAPA</li><li>RISKI</li><li>CLEAN</li><li>ACADEMIE</li><li>NETWORK</li></ul></article><article><h3>Principes d'attribution</h3><ul><li>Attribution explicite par l’administrateur global.</li><li>Rôles multiples autorisés.</li><li>Les permissions effectives sont vérifiées côté serveur.</li><li>Une fiche NETWORK ne constitue pas un compte.</li></ul></article></div><div id="coreAdminAccessTable" class="table-wrap core-admin-table"><p class="muted">Les habilitations seront consultables depuis CORE.</p></div></section>
+      <section class="core-admin-panel hidden" data-admin-panel="audit"><div class="core-admin-section-head"><div><h2>Journal d’administration</h2><p>Traçabilité des créations, modifications, changements de statut et habilitations.</p></div></div><div id="coreAdminAuditTable" class="table-wrap core-admin-table"><p class="muted">Les événements d’audit seront fournis par le repository serveur.</p></div></section>
+      <div class="core-admin-footer"><span>QUALEXA CORE · Source de vérité des identités et habilitations</span><button type="button" class="secondary" id="coreAdminRefresh" disabled>Actualiser les données</button></div>
+    </div>`;
+  const tabs=[...main.querySelectorAll("[data-admin-tab]")];
+  function selectTab(name){
+    tabs.forEach(b=>b.classList.toggle("active",b.dataset.adminTab===name));
+    main.querySelectorAll("[data-admin-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.adminPanel!==name));
+  }
+  tabs.forEach(b=>b.addEventListener("click",()=>selectTab(b.dataset.adminTab)));
+  main.querySelectorAll("[data-admin-tab-link]").forEach(b=>b.addEventListener("click",()=>selectTab(b.dataset.adminTabLink)));
+  const status=main.querySelector("#coreAdminStatus"),mode=main.querySelector("#coreAdminMode");
+  const context=()=>window.QUALEXA_CORE_CONTEXT?.()||null;
+  const roles=()=>{const u=context()?.user;return Array.isArray(u?.roles)?u.roles:[u?.role].filter(Boolean);};
+  const admin=()=>!!context()?.user?.id&&roles().includes("global_admin");
+  function setUnavailable(message){
+    status.className="core-admin-status warning";status.textContent=message;
+    mode.textContent="Service non raccordé";
+    main.querySelectorAll("button:disabled,input:disabled,select:disabled").forEach(el=>{el.setAttribute("aria-disabled","true");});
+  }
+  function tableRows(container,headers,rows){
+    const table=document.createElement("table");const thead=document.createElement("thead"),tr=document.createElement("tr");
+    headers.forEach(label=>{const th=document.createElement("th");th.textContent=label;tr.append(th);});thead.append(tr);
+    const tbody=document.createElement("tbody");
+    rows.forEach(row=>{const line=document.createElement("tr");row.forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"—");line.append(td);});tbody.append(line);});
+    table.append(thead,tbody);container.replaceChildren(table);
+  }
+  async function loadDashboard(){
+    if(!admin()){setUnavailable("Accès refusé : cette interface est réservée au rôle global_admin attribué par QUALEXA CORE.");return;}
+    const repository=window.QUALEXA_CORE_ADMIN_REPOSITORY;
+    if(!repository){setUnavailable("Le compte administrateur est reconnu dans le contexte de développement, mais le repository serveur d’administration CORE n’est pas raccordé. Les données et actions restent désactivées ; aucune donnée locale n’est utilisée.");return;}
+    try{
+      const api=window.QUALEXA_CORE_ADMIN_FACTORY?.createCoreAdminServices({repository,getContext:context});
+      if(!api)throw new Error("CORE_ADMIN_FACTORY_UNAVAILABLE");
+      const [accounts,organizations,roles]=await Promise.all([api.accounts.list({}, {page:1,pageSize:1}),api.organizations.list({page:1,pageSize:1}),api.roles.list()]);
+      const count=x=>Number(x?.total??x?.count??0);
+      main.querySelector("#coreAdminAccountCount").textContent=count(accounts);
+      main.querySelector("#coreAdminOrgCount").textContent=count(organizations);
+      main.querySelector("#coreAdminStructureCount").textContent="—";
+      main.querySelector("#coreAdminAccessCount").textContent="—";
+      mode.textContent="CORE connecté";
+      status.className="core-admin-status success";status.textContent="Repository CORE raccordé. Les listes détaillées et formulaires doivent être chargés via les services sécurisés.";
+      // L’activation des écritures attend le raccordement des formulaires dédiés et de leur validation serveur.
+      main.querySelector("#coreAdminRefresh").disabled=false;
+      main.querySelector("#coreAdminRefresh").onclick=()=>loadDashboard();
+      void roles;
+    }catch(error){setUnavailable("Le service d’administration CORE a refusé la requête ou n’a pas pu charger les données. Vérifie la session et le repository serveur.");console.error("[CORE ADMIN] Dashboard load failed",error);}
+  }
+  main.querySelector("#coreAdminRefresh").addEventListener("click",loadDashboard);
+  root.querySelector("#coreAdminBackBtn")?.addEventListener("click",()=>{
+    root.classList.add("hidden");document.getElementById("moduleView")?.classList.remove("hidden");
+  });
+  root.querySelector("#coreAdminLogoutBtn")?.addEventListener("click",()=>document.getElementById("moduleLogoutBtn")?.click());
+  window.QUALEXA_CORE_ADMIN=Object.freeze({open(){
+    if(!admin()){setUnavailable("Accès refusé : seul l’administrateur global peut ouvrir cette interface.");return false;}
+    document.getElementById("landingView")?.classList.add("hidden");
+    document.getElementById("loginView")?.classList.add("hidden");
+    document.getElementById("moduleView")?.classList.add("hidden");
+    document.getElementById("appView")?.classList.add("hidden");
+    root.classList.remove("hidden");selectTab("overview");loadDashboard();return true;
+  }});
+  setUnavailable("Le service d’administration CORE n’est pas encore raccordé.");
+}
+
 /** Espace personnel central CORE V2.2.0 — aucune persistance locale de substitution. */
 function setupCoreAccountDialog() {
  const dialog=document.getElementById("coreAccountDialog"),form=document.getElementById("coreAccountForm");
@@ -429,6 +522,7 @@ function setupCoreAccountDialog() {
 export async function startQualexa() {
   setupSolutionOverviewModal();
   setupCoreAccountDialog();
+  setupCoreAdminWorkspace();
   if (window.__QUALEXA_LEGACY_RUNTIME_STARTED__) return;
   window.__QUALEXA_LEGACY_RUNTIME_STARTED__ = true;
   try {
@@ -436,6 +530,8 @@ export async function startQualexa() {
     // accessible depuis le portail même si un composant legacy échoue ensuite.
     renderModuleWorkspace();
     await loadLegacyRuntime();
+    // Le tableau CORE V2.3 remplace l'écran d'administration local historique.
+    setupCoreAdminWorkspace();
     // Contrôle d'accès E-Logbook à chaque ouverture depuis le portail.
     const legacyEnterElogbook = window.enterElogbook;
     if (typeof legacyEnterElogbook === "function" && !legacyEnterElogbook.__moduleAccessGuard) {
