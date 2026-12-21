@@ -5,15 +5,17 @@
 export function createPermissionService({ getDatabase, getCurrentUser, getMode = () => "local" }) {
   const db = () => getDatabase();
   const user = () => getCurrentUser();
-  const isAdmin = () => user()?.role === "global_admin" || (getMode() === "local" && user()?.id === "local-admin");
-  const isQA = () => user()?.role === "quality_assurance";
-  const isVerifier = () => user()?.role === "structure_verifier";
-  const isModerator = () => user()?.role === "structure_moderator" && !!user()?.company_id;
-  const isCollaborator = () => user()?.role === "collaborator";
+  // Compatibilité : les anciens comptes n’ont qu’un rôle principal ; les nouveaux peuvent en cumuler plusieurs.
+  const hasRole = role => Array.isArray(user()?.roles) ? user().roles.includes(role) : user()?.role === role;
+  const isAdmin = () => hasRole("global_admin") || (getMode() === "local" && user()?.id === "local-admin");
+  const isQA = () => hasRole("quality_assurance");
+  const isVerifier = () => hasRole("structure_verifier");
+  const isModerator = () => hasRole("structure_moderator") && !!user()?.company_id;
+  const isCollaborator = () => hasRole("collaborator");
   const companyName = id => id === "*" ? "Toutes les entreprises" : (db().companies.find(company => company.id === id)?.name || "Entreprise par défaut");
   const sameCompany = object => isAdmin() || object?.company_id === user()?.company_id;
   const canManageUsers = () => isAdmin() || isModerator();
-  const canManageScopedUser = target => isAdmin() || (isModerator() && target.company_id === user().company_id && !["global_admin", "structure_moderator"].includes(target.role));
+  const canManageScopedUser = target => isAdmin() || (isModerator() && target.company_id === user().company_id && !["global_admin", "structure_moderator"].includes((Array.isArray(target.roles)?target.roles:[target.role]).some(role => ["global_admin","structure_moderator"].includes(role))));
 
   function qaCanAccessStructure(structureId, department, companyId) {
     if (!isQA() || companyId !== user()?.company_id) return false;
@@ -54,7 +56,7 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
   );
 
   function canVerifyStructure(entry) {
-    return !!entry && user()?.role === "structure_verifier" && sameCompany(entry) &&
+    return !!entry && hasRole("structure_verifier") && sameCompany(entry) &&
       user().company_id === entry.company_id &&
       ((user().structure_id && entry.structure_id)
         ? user().structure_id === entry.structure_id
@@ -70,11 +72,11 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
     return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
-  const roleLabel = target => target.role === "global_admin" ? "Administrateur global" :
+  const roleLabel = target => (Array.isArray(target.roles)&&target.roles.length>1 ? target.roles : [target.role]).map(role => role === "global_admin" ? "Administrateur global" :
     target.role === "quality_assurance" ? "Assurance qualité – Vérificateur AQ" :
     target.role === "structure_moderator" ? `Modérateur entreprise – ${companyName(target.company_id)}` :
     target.role === "structure_verifier" ? `Vérificateur – ${target.department} – ${companyName(target.company_id)}` :
-    `Collaborateur – ${target.department} – ${companyName(target.company_id)}`;
+    `Collaborateur – ${target.department} – ${companyName(target.company_id)}`).join(" + ");
 
   return {
     isAdmin, isQA, isVerifier, isModerator, isCollaborator, companyName, sameCompany,
