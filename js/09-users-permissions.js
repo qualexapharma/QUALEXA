@@ -108,6 +108,14 @@ function migrateEntryStructureIds(){
   const canSeeEntry = entry => permissionService
     ? permissionService.canSeeEntry(entry)
     : !!entry && !entry.deleted && sameCompany(entry) && canSeeDepartment(entry.department || entry.equipment?.department, entry.company_id, entry.structure_id || entry.equipment?.structure_id);
+  // Pont de lecture strict : la visibilité E-Logbook reste décidée par CORE.
+  if (typeof window.QUALEXA_ELOGBOOK_DEVI_FACTORY?.createElogbookDeviBridge === "function") {
+    window.QUALEXA_ELOGBOOK_DEVI = window.QUALEXA_ELOGBOOK_DEVI_FACTORY.createElogbookDeviBridge({
+      getDatabase: () => db,
+      getCurrentUser: () => currentUser,
+      canSeeEntry
+    });
+  }
   const canVerifyStructure = entry => permissionService
     ? permissionService.canVerifyStructure(entry)
     : !!entry && currentUser?.role === "structure_verifier" && sameCompany(entry) && currentUser.company_id === entry.company_id &&
