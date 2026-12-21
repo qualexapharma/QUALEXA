@@ -14,3 +14,14 @@
 
 /* QUALEXA ACADEMOE V1.1.0 — administration des évaluations et états pédagogiques. */
 .qxa-admin-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.qxa-admin-list article button{margin:3px}.qxa-admin-form select,.qxa-admin-form input,.qxa-admin-form textarea{max-width:100%}.qxa-quiz-result{font-weight:700;color:#176c68}
+
+/* QUALEXA ACADEMOE V1.2.0 — structure des cours et ressources pédagogiques. */
+.qxa-chapter{margin:22px 0 28px;border:1px solid var(--qxa-line,#dce4ed);border-radius:16px;padding:18px;background:var(--qxa-surface,#fff)}
+.qxa-chapter>header{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--qxa-line,#dce4ed)}
+.qxa-chapter>header span,.qxa-subchapter{display:block;color:var(--qxa-muted,#63748a);font-size:.72rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.qxa-chapter>header h3{margin:5px 0 0;font-size:1.12rem}
+.qxa-resource-field{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:1px solid var(--qxa-line,#dce4ed);border-radius:12px;padding:16px}
+.qxa-resource-field legend{font-weight:750;padding:0 6px}.qxa-resource-field small{grid-column:1/-1;color:var(--qxa-muted,#63748a)}
+.qxa-resource-link{display:inline-flex;margin:8px 8px 0 0;padding:7px 10px;border-radius:8px;background:#eef4fa;color:#174a75;text-decoration:none;font-size:.82rem;font-weight:700}
+.qxa-resource-link:hover{text-decoration:underline}.qxa-lesson>div{min-width:0;flex:1}
+@media(max-width:680px){.qxa-resource-field{grid-template-columns:1fr}.qxa-chapter{padding:12px}}
