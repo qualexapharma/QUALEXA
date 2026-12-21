@@ -1,3 +1,8 @@
+## V1.21.0 (prototype local)
+- Ajout d'une icône de notes sous chaque leçon et d'une fenêtre flottante pour consulter, ajouter une note et répondre à une note existante.
+- Préparation de l'évolution de contact apprenant-apprenant via QUALEXA CORE ; la messagerie CORE n'est pas encore intégrée.
+- Limite explicite : les notes de cette version sont stockées localement dans le navigateur et ne sont pas partagées entre comptes ou appareils. Le partage réel nécessite un service serveur CORE avec contrôle d'accès.
+
 ## V1.20.0 (proposée)
 - Parcours métiers : lecture formation par formation avec précédente / suivante.
 
