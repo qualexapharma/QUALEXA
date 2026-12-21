@@ -1,3 +1,12 @@
+## QUALEXA ACADEMIE V1.7.0 — parcours spécialisés et pédagogie interactive
+
+- Ajout de sept parcours spécialisés (15 à 21) : gestion des risques ICH Q9(R1), qualification des équipements/utilités, validation du nettoyage, audits internes, réclamations et rappels, revue qualité produit et gestion des fournisseurs.
+- Catalogue porté à 21 parcours, 105 leçons et 84 questions d'évaluation.
+- Études de cas rendues interactives : réponses structurées par tâche, sauvegarde locale par apprenant et parcours, affichage volontaire des repères de correction.
+- Références des nouveaux parcours limitées à des organismes officiels (ICH, OMS, Commission européenne, FDA et PIC/S).
+- La pédagogie s'inspire de formats publics de formation professionnelle (positionnement, séquences, cas pratiques et évaluation), sans reprendre les contenus propriétaires de CEFIRA.
+- Les réponses aux cas et la progression restent locales au navigateur en développement ; aucune certification ni validation réglementaire n'est délivrée.
+
 ## QUALEXA ACADEMIE V1.6.0 — ajout de sept formations professionnelles
 
 - Ajout du parcours 08 : Bonnes pratiques de distribution et GDP.
