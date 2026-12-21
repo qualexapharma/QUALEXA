@@ -1,3 +1,11 @@
+## QUALEXA CORE — Administration centrale V1.0.0
+- Ajout du service métier central pour la gestion des comptes, organisations, structures, rôles, habilitations de modules et consultation de l'audit.
+- Seul le rôle CORE `global_admin` peut appeler les opérations d'administration ; l'identité de l'acteur est dérivée du contexte CORE.
+- Validation stricte des rôles et modules autorisés, pagination bornée, justification obligatoire des changements de statut et protection contre l'auto-désactivation.
+- Création des comptes sans mot de passe en clair : l'infrastructure devra fournir un parcours sécurisé d'invitation/activation.
+- Ajout de tests unitaires couvrant les refus d'accès, les entrées invalides et les règles de gouvernance.
+- Contrat documenté ; aucun repository serveur d'administration n'est encore raccordé. Le tableau historique reste local au runtime de développement et n'est pas la source de vérité CORE.
+
 ## QUALEXA CORE V2.2.0 — espace personnel central
 - Ajout d'un accès « Mon compte » depuis le hub QUALEXA et l'espace E-Logbook.
 - Fenêtre centrale de personnalisation des coordonnées et préférences autorisées ; identité, organisations, statut, rôles et habilitations restent administrés par l'administrateur global.
