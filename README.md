@@ -80,7 +80,14 @@ Les pièces jointes sont stockées localement dans IndexedDB ; les anciennes pi�
 
 Le chantier reste limité au développement local sur Local-dev. Neon, Vercel, les services externes d'identité et tout déploiement restent hors périmètre.
 
-### QUALEXA ACADEMOE V1.3.0
+### QUALEXA ACADEMOE V1.4.0
+- Sept parcours spécialisés d’Assurance Qualité pharmaceutique.
+- Cinq leçons structurées et quatre questions d’évaluation par parcours.
+- Objectifs, compétences visées, prérequis, cas pratiques et références externes.
+- Migration locale non destructive du catalogue existant.
+- Contenus et progression toujours locaux en développement ; pas de certification ni de validation GMP revendiquée.
+
+## QUALEXA ACADEMOE V1.4.0
 
 - Seuil de réussite configurable par parcours (50 à 100 %, valeur par défaut 70 %).
 - Résultats d'évaluation avec score, seuil, réussite/non-réussite et historique local.
