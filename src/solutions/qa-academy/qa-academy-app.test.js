@@ -173,18 +173,18 @@ test("le bilan apprenant agrège les leçons et la dernière évaluation", () =>
 });
 
 
-test("le catalogue V1.6.0 expose les quatorze parcours AQ complets", () => {
+test("le catalogue V1.7.0 expose les vingt-et-un parcours AQ complets", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-v14" });
   const courses = store.listCourses();
   const academyCourses = courses.filter(course => course.id.startsWith("academoe-aq-"));
-  assert.equal(academyCourses.length, 14);
+  assert.equal(academyCourses.length, 21);
   assert.ok(academyCourses.every(course => course.lessons.length >= 5));
   assert.ok(academyCourses.every(course => course.quiz.length >= 4));
   assert.ok(academyCourses.every(course => course.references.length >= 3));
   assert.ok(academyCourses.every(course => course.caseStudy?.tasks?.length >= 3));
 });
 
-test("la migration du catalogue ajoute les quatorze parcours sans écraser les cours existants", () => {
+test("la migration du catalogue ajoute les vingt-et-un parcours sans écraser les cours existants", () => {
   const storage = memoryStorage();
   storage.setItem("qualexa.academoe.catalog.local.v1", JSON.stringify([
     { id: "custom-local-course", title: "Cours personnalisé", status: "published", lessons: [], quiz: [] },
@@ -194,7 +194,7 @@ test("la migration du catalogue ajoute les quatorze parcours sans écraser les c
   const courses = store.listCourses({ includeDrafts: true });
   assert.ok(courses.some(course => course.id === "custom-local-course"));
   assert.equal(courses.find(course => course.id === "qa-smq-001").title, "Cours existant modifié");
-  assert.equal(courses.filter(course => course.id.startsWith("academoe-aq-")).length, 14);
+  assert.equal(courses.filter(course => course.id.startsWith("academoe-aq-")).length, 21);
 });
 
 test("les métadonnées pédagogiques des parcours sont conservées", () => {
@@ -245,3 +245,23 @@ test("les sept nouveaux parcours AQ (08 à 14) sont complets et possèdent des i
   assert.ok(added.every(course => course.lessons.length === 5 && course.quiz.length === 4));
   assert.ok(added.every(course => course.references.length >= 3 && course.caseStudy.tasks.length >= 4));
 });
+test("les sept parcours spécialisés V1.7.0 sont complets et référencés", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-v17" });
+  const added = ["15","16","17","18","19","20","21"].map(n => store.getCourse("academoe-aq-" + n));
+  assert.ok(added.every(Boolean));
+  assert.ok(added.every(course => course.lessons.length === 5 && course.quiz.length === 4));
+  assert.ok(added.every(course => course.references.length >= 4));
+  assert.ok(added.every(course => course.caseStudy.tasks.length >= 4));
+  assert.ok(added.every(course => course.references.every(ref => /^https:\/\//.test(ref.url))));
+});
+
+test("les réponses aux études de cas sont sauvegardées séparément par apprenant et parcours", () => {
+  const storage = memoryStorage();
+  const learnerA = createAcademyStore({ storage, userId: "learner-a" });
+  learnerA.saveCourseCaseResponse("academoe-aq-15", { answer0: "Évaluer le danger", answer1: "Préserver les données" });
+  assert.equal(learnerA.getCourseCaseResponse("academoe-aq-15").answers.answer0, "Évaluer le danger");
+  assert.deepEqual(learnerA.getCourseCaseResponse("academoe-aq-16"), {});
+  const learnerB = createAcademyStore({ storage, userId: "learner-b" });
+  assert.deepEqual(learnerB.getCourseCaseResponse("academoe-aq-15"), {});
+});
+
