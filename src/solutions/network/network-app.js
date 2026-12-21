@@ -1220,9 +1220,6 @@ export function mountNetwork(container) {
     }
   });
 
-  shell.querySelector(".qxn-back").addEventListener("click", () => {
-    container.dispatchEvent(new CustomEvent("network:back", { bubbles: true }));
-  });
 
   renderNavigation();
   navigate("dashboard");
