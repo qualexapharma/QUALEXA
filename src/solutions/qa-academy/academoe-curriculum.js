@@ -1,6 +1,6 @@
 /**
  * QUALEXA ACADEMOE — catalogue pédagogique AQ pharmaceutique.
- * Version du contenu : 1.6.0
+ * Version du contenu : 1.7.0
  * Les contenus sont des supports de formation et doivent être adaptés
  * aux textes applicables, aux procédures approuvées et au contexte du site.
  */
@@ -375,4 +375,5 @@ export const ACADEMOE_CURRICULUM = Object.freeze([
       question("Un KPI utile doit avoir :",["Une formule, une source, un propriétaire et une fréquence","Un nom attractif uniquement","Aucune règle de calcul"],0)
     ]
   }
+  ...ACADEMIE_ADVANCED_CURRICULUM
 ]);
