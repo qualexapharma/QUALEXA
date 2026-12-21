@@ -12,10 +12,13 @@ export function buildProductIndex(deviations = []) {
     const key = companyId + "::" + normalize(name);
     let product = products.get(key);
     if (!product) {
-      product = { companyId, name, normalizedName: normalize(name), deviationIds: new Set(), lots: new Set() };
+      product = { companyId, name, normalizedName: normalize(name), deviationIds: new Set(), eventIds: new Set(), lots: new Set() };
       products.set(key, product);
     }
-    if (deviation.id) product.deviationIds.add(deviation.id);
+    if (deviation.id) {
+      if (deviation.sourceType === "event") product.eventIds.add(deviation.id);
+      else product.deviationIds.add(deviation.id);
+    }
     for (const lot of splitLots(deviation.lots)) product.lots.add(lot);
   }
   return [...products.values()].map(product => ({
@@ -23,6 +26,7 @@ export function buildProductIndex(deviations = []) {
     name: product.name,
     normalizedName: product.normalizedName,
     deviationIds: [...product.deviationIds],
+    eventIds: [...product.eventIds],
     lots: [...product.lots]
   })).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
