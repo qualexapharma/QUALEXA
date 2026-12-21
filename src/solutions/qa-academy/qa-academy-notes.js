@@ -48,7 +48,7 @@ export function mountLessonNotes(container, { courseId, lessonId, user }) {
       '<div class="qxa-discussion-toolbar"><label>Afficher<select data-discussion-filter><option value="all">Tous les échanges</option><option value="idea">Idées</option><option value="question">Questions</option><option value="experience">Expériences</option><option value="resource">Ressources</option></select></label><span data-discussion-count aria-live="polite"></span></div>' +
       '<div class="qxa-notes-list" data-discussion-list></div>' +
       '<form class="qxa-note-compose" data-note-compose><h4>Proposer une contribution</h4><label>Type de contribution<select name="type" required><option value="idea">💡 Partager une idée</option><option value="question">❓ Poser une question</option><option value="experience">🧪 Partager une expérience</option><option value="resource">📚 Proposer une ressource</option></select></label><label>Ton message<textarea name="body" rows="4" maxlength="3000" required placeholder="Que souhaites-tu partager avec les autres apprenants ?"></textarea></label><button type="submit" class="qxa-primary">Publier dans les échanges</button><p class="qxa-discussion-status" aria-live="polite"></p></form>' +
-      '<p class="qxa-discussion-footer">Respecte les autres participants : pas de données personnelles, confidentielles ou sensibles pour l'entreprise.</p>';
+      '<p class="qxa-discussion-footer">Respecte les autres participants : pas de données personnelles, confidentielles ou sensibles pour les organisations.</p>';
     const list = panel.querySelector("[data-discussion-list]");
     const render = () => {
       const filter = panel.querySelector("[data-discussion-filter]").value;
