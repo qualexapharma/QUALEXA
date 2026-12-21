@@ -165,7 +165,7 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.3.0";
+          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.4.0";
           document.head.append(stylesheet);
         }
         const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.4.0");
