@@ -1,3 +1,10 @@
+## QUALEXA CORE V2.1.0 — compte attribué et espace personnel
+- Seul l'administrateur global crée, attribue, active, suspend et désactive les comptes ; aucune inscription autonome depuis le portail ou les modules.
+- Définition d'un espace central « Mon compte » permettant la personnalisation d'une liste blanche d'informations personnelles.
+- Identité officielle, e-mail de connexion, statut, organisations, rôles et habilitations restent administrés par CORE.
+- Le service de profil accepte téléphone, LinkedIn, titre professionnel, biographie, visibilité, langue et fuseau horaire ; nom et prénom ne sont pas modifiables par cette API.
+- Contrat métier/documentaire uniquement : le service reste inactif tant que l'infrastructure serveur authentifiée et le repository CORE ne sont pas raccordés.
+
 ## QUALEXA NETWORK V2.7.0 — séparation du compte central et des modules
 - Retrait de « Mon profil » et « Messagerie » de la navigation et des écrans NETWORK : ces fonctions relèvent exclusivement de QUALEXA CORE.
 - NETWORK ne constitue pas un compte : les personnes référencées dans ses annuaires et activités sont des fiches métier, sans création d'identité ni attribution automatique d'accès.
