@@ -562,10 +562,6 @@ function declaration(host,root){
  '<label class="dv-block-label dv-compact-description">Description de l’incident *<textarea name="description" rows="3" minlength="10" required placeholder="Décris brièvement les faits constatés.">'+val("description")+'</textarea></label></div>'+
  '<div class="dv-deviation-fields" id="dv-deviation-fields" hidden>'+
  '<div class="dv-accordion-toolbar"><span>Rubriques de la déclaration</span><div><button type="button" class="dv-btn dv-btn-secondary" data-accordion-expand>Développer tout</button><button type="button" class="dv-btn dv-btn-secondary" data-accordion-collapse>Réduire tout</button></div></div>'+
- '<button type="button" class="dv-declaration-tab active" role="tab" aria-selected="true" data-declaration-tab="identity"><span class="dv-tab-number">01</span><span class="dv-tab-label">Identification</span><small class="dv-tab-status" data-tab-state>À compléter</small></button>'+
- '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="description"><span class="dv-tab-number">02</span><span class="dv-tab-label">Description</span><small class="dv-tab-status" data-tab-state>À compléter</small></button>'+
- '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="complement"><span class="dv-tab-number">03</span><span class="dv-tab-label">Compléments</span><small class="dv-tab-status" data-tab-state>Facultatif</small></button>'+
- '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="attachments"><span class="dv-tab-number">04</span><span class="dv-tab-label">Justificatifs</span><small class="dv-tab-status" data-tab-state>Facultatif</small></button></div>'+
  '<section class="dv-declaration-panel is-open active" data-declaration-panel="identity">'+
  '<button type="button" class="dv-accordion-heading" data-accordion-toggle="identity" aria-expanded="true"><span class="dv-tab-number">01</span><span><b>Identification et circonstances</b><small>Contexte, moment et périmètre de la déviation</small></span><small class="dv-accordion-state" data-tab-state>À compléter</small><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
  '<div class="dv-form-grid"><label>Date et heure de détection *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'" required></label>'+
@@ -630,9 +626,13 @@ function declaration(host,root){
  const persistDraft=()=>{const data=values();localStorage.setItem(draftKey,JSON.stringify({...data,savedAt:new Date().toISOString()}));$("#dv-draft-status",host).textContent="Brouillon enregistré · "+new Date().toLocaleTimeString()};
 
  form.addEventListener("input",()=>{persistDraft();if(form.elements.orientation.value==="deviation")tabStatus()});form.addEventListener("change",()=>{toggleOrientation();persistDraft();updateFiles();if(form.elements.orientation.value==="deviation")tabStatus()});
- deviationFields.querySelectorAll("[data-accordion-toggle]").forEach(trigger=>trigger.onclick=()=>{const panel=trigger.closest("[data-declaration-panel]");setPanelOpen(panel,!panel.classList.contains("is-open"))});
- deviationFields.querySelector("[data-accordion-expand]").onclick=expandAll;
- deviationFields.querySelector("[data-accordion-collapse]").onclick=collapseAll;
+ // Délégation d'événements : les commandes restent actives même si le contenu du formulaire est réaffiché.
+ deviationFields.addEventListener("click",event=>{
+  const trigger=event.target.closest("[data-accordion-toggle]");
+  if(trigger&&deviationFields.contains(trigger)){const panel=trigger.closest("[data-declaration-panel]");setPanelOpen(panel,!panel.classList.contains("is-open"));return}
+  if(event.target.closest("[data-accordion-expand]")){expandAll();return}
+  if(event.target.closest("[data-accordion-collapse]")){collapseAll()}
+ });
  $("#dv-save-draft",host).onclick=()=>{persistDraft();alert("Brouillon enregistré dans ce navigateur.")};
  fileInputs.forEach(input=>input.addEventListener("change",updateFiles));updateFiles();toggleOrientation();
  form.onsubmit=ev=>{
