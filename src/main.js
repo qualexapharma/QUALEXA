@@ -389,7 +389,7 @@ function renderModuleWorkspace() {
           document.head.append(stylesheet);
         }
         // Q-NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
-        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.6.0");
+        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.7.0");
         mountNetwork(workspace);
         workspace.addEventListener("network:back", () => {
           workspace.replaceChildren();
