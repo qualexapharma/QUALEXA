@@ -568,11 +568,7 @@ function declaration(host,root){
  '<label>Source de la déviation *<select name="deviationSource" required><option value="">Sélectionner une source</option>'+deviationSources.map(x=>'<option value="'+esc(x)+'"'+(draft.deviationSource===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
  '<label>Type de déviation<select name="type">'+deviationTypes.map(x=>'<option value="'+esc(x)+'"'+(draft.type===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
  '<label>Étape du processus concernée<input name="processStep" value="'+val("processStep")+'" placeholder="Fabrication, conditionnement, contrôle…"></label>'+
- '<label>Produit / matière / équipement<input name="designation" value="'+val("designation")+'" placeholder="Désignation concernée"></label>'+
- '<label>Numéro(s) de lot<input name="lots" value="'+val("lots")+'" placeholder="Référence(s) de lot"></label>'+
- '<label>Élément / équipement concerné<input name="affectedElement" value="'+val("affectedElement")+'" placeholder="Code équipement, document…"></label>'+
- '<label>Quantité potentiellement impactée<input name="impactedQuantity" type="number" min="0" step="any" value="'+val("impactedQuantity")+'"></label>'+
- '<label>Unité<select name="impactedUnit">'+["","unités","kg","g","mg","L","mL","lots","autre"].map(x=>'<option value="'+x+'"'+(draft.impactedUnit===x?' selected':'')+'>'+ (x||"Sélectionner") +'</option>').join("")+'</select></label></div></section>'+
+ '</div></section>'+
  '<section class="dv-declaration-panel" data-declaration-panel="description">'+
  '<button type="button" class="dv-accordion-heading" data-accordion-toggle="description" aria-expanded="false"><span class="dv-tab-number">02</span><span><b>Description de la déviation</b><small>Décrire les faits de manière objective, sans conclure sur les causes</small></span><small class="dv-accordion-state" data-tab-state>À compléter</small><span class="dv-accordion-chevron" aria-hidden="true">⌄</span></button>'+
  '<label class="dv-block-label">Description factuelle de l’écart constaté *<textarea name="description" rows="5" minlength="10" required placeholder="Que s’est-il passé ? Où ? Quand ? Dans quelles circonstances ?">'+val("description")+'</textarea></label>'+
@@ -611,7 +607,7 @@ function declaration(host,root){
    tab.setAttribute("aria-label",(tab.querySelector("b")?.textContent||"Rubrique")+" : "+(required.length?(missing.length?missing.length+" champ(s) obligatoire(s) manquant(s)":"champs obligatoires renseignés"):"aucun champ obligatoire"));
   });
  };
- const firstIncompleteTab=()=>[...deviationFields.querySelectorAll("[data-declaration-tab]")].find(tab=>{
+ const firstIncompleteTab=()=>[...deviationFields.querySelectorAll("[data-accordion-toggle]")].find(tab=>{
   const panel=tab.closest("[data-declaration-panel]");
   return [...(panel?.querySelectorAll("[required]")||[])].some(field=>!String(field.value||"").trim()||(field.minLength>0&&String(field.value||"").trim().length<field.minLength));
  });
@@ -620,7 +616,7 @@ function declaration(host,root){
  const setTab=(key)=>{const panel=deviationFields.querySelector('[data-declaration-panel="'+key+'"]');setPanelOpen(panel,true);panel?.scrollIntoView({behavior:"smooth",block:"nearest"});tabStatus()};
  const expandAll=()=>deviationFields.querySelectorAll("[data-declaration-panel]").forEach(panel=>setPanelOpen(panel,true));
  const collapseAll=()=>deviationFields.querySelectorAll("[data-declaration-panel]").forEach(panel=>setPanelOpen(panel,false));
- const toggleOrientation=()=>{const deviation=form.elements.orientation.value==="deviation";deviationFields.hidden=!deviation;incidentFields.hidden=deviation;incidentAttachments.hidden=deviation;for(const el of form.elements){if(el.name&&el.name!=="orientation"&&el.type!=="file"&&el.type!=="hidden")el.disabled=deviation?!!el.closest("#dv-incident-fields, #dv-incident-attachments"):!!el.closest("#dv-deviation-fields");}if(deviation)setTab("identity")};
+ const toggleOrientation=()=>{const deviation=form.elements.orientation.value==="deviation";const wasHidden=deviationFields.hidden;deviationFields.hidden=!deviation;incidentFields.hidden=deviation;incidentAttachments.hidden=deviation;for(const el of form.elements){if(el.name&&el.name!=="orientation"&&el.type!=="file"&&el.type!=="hidden")el.disabled=deviation?!!el.closest("#dv-incident-fields, #dv-incident-attachments"):!!el.closest("#dv-deviation-fields");}if(deviation&&wasHidden)setTab("identity")};
  const values=()=>{const data={};for(const [k,v] of new FormData(form).entries())if(k!=="files")data[k]=v;return data;};
  const updateFiles=()=>{const files=fileInputs.flatMap(input=>[...input.files]);const markup=files.length?files.map(f=>'<span class="dv-file-chip">'+esc(f.name)+' · '+Math.ceil(f.size/1024)+' Ko</span>').join(""):'<span class="dv-muted">Aucun fichier sélectionné.</span>';if(fileList)fileList.innerHTML=markup;if(incidentFileList)incidentFileList.innerHTML=markup;};
  const persistDraft=()=>{const data=values();localStorage.setItem(draftKey,JSON.stringify({...data,savedAt:new Date().toISOString()}));$("#dv-draft-status",host).textContent="Brouillon enregistré · "+new Date().toLocaleTimeString()};
@@ -1121,7 +1117,7 @@ export function mountDevi(root){
   root.querySelector("[data-back]").onclick=()=>{root.classList.add("hidden");root.dispatchEvent(new CustomEvent("devi:back",{bubbles:true}))};
   return;
  }
- const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("./devi.css",import.meta.url).href;document.head.append(link);
+ const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("./devi.css?v=1.38",import.meta.url).href;document.head.append(link);
  root.classList.remove("hidden");root.innerHTML='<div class="dv-app"><header class="dv-header"><div><span class="dv-kicker">QUALEXA / QUALITY MANAGEMENT</span><h1>DEVI <small>Deviation Management</small></h1></div><div class="dv-header-right"><span class="dv-local">● ENVIRONNEMENT LOCAL</span><button class="dv-btn dv-btn-light" data-back>← Espace QUALEXA</button></div></header><nav class="dv-nav"><button class="active" data-page="dashboard">Vue générale</button><button data-page="declare">Déclarer un événement</button><button data-page="events">Événements</button><button data-page="incidents">Incidents AQ</button><button data-page="deviations">Déviations</button><button data-page="investigations">Investigations</button><button data-page="actions">Actions</button><button data-page="capa">Suivi des CAPA</button><button data-page="my-deviations">Mes déviations</button><button data-page="my-tasks">Mes actions</button><button data-page="settings">Configuration AQ</button></nav><main class="dv-main" id="dv-content"></main><footer class="dv-footer">Prototype fonctionnel local · Données conservées dans ce navigateur · Non validé pour usage GMP</footer></div>';
  root.querySelector("[data-back]").onclick=()=>{root.classList.add("hidden");root.dispatchEvent(new CustomEvent("devi:back",{bubbles:true}))};
  root.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>nav(root,b.dataset.page));updateNavIndicators(root);render(root,"dashboard");
