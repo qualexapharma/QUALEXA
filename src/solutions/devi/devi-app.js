@@ -44,7 +44,11 @@ function normalizeLocalDatabase(value){
   containment:Array.isArray(d?.containment)?d.containment:[],
   approvals:Array.isArray(d?.approvals)?{}:(d?.approvals&&typeof d.approvals==="object"?d.approvals:{}),
   approvalHistory:d?.approvalHistory&&typeof d.approvalHistory==="object"?d.approvalHistory:{},
-  history:Array.isArray(d?.history)?d.history:[]
+  history:Array.isArray(d?.history)?d.history:[],
+  notes:Array.isArray(d?.notes)?d.notes:[],
+  // Migration des dossiers historiques : le déclarant devient responsable par défaut.
+  responsibleUserId:d?.responsibleUserId||d?.reporterId||d?.declarantId||"",
+  responsibleName:d?.responsibleName||d?.reporter||""
  }));
  data.products=buildProductIndex([...data.events.map(event=>({...event,sourceType:"event"})),...data.deviations.map(deviation=>({...deviation,sourceType:"deviation"}))]);
  if(!data.grid||!data.grid.scales||!Array.isArray(data.grid.thresholds))data.grid=base.grid;
@@ -60,7 +64,14 @@ function normalizeLocalDatabase(value){
 }
 let db;try{db=normalizeLocalDatabase(JSON.parse(localStorage.getItem(KEY)))}catch{db=blank()}
 const syncProducts=()=>{db.products=buildProductIndex([...(db.events||[]).map(event=>({...event,sourceType:"event"})),...(db.deviations||[]).map(deviation=>({...deviation,sourceType:"deviation"}))]);};
-const save=(action,detail)=>{syncProducts();db.audit.push({at:new Date().toISOString(),action,detail});localStorage.setItem(KEY,JSON.stringify(db))};
+// Identifiant du dossier ouvert : rattache les sauvegardes déclenchées depuis Détail à son historique.
+let activeDeviationAuditId=null;
+const save=(action,detail)=>{
+ syncProducts();const at=new Date().toISOString();db.audit.push({at,action,detail});
+ // L'audit global reste intact ; cette copie contextualisée rend l'historique consultable depuis le dossier.
+ if(activeDeviationAuditId){const active=db.deviations.find(item=>item.id===activeDeviationAuditId);if(active){active.history=Array.isArray(active.history)?active.history:[];active.history.push({id:crypto.randomUUID(),type:action,detail:String(detail||""),actor:currentActor(),at});}}
+ localStorage.setItem(KEY,JSON.stringify(db));
+};
 const now=()=>new Date().toISOString().slice(0,16);
 const badge=s=>'<span class="dv-badge '+(s==="Critique"?"critical":s==="Majeure"?"major":s==="Mineure"?"minor":"neutral")+'">'+esc(s)+'</span>';
 const table=(heads,rows)=>rows.length?'<div class="dv-table-wrap"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>':'<div class="dv-empty">Aucun enregistrement.</div>';
@@ -187,6 +198,13 @@ function makeDev(e){
  });
  dossier.type=DEVIATION_TYPES.includes(dossier.type)?dossier.type:({"Process":"Process/Produit","Produit":"Process/Produit","Documentation":"Documentation/Spécifications","Environnement":"Milieu/Environnement","Équipements":"Équipement/Qualification","Systèmes informatiques":"Système informatique"}[dossier.type]||dossier.type||"");
  dossier.deviationStatus="En cours";
+ // À la création, le déclarant initial est aussi le responsable du dossier.
+ dossier.declarantId=e.reporterId||"";dossier.declarantName=e.reporter||"";
+ dossier.reporterId=dossier.reporterId||e.reporterId||"";dossier.reporter=dossier.reporter||e.reporter||"";
+ dossier.responsibleUserId=e.reporterId||"";dossier.responsibleName=e.reporter||"";
+ dossier.history=Array.isArray(dossier.history)?dossier.history:[];
+ dossier.notes=Array.isArray(dossier.notes)?dossier.notes:[];
+ dossier.history.push({id:crypto.randomUUID(),type:"DEVIATION_CREATED",detail:"Déviation créée ; responsable initial : "+(dossier.responsibleName||"à désigner"),actor:e.reporter||"Déclarant",at:dossier.createdAt||new Date().toISOString()});
  return dossier;
 }
 
@@ -370,6 +388,13 @@ function render(root,page){
  if(page==="investigations")investigationWorkspacePage(host);
  if(page==="capa")renderCapaPage(host,root,scopedDeviations);
   if(page==="actions"){const acts=scopedDeviations.flatMap(d=>(d.actions||[]).map(a=>'<tr><td>'+esc(d.number)+'</td><td>'+esc(a.description)+'</td><td>'+esc(a.type)+'</td><td>'+esc(a.owner)+'</td><td>'+esc(a.dueDate)+'</td><td>'+esc(a.observation||"—")+'</td><td>'+esc(a.status)+'</td></tr>'));host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">PLAN D’ACTIONS</span><h2>Actions liées aux déviations</h2></div></div>'+card("Actions",table(["Déviation","Action","Type","Responsable","Échéance","Observation","Statut"],acts))}
+ if(page==="my-deviations"){
+  const user=coreContext()?.user||{},uid=String(user.id||""),name=String(user.username||user.full_name||"");
+  // Vue personnelle : seuls les dossiers dont l'utilisateur est le responsable actuel apparaissent ici.
+  const mine=scopedDeviations.filter(d=>(uid&&String(d.responsibleUserId||d.reporterId||"")===uid)||(!uid&&name&&(d.responsibleName||d.reporter)===name));
+  const rows=mine.slice().reverse().map(d=>'<tr><td><b>'+esc(d.number)+'</b></td><td>'+esc(dateLabel(d.createdAt))+'</td><td>'+esc(d.designation||d.product||d.affectedElement||"—")+'</td><td>'+esc(d.finalClassification||"À déterminer")+'</td><td>'+esc(getDeviationStatus(d))+'</td><td>'+esc(d.workflowStage||d.stage||"Traitement du dossier")+'</td><td><button type="button" class="dv-btn dv-btn-primary dv-btn-small" data-open="'+esc(d.id)+'">Ouvrir</button></td></tr>');
+  host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ESPACE PERSONNEL</span><h2>Mes déviations</h2><p>Déviations dont tu es le responsable désigné. Tu pilotes leur avancement et leur clôture selon le workflow AQ.</p></div></div><div class="dv-stats"><article><span>Mes dossiers</span><b>'+mine.length+'</b><small>Responsable actuel</small></article><article><span>En cours</span><b>'+mine.filter(d=>getDeviationStatus(d)==="En cours").length+'</b><small>À suivre</small></article><article><span>En retard</span><b>'+mine.filter(d=>(d.actions||[]).some(a=>a.dueDate&&new Date(a.dueDate+"T23:59:59")<new Date()&&a.status!=="Vérifiée")).length+'</b><small>Au moins une action échue</small></article></div>'+card("Dossiers sous ma responsabilité",table(["Référence","Date de création","Produit / élément","Classification","Statut","Étape",""],rows));
+ }
  if(page==="my-tasks"){const context=coreContext(),tasks=window.QUALEXA_NOTIFICATIONS?.listTasks(context?.user?.id)||[];host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ESPACE PERSONNEL</span><h2>Mes tâches attribuées</h2><p>Tâches reçues depuis les solutions QUALEXA via le service CORE partagé.</p></div></div>'+card("Tâches",table(["Solution","Objet","Description","Échéance","Statut"],tasks.map(t=>'<tr><td>'+esc(t.solution)+'</td><td>'+esc(t.title)+'</td><td>'+esc(t.description||"—")+'</td><td>'+esc(t.dueAt||"—")+'</td><td>'+esc(t.status)+'</td></tr>')))}
  if(page==="settings")settings(host,root);
  host.querySelectorAll("[data-page-go]").forEach(b=>b.onclick=()=>nav(root,b.dataset.pageGo));
@@ -435,7 +460,9 @@ function updateNavIndicators(root){
  const pending=visibleIncidents().filter(i=>["En attente AQ","Complément reçu — en attente AQ"].includes(i.status)).length;
  const open=visibleDeviations().filter(d=>getDeviationStatus(d)==="En cours").length;
  const late=buildCapaRows(visibleDeviations()).filter(row=>row.status==="En retard").length;
- const counts={incidents:pending,deviations:open,capa:late};
+ const user=coreContext()?.user||{};
+ const mine=visibleDeviations().filter(d=>String(d.responsibleUserId||d.reporterId||"")===String(user.id||"")).length;
+ const counts={incidents:pending,deviations:open,capa:late,"my-deviations":mine};
  root.querySelectorAll("[data-page]").forEach(button=>{
   const count=counts[button.dataset.page]||0;
   let badge=button.querySelector(".dv-nav-count");
@@ -751,6 +778,8 @@ function openProductDialog(productName,companyId,root){
 }
 function detail(id,root){
  const d=db.deviations.find(x=>x.id===id&&canAccessDeviationRecord(x));if(!d)return;
+ // Les sauvegardes réalisées depuis cette fenêtre sont historisées dans ce dossier.
+ activeDeviationAuditId=d.id;d.history=Array.isArray(d.history)?d.history:[];d.notes=Array.isArray(d.notes)?d.notes:[];
  const opts=k=>db.grid.scales[k].map(x=>'<option value="'+x.value+'">'+x.value+' — '+esc(x.label)+' : '+esc(x.criterion)+'</option>').join("");
  const dialog=document.createElement("dialog");dialog.className="dv-dialog";
  // L'évaluation et l’approbation AQ sont deux opérations séparées :
@@ -764,7 +793,7 @@ function detail(id,root){
  closureHost.innerHTML='<h3>Clôture de la déviation</h3><p class="dv-muted">'+(closureCheck.allowed?'Toutes les rubriques disposent d’une approbation AQ.':'Approbations AQ requises : '+esc(closureCheck.missing.join(" · ")))+'</p><button type="button" class="dv-btn dv-btn-primary" id="dv-close-deviation" '+(!closureCheck.allowed||getDeviationStatus(d)==="Clôturée"||["Annulée","Refusée"].includes(getDeviationStatus(d))?'disabled':'')+'>Clôturer la déviation</button><span class="dv-approval-status">'+esc(getDeviationStatus(d))+'</span>';
  dialog.querySelector(".dv-detail").append(closureHost);refreshClosureHost(dialog,d);
  $("#dv-close-deviation",dialog).onclick=()=>{const check=canCloseDeviation(d);if(!check.allowed){alert("Clôture impossible. Approbations AQ manquantes : "+check.missing.join(", "));return}const comment=prompt("Justification AQ de clôture :");if(!comment?.trim())return;try{Object.assign(d,closeDeviation(d,{actor:currentActor(),comment}));d.deviationStatus="Clôturée";d.deviationStatusChangedAt=d.closure?.closedAt||new Date().toISOString();d.deviationStatusChangedBy=currentActor();d.deviationStatusReason=comment;d.statusHistory??=[];d.statusHistory.push({status:"Clôturée",at:d.deviationStatusChangedAt,actor:currentActor(),reason:comment});Object.assign(d,markCapaTransferred(d,{actor:currentActor(),at:d.deviationStatusChangedAt}));for(const action of d.actions||[]){const assigned=companyUsers().find(u=>(u.full_name||u.username)===action.owner||u.username===action.owner);if(assigned){action.ownerId=assigned.id;action.ownerEmail=assigned.professional_email||assigned.email||"";}}save("DEVIATION_CLOSED",d.number+" · transfert CAPA");dialog.close();render(root,"deviations");}catch(error){alert(error.message)}};
- root.append(dialog);dialog.showModal();$(".dv-close",dialog).onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
+ root.append(dialog);dialog.showModal();$(".dv-close",dialog).onclick=()=>dialog.close();dialog.onclose=()=>{if(activeDeviationAuditId===d.id)activeDeviationAuditId=null;dialog.remove()};
  const elogbookPanel=document.createElement("section");elogbookPanel.className="dv-elogbook-evidence";
  elogbookPanel.innerHTML='<hr><h3>Traçabilité E-Logbook</h3><p class="dv-muted">Consultation en lecture seule des opérations associées au produit et aux lots de cette déviation, sous réserve des habilitations des deux modules.</p><button type="button" class="dv-btn dv-btn-secondary" data-load-elogbook-evidence>Consulter les enregistrements E-Logbook</button><div class="dv-elogbook-results" aria-live="polite"></div>';
  dialog.querySelector(".dv-detail").append(elogbookPanel);
@@ -895,6 +924,48 @@ function detail(id,root){
  $("#dv-effectiveness-form",dialog).onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);try{Object.assign(d,createEffectivenessCheck(d,f.get("actionId"),{criteria:f.get("criteria"),method:f.get("method"),observationPeriod:f.get("observationPeriod"),operationsObserved:Number(f.get("operationsObserved")),expectedResult:f.get("expectedResult"),observedResult:f.get("observedResult"),owner:f.get("owner"),actor:currentActor()}));Object.assign(d,invalidateSectionApproval(d,"effectiveness",{actor:currentActor(),reason:"Ajout d’un contrôle d’efficacité"}));save("EFFECTIVENESS_CHECK_CREATED",d.number);renderEff()}catch(error){alert(error.message)}};
  effHost.onclick=ev=>{const btn=ev.target.closest("[data-eff-conclude]");if(!btn)return;try{const decision=prompt("Conclusion : Efficace ou Inefficace");if(!decision)return;Object.assign(d,concludeEffectivenessCheck(d,btn.dataset.effConclude,{decision,comment:prompt("Justification :")||"",verifiedBy:prompt("Vérificateur AQ :")||""}));Object.assign(d,invalidateSectionApproval(d,"effectiveness",{actor:currentActor(),reason:"Modification de la conclusion d’efficacité"}));save("EFFECTIVENESS_CONCLUDED",d.number);renderEff()}catch(error){alert(error.message)}};
 
+// Le responsable unique pilote le dossier entier ; le déclarant initial reste conservé.
+const responsibilityPanel=document.createElement("section");responsibilityPanel.className="dv-detail-section dv-responsibility-panel";
+const sameCompanyUsers=companyUsers().filter(user=>String(user.company_id||user.companyId||"")===String(d.companyId||"")&&user.id);
+const currentOwnerId=d.responsibleUserId||d.reporterId||"";
+const ownerOptions=sameCompanyUsers.map(user=>'<option value="'+esc(user.id)+'"'+(String(user.id)===String(currentOwnerId)?' selected':'')+'>'+esc(user.full_name||user.username||user.id)+'</option>').join("");
+responsibilityPanel.innerHTML='<hr><h3>Responsable de la déviation</h3><p class="dv-muted">Le responsable désigné pilote l’investigation, le plan d’action, l’avancement et la préparation de la clôture. Les autres collaborateurs habilités conservent leur accès selon leurs permissions.</p><div class="dv-responsibility-current"><b>Responsable actuel</b><span>'+esc(d.responsibleName||d.reporter||"À désigner")+'</span><small>Déclarant initial : '+esc(d.declarantName||d.reporter||"Non renseigné")+'</small></div><form class="dv-form" id="dv-responsible-form"><label>Nouveau responsable<select name="responsibleUserId" required><option value="">Sélectionner un utilisateur de la même entreprise</option>'+ownerOptions+'</select></label><button type="submit" class="dv-btn dv-btn-primary" '+(!sameCompanyUsers.length?'disabled':'')+'>Enregistrer le responsable</button><p class="dv-form-feedback" id="dv-responsible-feedback" role="status" aria-live="polite"></p></form>';
+dialog.querySelector(".dv-detail").append(responsibilityPanel);
+$("#dv-responsible-form",responsibilityPanel).onsubmit=ev=>{
+ ev.preventDefault();const selectedId=String(new FormData(ev.currentTarget).get("responsibleUserId")||""),selected=sameCompanyUsers.find(user=>String(user.id)===selectedId),feedback=$("#dv-responsible-feedback",responsibilityPanel);
+ if(!selected){feedback.textContent="Sélectionne un utilisateur de la même entreprise.";return}
+ if(selectedId===String(d.responsibleUserId||"")){feedback.textContent="Cet utilisateur est déjà responsable.";return}
+ const previous=d.responsibleName||d.reporter||"Non renseigné",previousId=d.responsibleUserId||"";
+ d.responsibleUserId=selected.id;d.responsibleName=selected.full_name||selected.username||selected.id;
+ d.responsibleHistory=Array.isArray(d.responsibleHistory)?d.responsibleHistory:[];
+ d.responsibleHistory.push({from:previous,fromUserId:previousId,to:d.responsibleName,toUserId:selected.id,actor:currentActor(),at:new Date().toISOString()});
+ save("DEVIATION_RESPONSIBLE_CHANGED",d.number+" · "+previous+" → "+d.responsibleName);
+ feedback.textContent="Responsable du dossier mis à jour.";renderResponsibilityHistory();
+};
+const historyPanel=document.createElement("section");historyPanel.className="dv-detail-section dv-event-history";
+historyPanel.innerHTML='<hr><h3>Historique des événements</h3><p class="dv-muted">Journal chronologique des opérations enregistrées dans ce dossier.</p><div id="dv-deviation-history-list"></div>';
+dialog.querySelector(".dv-detail").append(historyPanel);
+function renderResponsibilityHistory(){
+ const list=$("#dv-deviation-history-list",historyPanel),items=(d.history||[]).slice().sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
+ list.innerHTML=items.length?'<ol class="dv-history-list">'+items.map(item=>'<li><b>'+esc(item.type||"Événement")+'</b><span>'+esc(item.detail||"")+'</span><small>'+esc(item.actor||"Utilisateur non renseigné")+' · '+esc(dateLabel(item.at))+'</small></li>').join("")+'</ol>':'<p class="dv-empty">Aucun événement enregistré.</p>';
+}
+renderResponsibilityHistory();
+const notesPanel=document.createElement("section");notesPanel.className="dv-detail-section dv-deviation-notes";
+notesPanel.innerHTML='<hr><h3>Notes du dossier</h3><p class="dv-muted">Ajoute une observation ou une information utile. Chaque note conserve automatiquement son auteur et sa date d’ajout.</p><form class="dv-form" id="dv-deviation-note-form"><label>Nouvelle note<textarea name="content" rows="3" maxlength="4000" required placeholder="Saisis une note relative à cette déviation…"></textarea></label><button type="submit" class="dv-btn dv-btn-primary">Ajouter la note</button><p class="dv-form-feedback" id="dv-note-feedback" role="status" aria-live="polite"></p></form><div id="dv-deviation-notes-list"></div>';
+dialog.querySelector(".dv-detail").append(notesPanel);
+function renderDeviationNotes(){
+ const list=$("#dv-deviation-notes-list",notesPanel),notes=(d.notes||[]).slice().sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+ list.innerHTML=notes.length?'<div class="dv-notes-list">'+notes.map(note=>'<article class="dv-note"><p>'+esc(note.content)+'</p><footer><b>'+esc(note.authorName||note.author||"Utilisateur")+'</b><time datetime="'+esc(note.createdAt||"")+'">'+esc(dateLabel(note.createdAt))+'</time></footer></article>').join("")+'</div>':'<p class="dv-empty">Aucune note pour le moment.</p>';
+}
+renderDeviationNotes();
+$("#dv-deviation-note-form",notesPanel).onsubmit=ev=>{
+ ev.preventDefault();const form=ev.currentTarget,content=String(new FormData(form).get("content")||"").trim(),feedback=$("#dv-note-feedback",notesPanel);
+ if(!content){feedback.textContent="Saisis le contenu de la note.";return}
+ const user=coreContext()?.user||{},at=new Date().toISOString();
+ d.notes.push({id:crypto.randomUUID(),content,authorId:user.id||"",authorName:user.full_name||user.username||currentActor(),createdAt:at});
+ save("DEVIATION_NOTE_ADDED",d.number+" · note ajoutée");form.reset();feedback.textContent="Note ajoutée avec son auteur et sa date.";renderDeviationNotes();renderResponsibilityHistory();
+};
+
 }
 function actionPlan(id,root){
  const d=db.deviations.find(x=>x.id===id&&canAccessDeviationRecord(x));if(!d)return;
@@ -978,7 +1049,7 @@ export function mountDevi(root){
   return;
  }
  const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("./devi.css",import.meta.url).href;document.head.append(link);
- root.classList.remove("hidden");root.innerHTML='<div class="dv-app"><header class="dv-header"><div><span class="dv-kicker">QUALEXA / QUALITY MANAGEMENT</span><h1>DEVI <small>Deviation Management</small></h1></div><div class="dv-header-right"><span class="dv-local">● ENVIRONNEMENT LOCAL</span><button class="dv-btn dv-btn-light" data-back>← Espace QUALEXA</button></div></header><nav class="dv-nav"><button class="active" data-page="dashboard">Vue générale</button><button data-page="declare">Déclarer un événement</button><button data-page="events">Événements</button><button data-page="incidents">Incidents AQ</button><button data-page="deviations">Déviations</button><button data-page="investigations">Investigations</button><button data-page="actions">Actions</button><button data-page="capa">Suivi des CAPA</button><button data-page="my-tasks">Mes tâches</button><button data-page="settings">Configuration AQ</button></nav><main class="dv-main" id="dv-content"></main><footer class="dv-footer">Prototype fonctionnel local · Données conservées dans ce navigateur · Non validé pour usage GMP</footer></div>';
+ root.classList.remove("hidden");root.innerHTML='<div class="dv-app"><header class="dv-header"><div><span class="dv-kicker">QUALEXA / QUALITY MANAGEMENT</span><h1>DEVI <small>Deviation Management</small></h1></div><div class="dv-header-right"><span class="dv-local">● ENVIRONNEMENT LOCAL</span><button class="dv-btn dv-btn-light" data-back>← Espace QUALEXA</button></div></header><nav class="dv-nav"><button class="active" data-page="dashboard">Vue générale</button><button data-page="declare">Déclarer un événement</button><button data-page="events">Événements</button><button data-page="incidents">Incidents AQ</button><button data-page="deviations">Déviations</button><button data-page="investigations">Investigations</button><button data-page="actions">Actions</button><button data-page="capa">Suivi des CAPA</button><button data-page="my-deviations">Mes déviations</button><button data-page="my-tasks">Mes tâches</button><button data-page="settings">Configuration AQ</button></nav><main class="dv-main" id="dv-content"></main><footer class="dv-footer">Prototype fonctionnel local · Données conservées dans ce navigateur · Non validé pour usage GMP</footer></div>';
  root.querySelector("[data-back]").onclick=()=>{root.classList.add("hidden");root.dispatchEvent(new CustomEvent("devi:back",{bubbles:true}))};
  root.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>nav(root,b.dataset.page));updateNavIndicators(root);render(root,"dashboard");
 }
