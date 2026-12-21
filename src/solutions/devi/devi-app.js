@@ -243,7 +243,7 @@ function investigationWorkspacePage(host){
   editor.innerHTML='<section class="dv-card dv-workspace-active" data-ws-id="'+esc(w.id)+'"><div class="dv-title"><div><span class="dv-kicker">'+esc(method?.label||w.methodId)+'</span><h3>'+esc(w.title)+'</h3><p><b>N° de déviation :</b> '+esc(deviationLabel)+'</p><p>'+esc(linkedDeviation?.description||"")+'</p></div><span class="dv-tag">'+esc(w.status||"Brouillon")+'</span></div><div class="dv-workspace-canvas">' + workspaceSvg(w) + '</div>'+(isWhy?'<div class="dv-why-actions"><button type="button" class="dv-btn dv-btn-secondary" data-ws-demo>Charger un exemple</button><button type="button" class="dv-btn dv-btn-secondary" data-ws-clear>Vider le diagramme</button></div>':"")+'<form id="dv-ws-entry-form" class="dv-form"><div class="dv-form-grid">'+inputMarkup+'<label class="dv-span-2">'+inputLabel+'<input name="content" maxlength="180" required placeholder="'+inputPlaceholder+'"></label></div><button class="dv-btn dv-btn-primary" type="submit">＋ '+(isBrain?"Ajouter l’idée":isWhy?"Ajouter le pourquoi":"Ajouter au diagramme")+'</button></form><div class="dv-workspace-entry-list">'+entriesMarkup+'</div>'+(isWhy?'<div class="dv-muted">La profondeur est limitée à cinq niveaux. Sélectionne un nœud dans le diagramme pour choisir le parent de la prochaine réponse. Tu peux créer plusieurs branches et marquer une cause racine.</div>':isBrain?'<div class="dv-muted">Règle de séance : recueillir les idées sans jugement, puis les classer. Les votes servent à prioriser la vérification et ne constituent pas une preuve.</div>':isFish?'<div class="dv-muted">Les causes peuvent être développées en sous-causes dans chaque famille 6M. Une hypothèse reste à vérifier tant qu’elle n’est pas étayée.</div>':"")+'<hr><h4>Rattacher cet espace à une investigation</h4><div class="dv-form-grid"><label>N° de déviation sélectionné<input value="'+esc(deviationLabel)+'" disabled></label><label>Investigation existante<select id="dv-ws-target" '+(linkedDeviation?"":"disabled")+'>'+targetOptions+'</select></label></div><button type="button" class="dv-btn dv-btn-primary" id="dv-ws-assign" disabled>Attribuer l’analyse à l’investigation</button><p class="dv-form-feedback" id="dv-ws-feedback" role="status" aria-live="polite"></p></section>';
   const form=$("#dv-ws-entry-form",editor),canvas=editor.querySelector(".dv-workspace-canvas");
   const refresh=()=>{w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w)};
-  editor.addEventListener("click",ev=>{
+  editor.onclick=ev=>{
    if(ev.target.closest("[data-ws-clear]")){
     w.entries=[];w.selectedId="problem";refresh();return;
    }
@@ -256,7 +256,8 @@ function investigationWorkspacePage(host){
     w.entries.push(make("Les alarmes précédentes étaient trop fréquentes",branch.id,2));
     w.selectedId=parentId;refresh();
    }
-  });
+  };
+  form.querySelector("[name=group]")?.addEventListener("change",ev=>{w.selectedGroup=ev.target.value;w.selectedId="";drawWorkspace(w)});
   canvas?.addEventListener("click",ev=>{
    const add=ev.target.closest("[data-ws-add-group]");
    if(add){w.selectedGroup=add.dataset.wsAddGroup;w.selectedId="";drawWorkspace(w);editor.querySelector('#dv-ws-entry-form [name="content"]')?.focus();return}
@@ -276,7 +277,7 @@ function investigationWorkspacePage(host){
   form.onsubmit=ev=>{
    ev.preventDefault();const f=new FormData(form),content=String(f.get("content")||"").trim();if(!content)return;
    const at=new Date().toISOString(),entry={id:crypto.randomUUID(),content,createdBy:currentActor(),createdAt:at};
-   if(isFish){entry.group=String(f.get("group")||w.selectedGroup||"");entry.parentId=String(f.get("parentId")||"")||null;w.selectedGroup=entry.group;w.selectedId=entry.id}
+   if(isFish){entry.group=String(f.get("group")||w.selectedGroup||"");const parentId=String(f.get("parentId")||"");const parent=parentId?w.entries.find(e=>e.id===parentId):null;entry.parentId=parent?.group===entry.group?parent.id:null;w.selectedGroup=entry.group;w.selectedId=entry.id}
    if(isBrain){entry.category=String(f.get("category")||"");entry.votes=0;entry.status="À examiner"}
    if(isWhy){const parentId=String(f.get("parentId")||"problem"),parent=parentId==="problem"?null:w.entries.find(e=>e.id===parentId),depth=parent?(parent.depth||1)+1:1;if(depth>5){alert("Le niveau maximal de cinq pourquoi est atteint.");return}entry.parentId=parentId==="problem"?null:parentId;entry.depth=depth;w.selectedId=entry.id}
    w.entries.push(entry);refresh();
@@ -305,8 +306,8 @@ function investigationWorkspacePage(host){
    inv.entries.push(...w.entries.map(e=>({...structuredClone(e),id:ids.get(e.id),parentId:e.parentId?(ids.get(e.parentId)||null):null,assignedFromWorkspace:w.id})));
    inv.updatedAt=new Date().toISOString();inv.updatedBy=currentActor();inv.workspaceIds=[...(inv.workspaceIds||[]),w.id];
    w.assignedTo={deviationId:d.id,investigationId:inv.id||null,investigationIndex:index,assignedAt:new Date().toISOString(),assignedBy:currentActor()};w.status="Attribué";
-   refresh();save("INVESTIGATION_WORKSPACE_ASSIGNED",d.number+" / "+(inv.number||index+1));
-   feedback.textContent="Analyse attribuée à "+(inv.number||"l’investigation sélectionnée")+".";
+   w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w);save("INVESTIGATION_WORKSPACE_ASSIGNED",d.number+" / "+(inv.number||index+1));
+   $("#dv-ws-feedback",editor).textContent="Analyse attribuée à "+(inv.number||"l’investigation sélectionnée")+".";
   };
  };
  $("#dv-ws-create",host).onclick=()=>{
