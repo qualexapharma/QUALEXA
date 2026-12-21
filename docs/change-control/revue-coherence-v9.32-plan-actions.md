@@ -1,4 +1,4 @@
-# Plan d'actions — Revue de cohérence E-Logbook v9.32
+# Plan d'actions — Revue de cohérence Q-Logbook v9.32
 
 **Version applicative : 9.33**  
 **Branche : Local-dev**  
