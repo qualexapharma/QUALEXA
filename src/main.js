@@ -176,7 +176,7 @@ function renderModuleWorkspace() {
         }, { once: true });
       } catch (error) {
         console.error("[QUALEXA ACADEMIE] Échec du chargement du module.", {
-          version: "1.8.0",
+          version: "1.23.0",
           name: error?.name || "Erreur inconnue",
           message: error?.message || String(error),
           stack: error?.stack || null
