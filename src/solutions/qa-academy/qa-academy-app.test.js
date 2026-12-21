@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMOE expose une version de module explicite", () => {
-  assert.equal(ACADEMOE_VERSION, "1.1.0");
+  assert.equal(ACADEMOE_VERSION, "1.2.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -104,4 +104,37 @@ test("le store refuse les questions de quiz invalides et les statuts inconnus", 
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
   assert.throws(() => store.addQuizQuestion("qa-smq-001", { question: "Test ?", choices: ["A", "B"], answer: 5 }), { message: "ACADEMOE_QUIZ_QUESTION_INVALID" });
   assert.throws(() => store.setCourseStatus("qa-smq-001", "approved"), { message: "ACADEMOE_COURSE_STATUS_INVALID" });
+});
+
+test("une leçon est structurée par chapitre et sous-chapitre", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
+  const course = store.addLesson("qa-smq-001", {
+    chapter: "Gouvernance qualité", subchapter: "Responsabilités",
+    title: "Rôle de la direction", content: "La direction définit et soutient le système qualité."
+  });
+  const lesson = course.lessons.at(-1);
+  assert.equal(lesson.chapter, "Gouvernance qualité");
+  assert.equal(lesson.subchapter, "Responsabilités");
+  assert.deepEqual(lesson.resources, []);
+});
+
+test("une leçon peut référencer une ressource PDF ou vidéo HTTPS", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
+  const course = store.addLesson("qa-smq-001", {
+    chapter: "Références", title: "Lire le guide", content: "Consulter le document associé.",
+    resourceType: "pdf", resourceTitle: "Guide qualité", resourceUrl: "https://example.org/guide.pdf"
+  });
+  assert.deepEqual(course.lessons.at(-1).resources, [{
+    title: "Guide qualité", url: "https://example.org/guide.pdf", type: "pdf"
+  }]);
+});
+
+test("le store refuse les ressources sans titre ou URL HTTPS", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
+  assert.throws(() => store.addLesson("qa-smq-001", {
+    title: "Leçon", content: "Contenu", resourceTitle: "Guide", resourceUrl: "http://example.org/guide.pdf"
+  }), { message: "ACADEMOE_RESOURCE_INVALID" });
+  assert.throws(() => store.addLesson("qa-smq-001", {
+    title: "Leçon", content: "Contenu", resourceTitle: "Guide"
+  }), { message: "ACADEMOE_RESOURCE_INVALID" });
 });
