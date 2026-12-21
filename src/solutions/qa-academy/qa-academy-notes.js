@@ -32,9 +32,9 @@ export function mountLessonNotes(container, { courseId, lessonId, user }) {
   try { storage = globalThis.localStorage; } catch { /* stockage indisponible */ }
   const authorId = clean(user?.id, 80);
   const authorName = clean(user?.full_name || user?.name || user?.username || authorId, 100);
-  const button = container.querySelector('[data-lesson-notes="' + CSS.escape(lessonId) + '"]');
+  const button = [...container.querySelectorAll("[data-lesson-notes]")]
+    .find(candidate => candidate.dataset.lessonNotes === String(lessonId));
   if (!button || !authorId) return;
-  const key = courseId + ":" + lessonId;
   const getNotes = () => read(storage, KEY).filter(note => note && note.courseId === courseId && note.lessonId === lessonId && !note.hidden);
   const open = () => {
     container.querySelector(".qxa-notes-popover")?.remove();
