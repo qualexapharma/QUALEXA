@@ -72,7 +72,7 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
     return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
-  const roleLabel = target => (Array.isArray(target.roles)&&target.roles.length ? target.roles : [target.role]).map(role => role === "global_admin" ? "Administrateur global" : role === "quality_assurance" ? "Assurance qualité – Vérificateur AQ" : role === "structure_moderator" ? `Modérateur entreprise – ${companyName(target.company_id)}` : role === "structure_verifier" ? `Vérificateur – ${target.department} – ${companyName(target.company_id)}` : `Collaborateur – ${target.department} – ${companyName(target.company_id)}`).join(" + ");
+  const roleLabel = target => (Array.isArray(target.roles)&&target.roles.length ? target.roles : [target.role]).map(role => role === "global_admin" ? "Administrateur global" : role === "quality_assurance" ? "Assurance qualité – Vérificateur AQ" : role === "structure_moderator" ? `Modérateur entreprise – ${companyName(target.company_id)}` : role === "structure_verifier" ? `Vérificateur – ${target.department} – ${companyName(target.company_id)}` : role === "devi_investigator" ? "Collaborateur – Investigateur (DEVI)" : role === "devi_lead_investigator" ? "Collaborateur – Investigateur principal (DEVI)" : `Collaborateur – ${target.department} – ${companyName(target.company_id)}`).join(" + ");
 
   return {
     isAdmin, isQA, isVerifier, isModerator, isCollaborator, companyName, sameCompany,
