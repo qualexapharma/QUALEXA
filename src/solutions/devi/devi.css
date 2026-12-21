@@ -33,6 +33,14 @@
 .dv-detail-tab b{font-size:11px;line-height:1.35}
 .dv-detail-tab.active{background:#e8f3f8;border-color:#c8e0eb;color:#174e70}
 .dv-detail-tab.active span{background:#2764a5;color:white}
+.dv-detail-sidebar{max-height:calc(94vh - 90px);overflow-y:auto}
+.dv-detail-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dv-detail-info-field{min-width:0;padding:12px 14px;background:#f7f9fb;border:1px solid #e5ebf0;border-radius:9px}
+.dv-detail-info-field b{display:block;margin-bottom:6px;color:#60758a;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.dv-detail-info-field p{margin:0;color:#233b50;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.dv-detail-attachments ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.dv-detail-attachments li{display:flex;justify-content:space-between;gap:12px;padding:11px 13px;background:#f7f9fb;border:1px solid #e5ebf0;border-radius:8px}
+.dv-detail-attachments li span{color:#60758a;font-size:11px}
 .dv-detail-sections{min-width:0}
 .dv-detail-section{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
 .dv-detail-section.active{display:block;animation:dvSectionIn .16s ease-out}
