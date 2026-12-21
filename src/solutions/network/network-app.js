@@ -124,7 +124,6 @@ export function mountNetwork(container) {
         <span class="qxn-core-dot"></span>
         <span>Services transversaux CORE</span>
       </div>
-      <button class="qxn-back" type="button">← Retour aux solutions</button>
     </aside>
     <main class="qxn-main">
       <header class="qxn-topbar">
