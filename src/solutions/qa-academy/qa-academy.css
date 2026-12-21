@@ -107,3 +107,31 @@
 .qxa-notes-popover textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--qxa-border,#d7deea);border-radius:9px;font:inherit;resize:vertical}
 .qxa-core-contact{width:100%;margin-top:12px}
 @media(max-width:600px){.qxa-notes-popover{right:8px;bottom:8px;width:calc(100vw - 16px);padding:14px;max-height:82vh}}
+
+
+/* V1.22.0 — espace d'échanges pédagogiques par leçon. */
+.qxa-notes-trigger{position:relative}
+.qxa-discussion-head{align-items:flex-start!important}
+.qxa-discussion-head p{margin:4px 0 10px;font-size:13px;line-height:1.5;opacity:.8}
+.qxa-discussion-toolbar{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:14px 0}
+.qxa-discussion-toolbar label{display:grid;gap:5px;font-size:12px}
+.qxa-discussion-toolbar select,.qxa-note-compose select{padding:8px 10px;border:1px solid var(--qxa-border,#d7deea);border-radius:9px;background:#fff;color:#20304a}
+.qxa-discussion-toolbar>span{font-size:12px;opacity:.7}
+.qxa-note-meta,.qxa-note-author,.qxa-note-actions,.qxa-note-reply>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qxa-note-kind{display:inline-flex;padding:4px 8px;border-radius:999px;background:#edf2ff;color:#294b91;font-size:11px;font-weight:700}
+.qxa-note-kind-question{background:#fff3df;color:#805313}
+.qxa-note-kind-experience{background:#e7f6ee;color:#22633f}
+.qxa-note-kind-resource{background:#f2eaff;color:#65438b}
+.qxa-note-author{margin-top:10px;font-size:13px}
+.qxa-profile-link,.qxa-report-note{border:0;background:transparent;color:var(--qxa-accent,#5277c3);font-size:11px;cursor:pointer}
+.qxa-profile-link:disabled{opacity:.6;cursor:not-allowed}
+.qxa-note-body{margin:10px 0;line-height:1.55}
+.qxa-note-actions{padding:7px 0;border-top:1px solid var(--qxa-border,#e4e8f0);font-size:11px;opacity:.8}
+.qxa-note-replies{display:grid;gap:8px}
+.qxa-note-reply{margin:0 0 0 12px;padding:10px 12px;border-left:3px solid var(--qxa-accent,#5277c3);border-radius:0 9px 9px 0;background:#f5f7fb}
+.qxa-note-reply p{margin:6px 0 0}
+.qxa-note-reply-form{display:grid;gap:7px;margin-top:10px}
+.qxa-note-compose{padding:14px;border:1px solid var(--qxa-border,#d7deea);border-radius:13px;background:#fafbfd}
+.qxa-note-compose h4{margin:0 0 5px}
+.qxa-discussion-status{min-height:16px;margin:0;font-size:12px}
+.qxa-discussion-footer{font-size:11px;line-height:1.5;opacity:.7}
