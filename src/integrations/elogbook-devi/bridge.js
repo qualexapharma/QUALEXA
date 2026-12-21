@@ -68,9 +68,15 @@ export function createElogbookDeviBridge({ getDatabase, getCurrentUser, canSeeEn
     const audit = (Array.isArray(db?.audit_events) ? db.audit_events : [])
       .filter(event => visibleIds.has(event.record_id))
       .map(event => ({
-        id: event.id, recordId: event.record_id, at: event.occurred_at || event.timestamp || "",
+        id: event.id, recordId: event.record_id, auditReference: event.audit_ref || "",
+        at: event.occurred_at || event.timestamp || "",
         actor: event.actor_name || "—", action: event.action || event.action_type || "—",
-        summary: event.summary || event.description || event.table_name || "Modification enregistrée"
+        summary: event.summary || event.description || event.table_name || "Modification enregistrée",
+        reason: event.reason || "",
+        oldValue: event.old_value ?? null,
+        newValue: event.new_value ?? null,
+        hash: event.hash || null,
+        previousHash: event.previous_hash || null
       }));
     const operationEvents = (Array.isArray(db?.operation_events) ? db.operation_events : [])
       .filter(event => visibleIds.has(event.operation_id || event.entry_id))
