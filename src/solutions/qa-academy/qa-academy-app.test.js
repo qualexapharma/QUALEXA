@@ -89,6 +89,22 @@ test("le store bascule en mémoire si le navigateur refuse les opérations de st
   assert.deepEqual(store.getProgress()[course.id].completedLessons, [course.lessons[0].id]);
 });
 
+test("le catalogue normalise les collections corrompues avant le rendu", () => {
+  const storage = memoryStorage();
+  storage.setItem("qualexa.academoe.catalog.local.v1", JSON.stringify([{
+    id: "legacy-broken-course", title: "Ancien parcours", status: "published",
+    lessons: "not-an-array", quiz: [{ question: "Q ?", choices: "broken", answer: 0 }],
+    references: {}, outcomes: null, caseStudy: { title: "Cas", tasks: "broken" }
+  }]));
+  const store = createAcademyStore({ storage, userId: "learner-normalize" });
+  const course = store.getCourse("legacy-broken-course");
+  assert.deepEqual(course.lessons, []);
+  assert.deepEqual(course.quiz[0].choices, []);
+  assert.deepEqual(course.references, []);
+  assert.deepEqual(course.outcomes, []);
+  assert.deepEqual(course.caseStudy.tasks, []);
+});
+
 test("le catalogue ignore les entrées nulles sans perdre les parcours valides", () => {
   const storage = memoryStorage();
   storage.setItem("qualexa.academoe.catalog.local.v1", JSON.stringify([
