@@ -787,13 +787,15 @@ body.qx-overview-open{overflow:hidden}
   .qx-hero-logo{width:180px;max-height:180px}
 }
 
-/* QUALEXA — harmoniser le logo de navigation avec le thème sombre. */
+/* QUALEXA — logo de navigation blanc en mode sombre. */
 .landing:not([data-theme="light"]) .landing-nav .landing-brand .qx-logo{
   mix-blend-mode:normal;
+  filter:brightness(0) invert(1);
   opacity:1;
   visibility:visible;
-  background:#e8f4f1;
-  border-radius:8px;
-  padding:4px;
-  box-shadow:0 0 0 1px rgba(110,220,207,.22),0 3px 12px rgba(0,0,0,.18);
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:0;
+  box-shadow:none;
 }
