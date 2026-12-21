@@ -1,5 +1,12 @@
 # QUALEXA
 
+## QUALEXA ACADEMOE V1.6.0 — quatorze parcours professionnels
+
+- Ajout de sept formations : GDP/distribution, maîtrise de la contamination, fabrication et contrôles en cours, fournisseurs et matières, microbiologie/asepsie, systèmes informatisés GxP, gestion des changements et performance qualité.
+- Catalogue porté à quatorze parcours, avec cinq leçons, quatre questions d’évaluation, étude de cas et références pour chacun.
+- Identité, rôles et habilitations toujours gérés par QUALEXA CORE. Contenus et progression restent en stockage local de développement.
+
+
 ## QUALEXA ACADEMOE V1.5.0
 
 - Affectation locale de parcours publiés à des identifiants de comptes déjà gérés par QUALEXA CORE.
