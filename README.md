@@ -1,28 +1,28 @@
 # QUALEXA
 
-## QUALEXA Q-ACADEMIE V1.8.0 — vingt-deux parcours professionnels
+## QUALEXA Q-Q-ACADEMIE V1.8.0 — vingt-deux parcours professionnels
 
 - Ajout de sept formations : GDP/distribution, maîtrise de la contamination, fabrication et contrôles en cours, fournisseurs et matières, microbiologie/asepsie, systèmes informatisés GxP, gestion des changements et performance qualité.
 - Catalogue porté à quatorze parcours, avec cinq leçons, quatre questions d’évaluation, étude de cas et références pour chacun.
 - Identité, rôles et habilitations toujours gérés par QUALEXA CORE. Contenus et progression restent en stockage local de développement.
 
 
-## QUALEXA Q-ACADEMIE V1.5.0
+## QUALEXA Q-Q-ACADEMIE V1.5.0
 
 - Affectation locale de parcours publiés à des identifiants de comptes déjà gérés par QUALEXA CORE.
 - Vue apprenant filtrée sur les parcours affectés lorsqu'une affectation existe ; le catalogue reste accessible en l'absence d'affectation.
-- Aucun compte autonome créé par ACADEMIE. Les affectations et contenus restent locaux au navigateur en développement ; le raccordement à un service CORE côté serveur reste nécessaire pour un usage multi-utilisateur.
+- Aucun compte autonome créé par Q-ACADEMIE. Les affectations et contenus restent locaux au navigateur en développement ; le raccordement à un service CORE côté serveur reste nécessaire pour un usage multi-utilisateur.
 
 
 Plateforme modulaire de solutions dédiées à la qualité pharmaceutique.
 
 ## Solutions
 - QUALEXA Q-LOGBOOK
-- QUALEXA Q-DEVI
+- QUALEXA Q-Q-DEVI
 - QUALEXA CAPA
-- QUALEXA Q-RISKI
-- QUALEXA Q-ACADEMIE
-- QUALEXA Q-CLEAN
+- QUALEXA Q-Q-RISKI
+- QUALEXA Q-Q-ACADEMIE
+- QUALEXA Q-Q-CLEAN
 
 ## Architecture cible
 - src/core/ : services transversaux, identité, habilitations, audit et signatures.
@@ -38,8 +38,8 @@ Plateforme modulaire de solutions dédiées à la qualité pharmaceutique.
 La phase actuelle vise à livrer une plateforme QUALEXA avec un portail principal et un catalogue de six solutions indépendantes :
 
 - **Q-Logbook** : solution disponible dans cette branche, ouverte depuis l'espace QUALEXA en réutilisant le runtime historique.
-- **QUALEXA Q-ACADEMIE** : module pédagogique V1.2.0 disponible en développement local, spécialisé dans la formation en assurance qualité et management de la qualité. Il propose des parcours, des leçons, des quiz, un atelier pratique et un espace d'administration pédagogique local.
-- **DEVI, CAPA, RISKI et CLEAN** : autres solutions en évolution, selon leur état fonctionnel respectif.
+- **QUALEXA Q-Q-ACADEMIE** : module pédagogique V1.2.0 disponible en développement local, spécialisé dans la formation en assurance qualité et management de la qualité. Il propose des parcours, des leçons, des quiz, un atelier pratique et un espace d'administration pédagogique local.
+- **Q-DEVI, CAPA, Q-RISKI et Q-CLEAN** : autres solutions en évolution, selon leur état fonctionnel respectif.
 
 Le parcours utilisateur est : page publique QUALEXA → authentification locale → espace central des solutions → ouverture d'Q-Logbook. Depuis Q-Logbook, le bouton « Espace QUALEXA » permet de revenir au portail sans fermer la session. L'écran de connexion permet également de revenir à la page publique.
 
@@ -51,8 +51,8 @@ L'architecture modulaire et les services extraits sont une base d'évolution, pa
 - src/main.js initialise le catalogue de solutions et charge le runtime historique Q-Logbook comme adaptateur de compatibilité.
 - Les six solutions sont déclarées dans src/portal/applications/solution-registry.js.
 - L'authentification et les habilitations restent gérées localement par l'application ; aucun fournisseur externe d'identité n'est requis.
-- L'accès à ACADEMIE est attribué explicitement par l'administrateur via `qa-academy:access` dans les habilitations du compte.
-- ACADEMIE réutilise l'identité QUALEXA existante : aucun compte autonome n'est créé dans le module.
+- L'accès à Q-ACADEMIE est attribué explicitement par l'administrateur via `qa-academy:access` dans les habilitations du compte.
+- Q-ACADEMIE réutilise l'identité QUALEXA existante : aucun compte autonome n'est créé dans le module.
 - En V1.0.0, le catalogue pédagogique, les contenus créés, la progression, les résultats de quiz et les réflexions de cas sont stockés localement dans le navigateur. Ils ne sont pas synchronisés entre postes et ne constituent pas un dossier de formation GMP validé.
 - La persistance active reste locale au navigateur. La synchronisation centralisée multi-postes n'est pas activée.
 - Les tests automatisés Node couvrent les services modulaires et plusieurs invariants du portail. Ils ne remplacent pas encore une recette navigateur complète, une revue de sécurité ni une validation GMP formelle.
@@ -94,14 +94,14 @@ Les pièces jointes sont stockées localement dans IndexedDB ; les anciennes pi�
 
 Le chantier reste limité au développement local sur Local-dev. Neon, Vercel, les services externes d'identité et tout déploiement restent hors périmètre.
 
-### QUALEXA Q-ACADEMIE V1.4.0
+### QUALEXA Q-Q-ACADEMIE V1.4.0
 - Sept parcours spécialisés d’Assurance Qualité pharmaceutique.
 - Cinq leçons structurées et quatre questions d’évaluation par parcours.
 - Objectifs, compétences visées, prérequis, cas pratiques et références externes.
 - Migration locale non destructive du catalogue existant.
 - Contenus et progression toujours locaux en développement ; pas de certification ni de validation GMP revendiquée.
 
-## QUALEXA Q-ACADEMIE V1.4.0
+## QUALEXA Q-Q-ACADEMIE V1.4.0
 
 - Seuil de réussite configurable par parcours (50 à 100 %, valeur par défaut 70 %).
 - Résultats d'évaluation avec score, seuil, réussite/non-réussite et historique local.
