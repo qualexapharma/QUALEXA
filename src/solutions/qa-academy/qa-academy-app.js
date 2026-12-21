@@ -1,76 +1,21 @@
+import { ACADEMOE_CURRICULUM } from "./academoe-curriculum.js";
+
 /**
  * QUALEXA ACADEMOE — plateforme d'apprentissage en assurance qualité
  * et management de la qualité.
- * Version du module : 1.3.0
+ * Version du module : 1.4.0
  *
  * Mode de développement : catalogue, contenus et progression sont stockés
  * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
  * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
  */
-export const ACADEMOE_VERSION = "1.3.0";
+export const ACADEMOE_VERSION = "1.4.0";
 
 const CATALOG_KEY = "qualexa.academoe.catalog.local.v1";
 const PROGRESS_PREFIX = "qualexa.academoe.progress.local.v1:";
 const CASE_KEY = "qualexa.academoe.case.local.v1";
 
-const STARTER_COURSES = Object.freeze([
-  {
-    id: "qa-smq-001", title: "Fondamentaux du système qualité pharmaceutique",
-    domain: "Assurance qualité", level: "Fondamental", duration: "3 h", passingScore: 70,
-    objective: "Comprendre la structure d'un système qualité pharmaceutique et le rôle de ses processus.",
-    description: "Découvrir les composantes du système qualité, les responsabilités et les mécanismes d'amélioration.",
-    status: "published", lessons: [
-      { id: "smq-1", title: "Le système qualité pharmaceutique", content: "Un système qualité pharmaceutique organise les responsabilités, les processus, les ressources et les contrôles nécessaires pour garantir que les médicaments sont fabriqués et contrôlés selon les exigences applicables. Il s'appuie sur une approche fondée sur les risques et sur l'amélioration continue." },
-      { id: "smq-2", title: "Processus, responsabilités et documentation", content: "Cartographier les processus, définir leurs interfaces et attribuer les responsabilités. La documentation doit être maîtrisée : approbation, diffusion, formation, révision, archivage et retrait des versions obsolètes." },
-      { id: "smq-3", title: "Revue et amélioration du système", content: "Les indicateurs, audits, réclamations, déviations, CAPA et revues de direction alimentent l'évaluation de la performance du système et la priorisation des améliorations." }
-    ],
-    quiz: [
-      { question: "Quel est l'objectif principal d'un système qualité pharmaceutique ?", choices: ["Remplacer les contrôles qualité", "Organiser les processus et maîtriser les risques qualité", "Réduire uniquement les coûts"], answer: 1 },
-      { question: "Que faut-il faire d'une version documentaire obsolète ?", choices: ["La laisser en circulation", "La retirer des points d'utilisation et la maîtriser en archive", "La modifier sans historique"], answer: 1 }
-    ]
-  },
-  {
-    id: "qa-devi-001", title: "Déviations, investigations et CAPA",
-    domain: "Opérations qualité", level: "Intermédiaire", duration: "4 h", passingScore: 70,
-    objective: "Structurer le traitement d'une déviation, de sa déclaration à la vérification d'efficacité des CAPA.",
-    description: "Apprendre à documenter les faits, évaluer les impacts, investiguer les causes et définir des actions adaptées.",
-    status: "published", lessons: [
-      { id: "devi-1", title: "Déclaration et actions immédiates", content: "Décrire les faits observés sans interprétation, identifier le périmètre concerné, préserver les preuves et mettre en œuvre les mesures immédiates nécessaires pour maîtriser la situation." },
-      { id: "devi-2", title: "Investigation et analyse des causes", content: "Définir une investigation proportionnée au risque. Examiner les données, les personnes, les méthodes, les équipements, les matières et l'environnement. Distinguer cause directe, cause racine et facteurs contributifs." },
-      { id: "devi-3", title: "CAPA et efficacité", content: "Une action doit être reliée à une cause démontrée, avoir un responsable et une échéance. La vérification d'efficacité doit être définie à l'avance avec des critères mesurables." }
-    ],
-    quiz: [
-      { question: "Quelle est la meilleure première description d'une déviation ?", choices: ["Une conclusion sur la faute d'un opérateur", "Un récit factuel, daté et vérifiable", "Une hypothèse de cause racine"], answer: 1 },
-      { question: "Une CAPA efficace doit principalement répondre à :", choices: ["La cause démontrée", "La personne la plus disponible", "La date de clôture souhaitée"], answer: 0 }
-    ]
-  },
-  {
-    id: "qa-risk-001", title: "Gestion des risques qualité",
-    domain: "Management de la qualité", level: "Intermédiaire", duration: "2 h 30", passingScore: 70,
-    objective: "Appliquer une démarche structurée d'identification, d'analyse, d'évaluation et de maîtrise des risques.",
-    description: "Introduction à la gestion des risques qualité et à la proportionnalité des décisions.",
-    status: "published", lessons: [
-      { id: "risk-1", title: "Identifier le danger et le risque", content: "Définir clairement le problème, le danger, les situations d'exposition et les conséquences possibles. Un risque se discute au regard de la probabilité, de la gravité et, selon la méthode, de la détectabilité." },
-      { id: "risk-2", title: "Évaluer et maîtriser", content: "Choisir une méthode adaptée à la complexité. Documenter les hypothèses, les données utilisées, les mesures de maîtrise, le risque résiduel et les critères de réévaluation." }
-    ],
-    quiz: [
-      { question: "Une évaluation des risques doit être :", choices: ["Toujours identique quel que soit le sujet", "Proportionnée à la complexité et à l'importance du risque", "Réalisée uniquement après un incident"], answer: 1 }
-    ]
-  },
-  {
-    id: "qa-audit-001", title: "Préparation et conduite d'un audit qualité",
-    domain: "Audits et conformité", level: "Fondamental", duration: "3 h", passingScore: 70,
-    objective: "Préparer un audit, recueillir des preuves objectives et formuler des constats clairs.",
-    description: "Méthodologie d'audit, échantillonnage, entretiens, preuves et rédaction des constats.",
-    status: "published", lessons: [
-      { id: "audit-1", title: "Objectifs et préparation", content: "Définir le périmètre, les critères, les objectifs, l'équipe et le programme. Préparer une approche par les risques sans transformer la checklist en questionnaire rigide." },
-      { id: "audit-2", title: "Preuves et constats", content: "Une preuve doit être pertinente, vérifiable et reliée à un critère. Un constat distingue le critère, la preuve observée et l'écart éventuel, sans jugement personnel." }
-    ],
-    quiz: [
-      { question: "Un constat d'audit doit être fondé sur :", choices: ["Une impression", "Une preuve objective reliée à un critère", "Une rumeur"], answer: 1 }
-    ]
-  }
-]);
+const STARTER_COURSES = ACADEMOE_CURRICULUM;
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const text = value => String(value ?? "").trim();
@@ -106,7 +51,14 @@ export function createAcademyStore({ storage, userId }) {
   }
   function getCatalog() {
     const existing = readJSON(CATALOG_KEY, null);
-    if (Array.isArray(existing)) return existing;
+    if (Array.isArray(existing)) {
+      // Migration non destructive : ajouter les nouveaux parcours sans écraser
+      // les cours personnalisés, les contenus modifiés ni les progressions locales.
+      const knownIds = new Set(existing.map(course => course?.id).filter(Boolean));
+      const missingCourses = STARTER_COURSES.filter(course => !knownIds.has(course.id));
+      if (missingCourses.length) return writeJSON(CATALOG_KEY, [...existing, ...clone(missingCourses)]);
+      return existing;
+    }
     return writeJSON(CATALOG_KEY, clone(STARTER_COURSES));
   }
   function getProgress() {
@@ -130,6 +82,10 @@ export function createAcademyStore({ storage, userId }) {
         duration: text(input.duration), objective: text(input.objective), description: text(input.description),
         passingScore: Number.isInteger(Number(input.passingScore)) && Number(input.passingScore) >= 50 && Number(input.passingScore) <= 100 ? Number(input.passingScore) : 70,
         status: input.status === "published" ? "published" : "draft",
+        prerequisites: text(input.prerequisites),
+        outcomes: Array.isArray(input.outcomes) ? clone(input.outcomes) : [],
+        references: Array.isArray(input.references) ? clone(input.references) : [],
+        caseStudy: input.caseStudy && typeof input.caseStudy === "object" ? clone(input.caseStudy) : null,
         lessons: Array.isArray(input.lessons) ? clone(input.lessons) : [],
         quiz: Array.isArray(input.quiz) ? clone(input.quiz) : []
       };
@@ -271,6 +227,18 @@ function renderLessonGroups(course, record) {
   }).join("");
 }
 
+
+/** Affiche les compétences, prérequis, cas pratique et références du parcours. */
+function renderCourseExtras(course) {
+  const outcomes = (course.outcomes || []).map(item => "<li>" + escapeHTML(item) + "</li>").join("");
+  const tasks = (course.caseStudy?.tasks || []).map(item => "<li>" + escapeHTML(item) + "</li>").join("");
+  const refs = (course.references || []).map(ref => '<li><a class="qxa-resource-link" href="' + escapeHTML(ref.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(ref.title) + " ↗</a></li>").join("");
+  return (outcomes ? '<section class="qxa-course-extras"><h3>Compétences visées</h3><ul>' + outcomes + "</ul></section>" : "") +
+    (course.prerequisites ? '<section class="qxa-course-extras"><h3>Prérequis</h3><p>' + escapeHTML(course.prerequisites) + "</p></section>" : "") +
+    (course.caseStudy ? '<section class="qxa-course-extras qxa-case-study"><span class="qxa-eyebrow">MISE EN SITUATION PROFESSIONNELLE</span><h3>' + escapeHTML(course.caseStudy.title) + "</h3><p>" + escapeHTML(course.caseStudy.scenario) + "</p><h4>Travail demandé</h4><ol>" + tasks + "</ol></section>" : "") +
+    (refs ? '<section class="qxa-course-extras"><h3>Références réglementaires et techniques</h3><ul>' + refs + '</ul><small>Vérifier la version en vigueur et l’applicabilité au contexte du site.</small></section>' : "");
+}
+
 /** Monte l'espace pédagogique et vérifie le contexte d'identité fourni par le portail. */
 export function mountQaAcademy(container, { user, storage = globalThis.localStorage } = {}) {
   if (!container || typeof container.replaceChildren !== "function") throw new TypeError("ACADEMOE_CONTAINER_REQUIRED");
@@ -336,7 +304,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     selectedCourseId = courseId;
     const p = courseProgress(course);
     const record = store.getProgress()[course.id] || {};
-    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small><p class="qxa-assessment-rule">Seuil de réussite : <b>${Number(course.passingScore) || 70}%</b></p></section><div class="qxa-lesson-list">${renderLessonGroups(course, record)}</div>${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Quiz de consolidation</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mes réponses</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
+    content.innerHTML = `<button type="button" class="qxa-back-inline" data-view="courses">← Retour aux parcours</button><section class="qxa-course-head"><span class="qxa-card-domain">${escapeHTML(course.domain)} · ${escapeHTML(course.level)}</span><h2>${escapeHTML(course.title)}</h2><p>${escapeHTML(course.objective)}</p><div class="qxa-progress"><span style="width:${p.percentage}%"></span></div><small>Progression : ${p.completed}/${p.total} leçons</small><p class="qxa-assessment-rule">Seuil de réussite : <b>${Number(course.passingScore) || 70}%</b></p></section><div class="qxa-lesson-list">${renderLessonGroups(course, record)}</div>${renderCourseExtras(course)}${course.quiz?.length ? `<section class="qxa-quiz"><span class="qxa-eyebrow">VÉRIFICATION DES ACQUIS</span><h3>Quiz de consolidation</h3><form data-quiz-form>${course.quiz.map((question, index) => `<fieldset><legend>${index + 1}. ${escapeHTML(question.question)}</legend>${question.choices.map((choice, choiceIndex) => `<label><input type="radio" name="q${index}" value="${choiceIndex}" required> ${escapeHTML(choice)}</label>`).join("")}</fieldset>`).join("")}<button type="submit" class="qxa-primary">Soumettre mes réponses</button><p class="qxa-quiz-result" aria-live="polite"></p></form></section>` : ""}${admin ? '<button type="button" class="qxa-secondary" data-add-lesson>Ajouter une leçon</button>' : ""}`;
   }
   function renderCases() {
     const saved = store.getCaseReflection();
