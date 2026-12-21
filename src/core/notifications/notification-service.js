@@ -59,7 +59,7 @@ export function createNotificationService({ getContext = () => null, now = () =>
   function notifyUser(input = {}) {
     const userId=clean(input.userId);if(!userId)throw new Error("Destinataire de notification obligatoire.");
     const state=read(),at=now().toISOString();
-    const notification={id:input.id||globalThis.crypto?.randomUUID?.()||"notification-"+Date.now(),userId,type:clean(input.type)||"REMINDER",title:clean(input.title)||"Rappel QUALEXA",message:clean(input.message),solution:clean(input.solution)||"QUALEXA",entityId:clean(input.entityId),readAt:null,createdAt:at};
+    const notificationId=input.id||globalThis.crypto?.randomUUID?.()||"notification-"+Date.now();const existing=state.notifications.find(item=>item.id===notificationId);if(existing)return structuredClone(existing);const notification={id:notificationId,userId,type:clean(input.type)||"REMINDER",title:clean(input.title)||"Rappel QUALEXA",message:clean(input.message),solution:clean(input.solution)||"QUALEXA",entityId:clean(input.entityId),readAt:null,createdAt:at};
     state.notifications.push(notification);write(state);
     if(typeof globalThis.dispatchEvent==="function"&&typeof globalThis.CustomEvent==="function")globalThis.dispatchEvent(new CustomEvent("qualexa:notification-created",{detail:{notification:structuredClone(notification)}}));
     return structuredClone(notification);
