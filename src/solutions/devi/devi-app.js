@@ -587,7 +587,8 @@ const approvalLabels=Object.fromEntries(DEVIATION_APPROVAL_SECTIONS.map(x=>[x.ke
 function renderApprovalPanel(host,d,key){
  const record=d.approvals?.[key],inherited=isSectionApproved(d,key),status=inherited?"Approuvée":(record?.status||((key==="risk"&&!d.riskValidated)?"Validation AQ du risque requise":(key==="impact"&&!d.impactAssessment?.approval&&!d.impactValidated)?"Approbation AQ de l’impact requise":"Non soumis"));
  const statusClass=status==="Approuvée"?"success":status==="En attente AQ"?"review":status==="Rejetée"||status==="Complément requis"?"failure":"neutral";
- host.innerHTML='<div class="dv-approval-panel"><div><b>Approbation AQ · '+esc(approvalLabels[key]||key)+'</b><span class="dv-approval-status '+statusClass+'">'+esc(status)+'</span>'+(record?.submittedBy?'<small>Soumis par '+esc(record.submittedBy)+' · '+esc(dateLabel(record.submittedAt))+'</small>':'')+(record?.decision?'<p>'+esc(record.decision.decision)+' par '+esc(record.decision.by)+' · '+esc(record.decision.comment)+'</p>':'')+'</div><div class="dv-approval-actions">'+(status==="En attente AQ"?'<button type="button" class="dv-btn dv-btn-small dv-btn-primary" data-section-decision="Approuvée" data-section-key="'+key+'">Approuver AQ</button><button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-section-decision="Rejetée" data-section-key="'+key+'">Rejeter</button><button type="button" class="dv-btn dv-btn-small" data-section-decision="Complément requis" data-section-key="'+key+'">Demander un complément</button>':status==="Approuvée"?'<span class="dv-muted">Rubrique approuvée</span>':(key==="risk"||key==="impact")?'<span class="dv-muted">Utilise le contrôle AQ de cette rubrique ci-dessus.</span>':'<button type="button" class="dv-btn dv-btn-small dv-btn-secondary" data-section-submit="'+key+'">Soumettre à l’approbation AQ</button>')+'</div></div>';
+ const pending=status==="En attente AQ";
+ host.innerHTML='<div class="dv-approval-panel"><div><b>Approbation AQ · '+esc(approvalLabels[key]||key)+'</b><span class="dv-approval-status '+statusClass+'">'+esc(status)+'</span>'+(record?.submittedBy?'<small>Soumis par '+esc(record.submittedBy)+' · '+esc(dateLabel(record.submittedAt))+'</small>':'')+(record?.decision?'<p>'+esc(record.decision.decision)+' par '+esc(record.decision.by)+' · '+esc(record.decision.comment)+'</p>':'')+'</div><div class="dv-approval-actions">'+(pending?'<label class="dv-approval-comment-label">Commentaire AQ (obligatoire pour une décision)<textarea data-section-comment rows="2" placeholder="Commentaire de décision AQ"></textarea></label><button type="button" class="dv-btn dv-btn-small dv-btn-primary" data-section-decision="Approuvée">Approuver AQ</button><button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-section-decision="Rejetée">Rejeter</button><button type="button" class="dv-btn dv-btn-small" data-section-decision="Complément requis">Demander un complément</button>':status==="Approuvée"?'<span class="dv-muted">Rubrique approuvée</span>':(key==="risk"||key==="impact")?'<span class="dv-muted">Utilise le contrôle AQ de cette rubrique ci-dessus.</span>':'<button type="button" class="dv-btn dv-btn-small dv-btn-secondary" data-section-submit="'+key+'">Soumettre à l’approbation AQ</button>')+'</div><p class="dv-form-feedback" data-approval-feedback role="status" aria-live="polite"></p></div>';
 }
 function refreshClosureHost(dialog,d){
  const box=dialog?.querySelector(".dv-closure-box");if(!box)return;
@@ -601,12 +602,22 @@ function bindApprovalPanel(host,d,key){
  refreshClosureHost(host.closest("dialog"),d);
  host.onclick=ev=>{
   const submit=ev.target.closest("[data-section-submit]"),decision=ev.target.closest("[data-section-decision]");
+  const feedback=host.querySelector("[data-approval-feedback]");
   try{
-   if(submit){const rationale=prompt("Justification / commentaire de soumission à AQ :");if(!rationale?.trim())return;Object.assign(d,submitSectionApproval(d,key,{actor:currentActor(),rationale}));save("SECTION_SUBMITTED_FOR_AQ",d.number+" / "+approvalLabels[key]);}
-   else if(decision){const comment=prompt("Commentaire et justification AQ (obligatoire) :");if(!comment?.trim())return;Object.assign(d,decideSectionApproval(d,key,{decision:decision.dataset.sectionDecision,approver:currentActor(),comment}));save("SECTION_AQ_DECISION",d.number+" / "+approvalLabels[key]+" / "+decision.dataset.sectionDecision);}
-   else return;
-   renderApprovalPanel(host,d,key);refreshClosureHost(host.closest("dialog"),d);
-  }catch(error){alert(error.message)}
+   if(submit){
+    Object.assign(d,submitSectionApproval(d,key,{actor:currentActor()}));
+    save("SECTION_SUBMITTED_FOR_AQ",d.number+" / "+approvalLabels[key]);
+    renderApprovalPanel(host,d,key);refreshClosureHost(host.closest("dialog"),d);
+    const next=host.querySelector("[data-approval-feedback]");if(next)next.textContent="Rubrique soumise à l’approbation AQ.";
+   }else if(decision){
+    const comment=String(host.querySelector("[data-section-comment]")?.value||"").trim();
+    if(!comment){if(feedback)feedback.textContent="Saisis le commentaire de décision AQ.";return}
+    Object.assign(d,decideSectionApproval(d,key,{decision:decision.dataset.sectionDecision,approver:currentActor(),comment}));
+    save("SECTION_AQ_DECISION",d.number+" / "+approvalLabels[key]+" / "+decision.dataset.sectionDecision);
+    renderApprovalPanel(host,d,key);refreshClosureHost(host.closest("dialog"),d);
+    const next=host.querySelector("[data-approval-feedback]");if(next)next.textContent="Décision AQ enregistrée.";
+   }
+  }catch(error){if(feedback)feedback.textContent=error.message}
  };
 }
 function dashboardMarkup(){
