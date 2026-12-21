@@ -617,6 +617,8 @@ function declaration(host,root){
  form.onsubmit=ev=>{
   ev.preventDefault();ev.stopPropagation();
   const data=values(),errors=validateEventDeclaration(data);
+  // La source est obligatoire pour une déviation directe ; les incidents conservent leur source d'événement.
+  if(data.orientation==="deviation"&&!deviationSources.includes(String(data.deviationSource||"")))errors.push("Sélectionne une source de déviation parmi les valeurs proposées.");
   if(!context?.user)errors.push("Session CORE introuvable : reconnecte-toi avant de déclarer un événement.");
   if(!companyId||!structureId)errors.push("L’entreprise et la structure doivent être renseignées dans ton profil CORE.");
   if(errors.length){$("#dv-form-error",host).textContent=errors.join(" ");return}
