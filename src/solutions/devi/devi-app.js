@@ -705,6 +705,18 @@ function detail(id,root){
  dialog.querySelector(".dv-detail").append(closureHost);refreshClosureHost(dialog,d);
  $("#dv-close-deviation",dialog).onclick=()=>{const check=canCloseDeviation(d);if(!check.allowed){alert("Clôture impossible. Approbations AQ manquantes : "+check.missing.join(", "));return}const comment=prompt("Justification AQ de clôture :");if(!comment?.trim())return;try{Object.assign(d,closeDeviation(d,{actor:currentActor(),comment}));d.deviationStatus="Clôturée";d.deviationStatusChangedAt=d.closure?.closedAt||new Date().toISOString();d.deviationStatusChangedBy=currentActor();d.deviationStatusReason=comment;d.statusHistory??=[];d.statusHistory.push({status:"Clôturée",at:d.deviationStatusChangedAt,actor:currentActor(),reason:comment});save("DEVIATION_CLOSED",d.number);dialog.close();render(root,"deviations");}catch(error){alert(error.message)}};
  root.append(dialog);dialog.showModal();$(".dv-close",dialog).onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
+ const elogbookPanel=document.createElement("section");elogbookPanel.className="dv-elogbook-evidence";
+ elogbookPanel.innerHTML='<hr><h3>Traçabilité E-Logbook</h3><p class="dv-muted">Consultation en lecture seule des opérations associées au produit et aux lots de cette déviation, sous réserve des habilitations des deux modules.</p><button type="button" class="dv-btn dv-btn-secondary" data-load-elogbook-evidence>Consulter les enregistrements E-Logbook</button><div class="dv-elogbook-results" aria-live="polite"></div>';
+ dialog.querySelector(".dv-detail").append(elogbookPanel);
+ elogbookPanel.querySelector("[data-load-elogbook-evidence]").onclick=()=>{
+  const host=elogbookPanel.querySelector(".dv-elogbook-results");
+  const bridge=window.QUALEXA_ELOGBOOK_DEVI;
+  if(!bridge){host.innerHTML='<p class="dv-callout">Le service E-Logbook n’est pas disponible dans cette session.</p>';return}
+  const result=bridge.queryDeviationEvidence({companyId:d.companyId,product:d.designation||d.product,lots:d.lots||[]});
+  if(!result.allowed){host.innerHTML='<p class="dv-callout">'+esc(result.reason||"Accès refusé.")+'</p>';return}
+  if(!result.entries.length){host.innerHTML='<p class="dv-empty">Aucun enregistrement E-Logbook visible ne correspond au produit et aux lots de cette déviation.</p>';return}
+  host.innerHTML='<div class="dv-table-wrap"><table><thead><tr><th>Référence</th><th>Type d’opération</th><th>Produit</th><th>Lot</th><th>Date</th><th>Statut</th><th>Équipement</th></tr></thead><tbody>'+result.entries.map(entry=>'<tr><td><b>'+esc(entry.reference)+'</b></td><td>'+esc(entry.type)+'</td><td>'+esc(entry.product)+'</td><td>'+esc(entry.batch)+'</td><td>'+esc(dateLabel(entry.performedAt))+'</td><td>'+esc(entry.status)+'</td><td>'+esc(entry.equipment)+'</td></tr>').join("")+'</tbody></table></div>'+result.entries.map(entry=>'<details class="dv-elogbook-trace"><summary>Historique de traçabilité — '+esc(entry.reference)+' ('+entry.traceability.length+' événement(s))</summary>'+(entry.traceability.length?'<ol>'+entry.traceability.map(item=>'<li><b>'+esc(item.action)+'</b> · '+esc(dateLabel(item.at))+' · '+esc(item.actor)+'<br>'+esc(item.summary)+'</li>').join("")+'</ol>':'<p class="dv-muted">Aucun événement d’audit associé disponible.</p>')+'</details>').join("");
+ };
 
  const risk=()=>{const r=assessRisk({G:$("#dv-g",dialog).value,O:$("#dv-o",dialog).value,D:$("#dv-d",dialog).value},db.grid,{assessedBy:currentActor()});$("#dv-result",dialog).textContent="NPR "+r.npr+" · "+r.severity;return r};
  if(d.risk){$("#dv-g",dialog).value=d.risk.G;$("#dv-o",dialog).value=d.risk.O;$("#dv-d",dialog).value=d.risk.D}
