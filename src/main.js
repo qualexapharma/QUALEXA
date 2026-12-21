@@ -536,6 +536,60 @@ function setupCoreAdminWorkspace() {
   setUnavailable("Le service d’administration CORE n’est pas encore raccordé.");
 }
 
+/** Sélecteur d’applications : n’affiche que les modules attribués au compte CORE. */
+function setupCoreAppSwitcher() {
+ const moduleAccess=window.QUALEXA_MODULE_ACCESS;
+ const items=[
+  ["elogbook","Q-LOGBOOK","Registres et opérations"],
+  ["devi","Q-DEVI","Déviations et investigations"],
+  ["qa-academy","Q-ACADEMIE","Formation professionnelle"],
+  ["network","Q-NETWORK","Réseau professionnel"],
+  ["clean","Q-CLEAN","Validation du nettoyage"],
+  ["riski","Q-RISKI","Gestion des risques"],
+  ["capa","CAPA","Actions correctives et préventives"]
+ ];
+ const canOpen=id=>{
+  if(id==="elogbook") return true;
+  const user=window.QUALEXA_CORE_CONTEXT?.()?.user;
+  return Boolean(user&&moduleAccess?.hasAccess(user,id));
+ };
+ const closeAll=()=>document.querySelectorAll("[data-app-switcher-menu]").forEach(menu=>{
+  menu.classList.add("hidden");
+  menu.parentElement?.querySelector("[data-toggle-app-switcher]")?.setAttribute("aria-expanded","false");
+ });
+ document.addEventListener("click",event=>{
+  const toggle=event.target.closest("[data-toggle-app-switcher]");
+  if(toggle){
+   const menu=toggle.parentElement.querySelector("[data-app-switcher-menu]");
+   const opening=menu.classList.contains("hidden");closeAll();
+   if(opening){
+    const allowed=items.filter(([id])=>canOpen(id));
+    menu.replaceChildren();
+    if(!allowed.length){const empty=document.createElement("p");empty.className="qx-app-switcher-empty";empty.textContent="Aucune autre application n’est attribuée à ce compte.";menu.append(empty);}
+    allowed.forEach(([id,label,description])=>{
+     const button=document.createElement("button");button.type="button";button.className="qx-app-switcher-item";button.dataset.switchToModule=id;button.setAttribute("role","menuitem");
+     const title=document.createElement("b");title.textContent=label;
+     const detail=document.createElement("small");detail.textContent=description;
+     button.append(title,detail);menu.append(button);
+    });
+    menu.classList.remove("hidden");toggle.setAttribute("aria-expanded","true");
+   }
+   return;
+  }
+  const item=event.target.closest("[data-switch-to-module]");
+  if(item){
+   const id=item.dataset.switchToModule;closeAll();
+   const target=document.querySelector(`.module-grid [data-open-module="${CSS.escape(id)}"]`);
+   if(target){target.click();return;}
+   if(id==="elogbook"&&typeof window.enterElogbook==="function"){window.enterElogbook();return;}
+   window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:id}}));
+   return;
+  }
+  if(!event.target.closest("[data-app-switcher-menu]"))closeAll();
+ });
+ document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAll();});
+}
+
 /** Espace personnel central CORE V2.2.0 — aucune persistance locale de substitution. */
 function setupCoreAccountDialog() {
  const dialog=document.getElementById("coreAccountDialog"),form=document.getElementById("coreAccountForm");
@@ -563,6 +617,7 @@ function setupCoreAccountDialog() {
 export async function startQualexa() {
   setupSolutionOverviewModal();
   setupCoreAccountDialog();
+  setupCoreAppSwitcher();
   if (window.__QUALEXA_LEGACY_RUNTIME_STARTED__) return;
   window.__QUALEXA_LEGACY_RUNTIME_STARTED__ = true;
   try {
