@@ -7,7 +7,7 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 test("le portail ne charge pas DEVI statiquement", async () => {
   const main = await read("../../src/main.js");
   assert.doesNotMatch(main, /^import\s+.*devi-app\.js/m);
-  assert.match(main, /await import\("\.\/solutions\/devi\/devi-app\.js"\)/);
+  assert.match(main, /await import\("\.\/solutions\/devi\/devi-app\.js(?:\?[^"]*)?"\)/);
 });
 
 test("l'échec de chargement de DEVI est isolé du portail", async () => {
@@ -40,4 +40,11 @@ test("DEVI conserve son rendu de complément et de détail", async () => {
 test("les fonctions de signature métier ne sont pas déclarées deux fois", async () => {
   const source = await read("../../js/03-supplementary-registers.js");
   assert.equal((source.match(/function signBusinessEvent\s*\(/g) || []).length, 1);
+});
+
+test("QA ACADÉMIE est chargée à la demande et reste isolée du démarrage", async () => {
+  const main = await read("../../src/main.js");
+  assert.doesNotMatch(main, /^import\\s+.*qa-academy-app\\.js/m);
+  assert.match(main, /await import\\("\.\\/solutions\\/qa-academy\\/qa-academy-app\\.js\\?v=1\\.0\\.0"\\)/);
+  assert.match(main, /hasAccess\\(user, "qa-academy"\\)/);
 });
