@@ -1,3 +1,10 @@
+## QUALEXA NETWORK V2.4.4 — nettoyage de navigation et cohérence fonctionnelle
+
+- Retrait définitif des écrans, routes et services front-end de demandes de devis et de consultations d’experts, conformément au périmètre de navigation retenu.
+- Retrait de l’entrée de formation de NETWORK : les formations relèvent de QUALEXA ACADEMIE.
+- Conservation des annuaires entreprises, experts, fournisseurs et laboratoires, des missions et du recrutement.
+- Version affichée et test de version harmonisés sur NETWORK 2.4.4. Les fonctions dépendant d’API persistantes restent indisponibles tant que les services métier autorisés ne sont pas raccordés.
+
 ## QUALEXA ACADEMIE V1.8.0 — formation interactive en validation du nettoyage
 
 - Ajout du parcours 22 « Validation du nettoyage — parcours opérationnel interactif ».
