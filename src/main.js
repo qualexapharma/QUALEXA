@@ -59,7 +59,7 @@ function renderModuleWorkspace() {
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
     const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : id === "network" ? "Découvrir QUALEXA NETWORK →" : id === "qa-academy" ? "Ouvrir QUALEXA ACADEMOE →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.4.2 · Recrutement" : id === "qa-academy" ? "ACADEMOE V1.5.0 · 7 parcours AQ" : "En cours de création";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.4.2 · Espace professionnel" : id === "qa-academy" ? "ACADEMOE V1.6.0 · 14 parcours AQ" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -194,6 +194,17 @@ function renderModuleWorkspace() {
       return;
     }
     if (id === "network") {
+      const user = window.QUALEXA_CORE_CONTEXT?.()?.user;
+      if (!window.QUALEXA_MODULE_ACCESS?.hasAccess(user, "network")) {
+        const message = document.createElement("p");
+        message.className = "local-mode-banner";
+        message.setAttribute("role", "alert");
+        message.textContent = "Accès refusé : l’administrateur doit attribuer l’habilitation QUALEXA NETWORK à ton compte.";
+        detail.replaceChildren(message);
+        grid.classList.add("hidden");
+        detail.classList.remove("hidden");
+        return;
+      }
       grid.classList.add("hidden");
       detail.classList.add("hidden");
       let workspace = hub.querySelector("#networkWorkspace");
