@@ -182,3 +182,53 @@ export function createNetworkRequestAdapter(requestService, requestName = "reque
     }
   });
 }
+
+
+/**
+ * Contrat du recrutement NETWORK.
+ * Le serveur déduit le candidat et l'organisation depuis la session CORE,
+ * vérifie les habilitations et contrôle l'état de l'offre avant toute écriture.
+ */
+export function createNetworkJobAdapter(jobService) {
+  return Object.freeze({
+    list(filters = {}, pagination = {}) {
+      if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+        throw new Error("NETWORK_JOB_FILTERS_INVALID");
+      }
+      return requireMethod(jobService, "list", "jobs")({
+        filters: structuredClone(filters),
+        pagination: normalizePagination(pagination)
+      });
+    },
+    getById(jobId) {
+      const id = String(jobId ?? "").trim();
+      if (!id) throw new Error("NETWORK_JOB_ID_REQUIRED");
+      return requireMethod(jobService, "getById", "jobs")({ id });
+    },
+    create(job) {
+      if (!job || typeof job !== "object" || Array.isArray(job)) {
+        throw new Error("NETWORK_JOB_INVALID");
+      }
+      const title = String(job.title ?? "").trim();
+      const description = String(job.description ?? "").trim();
+      if (!title || !description) throw new Error("NETWORK_JOB_REQUIRED_FIELDS");
+      return requireMethod(jobService, "create", "jobs")({
+        job: { ...structuredClone(job), title, description }
+      });
+    },
+    apply(jobId, application) {
+      const id = String(jobId ?? "").trim();
+      if (!id) throw new Error("NETWORK_JOB_ID_REQUIRED");
+      if (!application || typeof application !== "object" || Array.isArray(application)) {
+        throw new Error("NETWORK_JOB_APPLICATION_INVALID");
+      }
+      const message = String(application.message ?? "").trim();
+      const cvDocumentReference = application.cvDocumentReference == null
+        ? null : String(application.cvDocumentReference).trim() || null;
+      return requireMethod(jobService, "apply", "jobs")({
+        jobId: id,
+        application: { message, cvDocumentReference }
+      });
+    }
+  });
+}
