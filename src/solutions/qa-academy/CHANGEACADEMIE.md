@@ -1,3 +1,10 @@
+## V1.24.0 — navigation pédagogique et espace de lecture
+- Déplacement des commandes « Précédente » et « Suivante » sous le dernier chapitre de la leçon, avec les repères de progression conservés au même endroit.
+- Remplacement de la grande barre latérale verticale par une navigation horizontale en haut de l'espace ACADEMIE.
+- Réduction de l'emprise de l'en-tête, maintien des rubriques et du retour aux solutions, avec adaptation tablette et mobile.
+- Élargissement de la zone de lecture afin de mieux exploiter l'espace disponible.
+- Aucun changement aux contenus, aux données de progression ou au modèle de stockage local.
+
 ## V1.23.1 — fiabilisation du lecteur et des échanges
 - Suppression de la dépendance à `CSS.escape` pour retrouver le bouton d'échange d'une leçon ; la sélection compare directement les identifiants présents dans le DOM.
 - Correction du test de version du module, qui attendait encore V1.20.0 alors que l'application était en V1.23.0.
