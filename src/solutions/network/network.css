@@ -14,3 +14,11 @@
 @media(max-width:1050px){.qxn-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qxn-main{padding:0 20px 25px}.qxn-context{display:none}}
 @media(max-width:680px){.qx-network{display:block}.qxn-sidebar{width:100%;min-height:0;padding:12px}.qxn-brand{padding-bottom:12px}.qxn-product-version{margin-bottom:10px}.qxn-nav{display:flex;overflow:auto;gap:12px}.qxn-nav-group{display:flex;align-items:center;gap:4px;flex:0 0 auto}.qxn-nav-label{display:none}.qxn-nav-item{white-space:nowrap;width:auto;padding:8px}.qxn-sidebar-foot{display:none}.qxn-back{margin-top:10px}.qxn-main{padding:0 13px 20px}.qxn-topbar{align-items:flex-start;flex-direction:column;padding:18px 0;gap:12px}.qxn-top-actions{width:100%;flex-wrap:wrap}.qxn-overview-grid,.qxn-dashboard-lower{grid-template-columns:1fr 1fr}.qxn-welcome{padding:20px}.qxn-welcome h2{font-size:20px}}
 @media(max-width:420px){.qxn-overview-grid,.qxn-dashboard-lower{grid-template-columns:1fr}.qxn-top-actions{gap:6px}.qxn-connect,.qxn-notifications{font-size:9px}}
+
+/* Actions de lecture des notifications CORE. */
+.qxn-mark-all,.qxn-mark-read{border:1px solid #d9e4eb;border-radius:7px;background:#f7fafc;color:#31536e;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer}
+.qxn-mark-all{margin-top:12px}
+.qxn-mark-all:disabled{opacity:.45;cursor:not-allowed}
+.qxn-mark-read{margin-left:auto;align-self:center;white-space:nowrap}
+.qxn-notification-item{gap:12px}
+@media(max-width:680px){.qxn-notification-item{flex-wrap:wrap}.qxn-mark-read{margin-left:19px}}
