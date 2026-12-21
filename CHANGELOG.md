@@ -1,3 +1,13 @@
+## QUALEXA QA ACADÉMIE V1.0.0 — socle pédagogique spécialisé
+
+- Activation de QUALEXA QA ACADÉMIE dans le portail avec chargement à la demande et affichage de la version du module.
+- Ajout de parcours de démarrage en système qualité pharmaceutique, déviations/CAPA, gestion des risques et audit qualité.
+- Ajout de l'espace d'apprentissage, des leçons, du suivi de progression par utilisateur et des quiz de consolidation.
+- Ajout d'un atelier pratique d'investigation d'une déviation avec sauvegarde locale de la réflexion de l'apprenant.
+- Ajout d'une administration pédagogique permettant de créer des parcours et d'ajouter des leçons.
+- Ajout de l'habilitation `qa-academy:access` dans l'administration locale des comptes ; les comptes et les rôles restent gérés par QUALEXA, sans compte autonome dans le module.
+- Les données pédagogiques et la progression sont locales au navigateur en développement. Aucune synchronisation multi-postes, correction par formateur, certification ni validation GMP n'est revendiquée.
+
 ## Version QUALEXA 10.01 — version applicative unifiée
 
 - Adoption de QUALEXA 10.01 comme identifiant unique de version pour l’ensemble de l’écosystème et de ses solutions, y compris E-Logbook.
