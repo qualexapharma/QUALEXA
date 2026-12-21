@@ -16,6 +16,7 @@ test("profile update whitelists fields and derives user identity from CORE conte
   const f=fixture(),service=createCorePeopleServices(f);
   await service.profile.update({firstName:"Ada",lastName:"Lovelace",phone:"+33123456789",visibility:"network",role:"admin",userId:"attacker"});
   assert.equal(f.calls[0].value.userId,"user-1");
+  assert.equal(f.calls[0].value.companyId,"company-1");
   assert.deepEqual(f.calls[0].value.profile,{firstName:"Ada",lastName:"Lovelace",phone:"+33123456789",linkedinUrl:"",headline:"",bio:"",visibility:"network"});
   assert.equal("role" in f.calls[0].value.profile,false);
 });
@@ -44,15 +45,15 @@ test("inbox and sent folders are scoped to authenticated user",async()=>{
   await service.messaging.listInbox({page:2,pageSize:10});
   await service.messaging.listSent();
   assert.deepEqual(f.calls.map(x=>x.value),[
-    {userId:"user-1",folder:"inbox",pagination:{page:2,pageSize:10}},
-    {userId:"user-1",folder:"sent",pagination:{page:1,pageSize:20}}
+    {userId:"user-1",companyId:"company-1",folder:"inbox",pagination:{page:2,pageSize:10}},
+    {userId:"user-1",companyId:"company-1",folder:"sent",pagination:{page:1,pageSize:20}}
   ]);
 });
 
 test("send derives sender from CORE and validates recipient and content",async()=>{
   const f=fixture(),service=createCorePeopleServices(f);
   await service.messaging.send({recipientEmail:"DEST@example.com",subject:"Bonjour",body:"Message",senderId:"spoofed"});
-  assert.deepEqual(f.calls[0].value,{senderId:"user-1",recipientEmail:"dest@example.com",subject:"Bonjour",body:"Message"});
+  assert.deepEqual(f.calls[0].value,{senderId:"user-1",senderCompanyId:"company-1",recipientEmail:"dest@example.com",subject:"Bonjour",body:"Message"});
   await assert.rejects(service.messaging.send({recipientEmail:"bad",subject:"x",body:"y"}),/CORE_MESSAGE_RECIPIENT_INVALID/);
 });
 
@@ -61,8 +62,8 @@ test("message and notification reads always carry authenticated owner id",async(
   await service.messaging.markRead("m-1");
   await service.notifications.markRead("n-1");
   assert.deepEqual(f.calls.map(x=>x.value),[
-    {userId:"user-1",messageId:"m-1"},
-    {userId:"user-1",notificationId:"n-1"}
+    {userId:"user-1",companyId:"company-1",messageId:"m-1"},
+    {userId:"user-1",companyId:"company-1",notificationId:"n-1"}
   ]);
 });
 
