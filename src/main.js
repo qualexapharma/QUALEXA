@@ -59,7 +59,7 @@ function renderModuleWorkspace() {
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
     const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : id === "network" ? "Découvrir QUALEXA NETWORK →" : id === "qa-academy" ? "Ouvrir QUALEXA ACADEMOE →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.4.2 · Recrutement" : id === "qa-academy" ? "ACADEMOE V1.4.0 · 7 parcours AQ" : "En cours de création";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.4.2 · Recrutement" : id === "qa-academy" ? "ACADEMOE V1.5.0 · 7 parcours AQ" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -165,10 +165,10 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.4.0";
+          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.5.0";
           document.head.append(stylesheet);
         }
-        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.4.0");
+        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.5.0");
         mountQaAcademy(workspace, { user });
         workspace.addEventListener("academoe:back", () => {
           workspace.replaceChildren();
