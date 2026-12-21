@@ -22,3 +22,18 @@
 .qxn-mark-read{margin-left:auto;align-self:center;white-space:nowrap}
 .qxn-notification-item{gap:12px}
 @media(max-width:680px){.qxn-notification-item{flex-wrap:wrap}.qxn-mark-read{margin-left:19px}}
+
+/* Recherche globale V2.0 : interface sobre, sans résultats simulés. */
+.qxn-global-search{border:1px solid #dce5ed;border-radius:8px;background:#fff;color:#31536e;padding:8px 11px;font-size:10px;font-weight:800;cursor:pointer}
+.qxn-search-form{display:flex;gap:9px;max-width:850px;margin:18px 0 10px}
+.qxn-search-input{flex:1;min-width:0;border:1px solid #d5e0e9;border-radius:8px;padding:12px 14px;color:#203c55;background:#fff;font:inherit;font-size:12px}
+.qxn-search-submit{border:0;border-radius:8px;padding:0 18px;background:#1f6075;color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+.qxn-search-submit:disabled,.qxn-search-input:disabled{opacity:.5;cursor:not-allowed}
+.qxn-search-status{color:#657b8e;font-size:11px;line-height:1.6}
+.qxn-search-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:1000px}
+.qxn-search-result{padding:14px;border:1px solid #e1e8ef;border-radius:9px;background:#fff}
+.qxn-search-result b,.qxn-search-result span{display:block}
+.qxn-search-result b{font-size:12px;color:#203c55}
+.qxn-search-result span{font-size:9px;color:#27817f;margin-top:5px}
+.qxn-search-result p{font-size:10px;color:#687d90;line-height:1.5}
+@media(max-width:680px){.qxn-search-results{grid-template-columns:1fr}.qxn-search-form{flex-direction:column}.qxn-search-submit{padding:11px}}
