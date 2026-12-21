@@ -1,3 +1,9 @@
+## V1.22.0 (espace d'échanges — prototype local)
+- L'espace sous chaque leçon devient un espace d'échanges pédagogiques entre apprenants, et non un simple bloc de notes.
+- Catégories de contribution : idée, question, expérience et ressource ; filtre par catégorie, réponses sous chaque contribution et signalement local.
+- Préparation des liens de profil et du contact CORE (désactivés tant que les API CORE ne sont pas intégrées).
+- Limite : stockage navigateur mono-utilisateur ; aucune visibilité inter-comptes, modération centralisée ou notification réelle avant intégration des services serveur CORE.
+
 ## V1.21.0 (prototype local)
 - Ajout d'une icône de notes sous chaque leçon et d'une fenêtre flottante pour consulter, ajouter une note et répondre à une note existante.
 - Préparation de l'évolution de contact apprenant-apprenant via QUALEXA CORE ; la messagerie CORE n'est pas encore intégrée.
