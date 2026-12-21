@@ -40,7 +40,7 @@ test("le store conserve les leçons terminées par utilisateur", () => {
 
 test("le store évalue un quiz et conserve le résultat local", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
-  const result = store.submitQuiz("academoe-aq-01", [1, 1]);
+  const result = store.submitQuiz("academoe-aq-01", [1, 2, 1, 1]);
   assert.equal(result.score, 2);
   assert.equal(result.percentage, 100);
   assert.equal(store.getProgress()["academoe-aq-01"].quizResults.length, 1);
@@ -82,7 +82,7 @@ test("l'administration ajoute une question de quiz valide", () => {
     choices: ["Évaluer la performance du système", "Remplacer les audits"],
     answer: 0
   });
-  assert.equal(course.quiz.length, 3);
+  assert.equal(course.quiz.length, 5);
   assert.equal(course.quiz.at(-1).answer, 0);
 });
 
@@ -164,7 +164,7 @@ test("le bilan apprenant agrège les leçons et la dernière évaluation", () =>
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
   const course = store.getCourse("academoe-aq-01");
   store.markLessonComplete(course.id, course.lessons[0].id);
-  store.submitQuiz(course.id, [1, 1]);
+  store.submitQuiz(course.id, [1, 2, 1, 1]);
   const summary = store.getLearningSummary();
   assert.ok(summary.lessonsCompleted >= 1);
   assert.ok(summary.lessonsTotal >= summary.lessonsCompleted);
