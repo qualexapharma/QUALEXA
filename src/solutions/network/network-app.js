@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.3.4 (annuaire entreprises — première brique V2.3).
+ * Version du module : 2.4.0 (Marketplace et missions professionnelles).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -9,9 +9,9 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.3.4";
+export const NETWORK_VERSION = "2.4.0";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -101,6 +101,10 @@ export function mountNetwork(container) {
   // Les laboratoires sont fournis par leur API métier ; aucun résultat local simulé.
   const laboratoryService = window.QUALEXA_NETWORK_SERVICES?.laboratories ?? null;
   const laboratories = createNetworkDirectoryAdapter(laboratoryService, "laboratories");
+
+  // Les missions sont gérées par une API persistante avec autorisation serveur CORE.
+  const missionService = window.QUALEXA_NETWORK_SERVICES?.missions ?? null;
+  const missions = createNetworkMissionAdapter(missionService);
 
   const shell = element("div", "qx-network");
   shell.innerHTML = `
@@ -823,6 +827,149 @@ export function mountNetwork(container) {
     }
   }
 
+
+  /** Annuaire des missions : publication et candidatures via le service persistant. */
+  async function renderMissionsDirectory() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "QUALEXA NETWORK · MARKETPLACE · V2.4.0"),
+      element("h2", "", "Missions professionnelles"),
+      element("p", "", "Découvrir les missions pharmaceutiques, consulter leurs conditions et soumettre une candidature.")
+    );
+    const actions = element("div", "qxn-mission-actions");
+    const publish = element("button", "qxn-search-submit", "Publier une mission");
+    publish.type = "button";
+    publish.disabled = !missionService || typeof missionService.create !== "function";
+    publish.addEventListener("click", () => renderMissionForm());
+    actions.append(publish);
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input"); query.type = "search"; query.placeholder = "Titre, compétence ou description";
+    const category = element("input", "qxn-search-input"); category.placeholder = "Domaine / catégorie";
+    const country = element("input", "qxn-search-input"); country.placeholder = "Pays";
+    const submit = element("button", "qxn-search-submit", "Rechercher"); submit.type = "submit";
+    form.append(query, category, country, submit);
+    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
+    const results = element("div", "qxn-directory-results"); results.setAttribute("aria-live", "polite");
+    if (!missionService) {
+      status.textContent = "Le service persistant des missions n'est pas raccordé. Publication, consultation et candidatures sont indisponibles.";
+      for (const control of [query, category, country, submit]) control.disabled = true;
+    } else status.textContent = "Les missions seront chargées depuis le service métier autorisé.";
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); if (!missionService) return;
+      submit.disabled = true; status.textContent = "Chargement des missions…"; results.replaceChildren();
+      try {
+        const response = await missions.list({ query: query.value.trim(), category: category.value.trim(), country: country.value.trim() }, { page: 1, pageSize: 20 });
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length ? items.length + " mission(s) retournée(s)." : "Aucune mission ne correspond aux critères.";
+        for (const mission of items) {
+          const card = element("article", "qxn-directory-card");
+          card.append(
+            element("h3", "", mission.title || "Mission sans titre"),
+            element("span", "", [mission.category, mission.country, mission.status].filter(Boolean).join(" · ") || "Mission professionnelle"),
+            element("p", "", mission.summary || mission.description || "")
+          );
+          if (mission.id) {
+            const open = element("button", "qxn-company-open", "Consulter la mission →");
+            open.type = "button"; open.dataset.missionId = mission.id; card.append(open);
+          }
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = "Impossible de charger les missions. Vérifie le service et les autorisations CORE.";
+        console.error("[NETWORK] Lecture des missions impossible.", error);
+      } finally { submit.disabled = false; }
+    });
+    content.replaceChildren(heading, actions, form, status, results);
+    if (missionService) form.requestSubmit?.();
+  }
+
+  /** Formulaire de publication ; la création n'est confirmée qu'après réponse serveur. */
+  function renderMissionForm() {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour aux missions"); back.type = "button";
+    back.addEventListener("click", () => navigate("missions"));
+    const heading = element("h2", "", "Publier une mission");
+    const form = element("form", "qxn-mission-form");
+    const titleLabel = element("label", "qxn-preference-field", "Titre de la mission");
+    const title = element("input", "qxn-preference-control"); title.name = "title"; title.required = true; title.maxLength = 180;
+    titleLabel.append(title);
+    const categoryLabel = element("label", "qxn-preference-field", "Domaine / catégorie");
+    const category = element("input", "qxn-preference-control"); category.name = "category"; category.maxLength = 120; categoryLabel.append(category);
+    const descriptionLabel = element("label", "qxn-preference-field", "Description et livrables attendus");
+    const description = element("textarea", "qxn-preference-control"); description.name = "description"; description.required = true; description.rows = 6; descriptionLabel.append(description);
+    const locationLabel = element("label", "qxn-preference-field", "Pays / localisation (facultatif)");
+    const country = element("input", "qxn-preference-control"); country.name = "country"; country.maxLength = 120; locationLabel.append(country);
+    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
+    const save = element("button", "qxn-search-submit", "Publier la mission"); save.type = "submit";
+    form.append(titleLabel, categoryLabel, descriptionLabel, locationLabel, save);
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); if (!missionService) return;
+      save.disabled = true; status.textContent = "Publication en cours…";
+      try {
+        const created = await missions.create({ title: title.value.trim(), category: category.value.trim(), description: description.value.trim(), country: country.value.trim() || null });
+        status.textContent = "Le service a confirmé la création de la mission.";
+        if (created?.id) renderMissionProfile(created.id);
+        else navigate("missions");
+      } catch (error) {
+        status.textContent = "La mission n'a pas été publiée. Vérifie les champs, les autorisations et le service.";
+        console.error("[NETWORK] Publication de mission refusée ou indisponible.", error);
+      } finally { save.disabled = false; }
+    });
+    panel.append(back, heading, form, status); content.replaceChildren(panel);
+  }
+
+  /** Détail et candidature à une mission ; le serveur reste responsable des droits et doublons. */
+  async function renderMissionProfile(missionId) {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour aux missions"); back.type = "button";
+    back.addEventListener("click", () => navigate("missions"));
+    const status = element("p", "qxn-search-status", "Chargement de la mission…");
+    panel.append(back, status); content.replaceChildren(panel);
+    try {
+      const mission = await missions.getById(missionId);
+      if (!mission || typeof mission !== "object") { status.textContent = "Aucune mission retournée par le service."; return; }
+      const details = element("div", "qxn-company-profile-grid");
+      const sections = [
+        ["Description", mission.description || mission.summary],
+        ["Domaine", mission.category],
+        ["Localisation", mission.country || mission.location],
+        ["Statut", mission.status],
+        ["Échéance", mission.deadline],
+        ["Organisation émettrice", mission.organizationName || mission.companyName]
+      ];
+      for (const [label, value] of sections) {
+        const card = element("article", "qxn-company-detail-card");
+        card.append(element("h3", "", label), element("p", "", value || "Information non renseignée.")); details.append(card);
+      }
+      const applyForm = element("form", "qxn-mission-form");
+      applyForm.append(element("h3", "", "Candidater à cette mission"));
+      const messageLabel = element("label", "qxn-preference-field", "Message de candidature (facultatif)");
+      const message = element("textarea", "qxn-preference-control"); message.rows = 4; messageLabel.append(message);
+      const apply = element("button", "qxn-search-submit", "Envoyer ma candidature"); apply.type = "submit";
+      const applyStatus = element("p", "qxn-search-status"); applyStatus.setAttribute("role", "status");
+      applyForm.append(messageLabel, apply, applyStatus);
+      const canApply = missionService && typeof missionService.apply === "function" && mission.status !== "closed" && mission.status !== "cancelled";
+      apply.disabled = !canApply;
+      if (!canApply) applyStatus.textContent = "La candidature est indisponible dans cet environnement ou cette mission n'accepte plus de candidatures.";
+      applyForm.addEventListener("submit", async event => {
+        event.preventDefault(); if (!canApply) return;
+        apply.disabled = true; applyStatus.textContent = "Envoi de la candidature…";
+        try {
+          await missions.apply(missionId, message.value);
+          applyStatus.textContent = "Le service a confirmé la transmission de la candidature.";
+        } catch (error) {
+          applyStatus.textContent = "La candidature n'a pas été confirmée. Vérifie les autorisations et réessaie.";
+          console.error("[NETWORK] Candidature mission impossible.", error);
+        } finally { apply.disabled = false; }
+      });
+      panel.replaceChildren(back, element("h2", "", mission.title || "Mission professionnelle"), details, applyForm);
+      content.replaceChildren(panel);
+    } catch (error) {
+      status.textContent = "Impossible de charger cette mission. Vérifie les autorisations et le service.";
+      console.error("[NETWORK] Lecture de la mission impossible.", error);
+    }
+  }
+
   function renderModulePage(id) {
     const details = PAGE_DETAILS[id];
     if (!details) return renderDashboard();
@@ -839,6 +986,7 @@ export function mountNetwork(container) {
     pageTitle.textContent = title;
     renderNavigation();
     if (page === "companies") renderCompaniesDirectory();
+    else if (page === "missions") renderMissionsDirectory();
     else if (page === "experts") renderExpertsDirectory();
     else if (page === "suppliers") renderSuppliersDirectory();
     else if (page === "laboratories") renderLaboratoriesDirectory();
@@ -870,6 +1018,8 @@ export function mountNetwork(container) {
       renderSupplierProfile(supplierButton.dataset.supplierId);
       return;
     }
+    const missionButton = event.target.closest("[data-mission-id]");
+    if (missionButton) { renderMissionProfile(missionButton.dataset.missionId); return; }
     const laboratoryButton = event.target.closest("[data-laboratory-id]");
     if (laboratoryButton) {
       renderLaboratoryProfile(laboratoryButton.dataset.laboratoryId);
