@@ -77,7 +77,7 @@ export function createPostgresCoreAdminRepository({pool,getAuthenticatedActor,in
     async listAccounts({actorId,filters,pagination}){
       await authorize(actorId);
       const values=[],where=[];
-      if(filters.query){values.push("%"+filters.query.replace(/[\\%_]/g,"\\$&")+"%");where.push("(a.first_name ILIKE $"+values.length+" ESCAPE '\\\\' OR a.last_name ILIKE $"+values.length+" ESCAPE '\\\\' OR a.username ILIKE $"+values.length+" ESCAPE '\\\\' OR a.email ILIKE $"+values.length+" ESCAPE '\\\\')");}
+      if(filters.query){values.push("%"+filters.query+"%");where.push("(a.first_name ILIKE $"+values.length+" OR a.last_name ILIKE $"+values.length+" OR a.username ILIKE $"+values.length+" OR a.email ILIKE $"+values.length+")");}
       if(filters.companyId){values.push(filters.companyId);where.push("a.company_id=$"+values.length);}
       if(filters.status&&filters.status!=="all"){values.push(filters.status);where.push("a.status=$"+values.length);}
       const clause=where.length?"WHERE "+where.join(" AND "):"";
