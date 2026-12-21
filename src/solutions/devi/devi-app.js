@@ -940,13 +940,17 @@ $("#dv-responsible-form",responsibilityPanel).onsubmit=ev=>{
  d.responsibleHistory=Array.isArray(d.responsibleHistory)?d.responsibleHistory:[];
  d.responsibleHistory.push({from:previous,fromUserId:previousId,to:d.responsibleName,toUserId:selected.id,actor:currentActor(),at:new Date().toISOString()});
  save("DEVIATION_RESPONSIBLE_CHANGED",d.number+" · "+previous+" → "+d.responsibleName);
- feedback.textContent="Responsable du dossier mis à jour.";renderResponsibilityHistory();
+ feedback.textContent="Responsable du dossier mis à jour.";responsibilityPanel.querySelector(".dv-responsibility-current span").textContent=d.responsibleName;renderResponsibilityHistory();
 };
 const historyPanel=document.createElement("section");historyPanel.className="dv-detail-section dv-event-history";
 historyPanel.innerHTML='<hr><h3>Historique des événements</h3><p class="dv-muted">Journal chronologique des opérations enregistrées dans ce dossier.</p><div id="dv-deviation-history-list"></div>';
 dialog.querySelector(".dv-detail").append(historyPanel);
 function renderResponsibilityHistory(){
- const list=$("#dv-deviation-history-list",historyPanel),items=(d.history||[]).slice().sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
+ const list=$("#dv-deviation-history-list",historyPanel);
+ // Fusionne l'historique du dossier avec les événements de l'audit DEVI qui référencent son numéro.
+ const local=(d.history||[]).map(item=>({...item,source:"dossier"}));
+ const global=(db.audit||[]).filter(item=>String(item.detail||"").includes(String(d.number||""))).map(item=>({type:item.action,detail:item.detail,actor:item.actor||currentActor(),at:item.at,source:"audit"}));
+ const seen=new Set(),items=[...local,...global].filter(item=>{const key=[item.type,item.detail,item.at].join("|");if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
  list.innerHTML=items.length?'<ol class="dv-history-list">'+items.map(item=>'<li><b>'+esc(item.type||"Événement")+'</b><span>'+esc(item.detail||"")+'</span><small>'+esc(item.actor||"Utilisateur non renseigné")+' · '+esc(dateLabel(item.at))+'</small></li>').join("")+'</ol>':'<p class="dv-empty">Aucun événement enregistré.</p>';
 }
 renderResponsibilityHistory();
