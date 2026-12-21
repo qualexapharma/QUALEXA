@@ -1,6 +1,6 @@
 /**
  * QUALEXA CORE — profils, avatars, messagerie privée et notifications.
- * V1.1.0 — périmètre organisationnel transmis à chaque opération repository.
+ * V1.2.0 — contrôle complet du contrat repository au démarrage.
  *
  * IMPORTANT :
  * - Aucun localStorage ni stockage navigateur n'est utilisé ici.
@@ -14,6 +14,10 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const PROFILE_FIELDS = ["firstName", "lastName", "phone", "linkedinUrl", "headline", "bio"];
 const VISIBILITY = new Set(["private", "company", "network"]);
+const REQUIRED_REPOSITORY_METHODS = Object.freeze([
+  "getProfile", "updateProfile", "uploadAvatar", "listMessages",
+  "sendMessage", "markMessageRead", "listNotifications", "markNotificationRead"
+]);
 
 function requireRepositoryMethod(repository, method) {
   if (typeof repository?.[method] !== "function") {
@@ -67,6 +71,12 @@ function normalizeProfile(input = {}) {
  */
 export function createCorePeopleServices({ repository, getContext = () => null } = {}) {
   if (!repository || typeof repository !== "object") throw new TypeError("CORE_PEOPLE_REPOSITORY_REQUIRED");
+  // Refuser l'activation partielle : un écran ne doit pas sembler disponible
+  // alors que certaines opérations de sécurité/persistance manquent.
+  const missingMethods = REQUIRED_REPOSITORY_METHODS.filter(method => typeof repository[method] !== "function");
+  if (missingMethods.length) {
+    throw new TypeError(`CORE_PEOPLE_REPOSITORY_INCOMPLETE:${missingMethods.join(",")}`);
+  }
 
   async function getProfile() {
     const actor = requireActor(getContext);
