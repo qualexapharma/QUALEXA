@@ -135,3 +135,69 @@
 .qxa-note-compose h4{margin:0 0 5px}
 .qxa-discussion-status{min-height:16px;margin:0;font-size:12px}
 .qxa-discussion-footer{font-size:11px;line-height:1.5;opacity:.7}
+
+
+/* V1.23.0 — confort de lecture renforcé : typographie, interlignage et espacement. */
+.qxa-shell{font-size:16px}
+.qxa-main{line-height:1.65}
+.qxa-content{font-size:16px;line-height:1.7}
+.qxa-title{font-size:clamp(22px,2vw,28px);line-height:1.25}
+.qxa-eyebrow{font-size:11px;line-height:1.45;letter-spacing:1.1px}
+.qxa-course-head{max-width:1100px;padding:26px 28px;margin:18px 0}
+.qxa-course-head h2{font-size:clamp(24px,2.4vw,30px);line-height:1.35;margin:12px 0}
+.qxa-course-head p{font-size:16px;line-height:1.8;margin:10px 0}
+.qxa-course-head small{font-size:13px;line-height:1.6}
+.qxa-lesson-list{max-width:1100px;gap:18px}
+.qxa-chapter{margin:28px 0 34px;padding:24px 26px;border-radius:16px}
+.qxa-chapter>header{margin-bottom:20px;padding-bottom:16px}
+.qxa-chapter>header span,.qxa-subchapter{font-size:12px;line-height:1.5;letter-spacing:.08em}
+.qxa-chapter>header h3{font-size:21px;line-height:1.4;margin-top:8px}
+.qxa-lesson{grid-template-columns:44px minmax(0,1fr) auto;gap:18px;padding:22px 20px;margin:14px 0;border-radius:13px}
+.qxa-lesson-index{width:40px;height:40px;font-size:14px}
+.qxa-lesson>div{min-width:0}
+.qxa-lesson h3{font-size:19px;line-height:1.5;margin:8px 0 14px;color:#203c55}
+.qxa-lesson p{font-size:16px;line-height:1.9;letter-spacing:.01em;margin:0 0 14px;color:#425b70;white-space:pre-wrap;overflow-wrap:anywhere}
+.qxa-lesson .qxa-resource-link{font-size:14px;line-height:1.5;padding:9px 12px;margin:8px 8px 0 0}
+.qxa-lesson-actions{gap:10px}
+.qxa-lesson-actions button{font-size:13px;line-height:1.4;padding:11px 13px}
+.qxa-lesson-actions .qxa-notes-trigger{width:44px;height:44px;font-size:21px;padding:8px}
+.qxa-course-extras{margin:28px 0;padding:24px 26px}
+.qxa-course-extras h3{font-size:21px;line-height:1.45;margin-bottom:16px}
+.qxa-course-extras h4{font-size:17px;line-height:1.5;margin:20px 0 10px}
+.qxa-course-extras p{font-size:16px;line-height:1.85;margin:12px 0}
+.qxa-course-extras li{font-size:15px;line-height:1.8;margin:10px 0}
+.qxa-course-extras small{font-size:13px;line-height:1.6}
+.qxa-quiz{max-width:1100px;margin-top:26px;padding:26px}
+.qxa-quiz h3{font-size:22px;line-height:1.45;margin-bottom:18px}
+.qxa-quiz fieldset{margin:18px 0;padding:18px}
+.qxa-quiz legend{font-size:16px;line-height:1.65}
+.qxa-quiz label{font-size:15px;line-height:1.7;margin:12px 0}
+.qxa-quiz-result,.qxa-form-status{font-size:14px;line-height:1.7}
+.qxa-assessment-rule{font-size:15px;line-height:1.7}
+.qxa-notes-popover{font-size:15px;line-height:1.65;width:min(620px,calc(100vw - 32px));padding:24px}
+.qxa-notes-popover h3{font-size:21px;line-height:1.4}
+.qxa-notes-popover label{font-size:14px;line-height:1.6}
+.qxa-notes-popover textarea{font-size:15px;line-height:1.65;padding:12px}
+.qxa-note{padding:16px}
+.qxa-note-body,.qxa-note p,.qxa-note-reply p{font-size:15px;line-height:1.75}
+.qxa-note-reply{padding:13px 15px;margin-top:12px}
+.qxa-discussion-head p{font-size:14px;line-height:1.7}
+.qxa-discussion-footer{font-size:12px;line-height:1.65}
+.qxa-primary,.qxa-secondary,.qxa-back-inline{font-size:14px;line-height:1.45;padding:12px 16px}
+.qxa-empty{font-size:15px;line-height:1.7}
+@media(max-width:680px){
+ .qxa-lesson{grid-template-columns:34px minmax(0,1fr);gap:12px;padding:17px 14px;margin:12px 0}
+ .qxa-lesson-index{width:32px;height:32px;font-size:12px}
+ .qxa-lesson h3{font-size:17px;line-height:1.5;margin:7px 0 12px}
+ .qxa-lesson p{font-size:15px;line-height:1.85}
+ .qxa-lesson-actions{grid-column:2;display:flex;align-items:center;flex-wrap:wrap}
+ .qxa-lesson-actions button{font-size:13px}
+ .qxa-chapter{padding:17px 13px;margin:20px 0 26px}
+ .qxa-chapter>header h3{font-size:19px}
+ .qxa-course-head{padding:18px 16px}
+ .qxa-course-head p{font-size:15px;line-height:1.75}
+ .qxa-course-extras{padding:18px 16px}
+ .qxa-course-extras p,.qxa-course-extras li{font-size:15px;line-height:1.75}
+ .qxa-quiz{padding:17px 14px}
+ .qxa-notes-popover{padding:16px;max-height:84vh}
+}
