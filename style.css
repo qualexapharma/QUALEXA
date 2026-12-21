@@ -786,3 +786,11 @@ body.qx-overview-open{overflow:hidden}
   .hero-art{height:220px}
   .qx-hero-logo{width:180px;max-height:180px}
 }
+
+/* QUALEXA — garder le logo de navigation visible en mode sombre. */
+.landing:not([data-theme="light"]) .landing-nav .landing-brand .qx-logo{
+  mix-blend-mode:normal;
+  opacity:1;
+  visibility:visible;
+  filter:drop-shadow(0 1px 5px rgba(75,210,200,.22));
+}
