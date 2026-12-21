@@ -14,7 +14,7 @@ export const LEGACY_RUNTIME_SCRIPTS = Object.freeze([
   "js/06-operations-workflow.js",
   "js/07-exports-settings.js",
   "js/08-authentication.js",
-  "js/09-users-permissions.js?v=1.39",
+  "js/09-users-permissions.js",
   "js/10-csv-import.js"
 ]);
 
@@ -24,7 +24,9 @@ export function loadClassicScript(src, { documentRef = globalThis.document } = {
   }
   return new Promise((resolve, reject) => {
     const script = documentRef.createElement("script");
-    script.src = new URL(src, documentRef.baseURI).href;
+    // Cache bust ciblé du script CORE d’administration sans modifier l’ordre historique du runtime.
+    const resolvedSrc = src === "js/09-users-permissions.js" ? src + "?v=1.39" : src;
+    script.src = new URL(resolvedSrc, documentRef.baseURI).href;
     script.async = false;
     script.onload = () => resolve(src);
     script.onerror = () => reject(new Error(`Échec du chargement du composant historique : ${src}`));
