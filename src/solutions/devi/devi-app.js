@@ -562,14 +562,14 @@ function declaration(host,root){
  '<label class="dv-block-label dv-compact-description">Description de l’incident *<textarea name="description" rows="3" minlength="10" required placeholder="Décris brièvement les faits constatés.">'+val("description")+'</textarea></label></div>'+
  '<div class="dv-deviation-fields" id="dv-deviation-fields" hidden>'+
  '<div class="dv-declaration-tabs" role="tablist" aria-label="Rubriques de déclaration de déviation">'+
- '<button type="button" class="dv-declaration-tab active" role="tab" aria-selected="true" data-declaration-tab="identity">01 · Identification et circonstances</button>'+
- '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="description">02 · Description</button>'+
- '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="complement">03 · Informations complémentaires</button>'+
- '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="attachments">04 · Pièces justificatives</button></div>'+
+ '<button type="button" class="dv-declaration-tab active" role="tab" aria-selected="true" data-declaration-tab="identity"><span class="dv-tab-number">01</span><span class="dv-tab-label">Identification</span><small class="dv-tab-status" data-tab-state>À compléter</small></button>'+
+ '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="description"><span class="dv-tab-number">02</span><span class="dv-tab-label">Description</span><small class="dv-tab-status" data-tab-state>À compléter</small></button>'+
+ '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="complement"><span class="dv-tab-number">03</span><span class="dv-tab-label">Compléments</span><small class="dv-tab-status" data-tab-state>Facultatif</small></button>'+
+ '<button type="button" class="dv-declaration-tab" role="tab" aria-selected="false" data-declaration-tab="attachments"><span class="dv-tab-number">04</span><span class="dv-tab-label">Justificatifs</span><small class="dv-tab-status" data-tab-state>Facultatif</small></button></div>'+
  '<section class="dv-declaration-panel active" data-declaration-panel="identity" role="tabpanel">'+
  '<div class="dv-section-heading"><span>01</span><div><b>Identification et circonstances</b><small>Contexte, moment et périmètre de la déviation</small></div></div>'+
  '<div class="dv-form-grid"><label>Date et heure de détection *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'" required></label>'+
- '<label>Source de la déviation<select name="deviationSource" required><option value="">Sélectionner une source</option>'+deviationSources.map(x=>'<option value="'+esc(x)+'"'+(draft.deviationSource===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
+ '<label>Source de la déviation *<select name="deviationSource" required><option value="">Sélectionner une source</option>'+deviationSources.map(x=>'<option value="'+esc(x)+'"'+(draft.deviationSource===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
  '<label>Type de déviation<select name="type">'+deviationTypes.map(x=>'<option value="'+esc(x)+'"'+(draft.type===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
  '<label>Étape du processus concernée<input name="processStep" value="'+val("processStep")+'" placeholder="Fabrication, conditionnement, contrôle…"></label>'+
  '<label>Produit / matière / équipement<input name="designation" value="'+val("designation")+'" placeholder="Désignation concernée"></label>'+
@@ -579,7 +579,7 @@ function declaration(host,root){
  '<label>Unité<select name="impactedUnit">'+["","unités","kg","g","mg","L","mL","lots","autre"].map(x=>'<option value="'+x+'"'+(draft.impactedUnit===x?' selected':'')+'>'+ (x||"Sélectionner") +'</option>').join("")+'</select></label></div></section>'+
  '<section class="dv-declaration-panel" data-declaration-panel="description" role="tabpanel" hidden>'+
  '<div class="dv-section-heading"><span>02</span><div><b>Description de la déviation</b><small>Décrire les faits de manière objective, sans conclure sur les causes</small></div></div>'+
- '<label class="dv-block-label">Description factuelle de l’écart constaté *<textarea name="description" rows="5" minlength="10" placeholder="Que s’est-il passé ? Où ? Quand ? Dans quelles circonstances ?">'+val("description")+'</textarea></label>'+
+ '<label class="dv-block-label">Description factuelle de l’écart constaté *<textarea name="description" rows="5" minlength="10" required placeholder="Que s’est-il passé ? Où ? Quand ? Dans quelles circonstances ?">'+val("description")+'</textarea></label>'+
  '<div class="dv-form-grid"><label>Situation attendue<textarea name="expectedSituation" rows="3" placeholder="Ce qui aurait dû se produire…">'+val("expectedSituation")+'</textarea></label>'+
  '<label>Situation constatée<textarea name="observedSituation" rows="3" placeholder="Ce qui a réellement été observé…">'+val("observedSituation")+'</textarea></label></div></section>'+
  '<section class="dv-declaration-panel" data-declaration-panel="complement" role="tabpanel" hidden>'+
@@ -602,13 +602,30 @@ function declaration(host,root){
  '<div id="dv-form-error" class="dv-form-error" role="alert" aria-live="polite"></div></form>';
  const form=$("#dv-form",host),deviationFields=$("#dv-deviation-fields",host),incidentFields=$("#dv-incident-fields",host),incidentAttachments=$("#dv-incident-attachments",host);
  const fileInputs=[...form.querySelectorAll('input[type="file"]')],fileList=$("#dv-file-list",host),incidentFileList=$("#dv-incident-file-list",host);
- const setTab=(key)=>{const tabs=[...deviationFields.querySelectorAll("[data-declaration-tab]")],panels=[...deviationFields.querySelectorAll("[data-declaration-panel]")],index=tabs.findIndex(t=>t.dataset.declarationTab===key);if(index<0)return;tabs.forEach((t,i)=>{t.classList.toggle("active",i===index);t.setAttribute("aria-selected",String(i===index))});panels.forEach((p,i)=>{p.hidden=i!==index;p.classList.toggle("active",i===index)});$("#dv-tab-position",deviationFields).textContent="Onglet "+(index+1)+" sur "+tabs.length;deviationFields.querySelector("[data-tab-prev]").disabled=index===0;deviationFields.querySelector("[data-tab-next]").textContent=index===tabs.length-1?"Dernier onglet":"Onglet suivant"};
+ // Les onglets restent librement accessibles ; leur état indique les champs obligatoires encore manquants.
+ const tabStatus=()=>{
+  const tabs=[...deviationFields.querySelectorAll("[data-declaration-tab]")];
+  tabs.forEach(tab=>{
+   const panel=deviationFields.querySelector('[data-declaration-panel="'+tab.dataset.declarationTab+'"]');
+   const required=[...(panel?.querySelectorAll("[required]")||[])];
+   const missing=required.filter(field=>!String(field.value||"").trim()||(field.minLength>0&&String(field.value||"").trim().length<field.minLength));
+   const state=tab.querySelector("[data-tab-state]");
+   tab.classList.toggle("has-errors",missing.length>0);
+   if(state)state.textContent=required.length?(missing.length?missing.length+" obligatoire(s) manquant(s)":"Complet"):"Facultatif";
+   tab.setAttribute("aria-label",tab.querySelector(".dv-tab-label")?.textContent+" : "+(required.length?(missing.length?missing.length+" champ(s) obligatoire(s) manquant(s)":"champs obligatoires renseignés"):"aucun champ obligatoire"));
+  });
+ };
+ const firstIncompleteTab=()=>[...deviationFields.querySelectorAll("[data-declaration-tab]")].find(tab=>{
+  const panel=deviationFields.querySelector('[data-declaration-panel="'+tab.dataset.declarationTab+'"]');
+  return [...(panel?.querySelectorAll("[required]")||[])].some(field=>!String(field.value||"").trim()||(field.minLength>0&&String(field.value||"").trim().length<field.minLength));
+ });
+ const setTab=(key)=>{const tabs=[...deviationFields.querySelectorAll("[data-declaration-tab]")],panels=[...deviationFields.querySelectorAll("[data-declaration-panel]")],index=tabs.findIndex(t=>t.dataset.declarationTab===key);if(index<0)return;tabs.forEach((t,i)=>{t.classList.toggle("active",i===index);t.setAttribute("aria-selected",String(i===index))});panels.forEach((p,i)=>{p.hidden=i!==index;p.classList.toggle("active",i===index)});$("#dv-tab-position",deviationFields).textContent="Onglet "+(index+1)+" sur "+tabs.length;deviationFields.querySelector("[data-tab-prev]").disabled=index===0;deviationFields.querySelector("[data-tab-next]").textContent=index===tabs.length-1?"Dernier onglet":"Onglet suivant";tabStatus()};
  const toggleOrientation=()=>{const deviation=form.elements.orientation.value==="deviation";deviationFields.hidden=!deviation;incidentFields.hidden=deviation;incidentAttachments.hidden=deviation;for(const el of form.elements){if(el.name&&el.name!=="orientation"&&el.type!=="file"&&el.type!=="hidden")el.disabled=deviation?!!el.closest("#dv-incident-fields, #dv-incident-attachments"):!!el.closest("#dv-deviation-fields");}if(deviation)setTab("identity")};
  const values=()=>{const data={};for(const [k,v] of new FormData(form).entries())if(k!=="files")data[k]=v;return data;};
  const updateFiles=()=>{const files=fileInputs.flatMap(input=>[...input.files]);const markup=files.length?files.map(f=>'<span class="dv-file-chip">'+esc(f.name)+' · '+Math.ceil(f.size/1024)+' Ko</span>').join(""):'<span class="dv-muted">Aucun fichier sélectionné.</span>';if(fileList)fileList.innerHTML=markup;if(incidentFileList)incidentFileList.innerHTML=markup;};
  const persistDraft=()=>{const data=values();localStorage.setItem(draftKey,JSON.stringify({...data,savedAt:new Date().toISOString()}));$("#dv-draft-status",host).textContent="Brouillon enregistré · "+new Date().toLocaleTimeString()};
 
- form.addEventListener("input",persistDraft);form.addEventListener("change",()=>{toggleOrientation();persistDraft();updateFiles()});
+ form.addEventListener("input",()=>{persistDraft();if(form.elements.orientation.value==="deviation")tabStatus()});form.addEventListener("change",()=>{toggleOrientation();persistDraft();updateFiles();if(form.elements.orientation.value==="deviation")tabStatus()});
  deviationFields.querySelectorAll("[data-declaration-tab]").forEach(tab=>tab.onclick=()=>setTab(tab.dataset.declarationTab));
  deviationFields.querySelector("[data-tab-prev]").onclick=()=>{const tabs=[...deviationFields.querySelectorAll("[data-declaration-tab]")],i=tabs.findIndex(t=>t.classList.contains("active"));if(i>0)setTab(tabs[i-1].dataset.declarationTab)};
  deviationFields.querySelector("[data-tab-next]").onclick=()=>{const tabs=[...deviationFields.querySelectorAll("[data-declaration-tab]")],i=tabs.findIndex(t=>t.classList.contains("active"));if(i<tabs.length-1)setTab(tabs[i+1].dataset.declarationTab)};
@@ -617,8 +634,13 @@ function declaration(host,root){
  form.onsubmit=ev=>{
   ev.preventDefault();ev.stopPropagation();
   const data=values(),errors=validateEventDeclaration(data);
-  // La source est obligatoire pour une déviation directe ; les incidents conservent leur source d'événement.
-  if(data.orientation==="deviation"&&!deviationSources.includes(String(data.deviationSource||"")))errors.push("Sélectionne une source de déviation parmi les valeurs proposées.");
+  // La soumission est unique et finale : tous les champs marqués obligatoires des quatre onglets sont contrôlés ensemble.
+  if(data.orientation==="deviation"){
+   tabStatus();
+   const incomplete=firstIncompleteTab();
+   if(incomplete){setTab(incomplete.dataset.declarationTab);const panel=deviationFields.querySelector('[data-declaration-panel="'+incomplete.dataset.declarationTab+'"]');const field=[...(panel?.querySelectorAll("[required]")||[])].find(item=>!String(item.value||"").trim()||(item.minLength>0&&String(item.value||"").trim().length<item.minLength));field?.focus();$("#dv-form-error",host).textContent="Soumission impossible : complète les champs obligatoires de l’onglet « "+(incomplete.querySelector(".dv-tab-label")?.textContent||"") +" ». Tous les onglets sont vérifiés avant l’enregistrement.";return}
+   if(!deviationSources.includes(String(data.deviationSource||"")))errors.push("Sélectionne une source de déviation parmi les valeurs proposées.");
+  }
   if(!context?.user)errors.push("Session CORE introuvable : reconnecte-toi avant de déclarer un événement.");
   if(!companyId||!structureId)errors.push("L’entreprise et la structure doivent être renseignées dans ton profil CORE.");
   if(errors.length){$("#dv-form-error",host).textContent=errors.join(" ");return}
