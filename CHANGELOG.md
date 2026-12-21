@@ -1,3 +1,13 @@
+## QUALEXA ACADEMOE V1.1.0 — évolution pédagogique et identité de marque
+
+- Correction du nom public du module : QUALEXA ACADEMOE dans le portail, le catalogue, l'interface et les messages.
+- Version du module portée à V1.1.0.
+- Ajout de l'édition des questions de quiz depuis l'administration pédagogique.
+- Ajout du cycle de vie des parcours : brouillon et publié.
+- La publication est refusée tant que le parcours ne contient pas au moins une leçon et une question d'évaluation.
+- Maintien de l'identité et des habilitations QUALEXA CORE ; aucun compte indépendant n'est créé.
+- Persistance toujours locale au navigateur en développement : pas de synchronisation centralisée ni de validation GMP revendiquée.
+
 ## QUALEXA QA ACADÉMIE V1.0.0 — socle pédagogique spécialisé
 
 - Activation de QUALEXA QA ACADÉMIE dans le portail avec chargement à la demande et affichage de la version du module.
