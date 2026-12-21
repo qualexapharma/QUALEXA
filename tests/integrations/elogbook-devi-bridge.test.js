@@ -60,3 +60,14 @@ test("E-Logbook bridge returns only visible, same-company product and lot record
   assert.equal(result.entries.length, 1);
   assert.equal(result.entries[0].traceability.length, 2);
 });
+
+test("global administrator can query an explicitly selected company without a personal company scope", () => {
+  const bridge = createElogbookDeviBridge({
+    getDatabase: () => ({ entries: [{ id: "e1", company_id: "c2", product: "Produit B", batch: "L09" }] }),
+    getCurrentUser: () => ({ id: "local-admin", role: "global_admin", active: true, company_id: null }),
+    canSeeEntry: () => true
+  });
+  const result = bridge.queryDeviationEvidence({ companyId: "c2", product: "Produit B", lots: ["L09"] });
+  assert.equal(result.allowed, true);
+  assert.equal(result.entries.length, 1);
+});
