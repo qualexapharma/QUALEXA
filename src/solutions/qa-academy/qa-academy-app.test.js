@@ -327,3 +327,10 @@ test("le parcours de validation du nettoyage est interactif et fondé sur des r�
   store.saveCourseCaseResponse(course.id, { answer0: "Cartographier la cuve et les accessoires" });
   assert.equal(store.getCourseCaseResponse(course.id).answers.answer0, "Cartographier la cuve et les accessoires");
 });
+
+
+test("V1.21.0 expose le point d'entrée des notes de leçon dans le module", async () => {
+  const source = await import("node:fs/promises").then(fs => fs.readFile(new URL("./qa-academy-app.js", import.meta.url), "utf8"));
+  assert.match(source, /mountLessonNotes/);
+  assert.match(source, /data-lesson-notes/);
+});
