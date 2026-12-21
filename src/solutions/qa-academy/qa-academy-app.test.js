@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMIE expose une version de module explicite", () => {
-  assert.equal(ACADEMIE_VERSION, "1.8.0");
+  assert.equal(ACADEMIE_VERSION, "1.20.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -327,4 +327,3 @@ test("le parcours de validation du nettoyage est interactif et fondé sur des r�
   store.saveCourseCaseResponse(course.id, { answer0: "Cartographier la cuve et les accessoires" });
   assert.equal(store.getCourseCaseResponse(course.id).answers.answer0, "Cartographier la cuve et les accessoires");
 });
-
