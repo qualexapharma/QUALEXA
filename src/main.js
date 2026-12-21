@@ -6,6 +6,7 @@ import { hasModuleAccess } from "./core/permissions/module-access.js";
 import { createElogbookDeviBridge } from "./integrations/elogbook-devi/bridge.js";
 import { createAuditService } from "./core/audit-trail/audit-service.js";
 import { createOrganizationService } from "./core/companies/organization-service.js";
+import { createCorePeopleServices } from "./core/people/people-service.js";
 import { createArchiveSnapshot, normalizeArchiveForRestore } from "./solutions/elogbook/services/archive-service.js";
 import { normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord } from "./solutions/elogbook/services/equipment-domain.js";
 import { canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility } from "./solutions/elogbook/services/operation-workflow-policy.js";
@@ -22,6 +23,8 @@ window.QUALEXA_MODULE_ACCESS = Object.freeze({ hasAccess: hasModuleAccess });
 window.QUALEXA_ELOGBOOK_DEVI_FACTORY = Object.freeze({ createElogbookDeviBridge });
 window.QUALEXA_AUDIT_SERVICE = Object.freeze({ createAuditService });
 window.QUALEXA_ORGANIZATION_SERVICE = Object.freeze({ createOrganizationService });
+// Factory CORE commune ; nécessite un repository serveur authentifié pour activer les données personnelles.
+window.QUALEXA_CORE_PEOPLE_FACTORY = Object.freeze({ createCorePeopleServices });
 window.QUALEXA_ARCHIVE_SERVICE = Object.freeze({ createArchiveSnapshot, normalizeArchiveForRestore });
 window.QUALEXA_EQUIPMENT_DOMAIN = Object.freeze({ normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord });
 window.QUALEXA_OPERATION_WORKFLOW_POLICY = Object.freeze({ canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility });
