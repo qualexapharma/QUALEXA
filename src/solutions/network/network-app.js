@@ -976,7 +976,7 @@ export function mountNetwork(container) {
     const section = element("section", "qxn-section-intro");
     section.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · ESPACE MÉTIER"), element("h2", "", details[0]), element("p", "", details[1]));
     const notice = element("div", "qxn-development-notice");
-    notice.append(element("b", "", "Développement progressif — version 2.3.4"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
+    notice.append(element("b", "", "Développement progressif — version 2.4.0"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
     content.replaceChildren(section, notice);
   }
 
@@ -986,7 +986,7 @@ export function mountNetwork(container) {
     pageTitle.textContent = title;
     renderNavigation();
     if (page === "companies") renderCompaniesDirectory();
-    else if (page === "missions") renderMissionsDirectory();
+    else if (page === "missions" || page === "marketplace") renderMissionsDirectory();
     else if (page === "experts") renderExpertsDirectory();
     else if (page === "suppliers") renderSuppliersDirectory();
     else if (page === "laboratories") renderLaboratoriesDirectory();
