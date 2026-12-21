@@ -608,3 +608,39 @@ body.qx-overview-open{overflow:hidden}
 
 /* QUALEXA CORE V2.2.0 — central account dialog */
 .core-account-dialog{width:min(760px,calc(100% - 28px));max-width:760px;max-height:90vh;padding:0;border:1px solid #dce5ef;border-radius:18px;box-shadow:0 28px 90px #071b2c55}.core-account-dialog::backdrop{background:#10243bcc;backdrop-filter:blur(4px)}.core-account-dialog>.dialog-form{padding:26px;overflow:auto;max-height:90vh}.core-account-identity{display:flex;align-items:center;gap:14px;padding:16px;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:#f7f9fc}.core-account-identity .avatar{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#e5eef8;color:#245b91;font-weight:800;font-size:16px}.core-account-identity b,.core-account-identity small{display:block}.core-account-identity small{margin-top:4px;color:var(--muted);font-size:11px}.core-account-dialog .notice.warning{background:#fff5df;color:#805b19;border:1px solid #f0d9a7}.core-account-dialog button:disabled,.core-account-dialog input:disabled,.core-account-dialog select:disabled,.core-account-dialog textarea:disabled{opacity:.55;cursor:not-allowed}@media(max-width:620px){.core-account-dialog>.dialog-form{padding:18px}.core-account-dialog .form-grid{grid-template-columns:1fr}}
+
+
+/* QUALEXA CORE V2.3.0 — administration globale indépendante des modules. */
+.core-admin-shell{max-width:1320px;margin:0 auto;padding:clamp(22px,4vw,44px)}
+.core-admin-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:24px}
+.core-admin-heading h1{margin:14px 0 7px;color:#17364d;font-size:clamp(27px,3.5vw,39px);letter-spacing:-.04em}
+.core-admin-heading p{margin:0;color:#687d8e;font-size:13px;line-height:1.6}
+.core-admin-mode{flex:0 0 auto;padding:8px 12px;border:1px solid #e6d5a8;border-radius:999px;background:#fff8e8;color:#84621d;font-size:10px;font-weight:800}
+.core-admin-status{padding:14px 16px;margin-bottom:20px;border:1px solid #d6e3eb;border-radius:12px;background:#f3f7fa;color:#4b6374;font-size:12px;line-height:1.6}
+.core-admin-status.warning{border-color:#eed9a8;background:#fff8e9;color:#795c22}
+.core-admin-status.success{border-color:#c7e8db;background:#effaf5;color:#276b55}
+.core-admin-tabs{display:flex;gap:7px;overflow-x:auto;padding:4px 2px 13px;margin-bottom:18px;border-bottom:1px solid #dfe7ed}
+.core-admin-tabs button{flex:0 0 auto;padding:10px 14px;border:1px solid transparent;border-radius:9px;background:transparent;color:#617687;font-size:11px;font-weight:750}
+.core-admin-tabs button.active{border-color:#cde6e2;background:#eff9f7;color:#167b77}
+.core-admin-panel{min-height:280px}
+.core-admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:12px 0 20px}
+.core-admin-kpis article,.core-admin-card,.core-admin-access-grid article{padding:20px;border:1px solid #dfe7ed;border-radius:15px;background:#fff;box-shadow:0 5px 20px #16344a08}
+.core-admin-kpis span,.core-admin-kpis small{display:block;color:#708493;font-size:11px}
+.core-admin-kpis strong{display:block;margin:12px 0 6px;color:#18384f;font-size:29px;letter-spacing:-.04em}
+.core-admin-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.core-admin-card h2,.core-admin-access-grid h3{margin:0 0 9px;color:#23445a;font-size:15px}
+.core-admin-card p{min-height:62px;color:#6b7f8e;font-size:12px;line-height:1.7}
+.core-admin-card button{min-height:39px}
+.core-admin-section-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:12px 0 18px}
+.core-admin-section-head h2{margin:0 0 5px;color:#203e54;font-size:19px}
+.core-admin-section-head p{margin:0;color:#748694;font-size:12px}
+.core-admin-filters{display:flex;gap:10px;margin-bottom:14px}
+.core-admin-filters input,.core-admin-filters select{min-height:42px;padding:9px 12px;border:1px solid #d8e2e9;border-radius:9px;background:#fff}
+.core-admin-filters input{flex:1}
+.core-admin-table{min-height:100px;padding:18px;border:1px solid #e0e8ed;border-radius:13px;background:#fff}
+.core-admin-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.core-admin-access-grid ul{padding-left:19px;color:#627888;font-size:12px;line-height:2}
+.core-admin-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;padding-top:17px;border-top:1px solid #e2e9ee;color:#748694;font-size:10px}
+.core-admin-shell button:disabled,.core-admin-shell input:disabled,.core-admin-shell select:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){.core-admin-heading,.core-admin-section-head{align-items:flex-start;flex-direction:column}.core-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.core-admin-columns,.core-admin-access-grid{grid-template-columns:1fr}.core-admin-filters{flex-direction:column}.core-admin-footer{align-items:flex-start;flex-direction:column}}
+@media(max-width:420px){.core-admin-kpis{grid-template-columns:1fr 1fr;gap:8px}.core-admin-kpis article{padding:14px}.core-admin-kpis strong{font-size:24px}.core-admin-tabs button{padding:9px 11px}}
