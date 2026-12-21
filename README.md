@@ -24,7 +24,8 @@ Plateforme modulaire de solutions dédiées à la qualité pharmaceutique.
 La phase actuelle vise à livrer une plateforme QUALEXA avec un portail principal et un catalogue de six solutions indépendantes :
 
 - **E-Logbook** : solution disponible dans cette branche, ouverte depuis l'espace QUALEXA en réutilisant le runtime historique.
-- **DEVI, CAPA, RISKI, QA Academy et CLEAN** : solutions présentées dans le catalogue et dans l'espace connecté ; leurs pages décrivent le périmètre prévu et indiquent clairement qu'elles ne sont pas encore opérationnelles.
+- **QUALEXA QA ACADÉMIE** : module pédagogique V1.0.0 disponible en développement local, spécialisé dans la formation en assurance qualité et management de la qualité. Il propose des parcours, des leçons, des quiz, un atelier pratique et un espace d'administration pédagogique local.
+- **DEVI, CAPA, RISKI et CLEAN** : autres solutions en évolution, selon leur état fonctionnel respectif.
 
 Le parcours utilisateur est : page publique QUALEXA → authentification locale → espace central des solutions → ouverture d'E-Logbook. Depuis E-Logbook, le bouton « Espace QUALEXA » permet de revenir au portail sans fermer la session. L'écran de connexion permet également de revenir à la page publique.
 
@@ -36,6 +37,9 @@ L'architecture modulaire et les services extraits sont une base d'évolution, pa
 - src/main.js initialise le catalogue de solutions et charge le runtime historique E-Logbook comme adaptateur de compatibilité.
 - Les six solutions sont déclarées dans src/portal/applications/solution-registry.js.
 - L'authentification et les habilitations restent gérées localement par l'application ; aucun fournisseur externe d'identité n'est requis.
+- L'accès à QA ACADÉMIE est attribué explicitement par l'administrateur via `qa-academy:access` dans les habilitations du compte.
+- QA ACADÉMIE réutilise l'identité QUALEXA existante : aucun compte autonome n'est créé dans le module.
+- En V1.0.0, le catalogue pédagogique, les contenus créés, la progression, les résultats de quiz et les réflexions de cas sont stockés localement dans le navigateur. Ils ne sont pas synchronisés entre postes et ne constituent pas un dossier de formation GMP validé.
 - La persistance active reste locale au navigateur. La synchronisation centralisée multi-postes n'est pas activée.
 - Les tests automatisés Node couvrent les services modulaires et plusieurs invariants du portail. Ils ne remplacent pas encore une recette navigateur complète, une revue de sécurité ni une validation GMP formelle.
 - Aucun ancien script n'est supprimé dans cette phase.
