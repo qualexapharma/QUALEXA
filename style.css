@@ -650,7 +650,7 @@ body.qx-overview-open{overflow:hidden}
 .qx-app-switcher{position:relative;display:inline-flex;align-items:center}
 .qx-app-switcher-trigger{width:40px;height:40px;border:1px solid #cbd8e5;border-radius:11px;background:#fff;color:#183b57;font-size:23px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .qx-app-switcher-trigger:hover,.qx-app-switcher-trigger[aria-expanded="true"]{background:#eaf2f8;border-color:#8ba9c1}
-.qx-app-switcher-menu{position:absolute;z-index:1200;right:0;top:calc(100% + 9px);width:min(290px,calc(100vw - 28px));padding:8px;background:#fff;border:1px solid #d7e1eb;border-radius:13px;box-shadow:0 18px 48px #102b4230;display:grid;gap:4px}
+.qx-app-switcher-menu{position:absolute;z-index:1200;right:0;top:100%;width:min(290px,calc(100vw - 28px));padding:8px;background:#fff;border:1px solid #d7e1eb;border-radius:13px;box-shadow:0 18px 48px #102b4230;display:grid;gap:4px}
 .qx-app-switcher-item{display:grid;gap:3px;text-align:left;padding:10px 12px;border:0;border-radius:8px;background:#fff;color:#17344c;cursor:pointer}
 .qx-app-switcher-item:hover{background:#edf4f9}
 .qx-app-switcher-item b{font-size:13px}.qx-app-switcher-item small,.qx-app-switcher-empty{font-size:11px;color:#647789}
@@ -682,6 +682,9 @@ body.qx-overview-open{overflow:hidden}
 
 
 /* QUALEXA CORE V2.3.2 — MES Q-APP est un ruban horizontal de raccourcis, jamais une liste verticale. */
+/* V2.3.3 — continuité du survol : aucun espace entre le bouton et le ruban d’applications. */
+.qx-app-switcher-menu{top:100%;}
+
 .qx-app-switcher-menu{
   display:flex;
   flex-flow:row nowrap;
