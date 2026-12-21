@@ -679,3 +679,38 @@ body.qx-overview-open{overflow:hidden}
   .qx-app-switcher-item{gap:7px;padding:8px}
   .qx-app-mini-icon{flex-basis:30px;width:30px;height:30px}
 }
+
+
+/* QUALEXA CORE V2.3.2 — MES Q-APP est un ruban horizontal de raccourcis, jamais une liste verticale. */
+.qx-app-switcher-menu{
+  display:flex;
+  flex-flow:row nowrap;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  width:max-content;
+  max-width:min(520px,calc(100vw - 24px));
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:10px;
+}
+.qx-app-switcher-item{
+  display:flex;
+  flex:0 0 68px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-width:68px;
+  padding:7px 5px;
+  text-align:center;
+}
+.qx-app-mini-icon{flex:0 0 38px;width:38px;height:38px}
+.qx-app-switcher-copy{display:block;min-width:0;width:100%}
+.qx-app-switcher-copy b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.qx-app-switcher-copy small{display:none}
+@media(max-width:760px){
+  .qx-app-switcher-menu{display:flex;flex-flow:row nowrap;max-height:none;overflow-x:auto;overflow-y:hidden;width:min(520px,calc(100vw - 24px))}
+  .qx-app-switcher-item{flex:0 0 64px;min-width:64px;flex-direction:column;gap:5px}
+}
+@media(hover:hover) and (pointer:fine){.qx-app-switcher:hover .qx-app-switcher-menu,.qx-app-switcher:focus-within .qx-app-switcher-menu{display:flex}}
