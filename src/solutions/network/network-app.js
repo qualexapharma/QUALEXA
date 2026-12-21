@@ -9,12 +9,12 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.6.0";
+export const NETWORK_VERSION = "2.7.0";
 
 const NAVIGATION = Object.freeze([
-  { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "profile", label: "Mon profil", icon: "◉" }, { id: "messages", label: "Messagerie", icon: "✉" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
+  { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
   { group: "Annuaire professionnel", items: [
     { id: "companies", label: "Entreprises", icon: "▦" },
     { id: "experts", label: "Experts", icon: "✦" },
@@ -38,8 +38,6 @@ const NAVIGATION = Object.freeze([
 ]);
 
 const PAGE_DETAILS = Object.freeze({
-  profile: ["Mon profil professionnel", "Gérer les coordonnées professionnelles de ton compte QUALEXA."],
-  messages: ["Messagerie", "Boîte de réception et envoi de messages privés entre utilisateurs QUALEXA."],
   companies: ["Entreprises", "Annuaire professionnel des organisations pharmaceutiques, industrielles et de services."],
   experts: ["Experts", "Espace intégré QUALEXA EXPERT NETWORK : compétences, expériences, disponibilités et prestations."],
   suppliers: ["Fournisseurs", "Annuaire et catalogues de matières premières, articles de conditionnement, équipements et services."],
@@ -109,11 +107,6 @@ export function mountNetwork(container) {
   const jobService = window.QUALEXA_NETWORK_SERVICES?.jobs ?? null;
   const jobs = createNetworkJobAdapter(jobService);
 
-  // Les profils et messages sont des services communs CORE, jamais des copies NETWORK.
-  const profileService = window.QUALEXA_CORE_SERVICES?.profile ?? null;
-  const profile = createNetworkProfileAdapter(profileService);
-  const messagingService = window.QUALEXA_CORE_SERVICES?.messaging ?? null;
-  const messaging = createNetworkMessagingAdapter(messagingService);
 
 
   const shell = element("div", "qx-network");
@@ -223,43 +216,8 @@ export function mountNetwork(container) {
     content.replaceChildren(welcome, cards, lower);
   }
 
-  /**
-   * Profil professionnel en lecture seule : CORE reste la source de vérité
-   * pour l'identité, les rôles et l'organisation active.
-   */
-  async function renderProfile() {
-    const heading=element("div","qxn-section-intro");heading.append(element("span","qxn-eyebrow","IDENTITÉ PROFESSIONNELLE · CORE"),element("h2","","Mon profil professionnel"),element("p","","Complète tes coordonnées pour être identifiable et joignable par les autres membres du réseau QUALEXA."));
-    const panel=element("section","qxn-company-profile qxn-profile-editor"),form=element("form","qxn-profile-form"),status=element("p","qxn-search-status");status.setAttribute("role","status");
-    const avatarBox=element("div","qxn-profile-avatar-box"),avatar=element("img","qxn-profile-avatar");avatar.alt="Avatar du profil";avatar.hidden=true;
-    const initials=element("span","qxn-profile-initials",displayName.split(/\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase()||"Q");
-    const file=element("input","qxn-preference-control");file.type="file";file.accept="image/png,image/jpeg,image/webp";
-    const fileLabel=element("label","qxn-profile-avatar-label","Choisir un avatar (PNG, JPEG ou WEBP · 2 Mo maximum)");fileLabel.append(file);avatarBox.append(avatar,initials,fileLabel);form.append(avatarBox);
-    const values={firstName:user?.firstName||user?.first_name||displayName.split(/\s+/)[0]||"",lastName:user?.lastName||user?.last_name||displayName.split(/\s+/).slice(1).join(" ")||"",phone:user?.phone||user?.telephone||"",linkedinUrl:user?.linkedinUrl||user?.linkedin_url||"",email:user?.professional_email||user?.email||"",company:organization?.name||organization?.legal_name||""};
-    const fields={};const add=(key,title,value,opt={})=>{const label=element("label","qxn-preference-field",title),input=element("input","qxn-preference-control");input.name=key;input.type=opt.type||"text";input.value=value;input.required=!!opt.required;input.readOnly=!!opt.readOnly;input.maxLength=opt.maxLength||180;if(opt.placeholder)input.placeholder=opt.placeholder;label.append(input);form.append(label);fields[key]=input;};
-    add("firstName","Prénom",values.firstName,{required:true,maxLength:100});add("lastName","Nom",values.lastName,{required:true,maxLength:100});add("phone","Téléphone",values.phone,{type:"tel",maxLength:40,placeholder:"+213…"});add("company","Entreprise / organisation (gérée par CORE)",values.company,{readOnly:true});add("linkedinUrl","Profil LinkedIn",values.linkedinUrl,{type:"url",placeholder:"https://www.linkedin.com/in/…"});add("email","Adresse e-mail du compte (gérée par CORE)",values.email,{type:"email",readOnly:true});
-    const save=element("button","qxn-search-submit","Enregistrer mon profil");save.type="submit";save.disabled=!profileService||typeof profileService.update!=="function";form.append(save);
-    const currentAvatar=user?.avatarUrl||user?.avatar_url;if(currentAvatar){avatar.src=currentAvatar;avatar.hidden=false;initials.hidden=true;}
-    let selected=null,preview=null;file.disabled=!profileService||typeof profileService.uploadAvatar!=="function";
-    file.addEventListener("change",()=>{selected=file.files?.[0]||null;if(!selected)return;if(!/^image\/(png|jpeg|webp)$/.test(selected.type)||selected.size>2097152){status.textContent="Format d’avatar invalide ou fichier supérieur à 2 Mo.";file.value="";selected=null;return;}if(preview)URL.revokeObjectURL(preview);preview=URL.createObjectURL(selected);avatar.src=preview;avatar.hidden=false;initials.hidden=true;});
-    if(!profileService)status.textContent="Service de profil CORE non raccordé : consultation uniquement, aucune modification locale.";
-    else{status.textContent="Chargement du profil CORE…";try{const saved=await profile.get();if(saved){fields.firstName.value=saved.firstName||saved.first_name||fields.firstName.value;fields.lastName.value=saved.lastName||saved.last_name||fields.lastName.value;fields.phone.value=saved.phone||fields.phone.value;fields.linkedinUrl.value=saved.linkedinUrl||saved.linkedin_url||fields.linkedinUrl.value;const src=saved.avatarUrl||saved.avatar_url;if(src&&/^(https:\/\/|\/)/i.test(src)){avatar.src=src;avatar.hidden=false;initials.hidden=true;}}status.textContent="Profil chargé depuis CORE.";}catch(error){status.textContent="Impossible de charger le profil CORE.";console.error("[NETWORK] Profil CORE",error);}}
-    form.addEventListener("submit",async event=>{event.preventDefault();if(!profileService)return;save.disabled=true;status.textContent="Enregistrement…";try{await profile.update({firstName:fields.firstName.value,lastName:fields.lastName.value,phone:fields.phone.value,linkedinUrl:fields.linkedinUrl.value});if(selected)await profile.uploadAvatar(selected);status.textContent="Profil enregistré par CORE.";selected=null;}catch(error){status.textContent="Enregistrement non confirmé. Vérifie les champs et le service CORE.";console.error("[NETWORK] Mise à jour profil",error);}finally{save.disabled=false;}});
-    panel.append(form,status);content.replaceChildren(heading,panel);
-  }
-
-  /** Boîte de réception et messages envoyés : données privées fournies par CORE. */
-  async function renderMessages(folder="inbox") {
-    const heading=element("div","qxn-section-intro");heading.append(element("span","qxn-eyebrow","MESSAGERIE PRIVÉE · CORE"),element("h2","","Messagerie"),element("p","","Boîte de réception et messages envoyés entre utilisateurs QUALEXA."));
-    const toolbar=element("div","qxn-message-toolbar"),inbox=element("button","qxn-company-back","Boîte de réception"),sent=element("button","qxn-company-back","Messages envoyés"),compose=element("button","qxn-search-submit","Nouveau message");
-    inbox.type=sent.type=compose.type="button";inbox.dataset.messageFolder="inbox";sent.dataset.messageFolder="sent";compose.dataset.composeMessage="true";inbox.classList.toggle("active",folder==="inbox");sent.classList.toggle("active",folder==="sent");compose.disabled=!messagingService||typeof messagingService.send!=="function";toolbar.append(inbox,sent,compose);
-    const status=element("p","qxn-search-status"),list=element("div","qxn-message-list"),wrap=element("section","qxn-company-detail-card qxn-message-compose hidden");
-    if(!messagingService)status.textContent="Service de messagerie CORE non raccordé. Aucun message fictif ou stockage local de substitution n’est créé.";
-    else try{const result=folder==="sent"?await messaging.listSent({page:1,pageSize:30}):await messaging.listInbox({page:1,pageSize:30});const items=Array.isArray(result?.items)?result.items:[];status.textContent=items.length?items.length+" message(s).":"Aucun message dans ce dossier.";for(const item of items){const row=element("article","qxn-message-item"+(!item.readAt&&folder==="inbox"?" unread":""));const contact=folder==="sent"?(item.recipientName||item.recipientEmail):(item.senderName||item.senderEmail);row.append(element("b","",item.subject||"Sans objet"),element("span","",(folder==="sent"?"À : ":"De : ")+(contact||"Utilisateur QUALEXA")),element("p","",item.body||item.preview||""),element("small","",item.createdAt?new Date(item.createdAt).toLocaleString():""));if(folder==="inbox"&&!item.readAt&&item.id){const mark=element("button","qxn-mark-read","Marquer comme lu");mark.type="button";mark.dataset.messageRead=item.id;row.append(mark);}list.append(row);}}catch(error){status.textContent="Impossible de charger les messages CORE.";console.error("[NETWORK] Messagerie CORE",error);}
-    const form=element("form","qxn-mission-form"),recipientLabel=element("label","qxn-preference-field","E-mail du destinataire QUALEXA"),recipient=element("input","qxn-preference-control"),subjectLabel=element("label","qxn-preference-field","Objet"),subject=element("input","qxn-preference-control"),bodyLabel=element("label","qxn-preference-field","Message"),body=element("textarea","qxn-preference-control"),send=element("button","qxn-search-submit","Envoyer"),sendStatus=element("p","qxn-search-status");
-    recipient.type="email";recipient.required=true;recipient.placeholder="destinataire@entreprise.com";subject.required=true;subject.maxLength=180;body.required=true;body.maxLength=10000;body.rows=7;send.type="submit";send.disabled=!messagingService||typeof messagingService.send!=="function";sendStatus.setAttribute("role","status");recipientLabel.append(recipient);subjectLabel.append(subject);bodyLabel.append(body);form.append(recipientLabel,subjectLabel,bodyLabel,send,sendStatus);
-    form.addEventListener("submit",async event=>{event.preventDefault();if(!messagingService)return;send.disabled=true;sendStatus.textContent="Envoi via CORE…";try{await messaging.send({recipientEmail:recipient.value,subject:subject.value,body:body.value});sendStatus.textContent="Message transmis par CORE.";form.reset();await renderMessages("sent");}catch(error){sendStatus.textContent="Envoi non confirmé. Vérifie le destinataire et le service.";console.error("[NETWORK] Envoi message",error);}finally{send.disabled=false;}});
-    wrap.append(form);content.replaceChildren(heading,toolbar,status,wrap,list);
-  }
+  // Le compte, le profil personnel et la messagerie sont gérés dans l’espace QUALEXA CORE,
+  // jamais dans NETWORK. NETWORK ne conserve que les données métier de ses membres.
 
   function renderNotifications() {
     const notifications = core.getNotifications().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
@@ -1189,8 +1147,6 @@ export function mountNetwork(container) {
     else if (page === "suppliers") renderSuppliersDirectory();
     else if (page === "laboratories") renderLaboratoriesDirectory();
     else if (page === "dashboard") renderDashboard();
-    else if (page === "profile") renderProfile();
-    else if (page === "messages") renderMessages();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
     else if (page === "preferences") renderPreferences();
@@ -1203,9 +1159,6 @@ export function mountNetwork(container) {
     if (button) navigate(button.dataset.page);
   });
   content.addEventListener("click", event => {
-    const folder = event.target.closest("[data-message-folder]"); if(folder){renderMessages(folder.dataset.messageFolder);return;}
-    const compose = event.target.closest("[data-compose-message]"); if(compose){content.querySelector(".qxn-message-compose")?.classList.toggle("hidden");return;}
-    const readMessage = event.target.closest("[data-message-read]"); if(readMessage){messaging.markRead(readMessage.dataset.messageRead).then(()=>renderMessages("inbox")).catch(error=>console.error("[NETWORK] Marquage message",error));return;}
     const companyButton = event.target.closest("[data-company-id]");
     if (companyButton) {
       renderCompanyProfile(companyButton.dataset.companyId);
@@ -1278,7 +1231,5 @@ export function mountNetwork(container) {
     version: NETWORK_VERSION,
     navigate,
     refreshNotifications: renderNotifications,
-    refreshProfile: renderProfile,
-    refreshMessages: renderMessages
   });
 }
