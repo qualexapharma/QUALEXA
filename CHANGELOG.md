@@ -1,3 +1,7 @@
+## QUALEXA CORE — Profils & messagerie V1.3.1
+- Correction de la clé composite des profils pour les comptes sans entreprise active.
+- L'avatar met à jour un profil existant au lieu de créer un profil incomplet.
+
 ## QUALEXA CORE — Profils & messagerie V1.3.0\n- Ajout d'un repository PostgreSQL serveur injectable : profils, boîtes de réception/envoi, lecture des messages et intégration transactionnelle au service central de notifications.\n- Ajout du schéma SQL versionné pour les profils et messages privés, sans créer de comptes ou d'organisations parallèles.\n- Tests du contrôle d'identité serveur, du cloisonnement destinataire et du rollback transactionnel.\n- Adaptateur non activé : nécessite une session CORE serveur, un résolveur utilisateur, un writer de notifications et un stockage privé d'avatars.\n\n## QUALEXA CORE — Profils & messagerie V1.1.0
 - Transmission systématique du contexte organisationnel CORE à l'adaptateur repository pour permettre les contrôles d'isolation multi-entreprise côté serveur.
 - Documentation du contrat repository, des règles de confidentialité et des critères de sécurité avant activation.
