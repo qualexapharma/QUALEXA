@@ -1,12 +1,13 @@
 /** Contrôle d'accès aux modules QUALEXA depuis les habilitations CORE. */
-const MODULES = Object.freeze(["elogbook", "devi"]);
+const MODULES = Object.freeze(["elogbook", "devi", "qa-academy"]);
 export function hasModuleAccess(user, moduleId) {
   if (!user || user.active === false || !MODULES.includes(moduleId)) return false;
-  if (user.role === "global_admin" || user.id === "local-admin") return true;
+  const roles = Array.isArray(user.roles) ? user.roles : [user.role].filter(Boolean);
+  if (roles.includes("global_admin") || user.id === "local-admin") return true;
   const permission = moduleId + ":access";
   const assigned = user.module_permissions;
-  // Compatibilité : les comptes historiques conservant le modèle E-Logbook
-  // gardent leur accès E-Logbook. DEVI exige une attribution explicite.
+  // Compatibilité historique : E-Logbook reste accessible aux anciens comptes.
+  // DEVI et QA ACADÉMIE nécessitent une habilitation explicite de l'administrateur.
   if (!Array.isArray(assigned)) return moduleId === "elogbook";
   return assigned.includes(permission) || assigned.includes(moduleId);
 }
