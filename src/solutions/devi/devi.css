@@ -493,3 +493,23 @@
  .dv-capa-card{padding:13px}
  .dv-capa-meta{gap:12px}
 }
+
+
+/* DEVI 1.31 — responsabilité, historique du dossier et notes collaboratives. */
+.dv-responsibility-panel,.dv-event-history,.dv-deviation-notes{margin-top:22px;padding-top:4px}
+.dv-responsibility-current{display:grid;gap:5px;margin:12px 0;padding:14px 16px;border:1px solid #dbe7ef;border-left:4px solid #24718f;border-radius:10px;background:#f5f9fb}
+.dv-responsibility-current b{font-size:.75rem;color:#607487;text-transform:uppercase;letter-spacing:.04em}
+.dv-responsibility-current span{font-size:1.05rem;font-weight:750;color:#173b55}
+.dv-responsibility-current small{color:#64778a}
+.dv-responsibility-panel form{max-width:650px}
+.dv-history-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:9px}
+.dv-history-list li{display:grid;gap:5px;padding:12px 14px;border:1px solid #e0e8ef;border-radius:10px;background:#fff}
+.dv-history-list li>b{color:#1e6387;font-size:.86rem}
+.dv-history-list li>span{font-size:.88rem;overflow-wrap:anywhere}
+.dv-history-list li>small{color:#718294;font-size:.75rem}
+.dv-notes-list{display:grid;gap:10px;margin-top:12px}
+.dv-note{padding:13px 15px;border:1px solid #dce6ed;border-radius:11px;background:#fff}
+.dv-note p{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dv-note footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:9px;border-top:1px solid #edf1f4;color:#64778a;font-size:.78rem}
+.dv-note footer b{color:#23465f}
+.dv-note time{font-variant-numeric:tabular-nums}
