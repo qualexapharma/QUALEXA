@@ -175,17 +175,17 @@ export function mountNetwork(container) {
 
     const cards = element("div", "qxn-overview-grid");
     const metrics = [
-      ["01", "Entreprises", "Annuaire professionnel"],
-      ["02", "Experts", "Compétences & prestations"],
-      ["03", "Fournisseurs", "Produits & services"],
-      ["04", "Laboratoires", "Analyses & capacités"]
+      ["01", "Entreprises", "Annuaire professionnel", "companies"],
+      ["02", "Experts", "Compétences & prestations", "experts"],
+      ["03", "Fournisseurs", "Produits & services", "suppliers"],
+      ["04", "Laboratoires", "Analyses & capacités", "laboratories"]
     ];
-    for (const [number, title, description] of metrics) {
+    for (const [number, title, description, pageId] of metrics) {
       const card = element("article", "qxn-overview-card");
       card.append(element("span", "qxn-card-number", number), element("h3", "", title), element("p", "", description));
       const link = element("button", "qxn-card-link", "Explorer l'espace →");
       link.type = "button";
-      link.dataset.page = title.toLowerCase();
+      link.dataset.page = pageId;
       card.append(link);
       cards.append(card);
     }
