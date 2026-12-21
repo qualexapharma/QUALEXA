@@ -1,5 +1,5 @@
 /**
- * Règles de séparation des tâches du workflow de signature E-Logbook.
+ * Règles de séparation des tâches du workflow de signature Q-Logbook.
  * Fonctions de décision pures, sans écriture de données ni affichage.
  */
 export function canSignRealization(entry, user) {
