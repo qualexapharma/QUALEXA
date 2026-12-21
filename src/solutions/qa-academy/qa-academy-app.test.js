@@ -57,8 +57,8 @@ test("l'administration pédagogique peut créer un parcours et ajouter une leço
 
 test("le store refuse les données de cours et leçons invalides", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
-  assert.throws(() => store.saveCourse({ title: "x" }), { message: "ACADEMOE_COURSE_INVALID" });
-  assert.throws(() => store.addLesson("academoe-aq-01", { title: "", content: "" }), { message: "ACADEMOE_LESSON_INVALID" });
+  assert.throws(() => store.saveCourse({ title: "x" }), { message: "ACADEMIE_COURSE_INVALID" });
+  assert.throws(() => store.addLesson("academoe-aq-01", { title: "", content: "" }), { message: "ACADEMIE_LESSON_INVALID" });
 });
 
 test("le store conserve la réflexion de cas pratique sans mélanger les apprenants", () => {
@@ -120,7 +120,7 @@ test("la publication exige au moins une leçon et une question", () => {
     status: "draft"
   });
   assert.equal(course.status, "draft");
-  assert.throws(() => store.setCourseStatus(course.id, "published"), { message: "ACADEMOE_COURSE_CONTENT_INCOMPLETE" });
+  assert.throws(() => store.setCourseStatus(course.id, "published"), { message: "ACADEMIE_COURSE_CONTENT_INCOMPLETE" });
   store.addLesson(course.id, { title: "Pilotage", content: "Définir les indicateurs de pilotage." });
   store.addQuizQuestion(course.id, { question: "Quel est le bon indicateur ?", choices: ["Mesurable", "Flou"], answer: 0 });
   assert.equal(store.setCourseStatus(course.id, "published").status, "published");
@@ -128,8 +128,8 @@ test("la publication exige au moins une leçon et une question", () => {
 
 test("le store refuse les questions de quiz invalides et les statuts inconnus", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
-  assert.throws(() => store.addQuizQuestion("academoe-aq-01", { question: "Test ?", choices: ["A", "B"], answer: 5 }), { message: "ACADEMOE_QUIZ_QUESTION_INVALID" });
-  assert.throws(() => store.setCourseStatus("academoe-aq-01", "approved"), { message: "ACADEMOE_COURSE_STATUS_INVALID" });
+  assert.throws(() => store.addQuizQuestion("academoe-aq-01", { question: "Test ?", choices: ["A", "B"], answer: 5 }), { message: "ACADEMIE_QUIZ_QUESTION_INVALID" });
+  assert.throws(() => store.setCourseStatus("academoe-aq-01", "approved"), { message: "ACADEMIE_COURSE_STATUS_INVALID" });
 });
 
 test("une leçon est structurée par chapitre et sous-chapitre", () => {
@@ -159,10 +159,10 @@ test("le store refuse les ressources sans titre ou URL HTTPS", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
   assert.throws(() => store.addLesson("academoe-aq-01", {
     title: "Leçon", content: "Contenu", resourceTitle: "Guide", resourceUrl: "http://example.org/guide.pdf"
-  }), { message: "ACADEMOE_RESOURCE_INVALID" });
+  }), { message: "ACADEMIE_RESOURCE_INVALID" });
   assert.throws(() => store.addLesson("academoe-aq-01", {
     title: "Leçon", content: "Contenu", resourceTitle: "Guide"
-  }), { message: "ACADEMOE_RESOURCE_INVALID" });
+  }), { message: "ACADEMIE_RESOURCE_INVALID" });
 });
 
 test("le seuil de réussite est configurable et enregistré dans le résultat", () => {
@@ -182,8 +182,8 @@ test("une tentative sous le seuil échoue et les réponses invalides sont refus�
   const result = store.submitQuiz(course.id, [1]);
   assert.equal(result.passed, false);
   assert.equal(result.percentage, 0);
-  assert.throws(() => store.submitQuiz(course.id, []), { message: "ACADEMOE_QUIZ_ANSWERS_INVALID" });
-  assert.throws(() => store.submitQuiz(course.id, [9]), { message: "ACADEMOE_QUIZ_ANSWERS_INVALID" });
+  assert.throws(() => store.submitQuiz(course.id, []), { message: "ACADEMIE_QUIZ_ANSWERS_INVALID" });
+  assert.throws(() => store.submitQuiz(course.id, [9]), { message: "ACADEMIE_QUIZ_ANSWERS_INVALID" });
 });
 
 test("le bilan apprenant agrège les leçons et la dernière évaluation", () => {
@@ -245,7 +245,7 @@ test("le suivi des compétences distingue acquis, en cours et à démarrer", () 
   assert.ok(summary.filter(item => item.courseId === course.id).every(item => item.status === "acquise"));
 });
 
-test("V1.7.0 affecte un parcours publié à un identifiant CORE existant sans créer de compte", () => {
+test("V1.8.0 affecte un parcours publié à un identifiant CORE existant sans créer de compte", () => {
   const storage = memoryStorage();
   const admin = createAcademyStore({ storage, userId: "admin-1" });
   const assignment = admin.assignCourse("academoe-aq-01", "core-user-42", "admin-1");
@@ -259,8 +259,8 @@ test("V1.7.0 affecte un parcours publié à un identifiant CORE existant sans cr
 test("les affectations refusent les comptes vides et les parcours non publiés", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
   const draft = store.saveCourse({ title: "Parcours en brouillon", domain: "Assurance qualité", objective: "Apprendre les principes de gestion qualité", description: "Parcours à construire avant publication." });
-  assert.throws(() => store.assignCourse(draft.id, "core-user-1", "admin-1"), { message: "ACADEMOE_ASSIGNMENT_INVALID" });
-  assert.throws(() => store.assignCourse("academoe-aq-01", "", "admin-1"), { message: "ACADEMOE_ASSIGNMENT_INVALID" });
+  assert.throws(() => store.assignCourse(draft.id, "core-user-1", "admin-1"), { message: "ACADEMIE_ASSIGNMENT_INVALID" });
+  assert.throws(() => store.assignCourse("academoe-aq-01", "", "admin-1"), { message: "ACADEMIE_ASSIGNMENT_INVALID" });
 });
 
 test("les sept nouveaux parcours AQ (08 à 14) sont complets et possèdent des identifiants distincts", () => {
