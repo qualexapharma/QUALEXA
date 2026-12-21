@@ -261,7 +261,7 @@ function renderModuleWorkspace() {
       try {
         // Q-DEVI est chargé à la demande : une erreur dans ce module ne doit
         // jamais empêcher le portail, QUALEXA Q-LOGBOOK ou l'authentification de démarrer.
-        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=1.41");
+        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=20261222-1");
         mountDevi(workspace);
         workspace.addEventListener("devi:back", () => {
           workspace.replaceChildren();
@@ -314,10 +314,10 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.24.0";
+          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=20261222-1";
           document.head.append(stylesheet);
         }
-        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.24.0");
+        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=20261222-1");
         mountQaAcademy(workspace, { user });
         workspace.addEventListener("academoe:back", () => {
           workspace.replaceChildren();
@@ -385,11 +385,11 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/network/network.css?v=2.6.0";
+          stylesheet.href = "./src/solutions/network/network.css?v=20261222-1";
           document.head.append(stylesheet);
         }
         // Q-NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
-        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.7.0");
+        const { mountNetwork } = await import("./solutions/network/network-app.js?v=20261222-1");
         mountNetwork(workspace);
         workspace.addEventListener("network:back", () => {
           workspace.replaceChildren();
