@@ -32,3 +32,21 @@
 .qxa-attempt-history span{font-weight:700}
 .qxa-quiz-result{font-weight:700;margin-top:12px}
 .qxa-stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+
+
+/* QUALEXA ACADEMOE V1.4.0 — informations pédagogiques des parcours. */
+.qxa-course-extras {
+  margin: 22px 0;
+  padding: 20px 22px;
+  border: 1px solid var(--qxa-border, #dbe4ee);
+  border-radius: 14px;
+  background: var(--qxa-surface, #fff);
+}
+.qxa-course-extras h3 { margin: 0 0 12px; color: var(--qxa-ink, #16324f); font-size: 1.08rem; }
+.qxa-course-extras h4 { margin: 16px 0 8px; color: var(--qxa-ink, #16324f); }
+.qxa-course-extras p { line-height: 1.65; }
+.qxa-course-extras ul, .qxa-course-extras ol { margin: 8px 0 0; padding-left: 22px; }
+.qxa-course-extras li { margin: 7px 0; line-height: 1.55; }
+.qxa-case-study { border-left: 4px solid var(--qxa-accent, #00a69d); }
+.qxa-case-study .qxa-eyebrow { display: inline-block; margin-bottom: 8px; }
+.qxa-course-extras .qxa-resource-link { display: inline-block; margin: 3px 0; }
