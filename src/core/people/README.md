@@ -1,5 +1,5 @@
 # QUALEXA CORE — Profils et messagerie privée
-**Contrat technique V1.2.0 — 21 décembre 2026**
+**Contrat technique V1.3.0 — 21 décembre 2026**
 
 ## Statut
 La couche métier `people-service.js` est présente. Le service refuse maintenant tout repository qui ne fournit pas l'intégralité des huit méthodes contractuelles. Aucun adaptateur HTTP/serveur ni repository persistant n'existe actuellement dans ce dépôt. Les services restent donc inactifs tant qu'une infrastructure serveur authentifiée n'est pas raccordée. Ne pas remplacer cette absence par localStorage ou une base simulée.
@@ -39,3 +39,14 @@ L'adaptateur injecté dans `createCorePeopleServices` doit fournir les méthodes
 
 ## Limite actuelle
 Ce document définit le contrat et les exigences ; il ne crée ni base de données, ni endpoint, ni stockage de fichiers. Le dépôt ne contient actuellement aucun dossier `api/`, `server/` ou `functions/` ni adaptateur persistant identifié. Le choix de l'infrastructure serveur et du stockage doit précéder l'implémentation opérationnelle.
+
+## Adaptateur PostgreSQL serveur V1.0.0
+Un repository injectable est disponible dans `src/server/core/people/postgres-people-repository.js`. Il utilise une interface compatible avec `pg.Pool`, sans imposer ni configurer un fournisseur de base de données. Le schéma se trouve dans `migrations/20261221_core_people_messaging_v1.sql`.
+
+L'adaptateur exige explicitement :
+- `getAuthenticatedActor()` adossé à une session serveur vérifiée ;
+- `resolveUserByEmail(email, { client })` adossé au registre d'identités CORE ;
+- `notificationWriter` du service central, capable de créer la notification sur le même client transactionnel ;
+- `avatarStorage` qui inspecte/réencode les images et conserve les objets en privé.
+
+L'adaptateur n'est pas importé par `src/main.js` et n'est pas exposé au navigateur. Il ne peut pas être activé avant intégration à un serveur HTTP authentifié. La migration SQL n'a pas été exécutée sur une base.
