@@ -1,5 +1,5 @@
 /**
- * QUALEXA DEVI v1.29 — Décrit les contrats d'intégration sans activer de connexion externe.
+ * QUALEXA DEVI v1.30 — Décrit les contrats d'intégration sans activer de connexion externe.
  * Les adaptateurs réels devront être raccordés à CORE et validés séparément.
  */
 export const INTEGRATION_TARGETS = Object.freeze({
