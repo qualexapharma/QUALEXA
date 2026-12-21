@@ -14,7 +14,8 @@ export const LEGACY_RUNTIME_SCRIPTS = Object.freeze([
   "js/06-operations-workflow.js",
   "js/07-exports-settings.js",
   "js/08-authentication.js",
-  "js/09-users-permissions.js"
+  "js/09-users-permissions.js",
+  "js/10-csv-import.js"
 ]);
 
 export function loadClassicScript(src, { documentRef = globalThis.document } = {}) {
