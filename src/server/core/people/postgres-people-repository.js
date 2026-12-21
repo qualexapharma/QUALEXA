@@ -25,6 +25,7 @@ function assertDependencies({ pool, getAuthenticatedActor, resolveUserByEmail, n
 }
 
 const sameId = (a, b) => String(a ?? "") === String(b ?? "");
+const profileCompanyKey = companyId => companyId ?? "";
 
 async function transaction(pool, callback) {
   const client = await pool.connect();
@@ -56,8 +57,8 @@ export function createPostgresPeopleRepository(dependencies = {}) {
     async getProfile({ userId, companyId }) {
       await authorize(userId, companyId);
       const { rows } = await pool.query(
-        "SELECT user_id, company_id, first_name, last_name, phone, linkedin_url, headline, bio, visibility, avatar_key, updated_at FROM core_people_profiles WHERE user_id = $1 AND company_id IS NOT DISTINCT FROM $2",
-        [userId, companyId]
+        "SELECT user_id, company_id, first_name, last_name, phone, linkedin_url, headline, bio, visibility, avatar_key, updated_at FROM core_people_profiles WHERE user_id = $1 AND company_id = $2",
+        [userId, profileCompanyKey(companyId)]
       );
       const row = rows[0] || null;
       if (!row) return null;
@@ -76,7 +77,7 @@ export function createPostgresPeopleRepository(dependencies = {}) {
           linkedin_url=EXCLUDED.linkedin_url, headline=EXCLUDED.headline, bio=EXCLUDED.bio,
           visibility=EXCLUDED.visibility, updated_at=NOW()
          RETURNING user_id, company_id, first_name, last_name, phone, linkedin_url, headline, bio, visibility, avatar_key, updated_at`,
-        [userId, companyId, profile.firstName, profile.lastName, profile.phone, profile.linkedinUrl, profile.headline, profile.bio, profile.visibility]
+        [userId, profileCompanyKey(companyId), profile.firstName, profile.lastName, profile.phone, profile.linkedinUrl, profile.headline, profile.bio, profile.visibility]
       );
       return rows[0];
     },
@@ -88,12 +89,12 @@ export function createPostgresPeopleRepository(dependencies = {}) {
       const stored = await avatarStorage.putPrivateImage(file, { userId, companyId, maxBytes: 2 * 1024 * 1024 });
       if (!stored?.key) throw new Error("CORE_AVATAR_STORAGE_FAILED");
       try {
-        await pool.query(
-          `INSERT INTO core_people_profiles (user_id, company_id, first_name, last_name, visibility, avatar_key, updated_at)
-           VALUES ($1,$2,'','', 'private',$3,NOW())
-           ON CONFLICT (user_id, company_id) DO UPDATE SET avatar_key=EXCLUDED.avatar_key, updated_at=NOW()`,
-          [userId, companyId, stored.key]
+        const updated = await pool.query(
+          `UPDATE core_people_profiles SET avatar_key = $3, updated_at = NOW()
+           WHERE user_id = $1 AND company_id = $2 RETURNING user_id`,
+          [userId, profileCompanyKey(companyId), stored.key]
         );
+        if (!updated.rows[0]) throw new Error("CORE_PROFILE_MUST_EXIST_BEFORE_AVATAR");
       } catch (error) {
         await avatarStorage.deletePrivate(stored.key).catch(() => {});
         throw error;
