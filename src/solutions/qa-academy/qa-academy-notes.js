@@ -18,7 +18,7 @@ export function mountLessonNotes(container, { courseId, lessonId, user }) {
   if (!button || !authorId) return;
   const key = courseId + ":" + lessonId;
   const getNotes = () => storage ? (Array.isArray(read(storage)[key]) ? read(storage)[key] : []) : [];
-  const save = notes => { if (storage) storage.setItem(KEY, JSON.stringify({ ...read(storage), [key]: notes })); };
+  const save = notes => { if (storage) { try { storage.setItem(KEY, JSON.stringify({ ...read(storage), [key]: notes })); } catch { /* Le navigateur peut refuser le stockage ; aucune persistance ne doit être simulée. */ } } };
   const open = () => {
     let panel = container.querySelector(".qxa-notes-popover");
     if (panel) panel.remove();
