@@ -41,8 +41,7 @@ function renderModuleWorkspace() {
 
   const modules = [
     ["elogbook", "EL / 01", "E-Logbook GMP", "Registres électroniques, traçabilité des événements sur les équipements et suivi des opérations.", "EL"],
-    ["devi", "DV / 02", "QUALEXA DEVI", "Gestion des déviations et investigations qualité.", "DV"],
-    ["capa", "CP / 03", "QUALEXA CAPA", "Gestion des actions correctives et préventives.", "CP"],
+    ["devi", "DV / 02", "QUALEXA DEVI", "Gestion des déviations, des plans d’action et du suivi CAPA dans un espace unique.", "DV"],
     ["riski", "RK / 04", "QUALEXA RISKI", "Gestion des risques qualité.", "RK"],
     ["qa-academy", "QA / 05", "QUALEXA QA Academy", "Formation et développement des compétences qualité.", "QA"],
     ["clean", "CL / 06", "QUALEXA CLEAN", "Validation du nettoyage et suivi des projets.", "CL"]
