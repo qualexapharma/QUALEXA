@@ -379,7 +379,6 @@ export function mountQaAcademy(container, { user, storage } = {}) {
         ${admin ? '<button type="button" data-view="admin">Administration pédagogique</button>' : ""}
       </nav>
       <div class="qxa-sidebar-foot">Compte QUALEXA : ${escapeHTML(user.full_name || user.name || user.username || user.id)}</div>
-      <button type="button" class="qxa-back">← Retour aux solutions</button>
     </aside>
     <main class="qxa-main">
       <header class="qxa-topbar"><div><span class="qxa-eyebrow">FORMATION EN ASSURANCE QUALITÉ ET MANAGEMENT QUALITÉ</span><h1 class="qxa-title">Espace d'apprentissage</h1></div><span class="qxa-user-chip">${admin ? "Équipe pédagogique" : "Apprenant"}</span></header>
