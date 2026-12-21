@@ -1,3 +1,9 @@
+## QUALEXA NETWORK V2.7.0 — séparation du compte central et des modules
+- Retrait de « Mon profil » et « Messagerie » de la navigation et des écrans NETWORK : ces fonctions relèvent exclusivement de QUALEXA CORE.
+- NETWORK ne constitue pas un compte : les personnes référencées dans ses annuaires et activités sont des fiches métier, sans création d'identité ni attribution automatique d'accès.
+- L'identité, les coordonnées personnelles, l'avatar, les notifications, la messagerie, les rôles et les habilitations restent sous l'autorité unique de CORE.
+- Les données professionnelles propres à NETWORK restent rattachées à l'identifiant CORE et contrôlées selon les habilitations.
+
 ## QUALEXA CORE — Profils & messagerie V1.4.1
 - Gestion des erreurs de session et de corps JSON malformé dans le handler HTTP ; refus explicite des destinataires non disponibles.
 
