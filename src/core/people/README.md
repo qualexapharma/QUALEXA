@@ -62,3 +62,23 @@ L'adaptateur n'est pas importé par `src/main.js` et n'est pas exposé au naviga
 - `PATCH /api/core/people/notifications/:id/read`
 
 Les erreurs de session sont capturées par le handler ; les corps JSON malformés et les destinataires non disponibles sont rejetés comme requêtes invalides. Le handler exige une session CORE via `getContext` et une validation CSRF via `verifyCsrf`. Il n'est volontairement pas branché sur un serveur inexistant dans ce dépôt. L'intégrateur doit limiter la taille totale des requêtes HTTP au niveau du serveur/proxy et monter ce handler derrière le middleware de session.
+
+
+## Principe directeur — compte QUALEXA centralisé (V2.0.0)
+
+**Le compte utilisateur appartient exclusivement à QUALEXA CORE.** Aucun module, y compris QUALEXA NETWORK, ne constitue un compte ou un fournisseur d'identité.
+
+- CORE est l'autorité unique pour l'identifiant, le nom, le prénom, l'adresse e-mail, l'authentification, les coordonnées personnelles, l'avatar, les préférences, les sessions, les rôles, les habilitations, les notifications et la messagerie privée.
+- Un utilisateur possède un seul compte QUALEXA, quel que soit le nombre de modules auxquels il est habilité.
+- Les modules consomment l'identité et les droits fournis par CORE. Ils ne créent, ne modifient et ne désactivent jamais un compte.
+- Une personne référencée dans un annuaire ou une activité NETWORK est une fiche/personne métier rattachée à un compte CORE lorsqu'il existe ; cette présence ne crée pas un compte et ne confère aucun accès à NETWORK.
+- NETWORK ne gère pas le profil personnel ni la messagerie privée. Il peut uniquement porter des données professionnelles propres à ses fonctionnalités (ex. fiche d'expert, candidature, participation à un groupe), liées à l'identifiant CORE et soumises aux habilitations applicables.
+- La révocation d'une habilitation de module ne supprime ni le compte CORE ni les données qui relèvent d'autres modules. La désactivation du compte CORE doit être appliquée à tous les modules par le contrôle central des sessions et des droits.
+
+### Séparation identité / profil métier
+
+Les informations d'identité (nom, prénom, e-mail) doivent provenir du registre de comptes CORE et ne doivent pas être recopiées comme source de vérité dans les modules. Les données professionnelles complémentaires sont des extensions de profil, pas une identité alternative. Toute évolution du schéma historique `core_people_profiles` doit préserver cette règle et prévoir une migration non destructive des champs hérités.
+
+### État d'intégration
+
+Le retrait des écrans « Mon profil » et « Messagerie » de la navigation NETWORK est effectué en V2.7.0. Les services CORE de profil/messagerie restent conçus côté CORE, mais leur activation opérationnelle attend toujours le raccordement d'un serveur authentifié, du registre d'identités existant, du service central de notifications et du stockage privé d'avatars. Aucun stockage local de substitution n'est autorisé.
