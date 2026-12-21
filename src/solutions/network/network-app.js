@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.3.3 (annuaire entreprises — première brique V2.3).
+ * Version du module : 2.3.4 (annuaire entreprises — première brique V2.3).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -11,7 +11,7 @@
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.3.3";
+export const NETWORK_VERSION = "2.3.4";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -98,6 +98,9 @@ export function mountNetwork(container) {
   // Annuaire fournisseurs : service métier distinct, sans stockage local.
   const supplierService = window.QUALEXA_NETWORK_SERVICES?.suppliers ?? null;
   const suppliers = createNetworkDirectoryAdapter(supplierService, "suppliers");
+  // Les laboratoires sont fournis par leur API métier ; aucun résultat local simulé.
+  const laboratoryService = window.QUALEXA_NETWORK_SERVICES?.laboratories ?? null;
+  const laboratories = createNetworkDirectoryAdapter(laboratoryService, "laboratories");
 
   const shell = element("div", "qx-network");
   shell.innerHTML = `
@@ -512,10 +515,80 @@ export function mountNetwork(container) {
 
   /** Affiche l'annuaire des experts uniquement depuis l'API métier raccordée. */
 
+
+  /** Annuaire laboratoires : résultats et capacités issus du service métier. */
+  async function renderLaboratoriesDirectory() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · LABORATORIES · V2.3.4"), element("h2", "", "Annuaire des laboratoires"), element("p", "", "Identifier les laboratoires de contrôle qualité, microbiologie, analyses et essais spécialisés."));
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input"); query.type = "search"; query.placeholder = "Laboratoire, méthode ou analyse";
+    const country = element("input", "qxn-search-input"); country.placeholder = "Pays";
+    const category = element("select", "qxn-search-input");
+    for (const pair of [["", "Tous les domaines"], ["quality-control", "Contrôle qualité"], ["microbiology", "Microbiologie"], ["chemical-analysis", "Analyses physico-chimiques"], ["stability", "Études de stabilité"], ["environmental", "Contrôle environnemental"], ["clinical", "Analyses spécialisées"]]) {
+      const option = element("option", "", pair[1]); option.value = pair[0]; category.append(option);
+    }
+    const submit = element("button", "qxn-search-submit", "Rechercher"); submit.type = "submit";
+    form.append(query, country, category, submit);
+    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
+    const results = element("div", "qxn-directory-results"); results.setAttribute("aria-live", "polite");
+    if (!laboratoryService) {
+      status.textContent = "Le service persistant des laboratoires n'est pas raccordé. Aucun laboratoire fictif n'est affiché.";
+      for (const control of [query, country, category, submit]) control.disabled = true;
+    } else status.textContent = "Annuaire laboratoires prêt : recherche via le service métier.";
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); if (!laboratoryService) return;
+      submit.disabled = true; status.textContent = "Recherche des laboratoires…"; results.replaceChildren();
+      try {
+        const response = await laboratories.list({ query: query.value.trim(), country: country.value.trim(), category: category.value }, { page: 1, pageSize: 20 });
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length ? items.length + " laboratoire(s) retourné(s)." : "Aucun laboratoire ne correspond aux critères.";
+        for (const lab of items) {
+          const card = element("article", "qxn-directory-card");
+          card.append(element("h3", "", lab.name || lab.legalName || "Laboratoire"), element("span", "", [lab.country, lab.category || lab.specialty].filter(Boolean).join(" · ") || "Profil laboratoire"), element("p", "", lab.description || lab.capabilitiesSummary || ""));
+          if (lab.id) { const open = element("button", "qxn-company-open", "Consulter le laboratoire →"); open.type = "button"; open.dataset.laboratoryId = lab.id; card.append(open); }
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = "Impossible de charger l'annuaire laboratoires. Vérifie le service et les autorisations.";
+        console.error("[NETWORK] Lecture de l'annuaire laboratoires impossible.", error);
+      } finally { submit.disabled = false; }
+    });
+    content.replaceChildren(heading, form, status, results);
+    if (laboratoryService) form.requestSubmit?.();
+  }
+
+  /** Fiche laboratoire : méthodes, équipements, accréditations déclarées et contacts. */
+  async function renderLaboratoryProfile(laboratoryId) {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour à l'annuaire laboratoires"); back.type = "button";
+    back.addEventListener("click", () => navigate("laboratories"));
+    const status = element("p", "qxn-search-status", "Chargement de la fiche laboratoire…");
+    panel.append(back, status); content.replaceChildren(panel);
+    try {
+      const lab = await laboratories.getById(laboratoryId);
+      if (!lab || typeof lab !== "object") { status.textContent = "Aucune fiche laboratoire retournée par le service."; return; }
+      const title = element("h2", "", lab.name || lab.legalName || "Laboratoire");
+      const subtitle = element("p", "qxn-company-subtitle", [lab.country, lab.category || lab.specialty, lab.website].filter(Boolean).join(" · "));
+      const details = element("div", "qxn-company-profile-grid");
+      const sections = [["Présentation et domaines d'activité", lab.description || lab.activities], ["Méthodes analytiques", lab.methods || lab.analyticalMethods], ["Capacités et types d'analyses", lab.capabilities || lab.analysisTypes], ["Équipements et plateformes", lab.equipment || lab.instruments], ["Accréditations et certifications déclarées", lab.accreditations || lab.certifications], ["Coordonnées professionnelles", lab.businessContact || lab.contact]];
+      for (const pair of sections) {
+        const card = element("article", "qxn-company-detail-card"); card.append(element("h3", "", pair[0]));
+        const value = pair[1];
+        const display = Array.isArray(value) ? value.map(item => typeof item === "string" ? item : (item?.name || item?.title || item?.reference || "")).filter(Boolean).join(" · ") : (typeof value === "object" && value !== null ? value.name || value.title || "" : value);
+        card.append(element("p", "", display || "Information non renseignée.")); details.append(card);
+      }
+      const note = element("p", "qxn-lab-disclaimer", "Les accréditations et certifications sont affichées telles que déclarées par le laboratoire. Leur validité et leur portée doivent être vérifiées auprès de l'organisme émetteur.");
+      panel.replaceChildren(back, title, subtitle, details, note); content.replaceChildren(panel);
+    } catch (error) {
+      status.textContent = "Impossible de charger cette fiche laboratoire. Vérifie les autorisations et le service métier.";
+      console.error("[NETWORK] Lecture de la fiche laboratoire impossible.", error);
+    }
+  }
+
   /** Annuaire fournisseurs : données exclusivement issues du service métier. */
   async function renderSuppliersDirectory() {
     const heading = element("div", "qxn-section-intro");
-    heading.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · FOURNISSEURS · V2.3.3"), element("h2", "", "Annuaire des fournisseurs"), element("p", "", "Rechercher des fournisseurs pharmaceutiques, leurs catalogues, capacités et services."));
+    heading.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · FOURNISSEURS · V2.3.4"), element("h2", "", "Annuaire des fournisseurs"), element("p", "", "Rechercher des fournisseurs pharmaceutiques, leurs catalogues, capacités et services."));
     const form = element("form", "qxn-directory-filters");
     const query = element("input", "qxn-search-input");
     query.type = "search"; query.placeholder = "Fournisseur, produit ou référence";
@@ -597,7 +670,7 @@ export function mountNetwork(container) {
   async function renderExpertsDirectory() {
     const heading = element("div", "qxn-section-intro");
     heading.append(
-      element("span", "qxn-eyebrow", "QUALEXA EXPERT NETWORK · V2.3.3"),
+      element("span", "qxn-eyebrow", "QUALEXA EXPERT NETWORK · V2.3.4"),
       element("h2", "", "Annuaire des experts"),
       element("p", "", "Identifier les compétences, expériences, certifications et prestations des professionnels du secteur pharmaceutique.")
     );
@@ -756,7 +829,7 @@ export function mountNetwork(container) {
     const section = element("section", "qxn-section-intro");
     section.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · ESPACE MÉTIER"), element("h2", "", details[0]), element("p", "", details[1]));
     const notice = element("div", "qxn-development-notice");
-    notice.append(element("b", "", "Développement progressif — version 2.3.3"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
+    notice.append(element("b", "", "Développement progressif — version 2.3.4"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
     content.replaceChildren(section, notice);
   }
 
@@ -768,6 +841,7 @@ export function mountNetwork(container) {
     if (page === "companies") renderCompaniesDirectory();
     else if (page === "experts") renderExpertsDirectory();
     else if (page === "suppliers") renderSuppliersDirectory();
+    else if (page === "laboratories") renderLaboratoriesDirectory();
     else if (page === "dashboard") renderDashboard();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
@@ -794,6 +868,11 @@ export function mountNetwork(container) {
     const supplierButton = event.target.closest("[data-supplier-id]");
     if (supplierButton) {
       renderSupplierProfile(supplierButton.dataset.supplierId);
+      return;
+    }
+    const laboratoryButton = event.target.closest("[data-laboratory-id]");
+    if (laboratoryButton) {
+      renderLaboratoryProfile(laboratoryButton.dataset.laboratoryId);
       return;
     }
     const markOne = event.target.closest("[data-mark-notification]");
