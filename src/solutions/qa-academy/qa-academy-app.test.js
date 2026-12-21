@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMIE expose une version de module explicite", () => {
-  assert.equal(ACADEMIE_VERSION, "1.20.0");
+  assert.equal(ACADEMIE_VERSION, "1.23.1");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -347,4 +347,11 @@ test("V1.23.0 renforce la lisibilité des leçons et l'espacement du texte", asy
   assert.match(source, /\.qxa-lesson p\{font-size:16px;line-height:1\.9/);
   assert.match(source, /\.qxa-lesson-list\{max-width:1100px;gap:18px/);
   assert.match(source, /\.qxa-lesson\{[^}]*padding:22px 20px/);
+});
+
+
+test("V1.23.1 ne dépend pas de CSS.escape pour monter les échanges de leçon", async () => {
+  const source = await import("node:fs/promises").then(fs => fs.readFile(new URL("./qa-academy-notes.js", import.meta.url), "utf8"));
+  assert.match(source, /querySelectorAll\("\[data-lesson-notes\]"\)/);
+  assert.doesNotMatch(source, /CSS\.escape/);
 });
