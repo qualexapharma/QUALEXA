@@ -9,7 +9,20 @@ import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.0.1", () => {
-  assert.equal(NETWORK_VERSION, "2.0.1");
+  assert.equal(NETWORK_VERSION, "2.0.2");
+});
+
+test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
+  const search = createNetworkSearchAdapter({
+    search: async ({ query, pagination }) => ({
+      items: [{ title: `Résultat pour ${query}`, category: "expert" }],
+      pagination
+    }),
+    getSuggestions: async () => []
+  });
+  const result = await search.search("validation", {}, { page: 1, pageSize: 20 });
+  assert.equal(result.items[0].title, "Résultat pour validation");
+  assert.deepEqual(result.pagination, { page: 1, pageSize: 20 });
 });
 
 test("NETWORK refuse un conteneur DOM invalide", () => {
