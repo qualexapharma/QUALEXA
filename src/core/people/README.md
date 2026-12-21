@@ -61,4 +61,4 @@ L'adaptateur n'est pas importé par `src/main.js` et n'est pas exposé au naviga
 - `GET /api/core/people/notifications`
 - `PATCH /api/core/people/notifications/:id/read`
 
-Le handler exige une session CORE via `getContext` et une validation CSRF via `verifyCsrf`. Il n'est volontairement pas branché sur un serveur inexistant dans ce dépôt. L'intégrateur doit limiter la taille totale des requêtes HTTP au niveau du serveur/proxy et monter ce handler derrière le middleware de session.
+Les erreurs de session sont capturées par le handler ; les corps JSON malformés et les destinataires non disponibles sont rejetés comme requêtes invalides. Le handler exige une session CORE via `getContext` et une validation CSRF via `verifyCsrf`. Il n'est volontairement pas branché sur un serveur inexistant dans ce dépôt. L'intégrateur doit limiter la taille totale des requêtes HTTP au niveau du serveur/proxy et monter ce handler derrière le middleware de session.
