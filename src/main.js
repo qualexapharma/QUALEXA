@@ -45,20 +45,21 @@ function renderModuleWorkspace() {
     ["core-admin", "CORE", "Administration CORE", "Comptes utilisateurs, entreprises, structures et habilitations communes à toutes les solutions.", "CORE"],
     ["riski", "RK / 04", "QUALEXA RISKI", "Gestion des risques qualité.", "RK"],
     ["qa-academy", "QA / 05", "QUALEXA QA Academy", "Formation et développement des compétences qualité.", "QA"],
-    ["clean", "CL / 06", "QUALEXA CLEAN", "Validation du nettoyage et suivi des projets.", "CL"]
+    ["clean", "CL / 06", "QUALEXA CLEAN", "Validation du nettoyage et suivi des projets.", "CL"],
+    ["network", "NW / 07", "QUALEXA NETWORK", "Nouveau module QUALEXA — conception et développement en cours.", "NW"]
   ];
 
   grid.replaceChildren();
   grid.classList.add("qx-module-grid");
   for (const [id, code, name, description, icon] of modules) {
     const card = document.createElement("article");
-    card.className = "module-card" + (["elogbook", "devi", "core-admin"].includes(id) ? " module-card-active" : " module-card-disabled");
+    card.className = "module-card" + (["elogbook", "devi", "core-admin", "network"].includes(id) ? " module-card-active" : " module-card-disabled");
     const codeEl = document.createElement("div"); codeEl.className = "module-card-code"; codeEl.textContent = code;
     const iconEl = document.createElement("div"); iconEl.className = "module-card-icon"; iconEl.textContent = icon;
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
-    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : "En cours de création";
+    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : id === "network" ? "Découvrir QUALEXA NETWORK →" : "Découvrir le module →";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "Nouveau module · Conception" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -134,6 +135,23 @@ function renderModuleWorkspace() {
         }, { once: true });
         workspace.append(panel, back);
       }
+      return;
+    }
+    if (id === "network") {
+      const heading = document.createElement("div"); heading.className = "qx-detail-heading";
+      const tag = document.createElement("span"); tag.className = "section-tag"; tag.textContent = "NW / 07 · NOUVELLE SOLUTION";
+      const title = document.createElement("h1"); title.textContent = "QUALEXA NETWORK";
+      const status = document.createElement("span"); status.className = "qx-detail-status"; status.textContent = "Conception · Développement";
+      const summary = document.createElement("p"); summary.className = "qx-detail-summary"; summary.textContent = "Le module QUALEXA NETWORK est créé dans le portail. Son périmètre fonctionnel sera défini et développé progressivement.";
+      const scopeTitle = document.createElement("h2"); scopeTitle.textContent = "Cadrage du module";
+      const scope = document.createElement("p"); scope.className = "qx-detail-note"; scope.textContent = "Les fonctionnalités, les utilisateurs cibles, les interactions avec CORE et les règles d’accès restent à définir avant le développement métier.";
+      const back = document.createElement("button"); back.type = "button"; back.className = "primary"; back.textContent = "← Retour aux modules";
+      back.addEventListener("click", () => { detail.classList.add("hidden"); grid.classList.remove("hidden"); detail.replaceChildren(); });
+      heading.append(tag, title, status);
+      detail.replaceChildren(heading, summary, scopeTitle, scope, back);
+      grid.classList.add("hidden");
+      detail.classList.remove("hidden");
+      detail.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     const module = modules.find(item => item[0] === id);
