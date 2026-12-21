@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.0.1", () => {
   assert.equal(NETWORK_VERSION, "2.0.1");
@@ -55,4 +56,43 @@ test("CORE adapter marque une notification pour l'utilisateur courant", () => {
 test("CORE adapter ne simule pas CONNECT lorsque le service est absent", () => {
   const core = createNetworkCoreAdapter({ getContext: () => ({ user: { id: "user-1" } }) });
   assert.equal(core.openConnect(), false);
+});
+
+test("NETWORK search adapter validates query and pagination before calling the API", async () => {
+  const calls = [];
+  const search = createNetworkSearchAdapter({
+    search: payload => { calls.push(payload); return { items: [] }; },
+    getSuggestions: () => []
+  });
+  await search.search("validation nettoyage", { type: "experts" }, { page: 2, pageSize: 10 });
+  assert.equal(calls[0].query, "validation nettoyage");
+  assert.deepEqual(calls[0].pagination, { page: 2, pageSize: 10 });
+  assert.throws(() => search.search("", {}), { message: "NETWORK_SEARCH_QUERY_REQUIRED" });
+  assert.throws(() => search.search("test", {}, { page: 0 }), { message: "NETWORK_INVALID_PAGINATION" });
+});
+
+test("NETWORK context adapter delegates context selection to CORE", async () => {
+  const calls = [];
+  const contexts = createNetworkContextAdapter({
+    getAvailableContexts: () => [{ id: "org-1" }],
+    setActiveContext: payload => { calls.push(payload); return true; }
+  });
+  assert.deepEqual(contexts.getAvailableContexts(), [{ id: "org-1" }]);
+  assert.equal(await contexts.setActiveContext("org-1"), true);
+  assert.deepEqual(calls, [{ contextId: "org-1" }]);
+  assert.throws(() => contexts.setActiveContext(" "), { message: "NETWORK_CONTEXT_ID_REQUIRED" });
+});
+
+test("NETWORK preferences adapter requires a real persistence service", async () => {
+  const calls = [];
+  const preferences = createNetworkPreferencesAdapter({
+    get: () => ({ language: "fr" }),
+    update: payload => { calls.push(payload); return payload.preferences; }
+  });
+  assert.deepEqual(preferences.get(), { language: "fr" });
+  assert.deepEqual(await preferences.update({ language: "en" }), { language: "en" });
+  assert.deepEqual(calls, [{ preferences: { language: "en" } }]);
+  assert.throws(() => createNetworkPreferencesAdapter(null).get(), {
+    message: "NETWORK_SERVICE_UNAVAILABLE:NETWORK_PREFERENCES.get"
+  });
 });
