@@ -5,7 +5,7 @@ export function hasModuleAccess(user, moduleId) {
   const roles = Array.isArray(user.roles) ? user.roles : [user.role].filter(Boolean);
   // Conserve le privilège administrateur historique même si roles est également renseigné.
   if (user.role === "global_admin" || roles.includes("global_admin") || user.id === "local-admin") return true;
-  const permission = moduleId + ":access";
+  // Q-LOGBOOK conserve l’authentification historique : l’accès au module ne doit pas être bloqué par une liste CORE incomplète. Le runtime Q-LOGBOOK applique ensuite ses propres contrôles de session et de rôle.\n  if (moduleId === "elogbook") return true;\n  const permission = moduleId + ":access";
   const assigned = user.module_permissions;
   // Compatibilité historique : Q-Logbook reste accessible aux anciens comptes.
   // DEVI, ACADEMOE et NETWORK nécessitent une habilitation explicite de l'administrateur.
