@@ -334,3 +334,9 @@ test("V1.21.0 expose le point d'entrée des notes de leçon dans le module", asy
   assert.match(source, /mountLessonNotes/);
   assert.match(source, /data-lesson-notes/);
 });
+
+
+test("V1.22.0 décrit l'espace d'échanges et ses catégories pédagogiques", async () => {
+  const source = await import("node:fs/promises").then(fs => fs.readFile(new URL("./qa-academy-notes.js", import.meta.url), "utf8"));
+  for (const term of ["Échanges entre apprenants", "Partager une idée", "Poser une question", "Partager une expérience", "Proposer une ressource", "data-note-reply", "Signaler"]) assert.ok(source.includes(term), term);
+});
