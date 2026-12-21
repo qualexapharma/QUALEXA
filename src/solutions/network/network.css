@@ -98,3 +98,9 @@
 .qxn-mission-form .qxn-preference-field{min-width:0}
 .qxn-mission-form input[type=date]{min-height:36px}
 .qxn-mission-form button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* V2.4.2 — espace recrutement : publication et candidatures. */
+.qxn-mission-form select.qxn-preference-control{min-height:36px}
+.qxn-mission-form input:focus,.qxn-mission-form select:focus{outline:2px solid #438b9d;outline-offset:2px}
+.qxn-mission-form button:disabled{opacity:.5;cursor:not-allowed}
