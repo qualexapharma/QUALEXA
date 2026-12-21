@@ -1,12 +1,12 @@
 /**
  * QUALEXA ACADEMOE — catalogue pédagogique AQ pharmaceutique.
- * Version du contenu : 1.7.0
+ * Version du contenu : 1.8.0
  * Les contenus sont des supports de formation et doivent être adaptés
  * aux textes applicables, aux procédures approuvées et au contexte du site.
  */
 import { ACADEMIE_ADVANCED_CURRICULUM } from "./academoe-advanced-curriculum.js";
 
-export const ACADEMIE_CURRICULUM_VERSION = "1.7.0";
+export const ACADEMIE_CURRICULUM_VERSION = "1.8.0";
 
 const lesson = (id, chapter, subchapter, title, content) => ({ id, chapter, subchapter, title, content, resources: [] });
 const question = (question, choices, answer) => ({ question, choices, answer });
