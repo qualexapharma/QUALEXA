@@ -59,7 +59,7 @@ function renderModuleWorkspace() {
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
     const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : id === "network" ? "Découvrir QUALEXA NETWORK →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.0.3 · Socle en développement" : "En cours de création";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.3.0 · Annuaires en développement" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -155,11 +155,11 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/network/network.css?v=2.0.3-build.1";
+          stylesheet.href = "./src/solutions/network/network.css?v=2.3.0-build.1";
           document.head.append(stylesheet);
         }
         // NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
-        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.0.3-build.1");
+        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.3.0-build.1");
         mountNetwork(workspace);
         workspace.addEventListener("network:back", () => {
           workspace.replaceChildren();
