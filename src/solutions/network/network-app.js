@@ -557,7 +557,8 @@ export function mountNetwork(container) {
     const title = page === "dashboard" ? "Tableau de bord" : page === "notifications" ? "Notifications" : (PAGE_DETAILS[page]?.[0] || "QUALEXA NETWORK");
     pageTitle.textContent = title;
     renderNavigation();
-    if (page === "companies") renderCompaniesDirectory();\n    else if (page === "dashboard") renderDashboard();
+    if (page === "companies") renderCompaniesDirectory();
+    else if (page === "dashboard") renderDashboard();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
     else if (page === "preferences") renderPreferences();
