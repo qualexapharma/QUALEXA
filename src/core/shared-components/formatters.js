@@ -2,7 +2,7 @@
  * Utilitaires de formatage extraits de js/01-core.js.
  *
  * ÉTAT DE MIGRATION : extraction parallèle non raccordée à l'application.
- * Le code historique reste utilisé par E-Logbook v9.30 jusqu'à validation
+ * Le code historique reste utilisé par Q-Logbook v9.30 jusqu'à validation
  * des tests d'équivalence et du raccordement par imports explicites.
  */
 
