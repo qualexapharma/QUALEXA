@@ -525,7 +525,7 @@ function declaration(host,root){
 }
 function aqDecision(id,choice,root){
  const i=db.incidents.find(x=>x.id===id);if(!i)return;
- const e=db.events.find(x=>x.id===i.eventId);if(!e)return;
+ const e=db.events.find(x=>x.id===i.eventId);if(!e||!canAccessEventRecord(e))return;
  if(choice==="info"){
   const request=prompt("Informations complémentaires demandées au déclarant :");
   if(!request?.trim())return;
@@ -559,7 +559,7 @@ function aqDecision(id,choice,root){
 }
 function completeIncidentRequest(id,root){
  const i=db.incidents.find(x=>x.id===id);if(!i)return;
- const d=db.deviations.find(x=>x.id===i.deviationId),e=db.events.find(x=>x.id===i.eventId);if(!e)return;
+ const d=db.deviations.find(x=>x.id===i.deviationId&&canAccessDeviationRecord(x)),e=db.events.find(x=>x.id===i.eventId);if(!e||!canAccessEventRecord(e))return;
  const current=d?.completion||{description:e.description,affectedElement:e.affectedElement||""};
  const dialog=document.createElement("dialog");dialog.className="dv-dialog";
  dialog.innerHTML='<div class="dv-dialog-inner"><button class="dv-close" aria-label="Fermer">×</button><span class="dv-kicker">COMPLÉMENT DU DÉCLARANT</span><h2>'+esc(i.number)+'</h2><p class="dv-muted">Événement source : '+esc(i.eventNumber)+' · Les données initiales sont conservées.</p><form id="dv-completion-form" class="dv-form"><label class="dv-block-label">Description détaillée *<textarea name="description" rows="5" required minlength="10">'+esc(current.description||"")+'</textarea></label><label class="dv-block-label">Élément concerné<input name="affectedElement" value="'+esc(current.affectedElement||"")+'"></label><label class="dv-block-label">Réponse aux demandes AQ<textarea name="response" rows="3"></textarea></label><div class="dv-form-actions"><button type="submit" class="dv-btn dv-btn-primary">Transmettre à AQ</button></div></form></div>';
@@ -575,6 +575,7 @@ function completeIncidentRequest(id,root){
 }
 function approveIncidentClosure(id,root){
  const i=db.incidents.find(x=>x.id===id);if(!i)return;
+ const sourceEvent=db.events.find(e=>e.id===i.eventId);if(!sourceEvent||!canAccessEventRecord(sourceEvent))return;
  const reason=prompt("Commentaire de l’approbateur AQ pour autoriser la clôture :");if(!reason?.trim())return;
  i.status="Clôturé — non-déviation";i.closureApproval={approvedAt:new Date().toISOString(),approvedBy:currentActor(),comment:reason.trim()};
  const e=db.events.find(x=>x.id===i.eventId);if(e)e.status="Clôturé — non-déviation";
