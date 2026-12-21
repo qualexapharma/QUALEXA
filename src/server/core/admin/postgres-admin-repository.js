@@ -58,6 +58,9 @@ export function createPostgresCoreAdminRepository({pool,getAuthenticatedActor,in
     const {rows}=await client.query("SELECT s.id FROM core_admin_structures s JOIN core_admin_organizations o ON o.id=s.company_id WHERE s.id=$1 AND s.company_id=$2 AND s.status='active' AND o.status='active'",[structureId,companyId]);
     if(!rows[0])throw new Error("CORE_ADMIN_STRUCTURE_COMPANY_MISMATCH");
   }
+  function protectGlobalAdministrator(account){
+    if(account?.roles?.includes("global_admin"))throw new Error("CORE_GLOBAL_ADMIN_ACCOUNT_PROTECTED");
+  }
   async function replaceRoles(client,accountId,roles,actorId){
     if(!roles.length||roles.some(r=>!ACCOUNT_ROLES.has(r)))throw new Error("CORE_ADMIN_ROLE_INVALID");
     const {rows}=await client.query("SELECT code FROM core_role_catalog WHERE code=ANY($1::varchar[]) AND assignable=TRUE",[roles]);
@@ -105,7 +108,7 @@ export function createPostgresCoreAdminRepository({pool,getAuthenticatedActor,in
     async updateAccount({actorId,accountId,account}){
       return transaction(pool,async client=>{
         await authorize(actorId,client);
-        const before=await fetchAccount(client,accountId,true);if(!before)throw new Error("CORE_ADMIN_ACCOUNT_NOT_FOUND");
+        const before=await fetchAccount(client,accountId,true);if(!before)throw new Error("CORE_ADMIN_ACCOUNT_NOT_FOUND");protectGlobalAdministrator(before);
         await validateCompanyStructure(client,account.companyId,account.structureId);
         await client.query("UPDATE core_accounts SET first_name=$2,last_name=$3,username=$4,email=$5,company_id=$6,structure_id=$7,updated_at=NOW() WHERE id=$1",
           [accountId,account.firstName,account.lastName,account.username,account.email,account.companyId,account.structureId]);
@@ -118,7 +121,7 @@ export function createPostgresCoreAdminRepository({pool,getAuthenticatedActor,in
       accountStatus(status);
       return transaction(pool,async client=>{
         await authorize(actorId,client);
-        const before=await fetchAccount(client,accountId,true);if(!before)throw new Error("CORE_ADMIN_ACCOUNT_NOT_FOUND");
+        const before=await fetchAccount(client,accountId,true);if(!before)throw new Error("CORE_ADMIN_ACCOUNT_NOT_FOUND");protectGlobalAdministrator(before);
         await client.query("UPDATE core_accounts SET status=$2,updated_at=NOW() WHERE id=$1",[accountId,status]);
         const after=await fetchAccount(client,accountId);await audit(client,actorId,"ACCOUNT_STATUS_CHANGED","account",accountId,reason,before,after);
         return after;
@@ -175,7 +178,7 @@ export function createPostgresCoreAdminRepository({pool,getAuthenticatedActor,in
     async assignModuleAccess({actorId,accountId,modules,reason}){
       return transaction(pool,async client=>{
         await authorize(actorId,client);
-        const before=await fetchAccount(client,accountId,true);if(!before)throw new Error("CORE_ADMIN_ACCOUNT_NOT_FOUND");
+        const before=await fetchAccount(client,accountId,true);if(!before)throw new Error("CORE_ADMIN_ACCOUNT_NOT_FOUND");protectGlobalAdministrator(before);
         await replaceModules(client,accountId,modules,actorId);
         const after=await fetchAccount(client,accountId);await audit(client,actorId,"MODULE_ACCESS_CHANGED","account",accountId,reason,before,after);
         return after;
