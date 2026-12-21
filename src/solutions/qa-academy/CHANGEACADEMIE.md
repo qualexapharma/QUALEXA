@@ -57,3 +57,8 @@
 - Correction : leçons « undefined » des parcours 08 à 14, y compris dans les catalogues déjà enregistrés.
 - Choix des quiz affichés dans un ordre aléatoire.
 - Parcours 03 : explications du quiz et quatre exercices interactifs (décisions, calcul, réponse libre).
+
+## V1.23.2 — correction du chargement ACADEMIE
+- Correction d'une apostrophe non échappée dans le HTML de l'espace d'échanges pédagogiques, qui provoquait `SyntaxError: Unexpected identifier 'informations'` et bloquait l'import du module.
+- Versionnement des imports ACADEMIE pour invalider les anciens fichiers en cache.
+- Les messages d'avertissement restent affichés sans casser la chaîne HTML.
