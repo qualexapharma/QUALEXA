@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { hasModuleAccess } from "./module-access.js";
 
-test("QA ACADÉMIE exige une habilitation explicite pour un compte standard", () => {
+test("QUALEXA ACADEMOE exige une habilitation explicite pour un compte standard", () => {
   assert.equal(hasModuleAccess({ id: "user-1", active: true, module_permissions: [] }, "qa-academy"), false);
   assert.equal(hasModuleAccess({ id: "user-1", active: true, module_permissions: ["qa-academy:access"] }, "qa-academy"), true);
   assert.equal(hasModuleAccess({ id: "user-1", active: true, module_permissions: ["qa-academy"] }, "qa-academy"), true);
