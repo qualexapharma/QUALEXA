@@ -73,3 +73,9 @@
 
 /* V2.3.2 — annuaire intégré QUALEXA EXPERT NETWORK. */
 .qxn-expert-profile-tag{font-size:10px;color:#27817f}
+
+/* V2.3.3 — catalogue fournisseur. */
+.qxn-supplier-catalog{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.qxn-supplier-catalog li{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid #edf1f5}
+.qxn-supplier-catalog li strong{font-size:11px;color:#31536e}
+.qxn-supplier-catalog li span{font-size:10px;color:#687d90;line-height:1.5}
