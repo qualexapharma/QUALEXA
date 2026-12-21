@@ -3,7 +3,8 @@ const MODULES = Object.freeze(["elogbook", "devi", "qa-academy"]);
 export function hasModuleAccess(user, moduleId) {
   if (!user || user.active === false || !MODULES.includes(moduleId)) return false;
   const roles = Array.isArray(user.roles) ? user.roles : [user.role].filter(Boolean);
-  if (roles.includes("global_admin") || user.id === "local-admin") return true;
+  // Conserve le privilège administrateur historique même si roles est également renseigné.
+  if (user.role === "global_admin" || roles.includes("global_admin") || user.id === "local-admin") return true;
   const permission = moduleId + ":access";
   const assigned = user.module_permissions;
   // Compatibilité historique : E-Logbook reste accessible aux anciens comptes.
