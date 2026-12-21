@@ -1,3 +1,12 @@
+## QUALEXA ACADEMOE V1.4.0 — sept parcours complets d’Assurance Qualité
+
+- Ajout de sept parcours structurés : fondamentaux AQ/BPF, documentation et intégrité des données, déviations/OOS/OOT/CAPA, management des risques ICH Q9(R1), qualification/validation, contrôle qualité analytique, audits/inspections et amélioration continue.
+- Chaque parcours comprend cinq leçons, objectifs et compétences visées, prérequis, étude de cas professionnelle, quiz de quatre questions et références externes.
+- Ajout de l’affichage des compétences, prérequis, cas pratiques et références dans l’espace d’apprentissage.
+- Migration non destructive du catalogue local : les sept parcours sont ajoutés sans écraser les parcours personnalisés ou les contenus existants.
+- Version visible et cache-busting alignés sur V1.4.0.
+- Les comptes et habilitations restent gérés par QUALEXA CORE. Les contenus et progressions restent en stockage local de développement ; aucune synchronisation multi-utilisateur, certification ni validation GMP n’est revendiquée.
+
 ## QUALEXA ACADEMOE V1.3.0 — évaluations et suivi des acquis
 
 - Seuil de réussite configurable par parcours (50–100 %, défaut 70 %).
