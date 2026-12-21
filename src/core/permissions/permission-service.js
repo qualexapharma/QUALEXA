@@ -15,7 +15,7 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
   const companyName = id => id === "*" ? "Toutes les entreprises" : (db().companies.find(company => company.id === id)?.name || "Entreprise par défaut");
   const sameCompany = object => isAdmin() || object?.company_id === user()?.company_id;
   const canManageUsers = () => isAdmin() || isModerator();
-  const canManageScopedUser = target => isAdmin() || (isModerator() && target.company_id === user().company_id && !["global_admin", "structure_moderator"].includes((Array.isArray(target.roles)?target.roles:[target.role]).some(role => ["global_admin","structure_moderator"].includes(role))));
+  const canManageScopedUser = target => isAdmin() || (isModerator() && target.company_id === user().company_id && !(Array.isArray(target.roles)?target.roles:[target.role]).some(role => ["global_admin","structure_moderator"].includes(role)));
 
   function qaCanAccessStructure(structureId, department, companyId) {
     if (!isQA() || companyId !== user()?.company_id) return false;
@@ -72,11 +72,7 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
     return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
-  const roleLabel = target => (Array.isArray(target.roles)&&target.roles.length>1 ? target.roles : [target.role]).map(role => role === "global_admin" ? "Administrateur global" :
-    target.role === "quality_assurance" ? "Assurance qualité – Vérificateur AQ" :
-    target.role === "structure_moderator" ? `Modérateur entreprise – ${companyName(target.company_id)}` :
-    target.role === "structure_verifier" ? `Vérificateur – ${target.department} – ${companyName(target.company_id)}` :
-    `Collaborateur – ${target.department} – ${companyName(target.company_id)}`).join(" + ");
+  const roleLabel = target => (Array.isArray(target.roles)&&target.roles.length ? target.roles : [target.role]).map(role => role === "global_admin" ? "Administrateur global" : role === "quality_assurance" ? "Assurance qualité – Vérificateur AQ" : role === "structure_moderator" ? `Modérateur entreprise – ${companyName(target.company_id)}` : role === "structure_verifier" ? `Vérificateur – ${target.department} – ${companyName(target.company_id)}` : `Collaborateur – ${target.department} – ${companyName(target.company_id)}`).join(" + ");
 
   return {
     isAdmin, isQA, isVerifier, isModerator, isCollaborator, companyName, sameCompany,
