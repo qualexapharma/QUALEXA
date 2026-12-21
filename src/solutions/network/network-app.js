@@ -11,10 +11,10 @@
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.4.4";
+export const NETWORK_VERSION = "2.5.0";
 
 const NAVIGATION = Object.freeze([
-  { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
+  { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "profile", label: "Mon profil", icon: "◉" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
   { group: "Annuaire professionnel", items: [
     { id: "companies", label: "Entreprises", icon: "▦" },
     { id: "experts", label: "Experts", icon: "✦" },
@@ -38,6 +38,7 @@ const NAVIGATION = Object.freeze([
 ]);
 
 const PAGE_DETAILS = Object.freeze({
+  profile: ["Mon profil professionnel", "Consulter les informations d’identité et d’organisation issues du socle CORE."],
   companies: ["Entreprises", "Annuaire professionnel des organisations pharmaceutiques, industrielles et de services."],
   experts: ["Experts", "Espace intégré QUALEXA EXPERT NETWORK : compétences, expériences, disponibilités et prestations."],
   suppliers: ["Fournisseurs", "Annuaire et catalogues de matières premières, articles de conditionnement, équipements et services."],
@@ -209,10 +210,64 @@ export function mountNetwork(container) {
     feed.append(element("div", "qxn-empty", "Aucune publication disponible pour le moment. Les actualités apparaîtront ici lorsqu'un service de publication connecté sera opérationnel."));
     const opportunities = element("section", "qxn-panel");
     opportunities.append(element("div", "qxn-panel-head", "Opportunités professionnelles"));
-    opportunities.append(element("div", "qxn-empty", "Les missions, offres d'emploi et formations seront affichées ici après activation de leurs services métier."));
+    opportunities.append(element("div", "qxn-empty", "Les missions et offres d'emploi seront affichées ici après activation de leurs services métier."));
     lower.append(feed, opportunities);
 
     content.replaceChildren(welcome, cards, lower);
+  }
+
+  /**
+   * Profil professionnel en lecture seule : CORE reste la source de vérité
+   * pour l'identité, les rôles et l'organisation active.
+   */
+  function renderProfile() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "IDENTITÉ PROFESSIONNELLE · CORE"),
+      element("h2", "", "Mon profil professionnel"),
+      element("p", "", "Les informations ci-dessous sont issues du compte authentifié et du contexte professionnel actif dans QUALEXA CORE.")
+    );
+    const panel = element("section", "qxn-company-profile");
+    const identity = element("article", "qxn-company-detail-card");
+    identity.append(
+      element("h3", "", "Identité du compte"),
+      element("h2", "", displayName),
+      element("p", "", user?.professional_email || user?.email || "Adresse e-mail non renseignée"),
+      element("p", "", user?.job_title || user?.position || user?.title || "Fonction non renseignée")
+    );
+    const organizationCard = element("article", "qxn-company-detail-card");
+    organizationCard.append(
+      element("h3", "", "Organisation active"),
+      element("h2", "", organization?.name || organization?.legal_name || "Organisation non renseignée"),
+      element("p", "", organization?.sector || organization?.industry || "Secteur non renseigné"),
+      element("p", "", [organization?.city, organization?.country].filter(Boolean).join(" · ") || "Localisation non renseignée")
+    );
+    const details = element("div", "qxn-company-profile-grid");
+    const roles = Array.isArray(user?.roles)
+      ? user.roles.map(role => typeof role === "string" ? role : role?.label || role?.name || "").filter(Boolean).join(" · ")
+      : typeof user?.roles === "string" ? user.roles : "";
+    const fields = [
+      ["Identifiant", user?.username || "Non renseigné"],
+      ["E-mail professionnel", user?.professional_email || user?.email || "Non renseigné"],
+      ["Fonction", user?.job_title || user?.position || user?.title || "Non renseignée"],
+      ["Rôles attribués", roles || "Non renseignés"],
+      ["Entreprise", organization?.name || organization?.legal_name || "Non renseignée"],
+      ["Secteur d’activité", organization?.sector || organization?.industry || "Non renseigné"],
+      ["Pays", organization?.country || "Non renseigné"],
+      ["Site web", organization?.website || "Non renseigné"]
+    ];
+    for (const [label, value] of fields) {
+      const card = element("article", "qxn-company-detail-card");
+      card.append(element("h3", "", label), element("p", "", value));
+      details.append(card);
+    }
+    const note = element("div", "qxn-development-notice");
+    note.append(
+      element("b", "", "Source des informations : QUALEXA CORE"),
+      element("p", "", "La consultation du profil est disponible. La modification des informations personnelles et de l’organisation doit être réalisée dans le service central autorisé ; NETWORK ne crée pas de copie locale du compte.")
+    );
+    panel.append(identity, organizationCard, details, note);
+    content.replaceChildren(heading, panel);
   }
 
   function renderNotifications() {
@@ -259,7 +314,7 @@ export function mountNetwork(container) {
     heading.append(
       element("span", "qxn-eyebrow", "RECHERCHE TRANSVERSALE · NETWORK"),
       element("h2", "", "Recherche professionnelle"),
-      element("p", "", "Rechercher des entreprises, experts, fournisseurs, laboratoires, missions, formations, événements et ressources.")
+      element("p", "", "Rechercher des entreprises, experts, fournisseurs, laboratoires, missions, offres d’emploi, événements et ressources.")
     );
     const form = element("form", "qxn-search-form");
     const input = element("input", "qxn-search-input");
@@ -1143,6 +1198,7 @@ export function mountNetwork(container) {
     else if (page === "suppliers") renderSuppliersDirectory();
     else if (page === "laboratories") renderLaboratoriesDirectory();
     else if (page === "dashboard") renderDashboard();
+    else if (page === "profile") renderProfile();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
     else if (page === "preferences") renderPreferences();
