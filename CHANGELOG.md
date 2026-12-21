@@ -1,3 +1,13 @@
+## QUALEXA ACADEMOE V1.2.0 — structuration des contenus pédagogiques
+
+- Ajout de la structuration des leçons par chapitre et sous-chapitre.
+- Ajout du référencement de ressources externes de type PDF, vidéo ou lien HTTPS.
+- Affichage des chapitres et des ressources dans l'espace d'apprentissage.
+- Validation des liens de ressources : URL HTTPS et intitulé obligatoires.
+- Les fichiers ne sont pas téléversés : les ressources sont référencées par lien externe uniquement.
+- Conservation des comptes et habilitations dans QUALEXA CORE.
+- Persistance locale au navigateur en développement ; aucune synchronisation centralisée ou validation GMP revendiquée.
+
 ## QUALEXA ACADEMOE V1.1.0 — évolution pédagogique et identité de marque
 
 - Correction du nom public du module : QUALEXA ACADEMOE dans le portail, le catalogue, l'interface et les messages.
