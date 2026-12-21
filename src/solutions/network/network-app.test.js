@@ -6,10 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.3.0", () => {
-  assert.equal(NETWORK_VERSION, "2.3.4");
+  assert.equal(NETWORK_VERSION, "2.4.0");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -173,4 +173,29 @@ test("NETWORK laboratories directory delegates filters and profile reads", async
   assert.deepEqual(await directory.getById("lab-1"), { id: "lab-1", name: "Laboratoire Exemple" });
   assert.deepEqual(calls[0].filters, { category: "microbiology", country: "DZ" });
   assert.deepEqual(calls[1], { id: "lab-1" });
+});
+
+
+test("NETWORK mission adapter validates publication and delegates applications", async () => {
+  const calls = [];
+  const adapter = createNetworkMissionAdapter({
+    list: payload => { calls.push(["list", payload]); return { items: [{ id: "mission-1" }] }; },
+    getById: payload => { calls.push(["get", payload]); return { id: payload.id, title: "Validation process" }; },
+    create: payload => { calls.push(["create", payload]); return { id: "mission-2", ...payload.mission }; },
+    apply: payload => { calls.push(["apply", payload]); return { applicationId: "application-1" }; }
+  });
+  const listed = await adapter.list({ category: "quality" }, { page: 1, pageSize: 10 });
+  assert.equal(listed.items[0].id, "mission-1");
+  assert.deepEqual(await adapter.getById("mission-1"), { id: "mission-1", title: "Validation process" });
+  assert.equal((await adapter.create({ title: "Validation", description: "Mission description" })).id, "mission-2");
+  await adapter.apply("mission-1", "Je souhaite candidater.");
+  assert.deepEqual(calls[3], ["apply", { missionId: "mission-1", message: "Je souhaite candidater." }]);
+  assert.throws(() => adapter.create({ title: "Sans description" }), { message: "NETWORK_MISSION_REQUIRED_FIELDS" });
+  assert.throws(() => adapter.getById(" "), { message: "NETWORK_MISSION_ID_REQUIRED" });
+});
+
+test("NETWORK mission adapter fails closed without a mission service", () => {
+  const adapter = createNetworkMissionAdapter(null);
+  assert.throws(() => adapter.list({}), { message: "NETWORK_SERVICE_UNAVAILABLE:missions.list" });
+  assert.throws(() => adapter.apply("mission-1"), { message: "NETWORK_SERVICE_UNAVAILABLE:missions.apply" });
 });
