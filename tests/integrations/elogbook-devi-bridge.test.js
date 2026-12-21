@@ -15,12 +15,14 @@ test("product index groups deviations by company and normalized product name", (
   const index = buildProductIndex([
     { id: "d1", companyId: "c1", designation: "Produit A", lots: "L01; L02" },
     { id: "d2", companyId: "c1", product: "produit a", lots: "L02,L03" },
-    { id: "d3", companyId: "c2", designation: "Produit A", lots: "L04" }
+    { id: "d3", companyId: "c2", designation: "Produit A", lots: "L04" },
+    { id: "e1", companyId: "c1", designation: "Produit A", lots: "L02", sourceType: "event" }
   ]);
   assert.equal(index.length, 2);
   const c1 = index.find(item => item.companyId === "c1");
   assert.deepEqual(c1.lots.sort(), ["L01", "L02", "L03"]);
   assert.equal(c1.deviationIds.length, 2);
+  assert.deepEqual(c1.eventIds, ["e1"]);
 });
 
 test("product lot list associates each lot with its deviation numbers", () => {
