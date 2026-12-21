@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.3.1 (annuaire entreprises — première brique V2.3).
+ * Version du module : 2.3.2 (annuaire entreprises — première brique V2.3).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -11,7 +11,7 @@
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.3.1";
+export const NETWORK_VERSION = "2.3.2";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -92,6 +92,9 @@ export function mountNetwork(container) {
   const preferencesAdapter = createNetworkPreferencesAdapter(preferencesService);
   const companyService = window.QUALEXA_NETWORK_SERVICES?.companies ?? null;
   const companies = createNetworkDirectoryAdapter(companyService, "companies");
+  // L'annuaire experts utilise le même contrat sécurisé que les autres annuaires.
+  const expertService = window.QUALEXA_NETWORK_SERVICES?.experts ?? null;
+  const experts = createNetworkDirectoryAdapter(expertService, "experts");
 
   const shell = element("div", "qx-network");
   shell.innerHTML = `
@@ -503,6 +506,125 @@ export function mountNetwork(container) {
   }
 
 
+
+  /** Affiche l'annuaire des experts uniquement depuis l'API métier raccordée. */
+  async function renderExpertsDirectory() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "QUALEXA EXPERT NETWORK · V2.3.2"),
+      element("h2", "", "Annuaire des experts"),
+      element("p", "", "Identifier les compétences, expériences, certifications et prestations des professionnels du secteur pharmaceutique.")
+    );
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input");
+    query.type = "search";
+    query.placeholder = "Nom, compétence ou spécialité";
+    query.setAttribute("aria-label", "Rechercher un expert");
+    const country = element("input", "qxn-search-input");
+    country.placeholder = "Pays";
+    country.setAttribute("aria-label", "Filtrer par pays");
+    const specialty = element("input", "qxn-search-input");
+    specialty.placeholder = "Domaine d'expertise";
+    specialty.setAttribute("aria-label", "Filtrer par domaine d'expertise");
+    const submit = element("button", "qxn-search-submit", "Rechercher");
+    submit.type = "submit";
+    form.append(query, country, specialty, submit);
+    const status = element("p", "qxn-search-status");
+    status.setAttribute("role", "status");
+    const results = element("div", "qxn-directory-results");
+    results.setAttribute("aria-live", "polite");
+    if (!expertService) {
+      status.textContent = "Le service persistant de l'annuaire experts n'est pas raccordé. Aucun profil fictif n'est affiché.";
+      for (const control of [query, country, specialty, submit]) control.disabled = true;
+    } else {
+      status.textContent = "Annuaire prêt : les résultats seront fournis par le service experts.";
+    }
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!expertService) return;
+      submit.disabled = true;
+      status.textContent = "Recherche des experts…";
+      results.replaceChildren();
+      try {
+        const response = await experts.list({
+          query: query.value.trim(),
+          country: country.value.trim(),
+          specialty: specialty.value.trim()
+        }, { page: 1, pageSize: 20 });
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length ? items.length + " profil(s) retourné(s)." : "Aucun expert ne correspond aux critères.";
+        for (const expert of items) {
+          const card = element("article", "qxn-directory-card");
+          const name = [expert.firstName, expert.lastName].filter(Boolean).join(" ") || expert.name || "Expert";
+          card.append(
+            element("h3", "", name),
+            element("span", "", [expert.country, expert.specialty || expert.primaryExpertise].filter(Boolean).join(" · ") || "Profil professionnel"),
+            element("p", "", expert.headline || expert.summary || expert.description || "")
+          );
+          if (expert.id) {
+            const open = element("button", "qxn-company-open", "Consulter le profil →");
+            open.type = "button";
+            open.dataset.expertId = expert.id;
+            card.append(open);
+          }
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = "Impossible de charger l'annuaire experts. Vérifie le service et les autorisations.";
+        console.error("[NETWORK] Lecture de l'annuaire experts impossible.", error);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    content.replaceChildren(heading, form, status, results);
+    if (expertService) form.requestSubmit?.();
+  }
+
+  /** Charge les informations publiques autorisées d'un profil expert. */
+  async function renderExpertProfile(expertId) {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour à l'annuaire experts");
+    back.type = "button";
+    back.addEventListener("click", () => navigate("experts"));
+    const status = element("p", "qxn-search-status", "Chargement du profil expert…");
+    panel.append(back, status);
+    content.replaceChildren(panel);
+    try {
+      const expert = await experts.getById(expertId);
+      if (!expert || typeof expert !== "object") {
+        status.textContent = "Aucun profil expert n'a été retourné par le service.";
+        return;
+      }
+      const name = [expert.firstName, expert.lastName].filter(Boolean).join(" ") || expert.name || "Expert";
+      const title = element("h2", "", name);
+      const subtitle = element("p", "qxn-company-subtitle", [expert.headline, expert.country, expert.availability].filter(Boolean).join(" · "));
+      const sections = [
+        ["Domaines d'expertise", expert.expertiseAreas || expert.specialties || expert.skills],
+        ["Expérience professionnelle", expert.experience || expert.professionalExperience],
+        ["Formation", expert.education],
+        ["Certifications", expert.certifications],
+        ["Prestations proposées", expert.services || expert.offerings],
+        ["Portfolio et références", expert.portfolio || expert.references],
+        ["Association professionnelle", expert.companyAssociation || expert.organization]
+      ];
+      const details = element("div", "qxn-company-profile-grid");
+      for (const [label, value] of sections) {
+        const card = element("article", "qxn-company-detail-card");
+        card.append(element("h3", "", label));
+        const displayValue = Array.isArray(value)
+          ? value.map(item => typeof item === "string" ? item : (item?.title || item?.name || item?.label || "")).filter(Boolean).join(" · ")
+          : (typeof value === "object" && value !== null ? (value.name || value.title || "") : value);
+        card.append(element("p", "", displayValue || "Information non renseignée."));
+        details.append(card);
+      }
+      panel.replaceChildren(back, title, subtitle, details);
+      content.replaceChildren(panel);
+    } catch (error) {
+      status.textContent = "Impossible de charger ce profil. Vérifie les autorisations et le service métier.";
+      console.error("[NETWORK] Lecture du profil expert impossible.", error);
+    }
+  }
+
   async function renderCompanyProfile(companyId) {
     const panel = element("section", "qxn-company-profile");
     const back = element("button", "qxn-company-back", "← Retour à l'annuaire");
@@ -548,7 +670,7 @@ export function mountNetwork(container) {
     const section = element("section", "qxn-section-intro");
     section.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · ESPACE MÉTIER"), element("h2", "", details[0]), element("p", "", details[1]));
     const notice = element("div", "qxn-development-notice");
-    notice.append(element("b", "", "Développement progressif — version 2.3.1"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
+    notice.append(element("b", "", "Développement progressif — version 2.3.2"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
     content.replaceChildren(section, notice);
   }
 
@@ -558,6 +680,7 @@ export function mountNetwork(container) {
     pageTitle.textContent = title;
     renderNavigation();
     if (page === "companies") renderCompaniesDirectory();
+    else if (page === "experts") renderExpertsDirectory();
     else if (page === "dashboard") renderDashboard();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
@@ -574,6 +697,11 @@ export function mountNetwork(container) {
     const companyButton = event.target.closest("[data-company-id]");
     if (companyButton) {
       renderCompanyProfile(companyButton.dataset.companyId);
+      return;
+    }
+    const expertButton = event.target.closest("[data-expert-id]");
+    if (expertButton) {
+      renderExpertProfile(expertButton.dataset.expertId);
       return;
     }
     const markOne = event.target.closest("[data-mark-notification]");
