@@ -1,6 +1,6 @@
 /**
  * QUALEXA ACADEMIE — parcours spécialisés complémentaires.
- * Version du catalogue : 1.7.0
+ * Version du catalogue : 1.8.0
  * Références : autorités et organismes normatifs officiels ; vérifier l'applicabilité locale.
  */
 const lesson = (id, chapter, title, content) => ({ id, chapter, subchapter: chapter, title, content, resources: [] });
