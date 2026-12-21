@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.3.0", () => {
   assert.equal(NETWORK_VERSION, "2.4.1");
@@ -224,4 +224,30 @@ test("NETWORK request adapter fails closed when the service is absent", () => {
   const adapter = createNetworkRequestAdapter(null, "consultations");
   assert.throws(() => adapter.list({}), { message: "NETWORK_SERVICE_UNAVAILABLE:consultations.list" });
   assert.throws(() => adapter.create({ title: "A", description: "B" }), { message: "NETWORK_SERVICE_UNAVAILABLE:consultations.create" });
+});
+
+
+test("NETWORK job adapter validates offers and delegates applications without browser identity", async () => {
+  const calls = [];
+  const adapter = createNetworkJobAdapter({
+    list: payload => { calls.push(["list", payload]); return { items: [{ id: "job-1" }] }; },
+    getById: payload => { calls.push(["get", payload]); return { id: payload.id, title: "Responsable AQ" }; },
+    create: payload => { calls.push(["create", payload]); return { id: "job-2", ...payload.job }; },
+    apply: payload => { calls.push(["apply", payload]); return { applicationId: "application-1" }; }
+  });
+  assert.equal((await adapter.list({ country: "DZ" }, { page: 1, pageSize: 10 })).items[0].id, "job-1");
+  assert.deepEqual(await adapter.getById("job-1"), { id: "job-1", title: "Responsable AQ" });
+  assert.equal((await adapter.create({ title: "Responsable AQ", description: "Profil qualité" })).id, "job-2");
+  await adapter.apply("job-1", { message: "Motivé", cvDocumentReference: "doc-42" });
+  assert.deepEqual(calls[3], ["apply", { jobId: "job-1", application: { message: "Motivé", cvDocumentReference: "doc-42" } }]);
+  assert.throws(() => adapter.create({ title: "Offre sans description" }), { message: "NETWORK_JOB_REQUIRED_FIELDS" });
+  assert.throws(() => adapter.getById(" "), { message: "NETWORK_JOB_ID_REQUIRED" });
+  assert.throws(() => adapter.apply("job-1", null), { message: "NETWORK_JOB_APPLICATION_INVALID" });
+});
+
+test("NETWORK job adapter fails closed when recruitment service is absent", () => {
+  const adapter = createNetworkJobAdapter(null);
+  assert.throws(() => adapter.list({}), { message: "NETWORK_SERVICE_UNAVAILABLE:jobs.list" });
+  assert.throws(() => adapter.create({ title: "Poste", description: "Description" }), { message: "NETWORK_SERVICE_UNAVAILABLE:jobs.create" });
+  assert.throws(() => adapter.apply("job-1", { message: "Candidature" }), { message: "NETWORK_SERVICE_UNAVAILABLE:jobs.apply" });
 });
