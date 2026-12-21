@@ -37,6 +37,7 @@ function normalizeLocalDatabase(value){
  data.deviations=data.deviations.map(d=>({
   ...d,
   deviationStatus:getDeviationStatus(d),
+  deviationSource:String(d?.deviationSource||d?.source||""),
   type:DEVIATION_TYPES.includes(d?.type)?d.type:({"Process":"Process/Produit","Produit":"Process/Produit","Documentation":"Documentation/Spécifications","Environnement":"Milieu/Environnement","Équipements":"Équipement/Qualification","Systèmes informatiques":"Système informatique"}[d?.type]||d?.type||""),
   actions:Array.isArray(d?.actions)?d.actions:[],
   causes:Array.isArray(d?.causes)?d.causes:[],
@@ -212,6 +213,8 @@ function makeDev(e){
  });
  dossier.type=DEVIATION_TYPES.includes(dossier.type)?dossier.type:({"Process":"Process/Produit","Produit":"Process/Produit","Documentation":"Documentation/Spécifications","Environnement":"Milieu/Environnement","Équipements":"Équipement/Qualification","Systèmes informatiques":"Système informatique"}[dossier.type]||dossier.type||"");
  dossier.deviationStatus="En cours";
+ // La source métier est conservée explicitement dans le dossier de déviation.
+ dossier.deviationSource=String(e.deviationSource||e.source||"Constat");
  // À la création, le déclarant initial est aussi le responsable du dossier.
  dossier.declarantId=e.reporterId||"";dossier.declarantName=e.reporter||"";
  dossier.reporterId=dossier.reporterId||e.reporterId||"";dossier.reporter=dossier.reporter||e.reporter||"";
@@ -541,6 +544,7 @@ function declaration(host,root){
  const categories=["Process","Produit","Documentation","Environnement","Systèmes informatiques","Équipements"];
  const deviationTypes=DEVIATION_TYPES;
  const sources=["Observation directe","Contrôle en cours de processus","Contrôle qualité","Audit / inspection","Réclamation","E-Logbook","Autre"];
+ const deviationSources=["Constat","Résultat OOS","Résultat OOT","Réclamation client","Audit","Autre"];
  const val=(name,fallback="")=>esc(draft[name]??fallback);
  host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">DÉCLARATION RAPIDE</span><h2>Déclarer un événement qualité</h2><p>Choisis d’abord le type de déclaration. Les informations d’identité et d’organisation proviennent de QUALEXA CORE.</p></div></div>'+
  '<form id="dv-form" class="dv-card dv-form" novalidate>'+
@@ -565,7 +569,7 @@ function declaration(host,root){
  '<section class="dv-declaration-panel active" data-declaration-panel="identity" role="tabpanel">'+
  '<div class="dv-section-heading"><span>01</span><div><b>Identification et circonstances</b><small>Contexte, moment et périmètre de la déviation</small></div></div>'+
  '<div class="dv-form-grid"><label>Date et heure de détection *<input name="observedAt" type="datetime-local" value="'+val("observedAt",now())+'" required></label>'+
- '<label>Source<select name="source">'+sources.map(x=>'<option'+(draft.source===x?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'+
+ '<label>Source de la déviation<select name="deviationSource" required><option value="">Sélectionner une source</option>'+deviationSources.map(x=>'<option value="'+esc(x)+'"'+(draft.deviationSource===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
  '<label>Type de déviation<select name="type">'+deviationTypes.map(x=>'<option value="'+esc(x)+'"'+(draft.type===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'+
  '<label>Étape du processus concernée<input name="processStep" value="'+val("processStep")+'" placeholder="Fabrication, conditionnement, contrôle…"></label>'+
  '<label>Produit / matière / équipement<input name="designation" value="'+val("designation")+'" placeholder="Désignation concernée"></label>'+
@@ -617,10 +621,10 @@ function declaration(host,root){
   if(!companyId||!structureId)errors.push("L’entreprise et la structure doivent être renseignées dans ton profil CORE.");
   if(errors.length){$("#dv-form-error",host).textContent=errors.join(" ");return}
   const createdAt=new Date().toISOString(),orientation=data.orientation;
-  const e={id:crypto.randomUUID(),number:nextNumber("EVT",db.events),createdAt,observedAt:data.observedAt,observedDate:data.observedAt.slice(0,10),observedTime:data.observedAt.slice(11,16),companyId,companyName:company.name||"",structureId,structureName:structure.name||"",reporter:user.username||user.full_name||"",reporterId:user.id||"",source:data.source,type:data.type,designation:String(data.designation||"").trim(),lots:String(data.lots||"").trim(),impactedQuantity:String(data.impactedQuantity||"").trim(),impactedUnit:String(data.impactedUnit||"").trim(),description:data.description.trim(),affectedElement:String(data.affectedElement||"").trim(),initialClassification:orientation==="deviation"?data.initialClassification:"",documentReference:orientation==="deviation"?String(data.documentReference||"").trim():"",processStep:String(data.processStep||"").trim(),expectedSituation:String(data.expectedSituation||"").trim(),observedSituation:String(data.observedSituation||"").trim(),deviationNature:String(data.deviationNature||"").trim(),requirementReference:String(data.requirementReference||"").trim(),immediateMeasures:String(data.immediateMeasures||"").trim(),potentialImpact:String(data.potentialImpact||"").trim(),orientation,attachments:fileInputs.flatMap(input=>[...input.files]).map(f=>({name:f.name,size:f.size,type:f.type,lastModified:f.lastModified})),status:"Soumis"};
+  const e={id:crypto.randomUUID(),number:nextNumber("EVT",db.events),createdAt,observedAt:data.observedAt,observedDate:data.observedAt.slice(0,10),observedTime:data.observedAt.slice(11,16),companyId,companyName:company.name||"",structureId,structureName:structure.name||"",reporter:user.username||user.full_name||"",reporterId:user.id||"",source:orientation==="deviation"?(data.deviationSource||""):data.source,deviationSource:orientation==="deviation"?(data.deviationSource||""):"",type:data.type,designation:String(data.designation||"").trim(),lots:String(data.lots||"").trim(),impactedQuantity:String(data.impactedQuantity||"").trim(),impactedUnit:String(data.impactedUnit||"").trim(),description:data.description.trim(),affectedElement:String(data.affectedElement||"").trim(),initialClassification:orientation==="deviation"?data.initialClassification:"",documentReference:orientation==="deviation"?String(data.documentReference||"").trim():"",processStep:String(data.processStep||"").trim(),expectedSituation:String(data.expectedSituation||"").trim(),observedSituation:String(data.observedSituation||"").trim(),deviationNature:String(data.deviationNature||"").trim(),requirementReference:String(data.requirementReference||"").trim(),immediateMeasures:String(data.immediateMeasures||"").trim(),potentialImpact:String(data.potentialImpact||"").trim(),orientation,attachments:fileInputs.flatMap(input=>[...input.files]).map(f=>({name:f.name,size:f.size,type:f.type,lastModified:f.lastModified})),status:"Soumis"};
   db.events.push(e);
   if(orientation==="incident"){db.incidents.push({id:crypto.randomUUID(),number:nextNumber("INC",db.incidents),eventId:e.id,eventNumber:e.number,description:e.description,status:"En attente AQ",createdAt});e.status="En attente AQ"}
-  else{const d=makeDev(e);d.status="En attente de décision AQ";d.aqReview={decision:null,status:"En attente",submittedAt:createdAt};d.initialClassification=e.initialClassification;Object.assign(d,{processStep:e.processStep,expectedSituation:e.expectedSituation,observedSituation:e.observedSituation,deviationNature:e.deviationNature,requirementReference:e.requirementReference,immediateMeasures:e.immediateMeasures,potentialImpact:e.potentialImpact,attachments:e.attachments});db.deviations.push(d);e.deviationId=d.id;e.status="Déviation soumise — en attente AQ"}
+  else{const d=makeDev(e);d.status="En attente de décision AQ";d.aqReview={decision:null,status:"En attente",submittedAt:createdAt};d.initialClassification=e.initialClassification;Object.assign(d,{deviationSource:e.deviationSource||"Constat",processStep:e.processStep,expectedSituation:e.expectedSituation,observedSituation:e.observedSituation,deviationNature:e.deviationNature,requirementReference:e.requirementReference,immediateMeasures:e.immediateMeasures,potentialImpact:e.potentialImpact,attachments:e.attachments});db.deviations.push(d);e.deviationId=d.id;e.status="Déviation soumise — en attente AQ"}
   save("EVENT_DECLARED",e.number);localStorage.removeItem(draftKey);alert("Déclaration enregistrée : "+e.number);nav(root,orientation==="incident"?"incidents":"deviations");
  };
 }
