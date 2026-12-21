@@ -1,4 +1,4 @@
-## QUALEXA ACADEMOE V1.6.0 — ajout de sept formations professionnelles
+## QUALEXA ACADEMIE V1.6.0 — ajout de sept formations professionnelles
 
 - Ajout du parcours 08 : Bonnes pratiques de distribution et GDP.
 - Ajout du parcours 09 : Maîtrise de la contamination et environnements propres.
@@ -11,16 +11,16 @@
 - Migration non destructive : les sept nouveaux parcours sont ajoutés sans écraser les contenus personnalisés ou les parcours déjà enregistrés.
 - Les comptes et habilitations restent gérés par QUALEXA CORE ; le stockage local de développement n’est pas centralisé ni GMP-validé.
 
-## QUALEXA ACADEMOE V1.5.0 — affectations pédagogiques et espace apprenant
+## QUALEXA ACADEMIE V1.5.0 — affectations pédagogiques et espace apprenant
 
 - Ajout de l'affectation d'un parcours publié à un identifiant de compte existant, fourni par QUALEXA CORE.
 - Ajout de la liste des affectations dans l'administration pédagogique.
 - Filtrage de l'offre apprenant sur ses parcours affectés lorsqu'au moins une affectation existe ; le catalogue reste visible lorsqu'aucune affectation n'est enregistrée.
 - Contrôle des identifiants et refus d'affecter un parcours en brouillon.
-- Aucun compte n'est créé, modifié ou désactivé par ACADEMOE ; l'identité et les habilitations restent dans CORE.
+- Aucun compte n'est créé, modifié ou désactivé par ACADEMIE ; l'identité et les habilitations restent dans CORE.
 - Affectations locales au navigateur en développement uniquement ; pas de synchronisation multi-postes ni de contrôle serveur. Une intégration de production doit passer par un service CORE autorisé.
 
-## QUALEXA ACADEMOE V1.4.0 — sept parcours complets d’Assurance Qualité
+## QUALEXA ACADEMIE V1.4.0 — sept parcours complets d’Assurance Qualité
 
 - Ajout de sept parcours structurés : fondamentaux AQ/BPF, documentation et intégrité des données, déviations/OOS/OOT/CAPA, management des risques ICH Q9(R1), qualification/validation, contrôle qualité analytique, audits/inspections et amélioration continue.
 - Chaque parcours comprend cinq leçons, objectifs et compétences visées, prérequis, étude de cas professionnelle, quiz de quatre questions et références externes.
@@ -31,7 +31,7 @@
 - Version visible et cache-busting alignés sur V1.4.0.
 - Les comptes et habilitations restent gérés par QUALEXA CORE. Les contenus et progressions restent en stockage local de développement ; aucune synchronisation multi-utilisateur, certification ni validation GMP n’est revendiquée.
 
-## QUALEXA ACADEMOE V1.3.0 — évaluations et suivi des acquis
+## QUALEXA ACADEMIE V1.3.0 — évaluations et suivi des acquis
 
 - Seuil de réussite configurable par parcours (50–100 %, défaut 70 %).
 - Résultats calculés avec score, pourcentage, seuil et statut de réussite.
@@ -39,7 +39,7 @@
 - Synthèse apprenant des leçons terminées et des évaluations réussies.
 - Indicateurs pédagogiques locaux uniquement : aucune certification ni validation GMP revendiquée.
 
-## QUALEXA ACADEMOE V1.2.0 — structuration des contenus pédagogiques
+## QUALEXA ACADEMIE V1.2.0 — structuration des contenus pédagogiques
 
 - Ajout de la structuration des leçons par chapitre et sous-chapitre.
 - Ajout du référencement de ressources externes de type PDF, vidéo ou lien HTTPS.
@@ -49,9 +49,9 @@
 - Conservation des comptes et habilitations dans QUALEXA CORE.
 - Persistance locale au navigateur en développement ; aucune synchronisation centralisée ou validation GMP revendiquée.
 
-## QUALEXA ACADEMOE V1.1.0 — évolution pédagogique et identité de marque
+## QUALEXA ACADEMIE V1.1.0 — évolution pédagogique et identité de marque
 
-- Correction du nom public du module : QUALEXA ACADEMOE dans le portail, le catalogue, l'interface et les messages.
+- Correction du nom public du module : QUALEXA ACADEMIE dans le portail, le catalogue, l'interface et les messages.
 - Version du module portée à V1.1.0.
 - Ajout de l'édition des questions de quiz depuis l'administration pédagogique.
 - Ajout du cycle de vie des parcours : brouillon et publié.
