@@ -193,7 +193,11 @@ function deviationReportPDF(d,root){
 function nextCompanyDeviationNumber(companyId){
  const company=String(companyId||"").trim();
  if(!company)throw new Error("Impossible de créer une déviation sans entreprise associée.");
- const code=company.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(-8)||"ENT";
+ // Empreinte stable de l'identifiant CORE : évite les collisions entre entreprises
+ // même lorsque leurs noms ou leurs identifiants ont des suffixes proches.
+ let hash=2166136261;
+ for(let index=0;index<company.length;index++){hash^=company.charCodeAt(index);hash=Math.imul(hash,16777619)}
+ const code="E"+(hash>>>0).toString(16).toUpperCase().padStart(8,"0");
  const year=new Date().getFullYear(),prefix="DEV-"+year+"-"+code+"-";
  const sequences=db.deviations.filter(item=>String(item.companyId||"")===company&&String(item.number||"").startsWith(prefix)).map(item=>Number(String(item.number).slice(prefix.length))).filter(Number.isFinite);
  return prefix+String((sequences.length?Math.max(...sequences):0)+1).padStart(4,"0");
