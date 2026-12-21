@@ -1,3 +1,8 @@
+## QUALEXA CORE — Profils & messagerie V1.4.0
+- Ajout d'un handler HTTP indépendant du framework pour les routes profils, avatars, messagerie et notifications.
+- Vérification de session CORE sur chaque requête, contrôle CSRF sur les écritures, réponses sans cache et erreurs serveur non divulguées.
+- Routes non montées automatiquement : l'application serveur doit fournir la session, le vérificateur CSRF et le repository validé.
+
 ## QUALEXA CORE — Profils & messagerie V1.3.1
 - Correction de la clé composite des profils pour les comptes sans entreprise active.
 - L'avatar met à jour un profil existant au lieu de créer un profil incomplet.
