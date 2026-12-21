@@ -657,3 +657,14 @@ body.qx-overview-open{overflow:hidden}
 .qx-app-switcher-empty{margin:0;padding:12px}
 .module-user{position:relative}
 @media(max-width:760px){.qx-app-switcher-menu{right:0}.qx-app-switcher-trigger{width:38px;height:38px}}
+
+
+/* QUALEXA — barre de navigation commune et raccourcis Q-APP au survol. */
+.qx-app-switcher-trigger{width:auto;min-width:42px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.035em}
+.qx-app-switcher-label{white-space:nowrap}
+.qx-app-switcher-menu{width:min(330px,calc(100vw - 24px));grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.qx-app-switcher-item{display:flex;align-items:center;gap:9px;min-width:0;padding:9px}
+.qx-app-mini-icon{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#eaf2f8;color:#174766;font-size:11px;font-weight:800}
+.qx-app-switcher-copy{display:grid;gap:2px;min-width:0}.qx-app-switcher-copy b{font-size:11px}.qx-app-switcher-copy small{font-size:10px;line-height:1.25}
+@media(hover:hover) and (pointer:fine){.qx-app-switcher:hover .qx-app-switcher-menu,.qx-app-switcher:focus-within .qx-app-switcher-menu{display:grid}.qx-app-switcher:hover .qx-app-switcher-trigger{background:#eaf2f8;border-color:#8ba9c1}}
+@media(max-width:760px){.qx-app-switcher-menu{grid-template-columns:1fr;max-height:65vh;overflow:auto}.qx-app-switcher-label{font-size:10px}}
