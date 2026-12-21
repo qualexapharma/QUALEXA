@@ -8,7 +8,10 @@ import { ACADEMIE_ADVANCED_CURRICULUM } from "./academoe-advanced-curriculum.js"
 
 export const ACADEMIE_CURRICULUM_VERSION = "1.8.0";
 
-const lesson = (id, chapter, subchapter, title, content) => ({ id, chapter, subchapter, title, content, resources: [] });
+/** Les parcours 08 à 14 transmettent (id, chapitre, titre, contenu, "undefined") : on réaligne les champs. */
+const lesson = (id, chapter, subchapter, title, content) => content === "undefined"
+  ? ({ id, chapter, subchapter: chapter, title: subchapter, content: title, resources: [] })
+  : ({ id, chapter, subchapter, title, content, resources: [] });
 const question = (question, choices, answer) => ({ question, choices, answer });
 
 export const ACADEMIE_CURRICULUM = Object.freeze([
