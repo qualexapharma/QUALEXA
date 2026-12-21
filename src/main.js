@@ -157,8 +157,10 @@ function renderModuleWorkspace() {
     const iconEl = document.createElement("div"); iconEl.className = "module-card-icon"; iconEl.textContent = icon;
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
-    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : id === "network" ? "Découvrir QUALEXA NETWORK →" : id === "qa-academy" ? "Ouvrir QUALEXA ACADEMIE →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.6.0 · Profil & messagerie CORE" : id === "qa-academy" ? "ACADEMIE V1.24.0 · 22 parcours AQ" : "En cours de création";
+    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Accéder à E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Accéder à QUALEXA DEVI →" : id === "network" ? "Accéder à QUALEXA NETWORK →" : id === "qa-academy" ? "Accéder à QUALEXA ACADEMIE →" : "Découvrir le module →";
+    button.setAttribute("aria-label", button.textContent.replace(" →", ""));
+    card.dataset.moduleId = id;
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "V2.6.0 · Profils & messagerie" : id === "qa-academy" ? "V1.24.0 · 22 parcours de formation" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
