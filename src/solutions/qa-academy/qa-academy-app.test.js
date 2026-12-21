@@ -40,8 +40,8 @@ test("le store conserve les leçons terminées par utilisateur", () => {
 
 test("le store évalue un quiz et conserve le résultat local", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
-  const result = store.submitQuiz("academoe-aq-01", [1, 2, 1, 1]);
-  assert.equal(result.score, 2);
+  const result = store.submitQuiz("academoe-aq-01", [1, 1, 0, 1]);
+  assert.equal(result.score, 4);
   assert.equal(result.percentage, 100);
   assert.equal(store.getProgress()["academoe-aq-01"].quizResults.length, 1);
 });
@@ -164,7 +164,7 @@ test("le bilan apprenant agrège les leçons et la dernière évaluation", () =>
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
   const course = store.getCourse("academoe-aq-01");
   store.markLessonComplete(course.id, course.lessons[0].id);
-  store.submitQuiz(course.id, [1, 2, 1, 1]);
+  store.submitQuiz(course.id, [1, 1, 0, 1]);
   const summary = store.getLearningSummary();
   assert.ok(summary.lessonsCompleted >= 1);
   assert.ok(summary.lessonsTotal >= summary.lessonsCompleted);
@@ -214,7 +214,7 @@ test("le suivi des compétences distingue acquis, en cours et à démarrer", () 
   assert.ok(summary.every(item => item.status === "à démarrer"));
   const course = store.getCourse("academoe-aq-01");
   course.lessons.forEach(item => store.markLessonComplete(course.id, item.id));
-  store.submitQuiz(course.id, [1, 2, 1, 1]);
+  store.submitQuiz(course.id, [1, 1, 0, 1]);
   summary = store.getCompetencySummary();
   assert.ok(summary.filter(item => item.courseId === course.id).every(item => item.status === "acquise"));
 });
