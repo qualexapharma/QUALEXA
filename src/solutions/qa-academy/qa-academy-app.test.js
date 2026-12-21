@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMOE expose une version de module explicite", () => {
-  assert.equal(ACADEMOE_VERSION, "1.2.0");
+  assert.equal(ACADEMOE_VERSION, "1.3.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -137,4 +137,37 @@ test("le store refuse les ressources sans titre ou URL HTTPS", () => {
   assert.throws(() => store.addLesson("qa-smq-001", {
     title: "Leçon", content: "Contenu", resourceTitle: "Guide"
   }), { message: "ACADEMOE_RESOURCE_INVALID" });
+});
+
+test("le seuil de réussite est configurable et enregistré dans le résultat", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
+  const course = store.saveCourse({ title: "Validation avancée", domain: "Validation et qualification", objective: "Comprendre les principes de validation", description: "Parcours avancé de validation pharmaceutique.", passingScore: 80 });
+  store.addQuizQuestion(course.id, { question: "Question de validation ?", choices: ["A", "B"], answer: 0 });
+  const result = store.submitQuiz(course.id, [0]);
+  assert.equal(result.passingScore, 80);
+  assert.equal(result.passed, true);
+  assert.equal(result.percentage, 100);
+});
+
+test("une tentative sous le seuil échoue et les réponses invalides sont refusées", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
+  const course = store.saveCourse({ title: "Audit qualité approfondi", domain: "Audits et conformité", objective: "Maîtriser la conduite des audits", description: "Parcours sur les audits qualité pharmaceutiques.", passingScore: 80 });
+  store.addQuizQuestion(course.id, { question: "Quelle preuve retenir ?", choices: ["Fait vérifiable", "Rumeur"], answer: 0 });
+  const result = store.submitQuiz(course.id, [1]);
+  assert.equal(result.passed, false);
+  assert.equal(result.percentage, 0);
+  assert.throws(() => store.submitQuiz(course.id, []), { message: "ACADEMOE_QUIZ_ANSWERS_INVALID" });
+  assert.throws(() => store.submitQuiz(course.id, [9]), { message: "ACADEMOE_QUIZ_ANSWERS_INVALID" });
+});
+
+test("le bilan apprenant agrège les leçons et la dernière évaluation", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
+  const course = store.getCourse("qa-smq-001");
+  store.markLessonComplete(course.id, course.lessons[0].id);
+  store.submitQuiz(course.id, [1, 1]);
+  const summary = store.getLearningSummary();
+  assert.ok(summary.lessonsCompleted >= 1);
+  assert.ok(summary.lessonsTotal >= summary.lessonsCompleted);
+  assert.equal(summary.assessmentsPassed, 1);
+  assert.equal(summary.assessments[0].latestAttempt.passed, true);
 });
