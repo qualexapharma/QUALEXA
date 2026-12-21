@@ -1,7 +1,7 @@
 # Architecture migration status
 
 ## Operating rule
-The historical E-Logbook remains the production entry point until each equivalent module is implemented, connected, regression-tested and documented. No historical file, storage key or feature is removed during migration.
+The historical Q-Logbook remains the production entry point until each equivalent module is implemented, connected, regression-tested and documented. No historical file, storage key or feature is removed during migration.
 
 ## Modular foundation
 - `src/core/shared-components/result.js`: common service result contract.
@@ -18,7 +18,7 @@ The historical E-Logbook remains the production entry point until each equivalen
 6. Record evidence and approve the cutover before changing the application entry point.
 
 ## Current status
-The modular foundation and boundary contracts are in place. The E-Logbook business workflows have not yet been fully ported; therefore the legacy entry point intentionally remains active. DEVI, CAPA, RISKI, QA Academy and CLEAN remain catalogue-only until implemented and tested.
+The modular foundation and boundary contracts are in place. The Q-Logbook business workflows have not yet been fully ported; therefore the legacy entry point intentionally remains active. DEVI, CAPA, RISKI, QA Academy and CLEAN remain catalogue-only until implemented and tested.
 
 ## Local validation
 Run `npm test` from the repository root. Neon and Vercel are outside this migration scope.
