@@ -41,8 +41,8 @@ CREATE TABLE IF NOT EXISTS core_accounts (
   created_by TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT uq_core_accounts_email UNIQUE (LOWER(email))
 );
+CREATE UNIQUE INDEX IF NOT EXISTS uq_core_accounts_email_lower ON core_accounts (LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_core_accounts_company_status ON core_accounts(company_id,status);
 CREATE INDEX IF NOT EXISTS idx_core_accounts_name ON core_accounts(LOWER(last_name),LOWER(first_name));
 
