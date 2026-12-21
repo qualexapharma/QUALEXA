@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMOE expose une version de module explicite", () => {
-  assert.equal(ACADEMOE_VERSION, "1.5.0");
+  assert.equal(ACADEMOE_VERSION, "1.6.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -173,18 +173,18 @@ test("le bilan apprenant agrège les leçons et la dernière évaluation", () =>
 });
 
 
-test("le catalogue V1.5.0 expose les sept parcours AQ complets", () => {
+test("le catalogue V1.6.0 expose les sept parcours AQ complets", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-v14" });
   const courses = store.listCourses();
   const academyCourses = courses.filter(course => course.id.startsWith("academoe-aq-"));
-  assert.equal(academyCourses.length, 7);
+  assert.equal(academyCourses.length, 14);
   assert.ok(academyCourses.every(course => course.lessons.length >= 5));
   assert.ok(academyCourses.every(course => course.quiz.length >= 4));
   assert.ok(academyCourses.every(course => course.references.length >= 3));
   assert.ok(academyCourses.every(course => course.caseStudy?.tasks?.length >= 3));
 });
 
-test("la migration du catalogue ajoute les sept parcours sans écraser les cours existants", () => {
+test("la migration du catalogue ajoute les quatorze parcours sans écraser les cours existants", () => {
   const storage = memoryStorage();
   storage.setItem("qualexa.academoe.catalog.local.v1", JSON.stringify([
     { id: "custom-local-course", title: "Cours personnalisé", status: "published", lessons: [], quiz: [] },
@@ -194,7 +194,7 @@ test("la migration du catalogue ajoute les sept parcours sans écraser les cours
   const courses = store.listCourses({ includeDrafts: true });
   assert.ok(courses.some(course => course.id === "custom-local-course"));
   assert.equal(courses.find(course => course.id === "qa-smq-001").title, "Cours existant modifié");
-  assert.equal(courses.filter(course => course.id.startsWith("academoe-aq-")).length, 7);
+  assert.equal(courses.filter(course => course.id.startsWith("academoe-aq-")).length, 14);
 });
 
 test("les métadonnées pédagogiques des parcours sont conservées", () => {
@@ -219,7 +219,7 @@ test("le suivi des compétences distingue acquis, en cours et à démarrer", () 
   assert.ok(summary.filter(item => item.courseId === course.id).every(item => item.status === "acquise"));
 });
 
-test("V1.5.0 affecte un parcours publié à un identifiant CORE existant sans créer de compte", () => {
+test("V1.6.0 affecte un parcours publié à un identifiant CORE existant sans créer de compte", () => {
   const storage = memoryStorage();
   const admin = createAcademyStore({ storage, userId: "admin-1" });
   const assignment = admin.assignCourse("academoe-aq-01", "core-user-42", "admin-1");
@@ -235,4 +235,13 @@ test("les affectations refusent les comptes vides et les parcours non publiés",
   const draft = store.saveCourse({ title: "Parcours en brouillon", domain: "Assurance qualité", objective: "Apprendre les principes de gestion qualité", description: "Parcours à construire avant publication." });
   assert.throws(() => store.assignCourse(draft.id, "core-user-1", "admin-1"), { message: "ACADEMOE_ASSIGNMENT_INVALID" });
   assert.throws(() => store.assignCourse("academoe-aq-01", "", "admin-1"), { message: "ACADEMOE_ASSIGNMENT_INVALID" });
+});
+
+test("les sept nouveaux parcours AQ (08 à 14) sont complets et possèdent des identifiants distincts", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-v16" });
+  const added = ["08","09","10","11","12","13","14"].map(n => store.getCourse("academoe-aq-" + n));
+  assert.ok(added.every(Boolean));
+  assert.equal(new Set(added.map(course => course.id)).size, 7);
+  assert.ok(added.every(course => course.lessons.length === 5 && course.quiz.length === 4));
+  assert.ok(added.every(course => course.references.length >= 3 && course.caseStudy.tasks.length >= 4));
 });
