@@ -1,6 +1,6 @@
 /**
  * QUALEXA CORE — profils, avatars, messagerie privée et notifications.
- * V1.0.0 — couche métier indépendante du stockage.
+ * V1.1.0 — périmètre organisationnel transmis à chaque opération repository.
  *
  * IMPORTANT :
  * - Aucun localStorage ni stockage navigateur n'est utilisé ici.
@@ -35,7 +35,12 @@ function requireActor(getContext) {
   const context = getContext?.();
   const user = context?.user;
   if (!user?.id) throw new Error("CORE_AUTHENTICATED_USER_REQUIRED");
-  return Object.freeze({ id: String(user.id), companyId: clean(context.company?.id || user.company_id) || null });
+  return Object.freeze({
+    id: String(user.id),
+    // Contexte organisationnel issu de CORE ; le serveur doit le revalider
+    // et ne jamais considérer cette valeur cliente comme une preuve d'autorisation.
+    companyId: clean(context.company?.id || user.company_id) || null
+  });
 }
 
 function normalizeProfile(input = {}) {
@@ -65,13 +70,13 @@ export function createCorePeopleServices({ repository, getContext = () => null }
 
   async function getProfile() {
     const actor = requireActor(getContext);
-    return requireRepositoryMethod(repository, "getProfile")({ userId: actor.id });
+    return requireRepositoryMethod(repository, "getProfile")({ userId: actor.id, companyId: actor.companyId });
   }
 
   async function updateProfile(input) {
     const actor = requireActor(getContext);
     const profile = normalizeProfile(input);
-    return requireRepositoryMethod(repository, "updateProfile")({ userId: actor.id, profile });
+    return requireRepositoryMethod(repository, "updateProfile")({ userId: actor.id, companyId: actor.companyId, profile });
   }
 
   async function uploadAvatar(file) {
@@ -83,20 +88,20 @@ export function createCorePeopleServices({ repository, getContext = () => null }
       throw new Error("CORE_AVATAR_SIZE_INVALID");
     }
     // Le repository doit analyser le contenu réel, réencoder l'image et la stocker en privé.
-    return requireRepositoryMethod(repository, "uploadAvatar")({ userId: actor.id, file });
+    return requireRepositoryMethod(repository, "uploadAvatar")({ userId: actor.id, companyId: actor.companyId, file });
   }
 
   async function listInbox(pagination = {}) {
     const actor = requireActor(getContext);
     return requireRepositoryMethod(repository, "listMessages")({
-      userId: actor.id, folder: "inbox", pagination: normalizePagination(pagination)
+      userId: actor.id, companyId: actor.companyId, folder: "inbox", pagination: normalizePagination(pagination)
     });
   }
 
   async function listSent(pagination = {}) {
     const actor = requireActor(getContext);
     return requireRepositoryMethod(repository, "listMessages")({
-      userId: actor.id, folder: "sent", pagination: normalizePagination(pagination)
+      userId: actor.id, companyId: actor.companyId, folder: "sent", pagination: normalizePagination(pagination)
     });
   }
 
@@ -113,7 +118,7 @@ export function createCorePeopleServices({ repository, getContext = () => null }
     // Le repository résout le destinataire, vérifie les règles de confidentialité,
     // persiste le message et crée la notification de réception atomiquement.
     return requireRepositoryMethod(repository, "sendMessage")({
-      senderId: actor.id, recipientEmail, subject, body
+      senderId: actor.id, senderCompanyId: actor.companyId, recipientEmail, subject, body
     });
   }
 
@@ -121,13 +126,13 @@ export function createCorePeopleServices({ repository, getContext = () => null }
     const actor = requireActor(getContext);
     const id = clean(messageId);
     if (!id) throw new Error("CORE_MESSAGE_ID_REQUIRED");
-    return requireRepositoryMethod(repository, "markMessageRead")({ userId: actor.id, messageId: id });
+    return requireRepositoryMethod(repository, "markMessageRead")({ userId: actor.id, companyId: actor.companyId, messageId: id });
   }
 
   async function listNotifications(pagination = {}) {
     const actor = requireActor(getContext);
     return requireRepositoryMethod(repository, "listNotifications")({
-      userId: actor.id, pagination: normalizePagination(pagination)
+      userId: actor.id, companyId: actor.companyId, pagination: normalizePagination(pagination)
     });
   }
 
@@ -135,7 +140,7 @@ export function createCorePeopleServices({ repository, getContext = () => null }
     const actor = requireActor(getContext);
     const id = clean(notificationId);
     if (!id) throw new Error("CORE_NOTIFICATION_ID_REQUIRED");
-    return requireRepositoryMethod(repository, "markNotificationRead")({ userId: actor.id, notificationId: id });
+    return requireRepositoryMethod(repository, "markNotificationRead")({ userId: actor.id, companyId: actor.companyId, notificationId: id });
   }
 
   return Object.freeze({
