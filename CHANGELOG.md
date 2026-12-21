@@ -1,3 +1,11 @@
+## QUALEXA ACADEMOE V1.3.0 — évaluations et suivi des acquis
+
+- Seuil de réussite configurable par parcours (50–100 %, défaut 70 %).
+- Résultats calculés avec score, pourcentage, seuil et statut de réussite.
+- Validation stricte des réponses soumises.
+- Synthèse apprenant des leçons terminées et des évaluations réussies.
+- Indicateurs pédagogiques locaux uniquement : aucune certification ni validation GMP revendiquée.
+
 ## QUALEXA ACADEMOE V1.2.0 — structuration des contenus pédagogiques
 
 - Ajout de la structuration des leçons par chapitre et sous-chapitre.
