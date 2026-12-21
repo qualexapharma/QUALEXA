@@ -854,39 +854,105 @@ function detail(id,root){
  activeDeviationAuditId=d.id;d.history=Array.isArray(d.history)?d.history:[];d.notes=Array.isArray(d.notes)?d.notes:[];
  const opts=k=>db.grid.scales[k].map(x=>'<option value="'+x.value+'">'+x.value+' — '+esc(x.label)+' : '+esc(x.criterion)+'</option>').join("");
  const detailField=(label,value)=>'<div class="dv-detail-info-field"><b>'+esc(label)+'</b><p>'+esc(value===0?0:(value||"Non renseigné"))+'</p></div>';
+ const editValue=(value)=>esc(value??"");
+ const editDate=(value)=>{const raw=String(value||"");return raw?raw.slice(0,16):""};
+ const editInput=(label,name,value,type="text",attrs="")=>'<label>'+esc(label)+'<input data-declaration-edit="'+name+'" type="'+type+'" value="'+editValue(value)+'" '+attrs+'></label>';
+ const editArea=(label,name,value,rows=3,attrs="")=>'<label>'+esc(label)+'<textarea data-declaration-edit="'+name+'" rows="'+rows+'" '+attrs+'>'+editValue(value)+'</textarea></label>';
+ const editSelect=(label,name,value,choices)=>'<label>'+esc(label)+'<select data-declaration-edit="'+name+'">'+choices.map(item=>'<option value="'+esc(item)+'"'+(String(value??"")===item?' selected':'')+'>'+esc(item||"Sélectionner")+'</option>').join("")+'</select></label>';
+ const deviationSources=["Constat","Résultat OOS","Résultat OOT","Réclamation client","Audit","Autre"];
+ const natureChoices=["","Écart aux BPF","Écart à une procédure / instruction","Écart au procédé","Écart documentaire","Écart équipement / utilités","Écart contrôle qualité","Écart environnemental","Autre"];
  const declarationSections=
-  '<h3>Identification et circonstances</h3><div class="dv-detail-info-grid">'+
-  detailField("Date et heure de détection",d.observedAt?dateLabel(d.observedAt):d.detectedAt?dateLabel(d.detectedAt):"Non renseignée")+
-  detailField("Source de la déviation",d.deviationSource||d.source)+
-  detailField("Type de déviation",d.type)+
-  detailField("Étape du processus concernée",d.processStep)+
-  detailField("Produit / désignation",d.designation||d.product)+
-  detailField("Lot(s) concerné(s)",d.lots||d.lot)+
-  detailField("Élément concerné",d.affectedElement)+
-  detailField("Déclarant",d.reporter||d.declarantName)+
+  '<h3>Identification et circonstances</h3><div class="dv-detail-edit-grid">'+
+  editInput("Date et heure de détection","observedAt",editDate(d.observedAt||d.detectedAt),"datetime-local","required")+
+  editSelect("Source de la déviation","deviationSource",d.deviationSource||d.source||"Constat",deviationSources)+
+  editSelect("Type de déviation","type",d.type||"",DEVIATION_TYPES)+
+  editInput("Étape du processus concernée","processStep",d.processStep)+
+  editInput("Produit / désignation","designation",d.designation||d.product)+
+  editInput("Lot(s) concerné(s)","lots",d.lots||d.lot)+
+  editInput("Élément concerné","affectedElement",d.affectedElement)+
+  '<div class="dv-detail-info-field"><b>Déclarant</b><p>'+esc(d.reporter||d.declarantName||"Non renseigné")+'</p><small>Identité historique en lecture seule.</small></div>'+
   '</div>'+
-  '<h3>Description de la déviation</h3><div class="dv-detail-info-grid">'+
-  detailField("Description factuelle",d.description)+
-  detailField("Situation attendue",d.expectedSituation)+
-  detailField("Situation constatée",d.observedSituation)+
+  '<h3>Description de la déviation</h3><div class="dv-detail-edit-grid">'+
+  editArea("Description factuelle","description",d.description,4,"required minlength=10")+
+  editArea("Situation attendue","expectedSituation",d.expectedSituation)+
+  editArea("Situation constatée","observedSituation",d.observedSituation)+
   '</div>'+
-  '<h3>Informations complémentaires</h3><div class="dv-detail-info-grid">'+
-  detailField("Nature de la déviation",d.deviationNature)+
-  detailField("Classification initiale",d.initialClassification)+
-  detailField("Exigence / procédure non respectée",d.requirementReference)+
-  detailField("Référence documentaire",d.documentReference)+
-  detailField("Mesures immédiates déjà prises",d.immediateMeasures)+
-  detailField("Impact potentiel identifié",d.potentialImpact)+
-  detailField("Quantité impactée",[d.impactedQuantity,d.impactedUnit].filter(Boolean).join(" "))+ 
+  '<h3>Informations complémentaires</h3><div class="dv-detail-edit-grid">'+
+  editSelect("Nature de la déviation","deviationNature",d.deviationNature||"",natureChoices)+
+  editSelect("Classification initiale","initialClassification",d.initialClassification||"À déterminer",["À déterminer","Mineure","Majeure","Critique"])+
+  editInput("Exigence / procédure non respectée","requirementReference",d.requirementReference)+
+  editInput("Référence documentaire","documentReference",d.documentReference)+
+  editArea("Mesures immédiates déjà prises","immediateMeasures",d.immediateMeasures)+
+  editArea("Impact potentiel identifié","potentialImpact",d.potentialImpact)+
+  editInput("Quantité impactée","impactedQuantity",d.impactedQuantity??"","number",'min="0" step="any"')+
+  editInput("Unité de quantité","impactedUnit",d.impactedUnit)+
   '</div>'+
-  '<h3>Pièces justificatives</h3><div class="dv-detail-attachments">'+
-  ((Array.isArray(d.attachments)&&d.attachments.length)?'<ul>'+d.attachments.map(file=>'<li><b>'+esc(file.name||"Fichier")+'</b><span>'+esc(file.type||"Type non précisé")+' · '+(Number.isFinite(Number(file.size))?Math.ceil(Number(file.size)/1024)+" Ko":"Taille non précisée")+'</span></li>').join("")+'</ul><p class="dv-muted">Les métadonnées des fichiers sont conservées dans ce prototype ; le contenu binaire des pièces jointes n’est pas stocké.</p>':'<p class="dv-muted">Aucune pièce justificative enregistrée dans ce dossier.</p>')+
-  '</div>';
+  '<h3>Pièces justificatives</h3><div class="dv-detail-attachments" id="dv-declaration-attachments">'+
+  '<ul data-attachment-list></ul>'+
+  '<label class="dv-attachment-add">Ajouter des pièces justificatives<input id="dv-declaration-file-input" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"></label>'+
+  '<p class="dv-muted">Le prototype conserve uniquement les métadonnées (nom, format et taille), pas le contenu binaire des fichiers.</p></div>'+
+  '<div class="dv-declaration-edit-actions"><button type="button" class="dv-btn dv-btn-primary" id="dv-declaration-edit-save" '+(getDeviationStatus(d)==="Clôturée"?'disabled':'')+'>Enregistrer les modifications</button><span class="dv-form-feedback" id="dv-declaration-edit-feedback" role="status" aria-live="polite">'+(getDeviationStatus(d)==="Clôturée"?"Dossier clôturé : modification directe désactivée.":"Les modifications seront historisées et pourront invalider les approbations AQ concernées.")+'</span></div>';
  const dialog=document.createElement("dialog");dialog.className="dv-dialog";
  // L'évaluation et l’approbation AQ sont deux opérations séparées :
  // l’auteur de la cotation documente G/O/D, puis une validation distincte est requise.
  dialog.innerHTML='<div class="dv-dialog-inner"><button class="dv-close" aria-label="Fermer">×</button><div class="dv-detail"><span class="dv-kicker">DOSSIER DE DÉVIATION</span><h2>'+esc(d.number)+'</h2><p>'+esc(d.description)+'</p><p class="dv-muted">Élément concerné : '+esc(d.affectedElement||"Non précisé")+' · Classification initiale : '+esc(d.initialClassification||"À déterminer")+' · Acceptation AQ : '+esc(dateLabel(d.aqAcceptedAt))+'</p><div class="dv-callout"><b>Classification finale</b><p>'+esc(d.riskValidated?(d.finalClassification||d.risk?.severity||"À déterminer"):"En attente de validation AQ du risque")+'</p><small>La classe finale est déterminée par le NPR G × O × D après validation AQ.</small></div>'+declarationSections+'<h3>Évaluation G × O × D</h3><p class="dv-muted">G : gravité · O : occurrence · D : difficulté de détection. Une valeur D élevée signifie que l’anomalie est plus difficile à détecter.</p><div class="dv-detail-grid"><label>Gravité G<select id="dv-g">'+opts("G")+'</select></label><label>Occurrence O<select id="dv-o">'+opts("O")+'</select></label><label>Détectabilité D<select id="dv-d">'+opts("D")+'</select></label></div><input type="hidden" id="dv-risk-author"><p class="dv-muted">Chaque option de cotation contient directement son critère justificatif. Aucune justification séparée n’est à sélectionner ou à saisir.</p><div id="dv-result" class="dv-risk-result">Cotation à calculer</div><button class="dv-btn dv-btn-primary" id="dv-risk-save">Enregistrer l’évaluation du risque</button><div id="dv-risk-approval" class="dv-callout"></div><hr><h3>Actions immédiates</h3><p class="dv-muted">Actions prises sans délai pour maîtriser la situation. Plusieurs actions peuvent être enregistrées séparément.</p><div id="dv-containment-summary" class="dv-containment-summary" aria-live="polite"></div><form id="dv-containment-form" class="dv-form"><div class="dv-form-grid"><label>Type<select name="type">'+CONTAINMENT_TYPES.map(x=>'<option>'+x+'</option>').join("")+'</select></label><label>Responsable<input name="ownerSearch" list="dv-company-users" placeholder="Rechercher un utilisateur…" required><datalist id="dv-company-users">'+userOptions()+'</datalist></label><label>Échéance<input name="dueDate" type="date" required></label><label class="dv-span-2">Description de l’action (facultative)<input name="description" placeholder="Précision utile sur l’action immédiate"></label></div><button class="dv-btn dv-btn-primary">Ajouter l’action immédiate</button></form><div id="dv-containment-list"></div><hr><h3>Évaluation d’impact</h3><p class="dv-muted">Chaque domaine doit être qualifié. « À déterminer » reste distinct de « Aucun impact ». Toute décision de disposition de lot doit être justifiée et approuvée selon les habilitations applicables ; cette interface ne libère aucun lot automatiquement.</p><div id="dv-impact-fields" class="dv-form-grid">'+IMPACT_DOMAINS.map(domain=>{const entry=d.impactAssessment?.domains?.[domain.id]||{};return '<label class="dv-span-2">'+esc(domain.label)+'<select data-impact-status="'+domain.id+'">'+IMPACT_STATUSES.map(status=>'<option'+(entry.status===status?' selected':'')+'>'+status+'</option>').join("")+'</select><textarea data-impact-comment="'+domain.id+'" rows="2" placeholder="Commentaire / justification">'+esc(entry.comment||"")+'</textarea></label>'}).join("")+'</div><label>Conclusion générale AQ<textarea id="dv-impact-rationale" rows="3">'+esc(d.impactAssessment?.rationale||"")+'</textarea></label><label>Évaluateur AQ<input id="dv-impact-author" value="'+esc(d.impactAssessment?.assessedBy||"")+'"></label><button class="dv-btn dv-btn-primary" id="dv-impact-save">Enregistrer l’évaluation d’impact</button><div id="dv-impact-approval" class="dv-callout"></div><hr><h3>Investigation structurée</h3><p class="dv-muted">Outils de collecte et de structuration des hypothèses. Aucun outil ne confirme automatiquement une cause racine.</p><div id="dv-investigation-workspaces" class="dv-investigation-workspaces"></div><form id="dv-investigation-create" class="dv-form"><div class="dv-form-grid"><label>Méthode d’investigation<select name="methodId">'+INVESTIGATION_METHODS.map(m=>'<option value="'+m.id+'">'+m.label+'</option>').join("")+'</select></label><input type="hidden" name="createdBy"></div><button class="dv-btn dv-btn-primary" type="button" id="dv-investigation-create-btn">＋ Créer un autre espace d’investigation</button><p id="dv-investigation-create-feedback" class="dv-form-feedback" role="status" aria-live="polite"></p></form><hr><h3>Causes et conclusion de l’investigation</h3><p class="dv-muted">Une hypothèse reste potentielle tant qu’elle n’est pas étayée. Plusieurs causes racines et contributives peuvent être confirmées si chacune dispose de preuves et d’une justification.</p><div id="dv-causes-list"></div><form id="dv-cause-form" class="dv-form"><div class="dv-form-grid"><label>Type<select name="type">'+CAUSE_TYPES.map(x=>'<option>'+x+'</option>').join("")+'</select></label><label>Cause / hypothèse<input name="description" required></label></div><button class="dv-btn dv-btn-primary">Ajouter une cause potentielle</button></form><label>Conclusion RCA<textarea id="dv-rca-conclusion" rows="3">'+esc(d.rcaConclusion?.conclusion||"")+'</textarea></label><input type="hidden" id="dv-rca-author"><button type="button" class="dv-btn dv-btn-secondary" id="dv-rca-save">Enregistrer la conclusion RCA</button><hr><hr><h3>Vérification de l’efficacité</h3><p class="dv-muted">Contrôle distinct de l’exécution : critères, période d’observation et résultats doivent être documentés.</p><div id="dv-effectiveness-list"></div><form id="dv-effectiveness-form" class="dv-form"><div class="dv-form-grid"><label>Action terminée<select name="actionId"><option value="">Sélectionner une action terminée</option></select></label><label>Méthode<select name="method"><option>Revue documentaire</option><option>Observation terrain</option><option>Contrôle / essai</option><option>Analyse de tendance</option><option>Audit ciblé</option><option>Autre</option></select></label><label>Critères<input name="criteria" required></label><label>Période d’observation<input name="observationPeriod" required></label><label>Opérations observées<input name="operationsObserved" type="number" min="1" required></label><label>Résultat attendu<input name="expectedResult" required></label><label>Résultat observé<input name="observedResult" required></label><label>Responsable<input name="owner" required></label></div><button class="dv-btn dv-btn-primary">Enregistrer le contrôle</button></form><!-- Le plan d’action est désormais accessible depuis le registre des déviations. --><form id="dv-action-form" class="dv-form" hidden><div class="dv-form-grid"><label>Type<select name="type"><option>Correction</option><option>Corrective</option><option>Préventive</option><option>Confinement</option></select></label><label>Responsable<input name="owner" required></label><label>Échéance<input name="dueDate" type="date" required></label><label class="dv-span-2">Description<input name="description" required></label></div><button class="dv-btn dv-btn-primary">Ajouter</button></form><p class="dv-muted">Actions enregistrées : '+(d.actions||[]).length+'</p></div></div>';
  dialog.querySelector(".dv-detail h2")?.insertAdjacentHTML("afterend",'<button type="button" class="dv-btn dv-btn-primary dv-deviation-report-button" id="dv-deviation-report-pdf">Générer le rapport de déviation PDF</button>');
+
+ // Édition des quatre rubriques déclaratives, avec historisation et invalidation des approbations dépendantes.
+ const declarationEditFeedback=$("#dv-declaration-edit-feedback",dialog);
+ const attachmentList=dialog.querySelector("[data-attachment-list]");
+ let pendingAttachments=structuredClone(d.attachments||[]);
+ const renderEditableAttachments=()=>{
+  if(!attachmentList)return;
+  attachmentList.innerHTML=pendingAttachments.length?pendingAttachments.map((file,index)=>'<li><div><b>'+esc(file.name||"Fichier")+'</b><span>'+esc(file.type||"Type non précisé")+' · '+(Number.isFinite(Number(file.size))?Math.ceil(Number(file.size)/1024)+" Ko":"Taille non précisée")+'</span></div><button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-remove-attachment="'+index+'">Retirer</button></li>').join(""):'<li class="dv-muted">Aucune pièce justificative enregistrée.</li>';
+ };
+ renderEditableAttachments();
+ dialog.querySelector("#dv-declaration-attachments")?.addEventListener("click",event=>{
+  const remove=event.target.closest("[data-remove-attachment]");if(!remove)return;
+  const index=Number(remove.dataset.removeAttachment);if(!Number.isInteger(index))return;
+  pendingAttachments.splice(index,1);renderEditableAttachments();
+  if(declarationEditFeedback)declarationEditFeedback.textContent="Pièce retirée de la liste. Clique sur « Enregistrer les modifications » pour confirmer.";
+ });
+ dialog.querySelector("#dv-declaration-file-input")?.addEventListener("change",event=>{
+  [...event.target.files||[]].forEach(file=>pendingAttachments.push({name:file.name,type:file.type||"Type non renseigné",size:file.size,lastModified:file.lastModified}));
+  renderEditableAttachments();event.target.value="";
+  if(declarationEditFeedback)declarationEditFeedback.textContent="Métadonnées ajoutées. Clique sur « Enregistrer les modifications » pour confirmer.";
+ });
+ dialog.querySelector("#dv-declaration-edit-save")?.addEventListener("click",()=>{
+  if(getDeviationStatus(d)==="Clôturée"){if(declarationEditFeedback)declarationEditFeedback.textContent="Un dossier clôturé ne peut pas être modifié directement.";return}
+  const fields=[...dialog.querySelectorAll("[data-declaration-edit]")],values=Object.fromEntries(fields.map(field=>[field.dataset.declarationEdit,String(field.value??"").trim()]));
+  if(!values.observedAt||!values.deviationSource||!values.description||values.description.length<10){
+   if(declarationEditFeedback)declarationEditFeedback.textContent="Renseigne la date, la source et une description factuelle d’au moins 10 caractères.";
+   const missing=fields.find(field=>field.required&&!String(field.value||"").trim()||(field.minLength>0&&String(field.value||"").trim().length<field.minLength));
+   missing?.focus();return;
+  }
+  const before={observedAt:d.observedAt,deviationSource:d.deviationSource,type:d.type,processStep:d.processStep,designation:d.designation,product:d.product,lots:d.lots,affectedElement:d.affectedElement,description:d.description,expectedSituation:d.expectedSituation,observedSituation:d.observedSituation,deviationNature:d.deviationNature,initialClassification:d.initialClassification,requirementReference:d.requirementReference,documentReference:d.documentReference,immediateMeasures:d.immediateMeasures,potentialImpact:d.potentialImpact,impactedQuantity:d.impactedQuantity,impactedUnit:d.impactedUnit};
+  const changedBefore=JSON.stringify(before);
+  Object.assign(d,{
+   observedAt:values.observedAt,deviationSource:values.deviationSource,source:values.deviationSource,type:values.type,
+   processStep:values.processStep,designation:values.designation,product:values.designation,lots:values.lots,
+   affectedElement:values.affectedElement,description:values.description,expectedSituation:values.expectedSituation,
+   observedSituation:values.observedSituation,deviationNature:values.deviationNature,
+   initialClassification:values.initialClassification,requirementReference:values.requirementReference,
+   documentReference:values.documentReference,immediateMeasures:values.immediateMeasures,
+   potentialImpact:values.potentialImpact,impactedQuantity:values.impactedQuantity===""?"":Number(values.impactedQuantity),
+   impactedUnit:values.impactedUnit,updatedAt:new Date().toISOString()
+  });
+  const changed=changedBefore!==JSON.stringify({observedAt:d.observedAt,deviationSource:d.deviationSource,type:d.type,processStep:d.processStep,designation:d.designation,product:d.product,lots:d.lots,affectedElement:d.affectedElement,description:d.description,expectedSituation:d.expectedSituation,observedSituation:d.observedSituation,deviationNature:d.deviationNature,initialClassification:d.initialClassification,requirementReference:d.requirementReference,documentReference:d.documentReference,immediateMeasures:d.immediateMeasures,potentialImpact:d.potentialImpact,impactedQuantity:d.impactedQuantity,impactedUnit:d.impactedUnit});
+  const attachmentsChanged=JSON.stringify(pendingAttachments)!==JSON.stringify(d.attachments||[]);
+  if(!changed&&!attachmentsChanged){if(declarationEditFeedback)declarationEditFeedback.textContent="Aucune modification à enregistrer.";return}
+  if(attachmentsChanged)d.attachments=structuredClone(pendingAttachments);
+  const reason="Modification des rubriques déclaratives"+(changed?" et champs : "+Object.keys(before).filter(key=>String(before[key]??"")!==String(d[key]??"")).join(", "):"")+(attachmentsChanged?" · pièces justificatives":"");
+  for(const key of ["risk","containment","impact","investigation","effectiveness","actionPlan"])Object.assign(d,invalidateSectionApproval(d,key,{actor:currentActor(),reason}));
+  d.riskValidated=false;d.impactValidated=false;
+  d.history??=[];d.history.push({id:crypto.randomUUID(),type:"DECLARATION_DETAILS_UPDATED",detail:reason,actor:currentActor(),at:new Date().toISOString()});
+  save("DECLARATION_DETAILS_UPDATED",d.number+" · "+reason);
+  if(declarationEditFeedback)declarationEditFeedback.textContent="Modifications enregistrées. Les validations AQ dépendantes doivent être réexaminées.";
+  const intro=dialog.querySelector(".dv-detail-intro");
+  if(intro){const first=intro.querySelector("p");if(first)first.textContent=d.description||""}
+  const classification=dialog.querySelector(".dv-callout p");if(classification)classification.textContent="En attente de validation AQ du risque";
+  refreshClosureHost(dialog,d);renderEditableAttachments();
+ });
  organizeDeviationSections(dialog);
  const sectionKeys=["risk","containment","impact","investigation","effectiveness"];
  dialog.querySelectorAll(".dv-detail-section").forEach((section,index)=>{const key=sectionKeys[index-4];if(!key)return;const panel=document.createElement("div");panel.className="dv-section-approval-host";section.append(panel);bindApprovalPanel(panel,d,key);});
@@ -1153,7 +1219,7 @@ export function mountDevi(root){
   root.querySelector("[data-back]").onclick=()=>{root.classList.add("hidden");root.dispatchEvent(new CustomEvent("devi:back",{bubbles:true}))};
   return;
  }
- const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("./devi.css?v=1.40",import.meta.url).href;document.head.append(link);
+ const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("./devi.css?v=1.41",import.meta.url).href;document.head.append(link);
  root.classList.remove("hidden");root.innerHTML='<div class="dv-app"><header class="dv-header"><div><span class="dv-kicker">QUALEXA / QUALITY MANAGEMENT</span><h1>DEVI <small>Deviation Management</small></h1></div><div class="dv-header-right"><span class="dv-local">● ENVIRONNEMENT LOCAL</span><button class="dv-btn dv-btn-light" data-back>← Espace QUALEXA</button></div></header><nav class="dv-nav"><button class="active" data-page="dashboard">Vue générale</button><button data-page="declare">Déclarer un événement</button><button data-page="events">Événements</button><button data-page="incidents">Incidents AQ</button><button data-page="deviations">Déviations</button><button data-page="investigations">Investigations</button><button data-page="actions">Actions</button><button data-page="capa">Suivi des CAPA</button><button data-page="my-deviations">Mes déviations</button><button data-page="my-tasks">Mes actions</button><button data-page="settings">Configuration AQ</button></nav><main class="dv-main" id="dv-content"></main><footer class="dv-footer">Prototype fonctionnel local · Données conservées dans ce navigateur · Non validé pour usage GMP</footer></div>';
  root.querySelector("[data-back]").onclick=()=>{root.classList.add("hidden");root.dispatchEvent(new CustomEvent("devi:back",{bubbles:true}))};
  root.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>nav(root,b.dataset.page));updateNavIndicators(root);render(root,"dashboard");
