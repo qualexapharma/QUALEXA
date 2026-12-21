@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 test("QUALEXA ACADEMOE expose une version de module explicite", () => {
-  assert.equal(ACADEMOE_VERSION, "1.4.0");
+  assert.equal(ACADEMOE_VERSION, "1.5.0");
 });
 
 test("validation d'un parcours pédagogique exige les champs structurants", () => {
@@ -173,7 +173,7 @@ test("le bilan apprenant agrège les leçons et la dernière évaluation", () =>
 });
 
 
-test("le catalogue V1.4.0 expose les sept parcours AQ complets", () => {
+test("le catalogue V1.5.0 expose les sept parcours AQ complets", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-v14" });
   const courses = store.listCourses();
   const academyCourses = courses.filter(course => course.id.startsWith("academoe-aq-"));
@@ -217,4 +217,22 @@ test("le suivi des compétences distingue acquis, en cours et à démarrer", () 
   store.submitQuiz(course.id, [1, 1, 0, 1]);
   summary = store.getCompetencySummary();
   assert.ok(summary.filter(item => item.courseId === course.id).every(item => item.status === "acquise"));
+});
+
+test("V1.5.0 affecte un parcours publié à un identifiant CORE existant sans créer de compte", () => {
+  const storage = memoryStorage();
+  const admin = createAcademyStore({ storage, userId: "admin-1" });
+  const assignment = admin.assignCourse("academoe-aq-01", "core-user-42", "admin-1");
+  assert.equal(assignment.learnerId, "core-user-42");
+  assert.equal(assignment.status, "active");
+  assert.deepEqual(admin.getAssignedCourseIds("core-user-42"), ["academoe-aq-01"]);
+  const learner = createAcademyStore({ storage, userId: "core-user-42" });
+  assert.deepEqual(learner.getAssignedCourseIds(), ["academoe-aq-01"]);
+  assert.equal(admin.getAssignments().length, 1);
+});
+test("les affectations refusent les comptes vides et les parcours non publiés", () => {
+  const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
+  const draft = store.saveCourse({ title: "Parcours en brouillon", domain: "Assurance qualité", objective: "Apprendre les principes de gestion qualité", description: "Parcours à construire avant publication." });
+  assert.throws(() => store.assignCourse(draft.id, "core-user-1", "admin-1"), { message: "ACADEMOE_ASSIGNMENT_INVALID" });
+  assert.throws(() => store.assignCourse("academoe-aq-01", "", "admin-1"), { message: "ACADEMOE_ASSIGNMENT_INVALID" });
 });
