@@ -7,7 +7,7 @@
  * le périmètre organisationnel et les règles d'audit côté serveur.
  */
 const clean = value => String(value ?? "").trim();
-const EMAIL = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME = /^[a-zA-Z0-9._-]{3,80}$/;
 const MODULES = new Set(["elogbook", "devi", "capa", "riski", "clean", "qa-academy", "network"]);
 const ROLES = new Set([
