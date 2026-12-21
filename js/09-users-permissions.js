@@ -291,3 +291,14 @@ function openCoreAdmin(){
   return true;
 }
 window.QUALEXA_CORE_ADMIN=Object.freeze({open:openCoreAdmin});
+
+
+// Pont de contexte temporaire du runtime local de développement.
+// Il alimente l'interface CORE ; toute opération réelle doit rester autorisée côté serveur.
+if (typeof window !== "undefined") {
+  window.QUALEXA_CORE_CONTEXT = () => ({
+    user: currentUser ? { ...currentUser, roles: Array.isArray(currentUser.roles) ? [...currentUser.roles] : [currentUser.role].filter(Boolean) } : null,
+    mode: currentMode,
+    source: "legacy-local-development"
+  });
+}
