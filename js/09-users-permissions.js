@@ -271,3 +271,24 @@ bindElement("executeDangerAction","click",executeDangerAction);
 
 // Démarrage après le chargement du noyau et de l'authentification.
 init();
+
+
+// Administration CORE : l'identité, les comptes, les entreprises et les structures
+// sont accessibles depuis le portail QUALEXA, indépendamment de l'espace E-Logbook.
+function openCoreAdmin(){
+  if(!canManageUsers()){
+    toast("Accès réservé aux administrateurs globaux et modérateurs entreprise.");
+    return false;
+  }
+  $("landingView")?.classList.add("hidden");
+  $("loginView")?.classList.add("hidden");
+  $("moduleView")?.classList.add("hidden");
+  $("appView")?.classList.add("hidden");
+  const workspace=$("coreAdminView");
+  if(!workspace)return false;
+  workspace.classList.remove("hidden");
+  $("coreAdminUserName").textContent=currentUser?.full_name||currentUser?.username||"Administrateur";
+  renderUsers();
+  return true;
+}
+window.QUALEXA_CORE_ADMIN=Object.freeze({open:openCoreAdmin});
