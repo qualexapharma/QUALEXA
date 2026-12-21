@@ -39,7 +39,7 @@
 - Le service de profil accepte téléphone, LinkedIn, titre professionnel, biographie, visibilité, langue et fuseau horaire ; nom et prénom ne sont pas modifiables par cette API.
 - Contrat métier/documentaire uniquement : le service reste inactif tant que l'infrastructure serveur authentifiée et le repository CORE ne sont pas raccordés.
 
-## QUALEXA Q-Q-NETWORK V2.7.0 — séparation du compte central et des modules
+## QUALEXA Q-NETWORK V2.7.0 — séparation du compte central et des modules
 - Retrait de « Mon profil » et « Messagerie » de la navigation et des écrans Q-NETWORK : ces fonctions relèvent exclusivement de QUALEXA CORE.
 - Q-NETWORK ne constitue pas un compte : les personnes référencées dans ses annuaires et activités sont des fiches métier, sans création d'identité ni attribution automatique d'accès.
 - L'identité, les coordonnées personnelles, l'avatar, les notifications, la messagerie, les rôles et les habilitations restent sous l'autorité unique de CORE.
@@ -69,26 +69,26 @@
 - Sécurité serveur, contrôle d'accès, stockage privé des avatars et persistance restent obligatoires avant activation réelle.
 
 ## QUALEXA PORTAIL V1.48.0 — accès direct et grille modernisée
-- Accès direct à QUALEXA Q-Q-ACADEMIE et QUALEXA Q-Q-NETWORK depuis leurs cartes dans la grille de l'espace connecté, avec contrôle d'habilitation CORE conservé.
+- Accès direct à QUALEXA Q-ACADEMIE et QUALEXA Q-NETWORK depuis leurs cartes dans la grille de l'espace connecté, avec contrôle d'habilitation CORE conservé.
 - Libellés des actions harmonisés : « Accéder à… » pour les modules ouvrables.
 - Grille responsive modernisée : cartes hiérarchisées, repères visuels, statuts, survols sobres et adaptation mobile.
 - Les modules en préparation restent clairement distingués et ne deviennent pas artificiellement accessibles.
 
-## QUALEXA Q-Q-NETWORK V2.5.0 — profil professionnel CORE
+## QUALEXA Q-NETWORK V2.5.0 — profil professionnel CORE
 
 - Ajout de l’écran « Mon profil professionnel » en lecture seule, alimenté par l’identité et l’organisation active fournies par CORE.
 - Affichage des informations principales : compte, fonction, rôles, organisation, secteur, pays et site web lorsqu’ils sont disponibles.
 - Aucune modification locale du compte : les mises à jour d’identité et d’organisation restent du ressort du service central autorisé.
-- Nettoyage des références de formation dans les espaces d’opportunités et la recherche Q-NETWORK ; le catalogue de formation relève de QUALEXA Q-Q-ACADEMIE.
+- Nettoyage des références de formation dans les espaces d’opportunités et la recherche Q-NETWORK ; le catalogue de formation relève de QUALEXA Q-ACADEMIE.
 
-## QUALEXA Q-Q-NETWORK V2.4.4 — nettoyage de navigation et cohérence fonctionnelle
+## QUALEXA Q-NETWORK V2.4.4 — nettoyage de navigation et cohérence fonctionnelle
 
 - Retrait définitif des écrans, routes et services front-end de demandes de devis et de consultations d’experts, conformément au périmètre de navigation retenu.
-- Retrait de l’entrée de formation de Q-NETWORK : les formations relèvent de QUALEXA Q-Q-ACADEMIE.
+- Retrait de l’entrée de formation de Q-NETWORK : les formations relèvent de QUALEXA Q-ACADEMIE.
 - Conservation des annuaires entreprises, experts, fournisseurs et laboratoires, des missions et du recrutement.
 - Version affichée et test de version harmonisés sur Q-NETWORK 2.4.4. Les fonctions dépendant d’API persistantes restent indisponibles tant que les services métier autorisés ne sont pas raccordés.
 
-## QUALEXA Q-Q-ACADEMIE V1.8.0 — formation interactive en validation du nettoyage
+## QUALEXA Q-ACADEMIE V1.8.0 — formation interactive en validation du nettoyage
 
 - Ajout du parcours 22 « Validation du nettoyage — parcours opérationnel interactif ».
 - 8 leçons structurées, 8 questions d'évaluation avec correction, 5 travaux pratiques dans une étude de cas fil rouge.
@@ -97,7 +97,7 @@
 - Les réponses aux ateliers sont sauvegardées localement par apprenant et par formation. Les évaluations restent formatives et ne constituent pas une qualification professionnelle ou une validation réglementaire.
 - Catalogue porté à 22 parcours, 113 leçons et 92 questions.
 
-## QUALEXA Q-Q-ACADEMIE V1.7.0 — parcours spécialisés et pédagogie interactive
+## QUALEXA Q-ACADEMIE V1.7.0 — parcours spécialisés et pédagogie interactive
 
 - Ajout de sept parcours spécialisés (15 à 21) : gestion des risques ICH Q9(R1), qualification des équipements/utilités, validation du nettoyage, audits internes, réclamations et rappels, revue qualité produit et gestion des fournisseurs.
 - Catalogue porté à 21 parcours, 105 leçons et 84 questions d'évaluation.
@@ -106,7 +106,7 @@
 - La pédagogie s'inspire de formats publics de formation professionnelle (positionnement, séquences, cas pratiques et évaluation), sans reprendre les contenus propriétaires de CEFIRA.
 - Les réponses aux cas et la progression restent locales au navigateur en développement ; aucune certification ni validation réglementaire n'est délivrée.
 
-## QUALEXA Q-Q-ACADEMIE V1.6.0 — ajout de sept formations professionnelles
+## QUALEXA Q-ACADEMIE V1.6.0 — ajout de sept formations professionnelles
 
 - Ajout du parcours 08 : Bonnes pratiques de distribution et GDP.
 - Ajout du parcours 09 : Maîtrise de la contamination et environnements propres.
@@ -119,7 +119,7 @@
 - Migration non destructive : les sept nouveaux parcours sont ajoutés sans écraser les contenus personnalisés ou les parcours déjà enregistrés.
 - Les comptes et habilitations restent gérés par QUALEXA CORE ; le stockage local de développement n’est pas centralisé ni GMP-validé.
 
-## QUALEXA Q-Q-ACADEMIE V1.5.0 — affectations pédagogiques et espace apprenant
+## QUALEXA Q-ACADEMIE V1.5.0 — affectations pédagogiques et espace apprenant
 
 - Ajout de l'affectation d'un parcours publié à un identifiant de compte existant, fourni par QUALEXA CORE.
 - Ajout de la liste des affectations dans l'administration pédagogique.
@@ -128,7 +128,7 @@
 - Aucun compte n'est créé, modifié ou désactivé par Q-ACADEMIE ; l'identité et les habilitations restent dans CORE.
 - Affectations locales au navigateur en développement uniquement ; pas de synchronisation multi-postes ni de contrôle serveur. Une intégration de production doit passer par un service CORE autorisé.
 
-## QUALEXA Q-Q-ACADEMIE V1.4.0 — sept parcours complets d’Assurance Qualité
+## QUALEXA Q-ACADEMIE V1.4.0 — sept parcours complets d’Assurance Qualité
 
 - Ajout de sept parcours structurés : fondamentaux AQ/BPF, documentation et intégrité des données, déviations/OOS/OOT/CAPA, management des risques ICH Q9(R1), qualification/validation, contrôle qualité analytique, audits/inspections et amélioration continue.
 - Chaque parcours comprend cinq leçons, objectifs et compétences visées, prérequis, étude de cas professionnelle, quiz de quatre questions et références externes.
@@ -139,7 +139,7 @@
 - Version visible et cache-busting alignés sur V1.4.0.
 - Les comptes et habilitations restent gérés par QUALEXA CORE. Les contenus et progressions restent en stockage local de développement ; aucune synchronisation multi-utilisateur, certification ni validation GMP n’est revendiquée.
 
-## QUALEXA Q-Q-ACADEMIE V1.3.0 — évaluations et suivi des acquis
+## QUALEXA Q-ACADEMIE V1.3.0 — évaluations et suivi des acquis
 
 - Seuil de réussite configurable par parcours (50–100 %, défaut 70 %).
 - Résultats calculés avec score, pourcentage, seuil et statut de réussite.
@@ -147,7 +147,7 @@
 - Synthèse apprenant des leçons terminées et des évaluations réussies.
 - Indicateurs pédagogiques locaux uniquement : aucune certification ni validation GMP revendiquée.
 
-## QUALEXA Q-Q-ACADEMIE V1.2.0 — structuration des contenus pédagogiques
+## QUALEXA Q-ACADEMIE V1.2.0 — structuration des contenus pédagogiques
 
 - Ajout de la structuration des leçons par chapitre et sous-chapitre.
 - Ajout du référencement de ressources externes de type PDF, vidéo ou lien HTTPS.
@@ -157,9 +157,9 @@
 - Conservation des comptes et habilitations dans QUALEXA CORE.
 - Persistance locale au navigateur en développement ; aucune synchronisation centralisée ou validation GMP revendiquée.
 
-## QUALEXA Q-Q-ACADEMIE V1.1.0 — évolution pédagogique et identité de marque
+## QUALEXA Q-ACADEMIE V1.1.0 — évolution pédagogique et identité de marque
 
-- Correction du nom public du module : QUALEXA Q-Q-ACADEMIE dans le portail, le catalogue, l'interface et les messages.
+- Correction du nom public du module : QUALEXA Q-ACADEMIE dans le portail, le catalogue, l'interface et les messages.
 - Version du module portée à V1.1.0.
 - Ajout de l'édition des questions de quiz depuis l'administration pédagogique.
 - Ajout du cycle de vie des parcours : brouillon et publié.
@@ -359,7 +359,7 @@
 - Fermeture par bouton, clic sur l'arrière-plan ou touche Échap ; styles adaptés aux petits écrans.
 
 
-## QUALEXA Q-Q-NETWORK V2.6.0 — profil professionnel et messagerie CORE
+## QUALEXA Q-NETWORK V2.6.0 — profil professionnel et messagerie CORE
 - Profil utilisateur : avatar (PNG/JPEG/WEBP, 2 Mo maximum), prénom, nom, téléphone et lien LinkedIn.
 - E-mail du compte et entreprise affichés en lecture seule car gérés par CORE.
 - Messagerie : boîte de réception, messages envoyés, marquage comme lu et formulaire de nouveau message.
