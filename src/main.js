@@ -2,6 +2,8 @@ import { loadLegacyRuntime } from "./infrastructure/legacy/legacy-runtime.js";
 import { createNotificationService } from "./core/notifications/notification-service.js";
 import { authenticateLocalUser } from "./core/authentication/local-authentication.js";
 import { createPermissionService } from "./core/permissions/permission-service.js";
+import { hasModuleAccess } from "./core/permissions/module-access.js";
+import { createElogbookDeviBridge } from "./integrations/elogbook-devi/bridge.js";
 import { createAuditService } from "./core/audit-trail/audit-service.js";
 import { createOrganizationService } from "./core/companies/organization-service.js";
 import { createArchiveSnapshot, normalizeArchiveForRestore } from "./solutions/elogbook/services/archive-service.js";
@@ -16,6 +18,8 @@ window.QUALEXA_OPERATION_CATALOG = Object.freeze({ DEPARTMENTS, USER_DEPARTMENTS
 window.QUALEXA_NOTIFICATIONS = createNotificationService({ getContext: () => window.QUALEXA_CORE_CONTEXT?.() || null });
 window.QUALEXA_AUTHENTICATION = Object.freeze({ authenticateLocalUser });
 window.QUALEXA_PERMISSION_SERVICE = Object.freeze({ createPermissionService });
+window.QUALEXA_MODULE_ACCESS = Object.freeze({ hasAccess: hasModuleAccess });
+window.QUALEXA_ELOGBOOK_DEVI_FACTORY = Object.freeze({ createElogbookDeviBridge });
 window.QUALEXA_AUDIT_SERVICE = Object.freeze({ createAuditService });
 window.QUALEXA_ORGANIZATION_SERVICE = Object.freeze({ createOrganizationService });
 window.QUALEXA_ARCHIVE_SERVICE = Object.freeze({ createArchiveSnapshot, normalizeArchiveForRestore });
@@ -75,6 +79,17 @@ function renderModuleWorkspace() {
       return;
     }
     if (id === "devi") {
+      const user = window.QUALEXA_CORE_CONTEXT?.()?.user;
+      if (!window.QUALEXA_MODULE_ACCESS?.hasAccess(user, "devi")) {
+        const message = document.createElement("p");
+        message.className = "local-mode-banner";
+        message.setAttribute("role", "alert");
+        message.textContent = "Accès refusé : ton compte ne dispose pas de l’habilitation d’accès à QUALEXA DEVI. Demande à l’administrateur global de l’attribuer.";
+        detail.replaceChildren(message);
+        grid.classList.add("hidden");
+        detail.classList.remove("hidden");
+        return;
+      }
       grid.classList.add("hidden");
       detail.classList.add("hidden");
       let workspace = hub.querySelector("#deviWorkspace");
