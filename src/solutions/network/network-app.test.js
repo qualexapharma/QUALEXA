@@ -6,10 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
-test("NETWORK expose la version fonctionnelle 2.0.3", () => {
-  assert.equal(NETWORK_VERSION, "2.0.3");
+test("NETWORK expose la version fonctionnelle 2.3.0", () => {
+  assert.equal(NETWORK_VERSION, "2.3.0");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -114,4 +114,23 @@ test("NETWORK preferences adapter requires a real persistence service", async ()
   assert.throws(() => createNetworkPreferencesAdapter(null).get(), {
     message: "NETWORK_SERVICE_UNAVAILABLE:NETWORK_PREFERENCES.get"
   });
+});
+
+test("NETWORK directory adapter validates filters and delegates paginated reads", async () => {
+  const calls = [];
+  const directory = createNetworkDirectoryAdapter({
+    list: payload => { calls.push(payload); return { items: [{ id: "company-1", name: "Laboratoire Exemple" }] }; },
+    getById: payload => ({ id: payload.id })
+  }, "companies");
+  const result = await directory.list({ country: "DZ" }, { page: 2, pageSize: 10 });
+  assert.equal(result.items[0].name, "Laboratoire Exemple");
+  assert.deepEqual(calls[0], { filters: { country: "DZ" }, pagination: { page: 2, pageSize: 10 } });
+  assert.deepEqual(await directory.getById("company-1"), { id: "company-1" });
+  assert.throws(() => directory.list([]), { message: "NETWORK_DIRECTORY_FILTERS_INVALID" });
+  assert.throws(() => directory.getById(" "), { message: "NETWORK_DIRECTORY_ID_REQUIRED" });
+});
+
+test("NETWORK directory adapter fails closed when company service is absent", () => {
+  const directory = createNetworkDirectoryAdapter(null, "companies");
+  assert.throws(() => directory.list({}), { message: "NETWORK_SERVICE_UNAVAILABLE:companies.list" });
 });
