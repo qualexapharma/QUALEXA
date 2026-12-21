@@ -273,3 +273,11 @@
 - E2 : nouveaux fichiers stockés dans IndexedDB sous une clé id ; SHA-256 calculé à l’envoi ; localStorage ne conserve que les métadonnées ; compatibilité de lecture avec les anciennes pièces jointes en data URL.
 
 - E4 tests : tests automatisés de création/vérification de la chaîne SHA-256 et de retrait des données binaires des snapshots d’audit.
+
+
+## V1.47.0 — grille unique et présentations flottantes
+- Conservation d'une seule grille homogène de cartes de solutions sur la page d'accueil.
+- Suppression de la seconde section détaillée qui répétait les solutions.
+- Tous les boutons « Découvrir QUALEXA … » ouvrent désormais une fenêtre flottante commune, sur le modèle de la présentation E-Logbook.
+- La fenêtre affiche le résumé et les principales fonctionnalités de chaque solution, avec un statut explicite pour les modules en préparation.
+- Fermeture par bouton, clic sur l'arrière-plan ou touche Échap ; styles adaptés aux petits écrans.
