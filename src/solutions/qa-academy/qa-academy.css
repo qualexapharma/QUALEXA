@@ -62,3 +62,6 @@
 .qxa-competency-status.acquise { background: #e7f6ee; color: #176b43; }
 .qxa-competency-status.en-cours { background: #fff4df; color: #8a5700; }
 @media (max-width: 720px) { .qxa-competency-list { grid-template-columns: 1fr; } }
+
+/* QUALEXA ACADEMOE V1.5.0 — affectations pédagogiques locales. */
+.qxa-assignment-status{align-self:center;padding:5px 9px;border-radius:8px;background:rgba(35,115,80,.09);color:#237350;font-size:.78rem;font-weight:700}
