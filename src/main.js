@@ -133,7 +133,7 @@ function renderModuleWorkspace() {
           workspace.replaceChildren();
           grid.classList.remove("hidden");
         }, { once: true });
-        workspace.append(panel, back);
+        workspace.append(panel, diagnostic, back);
       }
       return;
     }
@@ -186,6 +186,15 @@ function renderModuleWorkspace() {
         panel.className = "local-mode-banner";
         panel.setAttribute("role", "alert");
         panel.textContent = "QUALEXA ACADEMIE n’a pas pu être chargé. Les autres modules restent disponibles.";
+        // En développement, afficher le motif technique évite de masquer
+        // une erreur d'import ou de montage derrière un message générique.
+        const diagnostic = document.createElement("details");
+        diagnostic.className = "qxa-load-diagnostic";
+        const summary = document.createElement("summary");
+        summary.textContent = "Afficher le détail technique";
+        const diagnosticText = document.createElement("pre");
+        diagnosticText.textContent = [error?.name || "Erreur", error?.message || String(error)].join(": ");
+        diagnostic.append(summary, diagnosticText);
         const back = document.createElement("button");
         back.type = "button";
         back.className = "secondary";
