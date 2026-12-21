@@ -604,9 +604,9 @@ function declaration(host,root){
  const fileInputs=[...form.querySelectorAll('input[type="file"]')],fileList=$("#dv-file-list",host),incidentFileList=$("#dv-incident-file-list",host);
  // Les onglets restent librement accessibles ; leur état indique les champs obligatoires encore manquants.
  const tabStatus=()=>{
-  const tabs=[...deviationFields.querySelectorAll("[data-declaration-tab]")];
+  const tabs=[...deviationFields.querySelectorAll("[data-accordion-toggle]")];
   tabs.forEach(tab=>{
-   const panel=deviationFields.querySelector('[data-declaration-panel="'+tab.dataset.declarationTab+'"]');
+   const panel=tab.closest("[data-declaration-panel]");
    const required=[...(panel?.querySelectorAll("[required]")||[])];
    const missing=required.filter(field=>!String(field.value||"").trim()||(field.minLength>0&&String(field.value||"").trim().length<field.minLength));
    const state=tab.querySelector("[data-tab-state]");
@@ -616,7 +616,7 @@ function declaration(host,root){
   });
  };
  const firstIncompleteTab=()=>[...deviationFields.querySelectorAll("[data-declaration-tab]")].find(tab=>{
-  const panel=deviationFields.querySelector('[data-declaration-panel="'+tab.dataset.declarationTab+'"]');
+  const panel=tab.closest("[data-declaration-panel]");
   return [...(panel?.querySelectorAll("[required]")||[])].some(field=>!String(field.value||"").trim()||(field.minLength>0&&String(field.value||"").trim().length<field.minLength));
  });
  // Chaque rubrique est un accordéon indépendant ; les commandes globales ouvrent ou ferment les quatre rubriques.
@@ -642,7 +642,7 @@ function declaration(host,root){
   if(data.orientation==="deviation"){
    tabStatus();
    const incomplete=firstIncompleteTab();
-   if(incomplete){setTab(incomplete.dataset.declarationTab);const panel=deviationFields.querySelector('[data-declaration-panel="'+incomplete.dataset.declarationTab+'"]');const field=[...(panel?.querySelectorAll("[required]")||[])].find(item=>!String(item.value||"").trim()||(item.minLength>0&&String(item.value||"").trim().length<item.minLength));field?.focus();$("#dv-form-error",host).textContent="Soumission impossible : complète les champs obligatoires de l’onglet « "+(incomplete.querySelector(".dv-tab-label")?.textContent||"") +" ». Tous les onglets sont vérifiés avant l’enregistrement.";return}
+   if(incomplete){setTab(incomplete.dataset.accordionToggle);const panel=incomplete.closest("[data-declaration-panel]");const field=[...(panel?.querySelectorAll("[required]")||[])].find(item=>!String(item.value||"").trim()||(item.minLength>0&&String(item.value||"").trim().length<item.minLength));field?.focus();$("#dv-form-error",host).textContent="Soumission impossible : complète les champs obligatoires de l’onglet « "+(incomplete.querySelector("b")?.textContent||"") +" ». Tous les onglets sont vérifiés avant l’enregistrement.";return}
    if(!deviationSources.includes(String(data.deviationSource||"")))errors.push("Sélectionne une source de déviation parmi les valeurs proposées.");
   }
   if(!context?.user)errors.push("Session CORE introuvable : reconnecte-toi avant de déclarer un événement.");
