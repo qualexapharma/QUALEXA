@@ -1,3 +1,6 @@
+## QUALEXA CORE — Profils & messagerie V1.4.1
+- Gestion des erreurs de session et de corps JSON malformé dans le handler HTTP ; refus explicite des destinataires non disponibles.
+
 ## QUALEXA CORE — Profils & messagerie V1.4.0
 - Ajout d'un handler HTTP indépendant du framework pour les routes profils, avatars, messagerie et notifications.
 - Vérification de session CORE sur chaque requête, contrôle CSRF sur les écritures, réponses sans cache et erreurs serveur non divulguées.
