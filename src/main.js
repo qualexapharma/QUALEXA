@@ -44,7 +44,7 @@ function renderModuleWorkspace() {
     ["devi", "DV / 02", "QUALEXA DEVI", "Gestion des déviations, des plans d’action et du suivi CAPA dans un espace unique.", "DV"],
     ["core-admin", "CORE", "Administration CORE", "Comptes utilisateurs, entreprises, structures et habilitations communes à toutes les solutions.", "CORE"],
     ["riski", "RK / 04", "QUALEXA RISKI", "Gestion des risques qualité.", "RK"],
-    ["qa-academy", "QA / 05", "QUALEXA QA Academy", "Formation et développement des compétences qualité.", "QA"],
+    ["qa-academy", "QA / 05", "QUALEXA QA ACADÉMIE", "Plateforme spécialisée dans la formation en assurance qualité et management de la qualité.", "QA"],
     ["clean", "CL / 06", "QUALEXA CLEAN", "Validation du nettoyage et suivi des projets.", "CL"],
     ["network", "NW / 07", "QUALEXA NETWORK", "Réseau professionnel international dédié à l’industrie pharmaceutique.", "NW"]
   ];
@@ -53,13 +53,13 @@ function renderModuleWorkspace() {
   grid.classList.add("qx-module-grid");
   for (const [id, code, name, description, icon] of modules) {
     const card = document.createElement("article");
-    card.className = "module-card" + (["elogbook", "devi", "core-admin", "network"].includes(id) ? " module-card-active" : " module-card-disabled");
+    card.className = "module-card" + (["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? " module-card-active" : " module-card-disabled");
     const codeEl = document.createElement("div"); codeEl.className = "module-card-code"; codeEl.textContent = code;
     const iconEl = document.createElement("div"); iconEl.className = "module-card-icon"; iconEl.textContent = icon;
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
-    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : id === "network" ? "Découvrir QUALEXA NETWORK →" : "Découvrir le module →";
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.4.2 · Recrutement" : "En cours de création";
+    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Ouvrir E-Logbook →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Ouvrir QUALEXA DEVI →" : id === "network" ? "Découvrir QUALEXA NETWORK →" : id === "qa-academy" ? "Ouvrir QUALEXA QA ACADÉMIE →" : "Découvrir le module →";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "NETWORK V2.4.2 · Recrutement" : id === "qa-academy" ? "QA ACADÉMIE V1.0.0 · Développement local" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -129,6 +129,62 @@ function renderModuleWorkspace() {
         back.type = "button";
         back.className = "secondary";
         back.textContent = "← Retour aux modules";
+        back.addEventListener("click", () => {
+          workspace.replaceChildren();
+          grid.classList.remove("hidden");
+        }, { once: true });
+        workspace.append(panel, back);
+      }
+      return;
+    }
+    if (id === "qa-academy") {
+      const user = window.QUALEXA_CORE_CONTEXT?.()?.user;
+      if (!window.QUALEXA_MODULE_ACCESS?.hasAccess(user, "qa-academy")) {
+        const message = document.createElement("p");
+        message.className = "local-mode-banner";
+        message.setAttribute("role", "alert");
+        message.textContent = "Accès refusé : l’administrateur doit attribuer l’habilitation QUALEXA QA ACADÉMIE à ton compte.";
+        detail.replaceChildren(message);
+        grid.classList.add("hidden");
+        detail.classList.remove("hidden");
+        return;
+      }
+      grid.classList.add("hidden");
+      detail.classList.add("hidden");
+      let workspace = hub.querySelector("#qaAcademyWorkspace");
+      if (!workspace) {
+        workspace = document.createElement("section");
+        workspace.id = "qaAcademyWorkspace";
+        hub.append(workspace);
+      }
+      workspace.replaceChildren();
+      workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+      try {
+        const styleId = "qualexa-qa-academy-style";
+        if (!document.getElementById(styleId)) {
+          const stylesheet = document.createElement("link");
+          stylesheet.id = styleId;
+          stylesheet.rel = "stylesheet";
+          stylesheet.href = "./src/solutions/qa-academy/qa-academy.css?v=1.0.0";
+          document.head.append(stylesheet);
+        }
+        const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=1.0.0");
+        mountQaAcademy(workspace, { user });
+        workspace.addEventListener("qa-academy:back", () => {
+          workspace.replaceChildren();
+          grid.classList.remove("hidden");
+        }, { once: true });
+      } catch (error) {
+        console.error("[QUALEXA QA ACADÉMIE] Échec du chargement du module.", error);
+        workspace.replaceChildren();
+        const panel = document.createElement("div");
+        panel.className = "local-mode-banner";
+        panel.setAttribute("role", "alert");
+        panel.textContent = "QUALEXA QA ACADÉMIE n’a pas pu être chargé. Les autres modules restent disponibles.";
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "secondary";
+        back.textContent = "← Retour aux solutions";
         back.addEventListener("click", () => {
           workspace.replaceChildren();
           grid.classList.remove("hidden");
