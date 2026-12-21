@@ -14,7 +14,7 @@ const clean=v=>String(v??"").trim();
 export function submitSectionApproval(dossier,sectionKey,{actor,rationale,at=new Date().toISOString()}={}){
  const section=DEVIATION_APPROVAL_SECTIONS.find(x=>x.key===sectionKey);
  if(!section)throw new Error("Rubrique d’approbation inconnue.");
- if(!clean(actor)||!clean(rationale))throw new Error("Auteur et justification de soumission obligatoires.");
+ if(!clean(actor))throw new Error("L’auteur de la soumission doit être identifié.");
  if(sectionKey==="risk"&&!dossier.riskValidated)throw new Error("La validation AQ de l’évaluation G × O × D doit d’abord être enregistrée.");
  if(sectionKey==="impact"&&!(dossier.impactAssessment?.approval||dossier.impactValidated))throw new Error("L’approbation AQ de l’évaluation d’impact doit d’abord être enregistrée.");
  if(sectionKey==="investigation"){
@@ -31,7 +31,7 @@ export function submitSectionApproval(dossier,sectionKey,{actor,rationale,at=new
  const d=structuredClone(dossier);d.approvals??={};d.approvalHistory??={};
  const prior=d.approvals[sectionKey];
  if(prior?.status==="En attente AQ")throw new Error("Cette rubrique est déjà en attente d’approbation AQ.");
- const record={sectionKey,label:section.label,status:"En attente AQ",submittedBy:clean(actor),submittedAt:at,rationale:clean(rationale),decision:null};
+ const record={sectionKey,label:section.label,status:"En attente AQ",submittedBy:clean(actor),submittedAt:at,rationale:clean(rationale)||"",decision:null};
  d.approvals[sectionKey]=record;(d.approvalHistory[sectionKey]??=[]).push(structuredClone(record));
  d.updatedAt=at;d.history??=[];d.history.push({at,action:"SECTION_SUBMITTED_FOR_AQ",actor:clean(actor),details:section.label});
  return d;
