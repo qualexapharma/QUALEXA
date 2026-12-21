@@ -48,3 +48,14 @@
 .qxn-context-panel{max-width:620px;display:grid;gap:12px;padding:18px;border:1px solid #dce8ef;border-radius:12px;background:#fff}
 .qxn-context-panel>b{font-size:13px;color:#1d4e70}
 @media(max-width:680px){.qxn-preferences-form{grid-template-columns:1fr}.qxn-context-switch{font-size:9px}}
+
+/* V2.3.0 — annuaire entreprises, activé uniquement avec un service persistant. */
+.qxn-directory-filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:9px;max-width:1100px;margin:18px 0 12px}
+.qxn-directory-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;max-width:1100px}
+.qxn-directory-card{padding:16px;border:1px solid #e1e8ef;border-radius:10px;background:#fff}
+.qxn-directory-card h3{margin:0 0 7px;color:#203c55;font-size:13px}
+.qxn-directory-card span{font-size:10px;color:#27817f}
+.qxn-directory-card p{font-size:11px;color:#687d90;line-height:1.55}
+.qxn-directory-filters input:disabled,.qxn-directory-filters button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:760px){.qxn-directory-filters{grid-template-columns:1fr 1fr}.qxn-directory-filters button{min-height:38px}.qxn-directory-results{grid-template-columns:1fr}}
+@media(max-width:460px){.qxn-directory-filters{grid-template-columns:1fr}}
