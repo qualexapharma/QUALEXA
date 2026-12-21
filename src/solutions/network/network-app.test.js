@@ -9,7 +9,7 @@ import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.3.0", () => {
-  assert.equal(NETWORK_VERSION, "2.3.3");
+  assert.equal(NETWORK_VERSION, "2.3.4");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
@@ -163,4 +163,14 @@ test("NETWORK suppliers directory delegates filters and profile reads", async ()
   assert.deepEqual(await directory.getById("supplier-1"), { id: "supplier-1", name: "Fournisseur Exemple" });
   assert.deepEqual(calls[0].filters, { category: "raw-materials", country: "DZ" });
   assert.deepEqual(calls[1], { id: "supplier-1" });
+});
+
+test("NETWORK laboratories directory delegates filters and profile reads", async () => {
+  const calls = [];
+  const directory = createNetworkDirectoryAdapter({ list: payload => { calls.push(payload); return { items: [{ id: "lab-1" }] }; }, getById: payload => { calls.push(payload); return { id: payload.id, name: "Laboratoire Exemple" }; } }, "laboratories");
+  const result = await directory.list({ category: "microbiology", country: "DZ" }, { page: 1, pageSize: 20 });
+  assert.equal(result.items[0].id, "lab-1");
+  assert.deepEqual(await directory.getById("lab-1"), { id: "lab-1", name: "Laboratoire Exemple" });
+  assert.deepEqual(calls[0].filters, { category: "microbiology", country: "DZ" });
+  assert.deepEqual(calls[1], { id: "lab-1" });
 });
