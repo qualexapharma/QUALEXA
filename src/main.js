@@ -154,6 +154,21 @@ export async function startQualexa() {
     // accessible depuis le portail même si un composant legacy échoue ensuite.
     renderModuleWorkspace();
     await loadLegacyRuntime();
+    // Contrôle d'accès E-Logbook à chaque ouverture depuis le portail.
+    const legacyEnterElogbook = window.enterElogbook;
+    if (typeof legacyEnterElogbook === "function" && !legacyEnterElogbook.__moduleAccessGuard) {
+      const guardedEnter = (...args) => {
+        const user = window.QUALEXA_CORE_CONTEXT?.()?.user;
+        if (!hasModuleAccess(user, "elogbook")) {
+          const target = document.querySelector("#toast");
+          if (target) { target.textContent = "Accès refusé : habilitation E-Logbook absente."; target.classList.add("show"); }
+          return false;
+        }
+        return legacyEnterElogbook(...args);
+      };
+      guardedEnter.__moduleAccessGuard = true;
+      window.enterElogbook = guardedEnter;
+    }
     // Le second appel est sans effet grâce au garde modulePagesReady.
     renderModuleWorkspace();
     document.documentElement.dataset.qualexaRuntime = "ready";
