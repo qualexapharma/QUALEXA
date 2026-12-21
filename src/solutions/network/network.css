@@ -82,3 +82,12 @@
 
 /* V2.3.4 — note de portée des accréditations laboratoire. */
 .qxn-lab-disclaimer{margin-top:16px;padding:12px 14px;border-left:3px solid #8ba5b9;background:#f5f8fa;color:#52697b;font-size:11px;line-height:1.6}
+
+
+/* V2.4.0 — marketplace et missions : formulaires accessibles et cartes responsives. */
+.qxn-mission-actions{display:flex;justify-content:flex-end;max-width:1100px;margin:12px 0}
+.qxn-mission-form{display:grid;gap:12px;max-width:760px;margin-top:14px}
+.qxn-mission-form h3{margin:8px 0;color:#203c55;font-size:14px}
+.qxn-mission-form textarea{min-height:110px;resize:vertical}
+.qxn-mission-form input:focus,.qxn-mission-form textarea:focus,.qxn-directory-filters input:focus{outline:2px solid #438b9d;outline-offset:2px}
+@media(max-width:680px){.qxn-mission-actions{justify-content:stretch}.qxn-mission-actions button{width:100%}}
