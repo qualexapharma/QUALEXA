@@ -668,3 +668,14 @@ body.qx-overview-open{overflow:hidden}
 .qx-app-switcher-copy{display:grid;gap:2px;min-width:0}.qx-app-switcher-copy b{font-size:11px}.qx-app-switcher-copy small{font-size:10px;line-height:1.25}
 @media(hover:hover) and (pointer:fine){.qx-app-switcher:hover .qx-app-switcher-menu,.qx-app-switcher:focus-within .qx-app-switcher-menu{display:grid}.qx-app-switcher:hover .qx-app-switcher-trigger{background:#eaf2f8;border-color:#8ba9c1}}
 @media(max-width:760px){.qx-app-switcher-menu{grid-template-columns:1fr;max-height:65vh;overflow:auto}.qx-app-switcher-label{font-size:10px}}
+
+
+/* QUALEXA CORE V2.3.1 — les raccourcis Q-APP restent en grille, y compris sur mobile. */
+.qx-app-switcher-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.qx-app-switcher-item{min-width:0;flex-direction:row;align-items:center;white-space:normal}
+.qx-app-switcher-copy{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .qx-app-switcher-menu{grid-template-columns:repeat(2,minmax(0,1fr));width:min(330px,calc(100vw - 24px));max-height:65vh;overflow-y:auto}
+  .qx-app-switcher-item{gap:7px;padding:8px}
+  .qx-app-mini-icon{flex-basis:30px;width:30px;height:30px}
+}
