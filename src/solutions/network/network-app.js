@@ -9,9 +9,9 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.4.3";
+export const NETWORK_VERSION = "2.4.4";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -44,10 +44,7 @@ const PAGE_DETAILS = Object.freeze({
   laboratories: ["Laboratoires", "Capacités analytiques, prestations spécialisées et demandes d'analyses."],
   marketplace: ["Marketplace", "Espace de découverte des prestations, offres et demandes professionnelles."],
   missions: ["Missions", "Publication, recherche, candidature et suivi des missions professionnelles."],
-  consultations: ["Consultations experts", "Demandes de consultation et échanges avec les experts du réseau."],
-  quotes: ["Demandes de devis", "Demandes de prix et réponses commerciales des fournisseurs."],
   jobs: ["Recrutement", "Offres d'emploi pharmaceutiques et suivi des candidatures."],
-  training: ["Formation", "Catalogue des formations, organismes, formateurs et inscriptions."],
   groups: ["Groupes & communautés", "Communautés professionnelles, discussions et partage de ressources."],
   events: ["Événements", "Congrès, séminaires, webinaires, salons et inscriptions."],
   knowledge: ["Knowledge Hub", "Ressources professionnelles, guides et publications autorisées."],
@@ -104,12 +101,6 @@ export function mountNetwork(container) {
   // Les missions sont gérées par une API persistante avec autorisation serveur CORE.
   const missionService = window.QUALEXA_NETWORK_SERVICES?.missions ?? null;
   const missions = createNetworkMissionAdapter(missionService);
-
-  // Consultations et devis : services distincts, contrôlés côté serveur.
-  const consultationService = window.QUALEXA_NETWORK_SERVICES?.consultations ?? null;
-  const consultations = createNetworkRequestAdapter(consultationService, "consultations");
-  const quoteService = window.QUALEXA_NETWORK_SERVICES?.quotes ?? null;
-  const quotes = createNetworkRequestAdapter(quoteService, "quotes");
 
   // Recrutement : les offres et candidatures sont persistées par le service métier.
   // L'organisation et l'identité du candidat sont toujours déterminées côté serveur via CORE.
@@ -982,146 +973,6 @@ export function mountNetwork(container) {
   }
 
 
-  /**
-   * Espace des demandes professionnelles : le serveur décide des droits de création,
-   * de consultation et de réponse selon l'identité CORE et l'organisation active.
-   */
-  async function renderProfessionalRequests(kind) {
-    const isQuote = kind === "quotes";
-    const service = isQuote ? quoteService : consultationService;
-    const adapter = isQuote ? quotes : consultations;
-    const noun = isQuote ? "devis" : "consultation";
-    const heading = element("div", "qxn-section-intro");
-    heading.append(
-      element("span", "qxn-eyebrow", "QUALEXA NETWORK · MARKETPLACE · V2.4.1"),
-      element("h2", "", isQuote ? "Demandes de devis fournisseurs" : "Consultations d'experts"),
-      element("p", "", isQuote
-        ? "Décrire un besoin d'achat et suivre les réponses commerciales des fournisseurs."
-        : "Décrire un besoin professionnel et solliciter un expert du réseau.")
-    );
-    const form = element("form", "qxn-mission-form");
-    const titleLabel = element("label", "qxn-preference-field", "Objet de la demande");
-    const title = element("input", "qxn-preference-control"); title.required = true; title.maxLength = 180; titleLabel.append(title);
-    const targetLabel = element("label", "qxn-preference-field", isQuote ? "Fournisseur ciblé (identifiant facultatif)" : "Expert ciblé (identifiant facultatif)");
-    const target = element("input", "qxn-preference-control"); target.maxLength = 160; targetLabel.append(target);
-    const descriptionLabel = element("label", "qxn-preference-field", isQuote ? "Produits, quantités, spécifications et conditions attendues" : "Contexte, besoin, périmètre et livrables attendus");
-    const description = element("textarea", "qxn-preference-control"); description.required = true; description.rows = 5; descriptionLabel.append(description);
-    const dueLabel = element("label", "qxn-preference-field", "Date souhaitée de réponse (facultatif)");
-    const due = element("input", "qxn-preference-control"); due.type = "date"; dueLabel.append(due);
-    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
-    const submit = element("button", "qxn-search-submit", isQuote ? "Envoyer la demande de devis" : "Envoyer la demande de consultation"); submit.type = "submit";
-    form.append(titleLabel, targetLabel, descriptionLabel, dueLabel, submit);
-    const listHeading = element("h3", "qxn-request-list-title", isQuote ? "Demandes de devis récentes" : "Demandes de consultation récentes");
-    const results = element("div", "qxn-directory-results"); results.setAttribute("aria-live", "polite");
-    if (!service) {
-      status.textContent = "Le service " + noun + " n'est pas raccordé. Le formulaire et le suivi sont désactivés ; aucune demande n'est enregistrée localement.";
-      for (const control of [title, target, description, due, submit]) control.disabled = true;
-    } else status.textContent = "Service disponible : les demandes sont transmises au serveur avec contrôle d'accès.";
-    form.addEventListener("submit", async event => {
-      event.preventDefault(); if (!service) return;
-      submit.disabled = true; status.textContent = "Transmission de la demande…";
-      try {
-        const payload = {
-          title: title.value.trim(),
-          description: description.value.trim(),
-          targetId: target.value.trim() || null,
-          requestedResponseDate: due.value || null,
-          requestType: isQuote ? "supplier_quote" : "expert_consultation"
-        };
-        const created = await adapter.create(payload);
-        status.textContent = "Le service a confirmé la création de la demande.";
-        form.reset();
-        if (created?.id) await renderProfessionalRequestDetail(kind, created.id);
-        else await loadRequestList();
-      } catch (error) {
-        status.textContent = "La demande n'a pas été confirmée. Vérifie les champs, les autorisations et le service.";
-        console.error("[NETWORK] Création de demande impossible.", error);
-      } finally { submit.disabled = false; }
-    });
-    async function loadRequestList() {
-      if (!service) return;
-      results.replaceChildren(); status.textContent = "Chargement des demandes…";
-      try {
-        const response = await adapter.list({}, { page: 1, pageSize: 20 });
-        const items = Array.isArray(response?.items) ? response.items : [];
-        status.textContent = items.length + " demande(s) retournée(s).";
-        for (const item of items) {
-          const card = element("article", "qxn-directory-card");
-          card.append(
-            element("h3", "", item.title || "Demande sans objet"),
-            element("span", "", [item.status, item.createdAt].filter(Boolean).join(" · ") || "Statut non renseigné"),
-            element("p", "", item.summary || item.description || "")
-          );
-          if (item.id) {
-            const open = element("button", "qxn-company-open", "Consulter le suivi →"); open.type = "button";
-            open.dataset.requestKind = kind; open.dataset.requestId = item.id; card.append(open);
-          }
-          results.append(card);
-        }
-      } catch (error) {
-        status.textContent = "Impossible de charger les demandes. Vérifie le service et les autorisations.";
-        console.error("[NETWORK] Liste des demandes impossible.", error);
-      }
-    }
-    content.replaceChildren(heading, form, status, listHeading, results);
-    if (service) await loadRequestList();
-  }
-
-  /** Détail et réponse d'une demande ; aucune transition de statut n'est simulée côté client. */
-  async function renderProfessionalRequestDetail(kind, requestId) {
-    const isQuote = kind === "quotes";
-    const service = isQuote ? quoteService : consultationService;
-    const adapter = isQuote ? quotes : consultations;
-    const panel = element("section", "qxn-company-profile");
-    const back = element("button", "qxn-company-back", "← Retour aux demandes"); back.type = "button";
-    back.addEventListener("click", () => navigate(kind));
-    const status = element("p", "qxn-search-status", "Chargement de la demande…");
-    panel.append(back, status); content.replaceChildren(panel);
-    try {
-      const item = await adapter.getById(requestId);
-      if (!item || typeof item !== "object") { status.textContent = "Aucune demande retournée par le service."; return; }
-      const details = element("div", "qxn-company-profile-grid");
-      for (const [label, value] of [
-        ["Objet", item.title], ["Description", item.description || item.summary],
-        ["Statut", item.status], ["Référence", item.reference || item.id],
-        [isQuote ? "Fournisseur" : "Expert", item.targetName || item.providerName],
-        ["Date de réponse souhaitée", item.requestedResponseDate]
-      ]) {
-        const card = element("article", "qxn-company-detail-card");
-        card.append(element("h3", "", label), element("p", "", value || "Information non renseignée.")); details.append(card);
-      }
-      const responseForm = element("form", "qxn-mission-form");
-      responseForm.append(element("h3", "", isQuote ? "Réponse fournisseur" : "Réponse de consultation"));
-      const responseLabel = element("label", "qxn-preference-field", isQuote ? "Proposition, prix, délai et conditions" : "Réponse, disponibilité et proposition");
-      const responseText = element("textarea", "qxn-preference-control"); responseText.required = true; responseText.rows = 5; responseLabel.append(responseText);
-      const amountLabel = element("label", "qxn-preference-field", "Montant / devise (facultatif)");
-      const amount = element("input", "qxn-preference-control"); amount.maxLength = 80; amountLabel.append(amount);
-      const submit = element("button", "qxn-search-submit", "Transmettre la réponse"); submit.type = "submit";
-      const responseStatus = element("p", "qxn-search-status"); responseStatus.setAttribute("role", "status");
-      const canRespond = Boolean(service && typeof service.respond === "function");
-      submit.disabled = !canRespond;
-      if (!canRespond) responseStatus.textContent = "La réponse est indisponible : service de réponse non raccordé.";
-      responseForm.append(responseLabel, amountLabel, submit, responseStatus);
-      responseForm.addEventListener("submit", async event => {
-        event.preventDefault(); if (!canRespond) return;
-        submit.disabled = true; responseStatus.textContent = "Transmission de la réponse…";
-        try {
-          await adapter.respond(requestId, { message: responseText.value.trim(), amount: amount.value.trim() || null });
-          responseStatus.textContent = "Le service a confirmé la transmission de la réponse.";
-        } catch (error) {
-          responseStatus.textContent = "La réponse n'a pas été confirmée. Vérifie les autorisations et réessaie.";
-          console.error("[NETWORK] Réponse à la demande impossible.", error);
-        } finally { submit.disabled = false; }
-      });
-      panel.replaceChildren(back, element("h2", "", item.title || "Demande professionnelle"), details, responseForm);
-      content.replaceChildren(panel);
-    } catch (error) {
-      status.textContent = "Impossible de charger cette demande. Vérifie les autorisations et le service.";
-      console.error("[NETWORK] Détail de demande impossible.", error);
-    }
-  }
-
-
   /** Annuaire des offres d'emploi : aucune offre n'est fabriquée côté navigateur. */
   async function renderJobsDirectory() {
     const heading = element("div", "qxn-section-intro");
@@ -1287,7 +1138,6 @@ export function mountNetwork(container) {
     renderNavigation();
     if (page === "companies") renderCompaniesDirectory();
     else if (page === "missions" || page === "marketplace") renderMissionsDirectory();
-    else if (page === "consultations" || page === "quotes") renderProfessionalRequests(page);
     else if (page === "jobs") renderJobsDirectory();
     else if (page === "experts") renderExpertsDirectory();
     else if (page === "suppliers") renderSuppliersDirectory();
@@ -1320,8 +1170,6 @@ export function mountNetwork(container) {
       renderSupplierProfile(supplierButton.dataset.supplierId);
       return;
     }
-    const requestButton = event.target.closest("[data-request-id]");
-    if (requestButton) { renderProfessionalRequestDetail(requestButton.dataset.requestKind, requestButton.dataset.requestId); return; }
     const jobButton = event.target.closest("[data-job-id]");
     if (jobButton) { renderJobProfile(jobButton.dataset.jobId); return; }
     const missionButton = event.target.closest("[data-mission-id]");
