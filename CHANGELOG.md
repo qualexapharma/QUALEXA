@@ -281,3 +281,12 @@
 - Tous les boutons « Découvrir QUALEXA … » ouvrent désormais une fenêtre flottante commune, sur le modèle de la présentation E-Logbook.
 - La fenêtre affiche le résumé et les principales fonctionnalités de chaque solution, avec un statut explicite pour les modules en préparation.
 - Fermeture par bouton, clic sur l'arrière-plan ou touche Échap ; styles adaptés aux petits écrans.
+
+
+## QUALEXA NETWORK V2.6.0 — profil professionnel et messagerie CORE
+- Profil utilisateur : avatar (PNG/JPEG/WEBP, 2 Mo maximum), prénom, nom, téléphone et lien LinkedIn.
+- E-mail du compte et entreprise affichés en lecture seule car gérés par CORE.
+- Messagerie : boîte de réception, messages envoyés, marquage comme lu et formulaire de nouveau message.
+- Les services de profil et de messagerie doivent être fournis par CORE via `window.QUALEXA_CORE_SERVICES`.
+- Aucun stockage local ni faux envoi : les écritures restent désactivées tant que les API CORE authentifiées ne sont pas raccordées.
+- Le serveur doit dériver l'expéditeur de la session, résoudre les destinataires QUALEXA et garantir la confidentialité entre participants.
