@@ -1,7 +1,7 @@
-import { ACADEMOE_CURRICULUM } from "./academoe-curriculum.js";
+import { ACADEMIE_CURRICULUM } from "./academoe-curriculum.js";
 
 /**
- * QUALEXA ACADEMOE — plateforme d'apprentissage en assurance qualité
+ * QUALEXA ACADEMIE — plateforme d'apprentissage en assurance qualité
  * et management de la qualité.
  * Version du module : 1.6.0
  *
@@ -9,14 +9,14 @@ import { ACADEMOE_CURRICULUM } from "./academoe-curriculum.js";
  * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
  * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
  */
-export const ACADEMOE_VERSION = "1.6.0";
+export const ACADEMIE_VERSION = "1.6.0";
 
 const CATALOG_KEY = "qualexa.academoe.catalog.local.v1";
 const PROGRESS_PREFIX = "qualexa.academoe.progress.local.v1:";
 const CASE_KEY = "qualexa.academoe.case.local.v1";
 const ASSIGNMENTS_KEY = "qualexa.academoe.assignments.local.v1";
 
-const STARTER_COURSES = ACADEMOE_CURRICULUM;
+const STARTER_COURSES = ACADEMIE_CURRICULUM;
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const text = value => String(value ?? "").trim();
@@ -32,10 +32,10 @@ export function validateAcademyCourse(course) {
 /** Store local injectable pour les tests et le mode de développement mono-navigateur. */
 export function createAcademyStore({ storage, userId }) {
   if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
-    throw new TypeError("ACADEMOE_LOCAL_STORAGE_REQUIRED");
+    throw new TypeError("ACADEMIE_LOCAL_STORAGE_REQUIRED");
   }
   const learnerId = safeId(userId);
-  if (!learnerId) throw new TypeError("ACADEMOE_USER_REQUIRED");
+  if (!learnerId) throw new TypeError("ACADEMIE_USER_REQUIRED");
   const progressKey = PROGRESS_PREFIX + learnerId;
 
   function readJSON(key, fallback) {
@@ -75,7 +75,7 @@ export function createAcademyStore({ storage, userId }) {
       return course ? clone(course) : null;
     },
     saveCourse(input) {
-      if (!validateAcademyCourse(input)) throw new TypeError("ACADEMOE_COURSE_INVALID");
+      if (!validateAcademyCourse(input)) throw new TypeError("ACADEMIE_COURSE_INVALID");
       const catalog = getCatalog();
       const course = {
         id: safeId(input.id) || "course-" + Date.now().toString(36),
@@ -99,12 +99,12 @@ export function createAcademyStore({ storage, userId }) {
     addLesson(courseId, lesson) {
       const resourceUrl = text(lesson?.resourceUrl);
       const resourceTitle = text(lesson?.resourceTitle);
-      if (!text(lesson?.title) || !text(lesson?.content)) throw new TypeError("ACADEMOE_LESSON_INVALID");
-      if (resourceUrl && (!resourceTitle || !/^https:\/\//i.test(resourceUrl))) throw new TypeError("ACADEMOE_RESOURCE_INVALID");
-      if (!resourceUrl && resourceTitle) throw new TypeError("ACADEMOE_RESOURCE_INVALID");
+      if (!text(lesson?.title) || !text(lesson?.content)) throw new TypeError("ACADEMIE_LESSON_INVALID");
+      if (resourceUrl && (!resourceTitle || !/^https:\/\//i.test(resourceUrl))) throw new TypeError("ACADEMIE_RESOURCE_INVALID");
+      if (!resourceUrl && resourceTitle) throw new TypeError("ACADEMIE_RESOURCE_INVALID");
       const catalog = getCatalog();
       const course = catalog.find(item => item.id === courseId);
-      if (!course) throw new Error("ACADEMOE_COURSE_NOT_FOUND");
+      if (!course) throw new Error("ACADEMIE_COURSE_NOT_FOUND");
       course.lessons = Array.isArray(course.lessons) ? course.lessons : [];
       course.lessons.push({
         id: "lesson-" + Date.now().toString(36) + "-" + course.lessons.length,
@@ -123,11 +123,11 @@ export function createAcademyStore({ storage, userId }) {
       const answer = Number(question?.answer);
       if (!text(question?.question) || choices.length < 2 || choices.some(choice => !choice) ||
           !Number.isInteger(answer) || answer < 0 || answer >= choices.length) {
-        throw new TypeError("ACADEMOE_QUIZ_QUESTION_INVALID");
+        throw new TypeError("ACADEMIE_QUIZ_QUESTION_INVALID");
       }
       const catalog = getCatalog();
       const course = catalog.find(item => item.id === courseId);
-      if (!course) throw new Error("ACADEMOE_COURSE_NOT_FOUND");
+      if (!course) throw new Error("ACADEMIE_COURSE_NOT_FOUND");
       course.quiz = Array.isArray(course.quiz) ? course.quiz : [];
       course.quiz.push({ question: text(question.question), choices, answer });
       writeJSON(CATALOG_KEY, catalog);
@@ -135,12 +135,12 @@ export function createAcademyStore({ storage, userId }) {
     },
     /** Contrôle explicitement le cycle brouillon/publié dans l'administration locale. */
     setCourseStatus(courseId, status) {
-      if (!["draft", "published"].includes(status)) throw new TypeError("ACADEMOE_COURSE_STATUS_INVALID");
+      if (!["draft", "published"].includes(status)) throw new TypeError("ACADEMIE_COURSE_STATUS_INVALID");
       const catalog = getCatalog();
       const course = catalog.find(item => item.id === courseId);
-      if (!course) throw new Error("ACADEMOE_COURSE_NOT_FOUND");
+      if (!course) throw new Error("ACADEMIE_COURSE_NOT_FOUND");
       if (status === "published" && (!course.lessons?.length || !course.quiz?.length)) {
-        throw new Error("ACADEMOE_COURSE_CONTENT_INCOMPLETE");
+        throw new Error("ACADEMIE_COURSE_CONTENT_INCOMPLETE");
       }
       course.status = status;
       writeJSON(CATALOG_KEY, catalog);
@@ -148,7 +148,7 @@ export function createAcademyStore({ storage, userId }) {
     },
     markLessonComplete(courseId, lessonId) {
       const course = getCatalog().find(item => item.id === courseId);
-      if (!course || !course.lessons?.some(lesson => lesson.id === lessonId)) throw new Error("ACADEMOE_LESSON_NOT_FOUND");
+      if (!course || !course.lessons?.some(lesson => lesson.id === lessonId)) throw new Error("ACADEMIE_LESSON_NOT_FOUND");
       const progress = getProgress();
       progress[courseId] = progress[courseId] || { completedLessons: [], quizResults: [] };
       if (!progress[courseId].completedLessons.includes(lessonId)) progress[courseId].completedLessons.push(lessonId);
@@ -157,10 +157,10 @@ export function createAcademyStore({ storage, userId }) {
     },
     submitQuiz(courseId, answers) {
       const course = getCatalog().find(item => item.id === courseId);
-      if (!course || !Array.isArray(course.quiz) || !course.quiz.length) throw new Error("ACADEMOE_QUIZ_UNAVAILABLE");
+      if (!course || !Array.isArray(course.quiz) || !course.quiz.length) throw new Error("ACADEMIE_QUIZ_UNAVAILABLE");
       if (!Array.isArray(answers) || answers.length !== course.quiz.length ||
           answers.some((answer, index) => !Number.isInteger(Number(answer)) || Number(answer) < 0 || Number(answer) >= course.quiz[index].choices.length)) {
-        throw new TypeError("ACADEMOE_QUIZ_ANSWERS_INVALID");
+        throw new TypeError("ACADEMIE_QUIZ_ANSWERS_INVALID");
       }
       const score = course.quiz.reduce((total, question, index) => total + (Number(answers[index]) === question.answer ? 1 : 0), 0);
       const percentage = Math.round(score / course.quiz.length * 100);
@@ -205,7 +205,7 @@ export function createAcademyStore({ storage, userId }) {
       const learner = safeId(targetUserId);
       const actor = safeId(assignedBy);
       const course = getCatalog().find(item => item.id === courseId && item.status === "published");
-      if (!learner || !actor || !course) throw new TypeError("ACADEMOE_ASSIGNMENT_INVALID");
+      if (!learner || !actor || !course) throw new TypeError("ACADEMIE_ASSIGNMENT_INVALID");
       const assignments = readJSON(ASSIGNMENTS_KEY, []);
       const list = Array.isArray(assignments) ? assignments : [];
       const existing = list.find(item => item.courseId === courseId && item.learnerId === learner && item.status === "active");
@@ -284,8 +284,8 @@ function renderCourseExtras(course) {
 
 /** Monte l'espace pédagogique et vérifie le contexte d'identité fourni par le portail. */
 export function mountQaAcademy(container, { user, storage = globalThis.localStorage } = {}) {
-  if (!container || typeof container.replaceChildren !== "function") throw new TypeError("ACADEMOE_CONTAINER_REQUIRED");
-  if (!user?.id) throw new Error("ACADEMOE_AUTHENTICATED_USER_REQUIRED");
+  if (!container || typeof container.replaceChildren !== "function") throw new TypeError("ACADEMIE_CONTAINER_REQUIRED");
+  if (!user?.id) throw new Error("ACADEMIE_AUTHENTICATED_USER_REQUIRED");
   const store = createAcademyStore({ storage, userId: user.id });
   const admin = isAcademyAdmin(user);
   let activeView = "dashboard";
@@ -295,8 +295,8 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   shell.className = "qxa-shell";
   shell.innerHTML = `
     <aside class="qxa-sidebar">
-      <div class="qxa-brand"><span class="qxa-mark">QA</span><span><b>QUALEXA</b><small>ACADEMOE · QUALITY LEARNING</small></span></div>
-      <div class="qxa-version">QUALEXA ACADEMOE <b>V${ACADEMOE_VERSION}</b></div>
+      <div class="qxa-brand"><span class="qxa-mark">QA</span><span><b>QUALEXA</b><small>ACADEMIE · QUALITY LEARNING</small></span></div>
+      <div class="qxa-version">QUALEXA ACADEMIE <b>V${ACADEMIE_VERSION}</b></div>
       <nav class="qxa-nav" aria-label="Navigation Académie">
         <button type="button" data-view="dashboard">Vue d'ensemble</button>
         <button type="button" data-view="courses">Parcours pédagogiques</button>
@@ -309,7 +309,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     <main class="qxa-main">
       <header class="qxa-topbar"><div><span class="qxa-eyebrow">FORMATION EN ASSURANCE QUALITÉ ET MANAGEMENT QUALITÉ</span><h1 class="qxa-title">Espace d'apprentissage</h1></div><span class="qxa-user-chip">${admin ? "Équipe pédagogique" : "Apprenant"}</span></header>
       <section class="qxa-content" aria-live="polite"></section>
-      <footer class="qxa-footer">QUALEXA ACADEMOE · V${ACADEMOE_VERSION} · Mode développement local</footer>
+      <footer class="qxa-footer">QUALEXA ACADEMIE · V${ACADEMIE_VERSION} · Mode développement local</footer>
     </main>`;
   container.replaceChildren(shell);
   const content = shell.querySelector(".qxa-content");
@@ -374,7 +374,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   }
   function navigate(view) {
     activeView = view;
-    title.textContent = ({ dashboard: "Espace d'apprentissage", courses: "Parcours pédagogiques", cases: "Ateliers pratiques", admin: "Administration pédagogique", lesson: "Contenu pédagogique" })[view] || "QUALEXA ACADEMOE";
+    title.textContent = ({ dashboard: "Espace d'apprentissage", courses: "Parcours pédagogiques", cases: "Ateliers pratiques", admin: "Administration pédagogique", lesson: "Contenu pédagogique" })[view] || "QUALEXA ACADEMIE";
     shell.querySelectorAll("[data-view]").forEach(button => button.classList.toggle("active", button.dataset.view === view));
     if (view === "dashboard") renderDashboard();
     else if (view === "courses") renderCourses();
@@ -402,7 +402,7 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
     const statusButton = event.target.closest("[data-course-status]");
     if (statusButton && admin) {
       try { store.setCourseStatus(statusButton.dataset.courseStatus, statusButton.dataset.status); renderAdmin(); }
-      catch (error) { window.alert(error.message === "ACADEMOE_COURSE_CONTENT_INCOMPLETE" ? "Ajoute au moins une leçon et une question de quiz avant publication." : "Changement de statut impossible."); }
+      catch (error) { window.alert(error.message === "ACADEMIE_COURSE_CONTENT_INCOMPLETE" ? "Ajoute au moins une leçon et une question de quiz avant publication." : "Changement de statut impossible."); }
     }
   });
   content.addEventListener("submit", event => {
@@ -446,5 +446,5 @@ export function mountQaAcademy(container, { user, storage = globalThis.localStor
   });
   shell.querySelector(".qxa-back").addEventListener("click", () => container.dispatchEvent(new CustomEvent("academoe:back", { bubbles: true })));
   navigate("dashboard");
-  return Object.freeze({ version: ACADEMOE_VERSION, navigate, store });
+  return Object.freeze({ version: ACADEMIE_VERSION, navigate, store });
 }
