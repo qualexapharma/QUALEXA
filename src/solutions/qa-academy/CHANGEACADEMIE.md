@@ -1,3 +1,8 @@
+## V1.23.1 — fiabilisation du lecteur et des échanges
+- Suppression de la dépendance à `CSS.escape` pour retrouver le bouton d'échange d'une leçon ; la sélection compare directement les identifiants présents dans le DOM.
+- Correction du test de version du module, qui attendait encore V1.20.0 alors que l'application était en V1.23.0.
+- Aucun changement au modèle de stockage : les échanges restent locaux au navigateur en attendant les API CORE.
+
 ## V1.23.0 — confort de lecture
 - Augmentation nette de la taille des textes des leçons, titres, contenus, quiz et ressources.
 - Interlignage renforcé (jusqu'à 1.9 pour le corps des leçons), marges et espacements augmentés entre chapitres et leçons.
