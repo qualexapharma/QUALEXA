@@ -61,7 +61,7 @@ Le premier extrait du domaine Équipements utilisait un nom de rôle (`qa_modera
 
 1. Core : identité locale, utilisateurs, habilitations, sociétés, structures, audit, signatures,
    notifications et documents.
-2. E-Logbook : équipements, opérations/workflow, registres complémentaires, imports/exports,
+2. Q-Logbook : équipements, opérations/workflow, registres complémentaires, imports/exports,
    archives/restauration, pages et composants.
 3. Infrastructure : stockage local versionné, sauvegarde/restauration, journalisation et contrats.
 4. Portail : navigation, tableau de bord, catalogue des six solutions et paramètres.
@@ -76,7 +76,7 @@ Le premier workflow `QUALEXA automated tests` a été exécuté par GitHub Actio
 ## État de sécurité
 
 - Les fichiers historiques ne sont ni supprimés ni débranchés.
-- `index.html` utilise `src/main.js` comme point d’entrée ; celui-ci charge encore les scripts historiques E-Logbook comme runtime de compatibilité.
+- `index.html` utilise `src/main.js` comme point d’entrée ; celui-ci charge encore les scripts historiques Q-Logbook comme runtime de compatibilité.
 - Aucun accès Neon/Vercel et aucun déploiement.
 - L'application locale historique ne constitue pas à elle seule un système GMP validé.
 
@@ -116,18 +116,18 @@ Les tests restent unitaires Node. Les tests navigateur/E2E, la revue de sécurit
 
 ## Clarification du périmètre — portail QUALEXA
 
-L'objectif de la phase actuelle n'est pas de réécrire intégralement E-Logbook. Il est de disposer d'une plateforme QUALEXA cohérente dont le portail principal donne accès aux solutions métier indépendantes.
+L'objectif de la phase actuelle n'est pas de réécrire intégralement Q-Logbook. Il est de disposer d'une plateforme QUALEXA cohérente dont le portail principal donne accès aux solutions métier indépendantes.
 
 - Le portail public présente QUALEXA, ses activités et son catalogue de solutions.
-- Après authentification locale, l'espace QUALEXA présente les six solutions : E-Logbook, DEVI, CAPA, RISKI, QA Academy et CLEAN.
-- E-Logbook est la solution actuellement disponible ; les autres solutions restent affichées comme projets/en préparation et ne doivent pas être présentées comme opérationnelles.
-- Le runtime E-Logbook historique est conservé comme moteur de compatibilité. Sa refactorisation interne exhaustive n'est pas une condition préalable à la mise en place du portail.
+- Après authentification locale, l'espace QUALEXA présente les six solutions : Q-Logbook, DEVI, CAPA, RISKI, QA Academy et CLEAN.
+- Q-Logbook est la solution actuellement disponible ; les autres solutions restent affichées comme projets/en préparation et ne doivent pas être présentées comme opérationnelles.
+- Le runtime Q-Logbook historique est conservé comme moteur de compatibilité. Sa refactorisation interne exhaustive n'est pas une condition préalable à la mise en place du portail.
 - Les comptes, mots de passe et habilitations restent administrés en interne par QUALEXA.
 - Cette phase reste locale : aucun changement Neon, Vercel ou déploiement volontaire.
 
 ### Ajustements du catalogue — 20 décembre 2026
 
-- Ajout de QUALEXA CLEAN au catalogue public, en complément des cinq solutions déjà présentées.
+- Ajout de QUALEXA Q-CLEAN au catalogue public, en complément des cinq solutions déjà présentées.
 - Ajout de la description CLEAN en français et en anglais.
 - Correction de l'affichage de la version de référence dans l'écran de connexion : 9.3.
-- Ces ajustements ne modifient pas le moteur métier E-Logbook.
+- Ces ajustements ne modifient pas le moteur métier Q-Logbook.
