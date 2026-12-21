@@ -1,3 +1,10 @@
+## QUALEXA CORE — Profils & messagerie V1.0.0
+- Ajout d'une couche métier CORE commune pour les profils, avatars, messagerie privée et notifications.
+- Identité expéditeur/propriétaire toujours dérivée du contexte CORE ; champs de profil en liste blanche.
+- Validation des coordonnées, liens LinkedIn, formats et tailles d'avatars, contenu et pagination.
+- Contrat repository sans stockage navigateur ; envoi du message et création de notification à réaliser atomiquement par l'adaptateur serveur.
+- Sécurité serveur, contrôle d'accès, stockage privé des avatars et persistance restent obligatoires avant activation réelle.
+
 ## QUALEXA PORTAIL V1.48.0 — accès direct et grille modernisée
 - Accès direct à QUALEXA ACADEMIE et QUALEXA NETWORK depuis leurs cartes dans la grille de l'espace connecté, avec contrôle d'habilitation CORE conservé.
 - Libellés des actions harmonisés : « Accéder à… » pour les modules ouvrables.
