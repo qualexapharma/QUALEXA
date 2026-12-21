@@ -399,3 +399,7 @@
 .dv-why-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .dv-why-actions .dv-btn{font-size:.74rem}
 @media(max-width:640px){.dv-why-toolbar{font-size:9px}.dv-why-actions{align-items:stretch}.dv-why-actions .dv-btn{flex:1 1 150px}}
+
+/* Statut métier normalisé dans le registre des déviations. */
+.dv-status-select{min-width:145px;max-width:175px;padding:7px 9px;border:1px solid var(--dv-border,#cbd5e1);border-radius:8px;background:var(--dv-surface,#fff);color:inherit;font:inherit;font-size:.86rem}
+.dv-status-select:disabled{opacity:.78;cursor:not-allowed;font-weight:600}
