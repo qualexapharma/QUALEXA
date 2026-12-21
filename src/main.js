@@ -282,7 +282,7 @@ function renderModuleWorkspace() {
           workspace.replaceChildren();
           grid.classList.remove("hidden");
         }, { once: true });
-        workspace.append(panel, diagnostic, back);
+        workspace.append(panel, back);
       }
       return;
     }
@@ -352,7 +352,7 @@ function renderModuleWorkspace() {
           workspace.replaceChildren();
           grid.classList.remove("hidden");
         }, { once: true });
-        workspace.append(panel, back);
+        workspace.append(panel, diagnostic, back);
       }
       return;
     }
@@ -402,6 +402,13 @@ function renderModuleWorkspace() {
         panel.className = "local-mode-banner";
         panel.setAttribute("role", "alert");
         panel.textContent = "QUALEXA Q-NETWORK n’a pas pu être chargé. Les autres solutions restent disponibles.";
+        const diagnostic = document.createElement("details");
+        diagnostic.className = "qxn-load-diagnostic";
+        const summary = document.createElement("summary");
+        summary.textContent = "Afficher le détail technique";
+        const diagnosticText = document.createElement("pre");
+        diagnosticText.textContent = [error?.name || "Erreur", error?.message || String(error)].join(": ");
+        diagnostic.append(summary, diagnosticText);
         const back = document.createElement("button");
         back.type = "button";
         back.className = "secondary";
@@ -410,7 +417,7 @@ function renderModuleWorkspace() {
           workspace.replaceChildren();
           grid.classList.remove("hidden");
         }, { once: true });
-        workspace.append(panel, back);
+        workspace.append(panel, diagnostic, back);
       }
       return;
     }
@@ -645,21 +652,9 @@ export async function startQualexa() {
     await loadLegacyRuntime();
     // Le tableau CORE V2.3 remplace l'écran d'administration local historique.
     setupCoreAdminWorkspace();
-    // Contrôle d'accès QUALEXA Q-LOGBOOK à chaque ouverture depuis le portail.
-    const legacyEnterElogbook = window.enterElogbook;
-    if (typeof legacyEnterElogbook === "function" && !legacyEnterElogbook.__moduleAccessGuard) {
-      const guardedEnter = (...args) => {
-        const user = window.QUALEXA_CORE_CONTEXT?.()?.user;
-        if (!hasModuleAccess(user, "elogbook")) {
-          const target = document.querySelector("#toast");
-          if (target) { target.textContent = "Accès refusé : habilitation QUALEXA Q-LOGBOOK absente."; target.classList.add("show"); }
-          return false;
-        }
-        return legacyEnterElogbook(...args);
-      };
-      guardedEnter.__moduleAccessGuard = true;
-      window.enterElogbook = guardedEnter;
-    }
+    // Q-LOGBOOK conserve son authentification historique locale en développement.
+    // Ne pas le bloquer sur un contexte CORE distinct : enterElogbook() affiche
+    // lui-même l'écran de connexion et applique les contrôles de rôle du module.
     // Le second appel est sans effet grâce au garde modulePagesReady.
     renderModuleWorkspace();
     document.documentElement.dataset.qualexaRuntime = "ready";
