@@ -287,6 +287,7 @@ function openCoreAdmin(){
   const workspace=$("coreAdminView");
   if(!workspace)return false;
   workspace.classList.remove("hidden");
+  $("usersPage")?.classList.remove("hidden");
   $("coreAdminUserName").textContent=currentUser?.full_name||currentUser?.username||"Administrateur";
   renderUsers();
   return true;
