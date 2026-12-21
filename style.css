@@ -67,7 +67,7 @@
 .consulting-band{background:#0d2933;border-block:1px solid #ffffff12;padding:85px max(54px,calc((100% - 1172px)/2));display:grid;grid-template-columns:1fr 1fr;gap:80px}.consulting-band h2,.academy-band h2{font-size:43px;margin:20px 0}.consulting-band p,.academy-band p{color:#a0b5bb;line-height:1.9;font-size:13px;max-width:520px}.consulting-services{align-self:center}.consulting-services>div{display:flex;gap:22px;padding:22px 0;border-bottom:1px solid #ffffff17}.consulting-services b{color:#4bd1c6}.consulting-services strong,.consulting-services small{display:block}.consulting-services strong{font-size:14px}.consulting-services small{color:#8fa7ae;margin-top:7px;font-size:11px}.academy-band{max-width:1280px;margin:auto;padding:95px 54px}.academy-band h2{font-size:48px}.academy-pill{display:inline-block;margin-top:17px;padding:10px 13px;border:1px solid #42c6bc55;border-radius:30px;color:#56d4c9;font-size:9px;letter-spacing:1.5px}.regulatory-note{max-width:1172px;margin:0 auto 80px;padding:30px;border-left:2px solid #36c6bb;background:#0c222b}.regulatory-note p{font:600 17px/1.7 Manrope;color:#dce9eb}.regulatory-note small{color:#78959e;font-size:10px;line-height:1.7}.landing-footer{border-top:1px solid #ffffff14;padding:28px max(34px,calc((100% - 1212px)/2));display:flex;align-items:center;justify-content:space-between;color:#708b94;font-size:10px}.login-card{position:relative}.login-back{background:transparent;color:#367c82;font-size:11px;padding:0;margin:0 0 24px}
 @media(max-width:850px){.landing-nav{padding:0 20px}.landing-nav nav{display:none}.hero{padding:55px 25px 35px;grid-template-columns:1fr}.hero-art{height:280px;grid-row:1}.hero-copy{grid-row:2}.hero h1{font-size:43px}.landing-section{padding:70px 22px}.section-intro{display:block}.product-grid{grid-template-columns:1fr 1fr}.product-featured{grid-row:span 2}.consulting-band{padding:65px 24px;grid-template-columns:1fr;gap:25px}.academy-band{padding:70px 24px}.regulatory-note{margin:0 22px 60px}.landing-footer{padding:25px;gap:20px;flex-wrap:wrap}}@media(max-width:560px){.landing-login{font-size:0}.product-grid{grid-template-columns:1fr}.product-featured{grid-row:auto;min-height:570px}.section-intro h2,.consulting-band h2,.academy-band h2{font-size:36px}.trust-strip{gap:15px}.hero-proof{gap:10px}.hero-art{height:250px}.orbit{width:290px;height:190px}.landing-footer{display:grid}}
 
-/* Keep the existing E-Logbook application and login in their original light theme. */
+/* Keep the existing QUALEXA Q-LOGBOOK application and login in their original light theme. */
 #appView, #loginView { color: inherit; }
 #appView { background: #f3f7fa; }
 #appView .sidebar { background: #142f49; }
@@ -512,7 +512,7 @@ body.qx-login-open{overflow:auto}body.qx-login-open #landingView{display:block!i
 @media(prefers-reduced-motion:reduce){.qx-login-overlay,.qx-login-dialog,.qx-login-close,.qx-login-submit{transition:none!important}}
 
 
-/* Présentation courte de QUALEXA E-Logbook */
+/* Présentation courte de QUALEXA Q-LOGBOOK */
 .qx-overview-trigger{margin-top:10px!important;border:1px solid rgba(118,157,176,.55)!important;background:transparent!important;color:inherit!important}
 .qx-overview-modal{position:fixed;inset:0;z-index:21000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,24,35,.48);backdrop-filter:blur(5px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s ease}
 .qx-overview-modal:not(.hidden){opacity:1;visibility:visible;pointer-events:auto}
@@ -533,7 +533,7 @@ body.qx-login-open{overflow:auto}body.qx-login-open #landingView{display:block!i
 @media(prefers-reduced-motion:reduce){.qx-overview-modal,.qx-overview-dialog{transition:none!important}}
 
 
-/* Présentation fonctionnelle E-Logbook — aperçu registre + extraction PDF */
+/* Présentation fonctionnelle QUALEXA Q-LOGBOOK — aperçu registre + extraction PDF */
 .qx-overview-dialog{width:min(980px,100%);padding:32px 34px}
 .qx-overview-visual{position:relative;min-height:300px;margin:12px 0 0;border:1px solid #dce8ec;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 18% 12%,#e3f5f3,transparent 38%),linear-gradient(135deg,#eaf1f5,#dce8ed)}
 .qx-mock-window{position:absolute;border:1px solid #d6e2e8;border-radius:10px;background:#fff;box-shadow:0 15px 35px #17324724;overflow:hidden}
