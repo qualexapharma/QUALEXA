@@ -67,7 +67,7 @@ const syncProducts=()=>{db.products=buildProductIndex([...(db.events||[]).map(ev
 // Identifiant du dossier ouvert : rattache les sauvegardes déclenchées depuis Détail à son historique.
 let activeDeviationAuditId=null;
 const save=(action,detail)=>{
- syncProducts();const at=new Date().toISOString();db.audit.push({at,action,detail});
+ syncProducts();const at=new Date().toISOString();db.audit.push({at,action,detail,actor:currentActor()});
  // L'audit global reste intact ; cette copie contextualisée rend l'historique consultable depuis le dossier.
  if(activeDeviationAuditId){const active=db.deviations.find(item=>item.id===activeDeviationAuditId);if(active){active.history=Array.isArray(active.history)?active.history:[];active.history.push({id:crypto.randomUUID(),type:action,detail:String(detail||""),actor:currentActor(),at});}}
  localStorage.setItem(KEY,JSON.stringify(db));
@@ -949,7 +949,7 @@ function renderResponsibilityHistory(){
  const list=$("#dv-deviation-history-list",historyPanel);
  // Fusionne l'historique du dossier avec les événements de l'audit DEVI qui référencent son numéro.
  const local=(d.history||[]).map(item=>({...item,source:"dossier"}));
- const global=(db.audit||[]).filter(item=>String(item.detail||"").includes(String(d.number||""))).map(item=>({type:item.action,detail:item.detail,actor:item.actor||currentActor(),at:item.at,source:"audit"}));
+ const global=(db.audit||[]).filter(item=>String(item.detail||"").includes(String(d.number||""))).map(item=>({type:item.action,detail:item.detail,actor:item.actor||"Utilisateur non historisé",at:item.at,source:"audit"}));
  const seen=new Set(),items=[...local,...global].filter(item=>{const key=[item.type,item.detail,item.at].join("|");if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
  list.innerHTML=items.length?'<ol class="dv-history-list">'+items.map(item=>'<li><b>'+esc(item.type||"Événement")+'</b><span>'+esc(item.detail||"")+'</span><small>'+esc(item.actor||"Utilisateur non renseigné")+' · '+esc(dateLabel(item.at))+'</small></li>').join("")+'</ol>':'<p class="dv-empty">Aucun événement enregistré.</p>';
 }
