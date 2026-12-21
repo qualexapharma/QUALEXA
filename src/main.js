@@ -155,11 +155,11 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/network/network.css?v=2.0.0";
+          stylesheet.href = "./src/solutions/network/network.css?v=2.0.0-build.2";
           document.head.append(stylesheet);
         }
         // NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
-        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.0.0");
+        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.0.0-build.2");
         mountNetwork(workspace);
         workspace.addEventListener("network:back", () => {
           workspace.replaceChildren();
