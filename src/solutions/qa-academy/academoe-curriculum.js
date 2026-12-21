@@ -376,6 +376,6 @@ export const ACADEMIE_CURRICULUM = Object.freeze([
       question("La clôture d’un changement exige :",["La preuve de mise en œuvre et la vérification des résultats","Une date dans le système","Un email informel"],0),
       question("Un KPI utile doit avoir :",["Une formule, une source, un propriétaire et une fréquence","Un nom attractif uniquement","Aucune règle de calcul"],0)
     ]
-  }
+  },
   ...ACADEMIE_ADVANCED_CURRICULUM
 ]);
