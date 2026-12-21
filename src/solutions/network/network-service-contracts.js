@@ -93,3 +93,46 @@ export function createNetworkDirectoryAdapter(directoryService, directoryName = 
     }
   });
 }
+
+
+/**
+ * Contrat des missions professionnelles NETWORK.
+ * L'API doit appliquer l'autorisation CORE côté serveur et persister chaque opération.
+ */
+export function createNetworkMissionAdapter(missionService) {
+  return Object.freeze({
+    list(filters = {}, pagination = {}) {
+      if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+        throw new Error("NETWORK_MISSION_FILTERS_INVALID");
+      }
+      return requireMethod(missionService, "list", "missions")({
+        filters: structuredClone(filters),
+        pagination: normalizePagination(pagination)
+      });
+    },
+    getById(missionId) {
+      const id = String(missionId ?? "").trim();
+      if (!id) throw new Error("NETWORK_MISSION_ID_REQUIRED");
+      return requireMethod(missionService, "getById", "missions")({ id });
+    },
+    create(mission) {
+      if (!mission || typeof mission !== "object" || Array.isArray(mission)) {
+        throw new Error("NETWORK_MISSION_INVALID");
+      }
+      const title = String(mission.title ?? "").trim();
+      const description = String(mission.description ?? "").trim();
+      if (!title || !description) throw new Error("NETWORK_MISSION_REQUIRED_FIELDS");
+      return requireMethod(missionService, "create", "missions")({
+        mission: { ...structuredClone(mission), title, description }
+      });
+    },
+    apply(missionId, message = "") {
+      const id = String(missionId ?? "").trim();
+      if (!id) throw new Error("NETWORK_MISSION_ID_REQUIRED");
+      return requireMethod(missionService, "apply", "missions")({
+        missionId: id,
+        message: String(message ?? "").trim()
+      });
+    }
+  });
+}
