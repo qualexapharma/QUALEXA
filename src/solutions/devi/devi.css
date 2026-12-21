@@ -513,3 +513,20 @@
 .dv-note footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:9px;border-top:1px solid #edf1f4;color:#64778a;font-size:.78rem}
 .dv-note footer b{color:#23465f}
 .dv-note time{font-variant-numeric:tabular-nums}
+
+
+/* DEVI 1.32 — références cliquables et actions compactes avec infobulles accessibles. */
+.dv-reference-link{appearance:none;border:0;background:transparent;padding:3px 0;color:#176b91;font:inherit;font-weight:800;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+.dv-reference-link:hover{color:#0d4564;text-decoration-thickness:2px}
+.dv-reference-link:focus-visible,.dv-icon-action:focus-visible{outline:3px solid #72b9df;outline-offset:3px;border-radius:7px}
+.dv-icon-actions{display:flex;align-items:center;gap:7px;flex-wrap:nowrap}
+.dv-icon-action{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border:1px solid #d5e0e8;border-radius:9px;background:#fff;color:#28566f;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.dv-icon-action:hover{background:#edf6fa;border-color:#8db8cb;transform:translateY(-1px)}
+.dv-icon-action svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dv-icon-action.is-accept{color:#16734a;background:#f0faf4;border-color:#c7e8d4}
+.dv-icon-action.is-accept:hover{background:#ddf4e6;border-color:#80c69b}
+.dv-icon-action.is-reject{color:#a43b3b;background:#fff5f4;border-color:#f0d1ce}
+.dv-icon-action.is-reject:hover{background:#ffe9e7;border-color:#dba19b}
+.dv-icon-action[data-tooltip]::after{content:attr(data-tooltip);position:absolute;z-index:30;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,4px);padding:7px 10px;border-radius:7px;background:#172c3b;color:#fff;font-size:11px;font-weight:650;line-height:1.25;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 5px 16px rgba(16,35,48,.2);transition:opacity .12s ease,transform .12s ease,visibility .12s}
+.dv-icon-action:hover::after,.dv-icon-action:focus-visible::after{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media(max-width:760px){.dv-icon-actions{gap:5px}.dv-icon-action{width:32px;height:32px;flex-basis:32px}}
