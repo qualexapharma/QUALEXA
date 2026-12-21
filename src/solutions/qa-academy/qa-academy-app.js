@@ -4,17 +4,18 @@ import { enhanceQuiz } from "./qa-academy-quiz.js";
 import { enhanceLessons } from "./qa-academy-lessons.js";
 import { mountCompetencies } from "./qa-academy-competencies.js";
 import { mountPaths, mountSearch, mountPathBar } from "./qa-academy-paths.js";
+import { mountLessonNotes } from "./qa-academy-notes.js";
 
 /**
  * QUALEXA ACADEMIE — plateforme d'apprentissage en assurance qualité
  * et management de la qualité.
- * Version du module : 1.20.0
+ * Version du module : 1.21.0
  *
  * Mode de développement : catalogue, contenus et progression sont stockés
  * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
  * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
  */
-export const ACADEMIE_VERSION = "1.20.0";
+export const ACADEMIE_VERSION = "1.21.0";
 
 const CATALOG_KEY = "qualexa.academoe.catalog.local.v1";
 const PROGRESS_PREFIX = "qualexa.academoe.progress.local.v1:";
@@ -325,8 +326,8 @@ function renderLessonGroups(course, record) {
       return '<article class="qxa-lesson"><span class="qxa-lesson-index">' + String(index + 1).padStart(2, "0") +
         '</span><div><small class="qxa-subchapter">' + escapeHTML(lesson.subchapter || "Leçon") +
         '</small><h3>' + escapeHTML(lesson.title) + '</h3><p>' + escapeHTML(lesson.content) +
-        '</p>' + resources + '</div><button type="button" data-complete="' + escapeHTML(lesson.id) +
-        '" ' + (done ? "disabled" : "") + '>' + (done ? "Terminée ✓" : "Marquer comme terminée") + '</button></article>';
+        '</p>' + resources + '</div><div class="qxa-lesson-actions"><button type="button" class="qxa-notes-trigger" data-lesson-notes="' + escapeHTML(lesson.id) + '" aria-label="Afficher les notes de cette leçon" title="Notes de la leçon">▤</button><button type="button" data-complete="' + escapeHTML(lesson.id) +
+        '" ' + (done ? "disabled" : "") + '>' + (done ? "Terminée ✓" : "Marquer comme terminée") + '</button></div></article>';
     }).join("");
     return '<section class="qxa-chapter"><header><span>CHAPITRE ' + String(chapterIndex + 1).padStart(2, "0") +
       '</span><h3>' + escapeHTML(chapter) + '</h3></header>' + lessons + '</section>';
@@ -431,6 +432,7 @@ export function mountQaAcademy(container, { user, storage } = {}) {
     mountExercises(content, course.id, store);
     enhanceQuiz(content);
     enhanceLessons(content);
+    course.lessons.forEach(lesson => mountLessonNotes(content, { courseId: course.id, lessonId: lesson.id, user }));
     const assigned = store.getAssignedCourseIds(user.id);
     mountPathBar(content, store, activePath, course.id, !admin && assigned.length ? assigned : null);
   }
