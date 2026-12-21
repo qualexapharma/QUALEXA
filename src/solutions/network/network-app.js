@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.3.0 (annuaire entreprises — première brique V2.3).
+ * Version du module : 2.3.1 (annuaire entreprises — première brique V2.3).
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -11,7 +11,7 @@
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter } from "./network-service-contracts.js";
 
-export const NETWORK_VERSION = "2.3.0";
+export const NETWORK_VERSION = "2.3.1";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
@@ -286,6 +286,12 @@ export function mountNetwork(container) {
             element("span", "", item.category || item.type || "Réseau professionnel"),
             element("p", "", item.description || "")
           );
+          if (company.id) {
+            const detailButton = element("button", "qxn-company-open", "Consulter la fiche →");
+            detailButton.type = "button";
+            detailButton.dataset.companyId = company.id;
+            card.append(detailButton);
+          }
           results.append(card);
         }
       } catch (error) {
@@ -496,13 +502,53 @@ export function mountNetwork(container) {
     if (companyService) form.requestSubmit?.();
   }
 
+
+  async function renderCompanyProfile(companyId) {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour à l'annuaire");
+    back.type = "button";
+    back.addEventListener("click", () => navigate("companies"));
+    const status = element("p", "qxn-search-status", "Chargement de la fiche entreprise…");
+    panel.append(back, status);
+    content.replaceChildren(panel);
+    try {
+      const company = await companies.getById(companyId);
+      if (!company || typeof company !== "object") {
+        status.textContent = "Aucune fiche entreprise n'a été retournée par le service.";
+        return;
+      }
+      const title = element("h2", "", company.name || company.legalName || "Entreprise");
+      const subtitle = element("p", "qxn-company-subtitle", [company.country, company.sector, company.website].filter(Boolean).join(" · "));
+      const sections = [
+        ["Présentation", company.description || company.activities],
+        ["Capacités industrielles", company.industrialCapabilities || company.capabilities],
+        ["Produits et services", company.productsAndServices || company.products || company.services],
+        ["Certifications", company.certifications],
+        ["Coordonnées professionnelles", company.businessContact || company.contact]
+      ];
+      const details = element("div", "qxn-company-profile-grid");
+      for (const [label, value] of sections) {
+        const card = element("article", "qxn-company-detail-card");
+        card.append(element("h3", "", label));
+        const displayValue = Array.isArray(value) ? value.join(" · ") : value;
+        card.append(element("p", "", displayValue || "Information non renseignée."));
+        details.append(card);
+      }
+      panel.replaceChildren(back, title, subtitle, details);
+      content.replaceChildren(panel);
+    } catch (error) {
+      status.textContent = "Impossible de charger cette fiche entreprise. Vérifie les autorisations et le service métier.";
+      console.error("[NETWORK] Lecture de la fiche entreprise impossible.", error);
+    }
+  }
+
   function renderModulePage(id) {
     const details = PAGE_DETAILS[id];
     if (!details) return renderDashboard();
     const section = element("section", "qxn-section-intro");
     section.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · ESPACE MÉTIER"), element("h2", "", details[0]), element("p", "", details[1]));
     const notice = element("div", "qxn-development-notice");
-    notice.append(element("b", "", "Développement progressif — version 2.3.0"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
+    notice.append(element("b", "", "Développement progressif — version 2.3.1"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
     content.replaceChildren(section, notice);
   }
 
@@ -524,6 +570,11 @@ export function mountNetwork(container) {
     if (button) navigate(button.dataset.page);
   });
   content.addEventListener("click", event => {
+    const companyButton = event.target.closest("[data-company-id]");
+    if (companyButton) {
+      renderCompanyProfile(companyButton.dataset.companyId);
+      return;
+    }
     const markOne = event.target.closest("[data-mark-notification]");
     if (markOne) {
       try {
@@ -550,7 +601,6 @@ export function mountNetwork(container) {
   notifButton.addEventListener("click", () => navigate("notifications"));
   shell.querySelector(".qxn-global-search").addEventListener("click", () => navigate("search"));
   shell.querySelector(".qxn-context-switch").addEventListener("click", openContextSwitcher);
-  shell.querySelector(".qxn-global-search").addEventListener("click", () => navigate("search"));
 
   shell.querySelector(".qxn-connect").addEventListener("click", () => {
     // CONNECT est un service transversal : NETWORK ne crée pas de messagerie de substitution.
