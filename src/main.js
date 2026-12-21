@@ -222,11 +222,11 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/network/network.css?v=2.4.2-build.1";
+          stylesheet.href = "./src/solutions/network/network.css?v=2.4.3";
           document.head.append(stylesheet);
         }
         // NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
-        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.4.2-build.1");
+        const { mountNetwork } = await import("./solutions/network/network-app.js?v=2.4.3");
         mountNetwork(workspace);
         workspace.addEventListener("network:back", () => {
           workspace.replaceChildren();
