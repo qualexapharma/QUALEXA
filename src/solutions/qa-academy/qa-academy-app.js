@@ -80,10 +80,30 @@ export function createAcademyStore({ storage, userId }) {
     if (Array.isArray(existing)) {
       // Migration non destructive : conserver les parcours structurés et
       // écarter uniquement les entrées nulles/non-objet qui feraient planter l'interface.
-      const validExisting = existing.filter(course => course && typeof course === "object" && !Array.isArray(course));
-      const knownIds = new Set(validExisting.map(course => course?.id).filter(Boolean));
+      const validExisting = existing
+        .filter(course => course && typeof course === "object" && !Array.isArray(course) && typeof course.id === "string" && course.id.trim())
+        .map(course => ({
+          ...course,
+          lessons: Array.isArray(course.lessons)
+            ? course.lessons.filter(lesson => lesson && typeof lesson === "object" && !Array.isArray(lesson))
+              .map(lesson => ({ ...lesson, resources: Array.isArray(lesson.resources) ? lesson.resources : [] }))
+            : [],
+          quiz: Array.isArray(course.quiz)
+            ? course.quiz.filter(question => question && typeof question === "object" && !Array.isArray(question))
+              .map(question => ({ ...question, choices: Array.isArray(question.choices) ? question.choices : [] }))
+            : [],
+          references: Array.isArray(course.references) ? course.references : [],
+          outcomes: Array.isArray(course.outcomes) ? course.outcomes : [],
+          caseStudy: course.caseStudy && typeof course.caseStudy === "object" && !Array.isArray(course.caseStudy)
+            ? { ...course.caseStudy, tasks: Array.isArray(course.caseStudy.tasks) ? course.caseStudy.tasks : [] }
+            : null
+        }));
+      const knownIds = new Set(validExisting.map(course => course.id));
       const missingCourses = STARTER_COURSES.filter(course => !knownIds.has(course.id));
-      if (validExisting.length !== existing.length || missingCourses.length) {
+      // Migration non destructive : conserver les champs métier des cours existants,
+      // tout en normalisant les collections utilisées par les vues.
+      if (validExisting.length !== existing.length || missingCourses.length ||
+          validExisting.some((course, index) => JSON.stringify(course) !== JSON.stringify(existing[index]))) {
         return writeJSON(CATALOG_KEY, [...validExisting, ...clone(missingCourses)]);
       }
       return existing;
