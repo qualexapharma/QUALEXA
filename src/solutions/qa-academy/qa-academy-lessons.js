@@ -10,7 +10,7 @@ export function enhanceLessons(container) {
   nav.setAttribute("aria-label", "Lecteur de leçons, flèches gauche et droite");
   nav.innerHTML = `<div class="qxa-dots">${lessons.map((lesson, i) => `<button type="button" data-lesson-step="${i}" class="${done(lesson) ? "done" : ""}" aria-label="Leçon ${i + 1}${done(lesson) ? ", terminée" : ""}">${done(lesson) ? "✓" : i + 1}</button>`).join("")}</div>
     <p role="status"></p><button type="button" class="qxa-secondary" data-lesson-prev>← Précédente</button> <button type="button" class="qxa-secondary" data-lesson-next>Suivante →</button> <button type="button" class="qxa-secondary" data-lesson-all aria-pressed="false">Tout afficher</button>`;
-  lessons[0].closest(".qxa-chapter").before(nav);
+  // La navigation reste sous le contenu pédagogique pour ne pas interrompre la lecture.\n  lessons.at(-1).closest(".qxa-chapter").after(nav);
   let current = Math.max(0, lessons.findIndex(lesson => !done(lesson))), all = false;
   function show(index) {
     current = Math.max(0, Math.min(lessons.length - 1, index));
