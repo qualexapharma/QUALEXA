@@ -82,3 +82,19 @@ Les informations d'identité (nom, prénom, e-mail) doivent provenir du registre
 ### État d'intégration
 
 Le retrait des écrans « Mon profil » et « Messagerie » de la navigation NETWORK est effectué en V2.7.0. Les services CORE de profil/messagerie restent conçus côté CORE, mais leur activation opérationnelle attend toujours le raccordement d'un serveur authentifié, du registre d'identités existant, du service central de notifications et du stockage privé d'avatars. Aucun stockage local de substitution n'est autorisé.
+
+## Gouvernance du compte — création administrateur et personnalisation utilisateur (V2.1.0)
+
+### Création et propriété du compte
+- Seul l'administrateur global crée, attribue, active, suspend ou désactive un compte QUALEXA.
+- Aucun parcours d'inscription autonome n'est proposé. Les modules ne créent jamais de compte.
+- L'identifiant CORE, l'authentification, l'e-mail de connexion, le statut, les rôles, les habilitations et les rattachements organisationnels sont administrés par CORE.
+
+### Espace personnel « Mon compte »
+Après attribution, l'utilisateur dispose d'un espace central indépendant des modules. Il peut personnaliser les champs explicitement autorisés par CORE : téléphone, lien LinkedIn, titre professionnel, biographie, visibilité du profil, langue, fuseau horaire et avatar.
+- Les nom et prénom officiels, l'identifiant, l'e-mail de connexion, le statut, les rôles, les habilitations et les organisations ne sont pas modifiables depuis cet espace par défaut.
+- Toute correction d'une donnée administrée suit un processus contrôlé par l'administrateur global.
+- Les préférences personnelles ne confèrent aucun droit supplémentaire.
+- La liste blanche des champs modifiables doit être contrôlée côté service et revérifiée côté serveur ; masquer un champ dans l'interface ne constitue pas une autorisation.
+
+Le profil personnel est un complément du compte administré, jamais un second compte. Les modules ne gèrent que leurs données métier propres.
