@@ -340,3 +340,11 @@ test("V1.22.0 décrit l'espace d'échanges et ses catégories pédagogiques", as
   const source = await import("node:fs/promises").then(fs => fs.readFile(new URL("./qa-academy-notes.js", import.meta.url), "utf8"));
   for (const term of ["Échanges entre apprenants", "Partager une idée", "Poser une question", "Partager une expérience", "Proposer une ressource", "data-note-reply", "Signaler"]) assert.ok(source.includes(term), term);
 });
+
+
+test("V1.23.0 renforce la lisibilité des leçons et l'espacement du texte", async () => {
+  const source = await import("node:fs/promises").then(fs => fs.readFile(new URL("./qa-academy.css", import.meta.url), "utf8"));
+  assert.match(source, /\.qxa-lesson p\{font-size:16px;line-height:1\.9/);
+  assert.match(source, /\.qxa-lesson-list\{max-width:1100px;gap:18px/);
+  assert.match(source, /\.qxa-lesson\{[^}]*padding:22px 20px/);
+});
