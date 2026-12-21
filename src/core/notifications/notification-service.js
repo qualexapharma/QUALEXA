@@ -64,6 +64,12 @@ export function createNotificationService({ getContext = () => null, now = () =>
     if(typeof globalThis.dispatchEvent==="function"&&typeof globalThis.CustomEvent==="function")globalThis.dispatchEvent(new CustomEvent("qualexa:notification-created",{detail:{notification:structuredClone(notification)}}));
     return structuredClone(notification);
   }
+  function updateTaskStatus(taskId,{status,actor="Utilisateur QUALEXA"}={}) {
+    const state=read(),task=state.tasks.find(item=>item.id===taskId);if(!task)return null;
+    const at=now().toISOString(),next=clean(status);if(!next)throw new Error("Statut de tâche obligatoire.");
+    task.status=next;task.updatedAt=at;task.history??=[];task.history.push({at,actor:clean(actor),action:"STATUS_UPDATED",status:next});
+    write(state);return structuredClone(task);
+  }
   function listTasks(userId) {
     const id = clean(userId);
     return read().tasks.filter(task => !id || task.assigneeId === id).map(task => structuredClone(task));
@@ -80,5 +86,5 @@ export function createNotificationService({ getContext = () => null, now = () =>
     write(state);
     return structuredClone(item);
   }
-  return Object.freeze({ assignTask, notifyUser, listTasks, listNotifications, markNotificationRead });
+  return Object.freeze({ assignTask, notifyUser, updateTaskStatus, listTasks, listNotifications, markNotificationRead });
 }
