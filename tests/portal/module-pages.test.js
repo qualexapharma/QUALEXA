@@ -5,10 +5,12 @@ import { readFile } from "node:fs/promises";
 const entry = await readFile(new URL("../../src/main.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../../style.css", import.meta.url), "utf8");
 
-test("the portal presents all six QUALEXA modules", () => {
-  for (const id of ["elogbook", "devi", "capa", "riski", "qa-academy", "clean"]) {
+test("the portal presents CAPA as integrated into DEVI, not as an independent module", () => {
+  for (const id of ["elogbook", "devi", "riski", "qa-academy", "clean"]) {
     assert.match(entry, new RegExp('"' + id + '"'));
   }
+  assert.doesNotMatch(entry, /\\["capa",/);
+  assert.match(entry, /suivi CAPA dans un espace unique/);
 });
 
 test("planned modules open a presentation page and are clearly marked in development", () => {
