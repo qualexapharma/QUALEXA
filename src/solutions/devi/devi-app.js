@@ -176,18 +176,20 @@ const loadInvestigationWorkspaces=()=>{try{const x=JSON.parse(localStorage.getIt
 let investigationWorkspaces=loadInvestigationWorkspaces();
 const saveInvestigationWorkspaces=()=>localStorage.setItem(WORKSPACE_KEY,JSON.stringify(investigationWorkspaces));
 function workspaceSvg(workspace){
- const entries=workspace.entries||[],method=INVESTIGATION_METHODS.find(x=>x.id===workspace.methodId);
+ const entries=workspace.entries||[],method=INVESTIGATION_METHODS.find(x=>x.id===workspace.methodId),deviationNumber=workspace.deviationNumber||"N° de déviation non renseigné";
  if(method?.kind==="category"){
   const groups=method.groups||[];
+  const renderCause=(item,level=0)=>'<div class="dv-ishikawa-cause-node" style="margin-left:'+Math.min(level,5)*14+'px"><button type="button" class="dv-ishikawa-cause" data-ws-select-cause="'+esc(item.id)+'" title="Sélectionner cette cause pour ajouter une sous-cause">'+esc(item.content)+'</button><div class="dv-ishikawa-node-actions"><button type="button" class="dv-btn dv-btn-small" data-ws-edit="'+esc(item.id)+'">Modifier</button><button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-ws-delete="'+esc(item.id)+'">Supprimer</button></div>'+(entries.filter(child=>child.parentId===item.id).map(child=>renderCause(child,level+1)).join(""))+'</div>';
   const cards=groups.map((group,i)=>{
-   const causes=entries.filter(e=>e.group===group);
-   return '<section class="dv-ishikawa-family '+(i<3?'upper':'lower')+'"><header><span class="dv-ishikawa-index">'+String(i+1).padStart(2,"0")+'</span><div><b>'+esc(group)+'</b><small>'+causes.length+' cause(s) enregistrée(s)</small></div></header><div class="dv-ishikawa-causes">'+(causes.length?causes.map(e=>'<button type="button" class="dv-ishikawa-cause" data-ws-edit="'+esc(e.id)+'" title="Cliquer pour modifier cette cause">'+esc(e.content)+'</button>').join(""):'<p class="dv-ishikawa-empty">Aucune cause renseignée</p>')+'</div><button type="button" class="dv-btn dv-btn-small dv-ishikawa-add" data-ws-add-group="'+esc(group)+'">＋ Ajouter une cause</button></section>';
+   const causes=entries.filter(e=>e.group===group&&!e.parentId);
+   const count=entries.filter(e=>e.group===group).length;
+   return '<section class="dv-ishikawa-family '+(i<3?'upper':'lower')+'"><header><span class="dv-ishikawa-index">'+String(i+1).padStart(2,"0")+'</span><div><b>'+esc(group)+'</b><small>'+count+' cause(s) / sous-cause(s)</small></div></header><div class="dv-ishikawa-causes">'+(causes.length?causes.map(e=>renderCause(e)).join(""):'<p class="dv-ishikawa-empty">Aucune cause renseignée</p>')+'</div><button type="button" class="dv-btn dv-btn-small dv-ishikawa-add" data-ws-add-group="'+esc(group)+'">＋ Ajouter une cause</button></section>';
   }).join("");
-  return '<div class="dv-ishikawa-interactive"><div class="dv-ishikawa-effect"><span>EFFET / PROBLÈME À ANALYSER</span><b>'+esc(workspace.problem||"Problème à analyser")+'</b></div><div class="dv-ishikawa-spine" aria-hidden="true"><span></span></div><div class="dv-ishikawa-families">'+cards+'</div><p class="dv-ishikawa-hint">Clique sur une cause pour la modifier, ou sur « Ajouter une cause » dans la famille correspondante.</p></div>';
+  return '<div class="dv-ishikawa-interactive"><div class="dv-ishikawa-effect"><span>N° DE DÉVIATION</span><b>'+esc(deviationNumber)+'</b></div><div class="dv-ishikawa-spine" aria-hidden="true"><span></span></div><div class="dv-ishikawa-families">'+cards+'</div><p class="dv-ishikawa-hint">Choisis une famille pour ajouter une cause principale. Sélectionne une cause existante pour lui rattacher une sous-cause.</p></div>';
  }
  if(method?.kind==="why"){
   const NW=150,CG=46,RG=22,HEAD=36,COL=["#22d3ee","#38bdf8","#818cf8","#a78bfa","#e879f9","#fb7185"];
-  const root={id:"problem",content:workspace.problem||"Décrire le problème",parentId:null,depth:0};
+  const root={id:"problem",content:deviationNumber,parentId:null,depth:0};
   const nodes=[root,...entries],byId=new Map(nodes.map(n=>[n.id,n]));
   const children=id=>entries.filter(e=>(e.parentId||"problem")===id);
   const positions=new Map();let cursor=HEAD+RG;
@@ -202,43 +204,48 @@ function workspaceSvg(workspace){
   const maxDepth=Math.min(5,Math.max(0,...[...positions.values()].map(p=>p.depth)));
   const W=24+(maxDepth+1)*(NW+CG)-CG,H=Math.max(150,cursor+18),selected=workspace.selectedId||"problem";
   const lines=text=>{const words=String(text||"").split(/\s+/),out=[];let line="";for(const word of words){const next=(line+" "+word).trim();if(next.length>18&&line){out.push(line);line=word}else line=next}if(line)out.push(line);return out.slice(0,4).map(x=>x.length>19?x.slice(0,18)+"…":x)};
-  let svg='<svg class="dv-why-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Arbre interactif des cinq pourquoi">';
-  for(let depth=0;depth<=5;depth++)if(depth<=maxDepth)svg+='<text class="dv-why-heading" x="'+(12+depth*(NW+CG)+NW/2)+'" y="17" text-anchor="middle" fill="'+COL[depth]+'">'+(depth?"POURQUOI "+depth:"PROBLÈME")+'</text><line x1="'+(12+depth*(NW+CG))+'" y1="24" x2="'+(12+depth*(NW+CG)+NW)+'" y2="24" stroke="'+COL[depth]+'" stroke-width="1.5"/>';
+  let svg='<svg class="dv-why-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Arbre interactif des cinq pourquoi pour la déviation '+esc(deviationNumber)+'">';
+  for(let depth=0;depth<=5;depth++)if(depth<=maxDepth)svg+='<text class="dv-why-heading" x="'+(12+depth*(NW+CG)+NW/2)+'" y="17" text-anchor="middle" fill="'+COL[depth]+'">'+(depth?"POURQUOI "+depth:"N° DÉVIATION")+'</text><line x1="'+(12+depth*(NW+CG))+'" y1="24" x2="'+(12+depth*(NW+CG)+NW)+'" y2="24" stroke="'+COL[depth]+'" stroke-width="1.5"/>';
   entries.forEach(e=>{const p=positions.get(e.parentId||"problem"),q=positions.get(e.id);if(!p||!q)return;const x1=p.x+NW,x2=q.x,mid=(x2-x1)/2;svg+='<path class="dv-why-connector" stroke="'+COL[q.depth]+'" d="M'+x1+' '+p.y+' C'+(x1+mid)+' '+p.y+' '+(x2-mid)+' '+q.y+' '+x2+' '+q.y+'"/>'});
   nodes.forEach(n=>{
-   const p=positions.get(n.id);if(!p)return;const depth=p.depth,col=n.rootCause?"#fb7185":COL[depth],isSelected=selected===n.id,txt=lines(n.content||workspace.problem);
+   const p=positions.get(n.id);if(!p)return;const depth=p.depth,col=n.rootCause?"#fb7185":COL[depth],isSelected=selected===n.id,txt=lines(n.content||deviationNumber);
    const height=Math.max(58,txt.length*16+30),top=p.y-height/2;
-   svg+='<g class="dv-why-node" data-ws-select="'+esc(n.id)+'" tabindex="0" role="button" aria-label="Sélectionner '+esc(n.id==="problem"?"le problème initial":n.content)+'"><rect x="'+p.x+'" y="'+top+'" width="'+NW+'" height="'+height+'" rx="10" fill="#0a1020" stroke="'+col+'" stroke-width="'+(isSelected?3:1.3)+'"/><rect x="'+p.x+'" y="'+top+'" width="'+NW+'" height="'+height+'" rx="10" fill="'+col+'" fill-opacity="'+(isSelected?".17":".06")+'"/>'+txt.map((line,i)=>'<text class="dv-why-text" x="'+(p.x+10)+'" y="'+(top+19+i*16)+'">'+esc(line)+'</text>').join("")+'<text class="dv-why-level" x="'+(p.x+10)+'" y="'+(top+height-8)+'">'+(n.rootCause?"◆ CAUSE RACINE":depth?"POURQUOI "+depth:"EFFET / PROBLÈME")+'</text></g>';
+   svg+='<g class="dv-why-node" data-ws-select="'+esc(n.id)+'" tabindex="0" role="button" aria-label="Sélectionner '+esc(n.id==="problem"?"la déviation "+deviationNumber:n.content)+'"><rect x="'+p.x+'" y="'+top+'" width="'+NW+'" height="'+height+'" rx="10" fill="#0a1020" stroke="'+col+'" stroke-width="'+(isSelected?3:1.3)+'"/><rect x="'+p.x+'" y="'+top+'" width="'+NW+'" height="'+height+'" rx="10" fill="'+col+'" fill-opacity="'+(isSelected?".17":".06")+'"/>'+txt.map((line,i)=>'<text class="dv-why-text" x="'+(p.x+10)+'" y="'+(top+19+i*16)+'">'+esc(line)+'</text>').join("")+'<text class="dv-why-level" x="'+(p.x+10)+'" y="'+(top+height-8)+'">'+(n.rootCause?"◆ CAUSE RACINE":depth?"POURQUOI "+depth:"N° DÉVIATION")+'</text></g>';
   });
-  return '<div class="dv-why-board"><div class="dv-why-toolbar"><span>◈ ANALYSE CAUSALE · 5 NIVEAUX MAXIMUM</span><span>'+entries.length+' réponse(s)</span></div><div class="dv-why-scroll">'+svg+'</div><p class="dv-why-help">Clique sur un nœud pour le sélectionner comme parent du prochain « Pourquoi ». Les branches multiples sont autorisées.</p></div>';
+  return '<div class="dv-why-board"><div class="dv-why-toolbar"><span>◈ ANALYSE CAUSALE · 5 POURQUOI MAXIMUM</span><span>'+esc(deviationNumber)+' · '+entries.length+' réponse(s)</span></div><div class="dv-why-scroll">'+svg+'</div><p class="dv-why-help">Clique sur un nœud pour le sélectionner comme parent du prochain « Pourquoi ». Les branches multiples sont autorisées.</p></div>';
  }
  if(method?.id==="brainstorming"){
-  const ideas=entries.map((e,i)=>'<article class="dv-brainstorm-card"><div class="dv-brainstorm-card-head"><span class="dv-brainstorm-number">IDÉE '+String(i+1).padStart(2,"0")+'</span><span class="dv-brainstorm-status '+(e.status==="Retenue"?"kept":e.status==="Écartée"?"discarded":"pending")+'">'+esc(e.status||"À examiner")+'</span></div><p>'+esc(e.content)+'</p><div class="dv-brainstorm-meta">'+esc(e.category||"Sans catégorie")+' · '+esc(e.createdBy||"")+'</div><div class="dv-brainstorm-actions"><button type="button" class="dv-btn dv-btn-small" data-ws-edit="'+esc(e.id)+'">Modifier</button><button type="button" class="dv-btn dv-btn-small" data-brain-vote="'+esc(e.id)+'">＋ Vote · '+Number(e.votes||0)+'</button><button type="button" class="dv-btn dv-btn-small" data-brain-status="'+esc(e.id)+'">Changer le statut</button></div></article>').join("");
-  return '<div class="dv-brainstorm-board"><div class="dv-brainstorm-summary"><b>'+entries.length+'</b><span>idée(s) recueillie(s)</span><small>Phase de divergence : aucune idée ne devient automatiquement une cause confirmée.</small></div><div class="dv-brainstorm-grid">'+(ideas||'<p class="dv-empty">Aucune idée pour le moment. Lance la collecte avec l’équipe.</p>')+'</div></div>';
+  const ideas=entries.map((e,i)=>'<article class="dv-brainstorm-card"><div class="dv-brainstorm-card-head"><span class="dv-brainstorm-number">IDÉE '+String(i+1).padStart(2,"0")+'</span><span class="dv-brainstorm-status '+(e.status==="Retenue"?"kept":e.status==="Écartée"?"discarded":"pending")+'">'+esc(e.status||"À examiner")+'</span></div><p>'+esc(e.content)+'</p><div class="dv-brainstorm-meta">'+esc(e.category||"Sans catégorie")+' · '+esc(e.createdBy||"")+'</div><div class="dv-brainstorm-actions"><button type="button" class="dv-btn dv-btn-small" data-ws-edit="'+esc(e.id)+'">Modifier</button><button type="button" class="dv-btn dv-btn-small" data-brain-vote="'+esc(e.id)+'">＋ Vote · '+Number(e.votes||0)+'</button><button type="button" class="dv-btn dv-btn-small" data-brain-status="'+esc(e.id)+'">Changer le statut</button><button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-ws-delete="'+esc(e.id)+'">Supprimer</button></div></article>').join("");
+  return '<div class="dv-brainstorm-board"><div class="dv-brainstorm-summary"><b>'+entries.length+'</b><span>idée(s) recueillie(s)</span><small>Déviation : '+esc(deviationNumber)+' · Phase de divergence : aucune idée ne devient automatiquement une cause confirmée.</small></div><div class="dv-brainstorm-grid">'+(ideas||'<p class="dv-empty">Aucune idée pour le moment. Lance la collecte avec l’équipe.</p>')+'</div></div>';
  }
  return '<div class="dv-workspace-list">'+entries.map(e=>'<article><b>'+esc(e.dimension||e.date||"Élément")+'</b><p>'+esc(e.content)+'</p></article>').join("")+'</div>';
 }
 function investigationWorkspacePage(host){
  const methods=INVESTIGATION_METHODS.map(m=>'<option value="'+m.id+'">'+esc(m.label)+'</option>').join("");
  const deviations=db.deviations.filter(d=>!["Clôturée","Annulée"].includes(d.status));
- host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ATELIER D’INVESTIGATION</span><h2>Créer un espace interactif d’investigation</h2><p>Construis ton analyse, modifie les éléments directement dans l’atelier, puis rattache-la à une investigation existante.</p></div></div><section class="dv-card dv-workspace-create"><div class="dv-form-grid"><label>Méthode d’investigation<select id="dv-ws-method">'+methods+'</select></label><label>Problème / effet à analyser<input id="dv-ws-problem" maxlength="180" required placeholder="Décrire le problème observé"></label></div><button type="button" class="dv-btn dv-btn-primary" id="dv-ws-create">＋ Ouvrir l’espace de travail</button></section><div id="dv-ws-editor" class="dv-workspace-editor"></div><section class="dv-card"><h3>Espaces de travail enregistrés</h3><div id="dv-ws-saved-list">'+(investigationWorkspaces.length?investigationWorkspaces.map(w=>'<button type="button" class="dv-btn dv-btn-secondary" data-ws-open="'+esc(w.id)+'">'+esc(w.title)+' · '+esc(w.status||"Brouillon")+'</button>').join(" "):'<p class="dv-empty">Aucun espace créé.</p>')+'</div></section>';
+ const deviationOptions='<option value="">Sélectionner une déviation…</option>'+deviations.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.number+" — "+(d.designation||d.description||"").slice(0,55))+'</option>').join("");
+ host.innerHTML='<div class="dv-title"><div><span class="dv-kicker">ATELIER D’INVESTIGATION</span><h2>Créer un espace interactif d’investigation</h2><p>Choisis une déviation et une méthode, puis construis l’analyse dans son espace interactif avant de la rattacher à une investigation existante.</p></div></div><section class="dv-card dv-workspace-create"><div class="dv-form-grid"><label>Méthode d’investigation<select id="dv-ws-method">'+methods+'</select></label><label>N° de déviation<select id="dv-ws-deviation-create">'+deviationOptions+'</select></label></div><button type="button" class="dv-btn dv-btn-primary" id="dv-ws-create">＋ Ouvrir l’espace de travail</button><p class="dv-form-feedback" id="dv-ws-create-feedback" role="status" aria-live="polite"></p></section><div id="dv-ws-editor" class="dv-workspace-editor"></div><section class="dv-card"><h3>Espaces de travail enregistrés</h3><div id="dv-ws-saved-list">'+(investigationWorkspaces.length?investigationWorkspaces.map(w=>'<button type="button" class="dv-btn dv-btn-secondary" data-ws-open="'+esc(w.id)+'">'+esc(w.deviationNumber||"Déviation non liée")+' · '+esc(w.title)+' · '+esc(w.status||"Brouillon")+'</button>').join(" "):'<p class="dv-empty">Aucun espace créé.</p>')+'</div></section>';
  const editor=$("#dv-ws-editor",host);
  const drawWorkspace=w=>{
   const method=INVESTIGATION_METHODS.find(m=>m.id===w.methodId),isWhy=method?.kind==="why",isFish=method?.kind==="category",isBrain=method?.id==="brainstorming";
   const selectedParent=w.selectedId||"problem";
   const parentOptions=(isWhy?w.entries.filter(e=>(e.depth||1)<5):[]).map(e=>'<option value="'+esc(e.id)+'" '+(selectedParent===e.id?"selected":"")+'>'+("Pourquoi "+(e.depth||1)+" · "+esc(e.content.slice(0,55)))+'</option>').join("");
-  const groupOptions=(method?.groups||[]).map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join("");
+  const fishParentOptions=isFish?w.entries.filter(e=>e.group===w.selectedGroup).map(e=>'<option value="'+esc(e.id)+'" '+(w.selectedId===e.id?"selected":"")+'>'+esc(e.content.slice(0,70))+'</option>').join(""):"";
+  const groupOptions=(method?.groups||[]).map(g=>'<option value="'+esc(g)+'" '+(w.selectedGroup===g?"selected":"")+'>'+esc(g)+'</option>').join("");
   const brainCategories=["Process","Produit","Équipement","Matière","Méthode","Main-d’œuvre","Environnement","Organisation","Autre"].map(x=>'<option>'+x+'</option>').join("");
-  const inputMarkup=isFish?'<label>Famille 6M<select name="group">'+groupOptions+'</select></label>':isBrain?'<label>Catégorie (facultatif)<select name="category"><option value="">Sans catégorie</option>'+brainCategories+'</select></label>':isWhy?'<label>Parent du prochain pourquoi<select name="parentId" data-ws-parent><option value="problem" '+(selectedParent==="problem"?"selected":"")+'>Problème initial</option>'+parentOptions+'</select></label>':"";
+  const inputMarkup=isFish?'<label>Famille 6M<select name="group">'+groupOptions+'</select></label><label>Cause parente<select name="parentId"><option value="">Cause principale</option>'+fishParentOptions+'</select></label>':isBrain?'<label>Catégorie (facultatif)<select name="category"><option value="">Sans catégorie</option>'+brainCategories+'</select></label>':isWhy?'<label>Parent du prochain pourquoi<select name="parentId" data-ws-parent><option value="problem" '+(selectedParent==="problem"?"selected":"")+'>N° de déviation · '+esc(w.deviationNumber||"")+'</option>'+parentOptions+'</select></label>':"";
   const inputLabel=isWhy?"Réponse au pourquoi":isBrain?"Nouvelle idée à examiner":"Cause / élément à examiner";
   const inputPlaceholder=isWhy?"Parce que…":isBrain?"Proposer une idée sans la juger…":"Saisir une hypothèse vérifiable";
   const entriesMarkup=w.entries.map((e,i)=>'<article><span><b>'+esc(isWhy?("Pourquoi "+(e.depth||1)):isBrain?("Idée "+(i+1)+" · "+(e.category||"Sans catégorie")):(e.group||"Élément"))+'</b><p>'+esc(e.content)+'</p>'+(isBrain?'<small>'+esc(e.status||"À examiner")+' · '+Number(e.votes||0)+' vote(s)</small>':"")+'</span><div><button type="button" class="dv-btn dv-btn-small" data-ws-edit="'+esc(e.id)+'">Modifier</button> <button type="button" class="dv-btn dv-btn-small dv-btn-danger" data-ws-delete="'+esc(e.id)+'">Supprimer</button> '+(isWhy?'<button type="button" class="dv-btn dv-btn-small" data-ws-root="'+esc(e.id)+'">'+(e.rootCause?"Retirer cause racine":"Marquer cause racine")+'</button>':"")+'</div></article>').join("");
-  editor.innerHTML='<section class="dv-card dv-workspace-active" data-ws-id="'+esc(w.id)+'"><div class="dv-title"><div><span class="dv-kicker">'+esc(method?.label||w.methodId)+'</span><h3>'+esc(w.title)+'</h3><p>'+esc(w.problem||"Problème non renseigné")+'</p></div><span class="dv-tag">'+esc(w.status||"Brouillon")+'</span></div><div class="dv-workspace-canvas">' + workspaceSvg(w) + '</div>'+(isWhy?'<div class="dv-why-actions"><button type="button" class="dv-btn dv-btn-secondary" data-ws-demo>Charger un exemple</button><button type="button" class="dv-btn dv-btn-secondary" data-ws-clear>Vider le diagramme</button></div>':"")+'<form id="dv-ws-entry-form" class="dv-form"><div class="dv-form-grid">'+inputMarkup+'<label class="dv-span-2">'+inputLabel+'<input name="content" maxlength="180" required placeholder="'+inputPlaceholder+'"></label></div><button class="dv-btn dv-btn-primary" type="submit">＋ '+(isBrain?"Ajouter l’idée":isWhy?"Ajouter le pourquoi":"Ajouter au diagramme")+'</button></form><div class="dv-workspace-entry-list">'+entriesMarkup+'</div>'+(isWhy?'<div class="dv-muted">La profondeur est limitée à cinq niveaux. Sélectionne un nœud dans le diagramme pour choisir le parent de la prochaine réponse. Tu peux créer plusieurs branches et marquer une cause racine.</div>':isBrain?'<div class="dv-muted">Règle de séance : recueillir les idées sans jugement, puis les classer. Les votes servent à prioriser la vérification et ne constituent pas une preuve.</div>':"")+'<hr><h4>Rattacher cet espace à une investigation</h4><div class="dv-form-grid"><label>Déviation<select id="dv-ws-deviation"><option value="">Sélectionner une déviation…</option>'+deviations.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.number+" — "+(d.designation||d.description).slice(0,55))+'</option>').join("")+'</select></label><label>Investigation existante<select id="dv-ws-target" disabled><option value="">Sélectionne d’abord une déviation</option></select></label></div><button type="button" class="dv-btn dv-btn-primary" id="dv-ws-assign" disabled>Attribuer l’analyse à l’investigation</button><p class="dv-form-feedback" id="dv-ws-feedback" role="status" aria-live="polite"></p></section>';
+  const linkedDeviation=db.deviations.find(d=>d.id===w.deviationId);
+  const deviationLabel=linkedDeviation?.number||w.deviationNumber||"Déviation non liée";
+  const targetOptions='<option value="">Sélectionner une investigation…</option>'+(linkedDeviation?.investigations||[]).map((inv,i)=>'<option value="'+i+'">'+esc(inv.number||("INV-"+String(i+1).padStart(2,"0")))+" — "+esc(INVESTIGATION_METHODS.find(m=>m.id===inv.methodId)?.label||inv.methodId)+'</option>').join("");
+  editor.innerHTML='<section class="dv-card dv-workspace-active" data-ws-id="'+esc(w.id)+'"><div class="dv-title"><div><span class="dv-kicker">'+esc(method?.label||w.methodId)+'</span><h3>'+esc(w.title)+'</h3><p><b>N° de déviation :</b> '+esc(deviationLabel)+'</p><p>'+esc(linkedDeviation?.description||"")+'</p></div><span class="dv-tag">'+esc(w.status||"Brouillon")+'</span></div><div class="dv-workspace-canvas">' + workspaceSvg(w) + '</div>'+(isWhy?'<div class="dv-why-actions"><button type="button" class="dv-btn dv-btn-secondary" data-ws-demo>Charger un exemple</button><button type="button" class="dv-btn dv-btn-secondary" data-ws-clear>Vider le diagramme</button></div>':"")+'<form id="dv-ws-entry-form" class="dv-form"><div class="dv-form-grid">'+inputMarkup+'<label class="dv-span-2">'+inputLabel+'<input name="content" maxlength="180" required placeholder="'+inputPlaceholder+'"></label></div><button class="dv-btn dv-btn-primary" type="submit">＋ '+(isBrain?"Ajouter l’idée":isWhy?"Ajouter le pourquoi":"Ajouter au diagramme")+'</button></form><div class="dv-workspace-entry-list">'+entriesMarkup+'</div>'+(isWhy?'<div class="dv-muted">La profondeur est limitée à cinq niveaux. Sélectionne un nœud dans le diagramme pour choisir le parent de la prochaine réponse. Tu peux créer plusieurs branches et marquer une cause racine.</div>':isBrain?'<div class="dv-muted">Règle de séance : recueillir les idées sans jugement, puis les classer. Les votes servent à prioriser la vérification et ne constituent pas une preuve.</div>':isFish?'<div class="dv-muted">Les causes peuvent être développées en sous-causes dans chaque famille 6M. Une hypothèse reste à vérifier tant qu’elle n’est pas étayée.</div>':"")+'<hr><h4>Rattacher cet espace à une investigation</h4><div class="dv-form-grid"><label>N° de déviation sélectionné<input value="'+esc(deviationLabel)+'" disabled></label><label>Investigation existante<select id="dv-ws-target" '+(linkedDeviation?"":"disabled")+'>'+targetOptions+'</select></label></div><button type="button" class="dv-btn dv-btn-primary" id="dv-ws-assign" disabled>Attribuer l’analyse à l’investigation</button><p class="dv-form-feedback" id="dv-ws-feedback" role="status" aria-live="polite"></p></section>';
   const form=$("#dv-ws-entry-form",editor),canvas=editor.querySelector(".dv-workspace-canvas");
+  const refresh=()=>{w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w)};
   editor.addEventListener("click",ev=>{
    if(ev.target.closest("[data-ws-clear]")){
-    if(w.entries.length&&!confirm("Vider toutes les réponses du diagramme 5 Pourquoi ?"))return;
-    w.entries=[];w.selectedId="problem";w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w);return;
+    w.entries=[];w.selectedId="problem";refresh();return;
    }
    if(ev.target.closest("[data-ws-demo]")){
     const make=(content,parentId,depth,rootCause=false)=>({id:crypto.randomUUID(),content,parentId,depth,rootCause,createdBy:currentActor(),createdAt:new Date().toISOString()});
@@ -247,28 +254,32 @@ function investigationWorkspacePage(host){
     chain.forEach((content,index)=>{const item=make(content,parentId,index+1,index===chain.length-1);w.entries.push(item);parentId=item.id});
     const branch=make("Une alarme de surcharge a été ignorée",null,1);w.entries.push(branch);
     w.entries.push(make("Les alarmes précédentes étaient trop fréquentes",branch.id,2));
-    w.selectedId=parentId;w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w);
+    w.selectedId=parentId;refresh();
    }
   });
   canvas?.addEventListener("click",ev=>{
    const add=ev.target.closest("[data-ws-add-group]");
-   if(add){const select=form.querySelector('[name="group"]');if(select)select.value=add.dataset.wsAddGroup;form.querySelector('[name="content"]')?.focus();return}
+   if(add){w.selectedGroup=add.dataset.wsAddGroup;w.selectedId="";drawWorkspace(w);editor.querySelector('#dv-ws-entry-form [name="content"]')?.focus();return}
+   const fishNode=ev.target.closest("[data-ws-select-cause]");
+   if(fishNode&&isFish){const item=w.entries.find(e=>e.id===fishNode.dataset.wsSelectCause);if(item){w.selectedGroup=item.group;w.selectedId=item.id;drawWorkspace(w);editor.querySelector('#dv-ws-entry-form [name="content"]')?.focus()}return}
    const node=ev.target.closest("[data-ws-select]");
    if(node&&isWhy){w.selectedId=node.dataset.wsSelect;drawWorkspace(w);editor.querySelector('#dv-ws-entry-form [name="content"]')?.focus();return}
    const vote=ev.target.closest("[data-brain-vote]"),status=ev.target.closest("[data-brain-status]");
-   if(vote){const item=w.entries.find(e=>e.id===vote.dataset.brainVote);if(item){item.votes=Number(item.votes||0)+1;w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w)}return}
-   if(status){const item=w.entries.find(e=>e.id===status.dataset.brainStatus);if(item){const states=["À examiner","Retenue","Écartée"];item.status=states[(states.indexOf(item.status)+1)%states.length];w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w)}return}
+   if(vote){const item=w.entries.find(e=>e.id===vote.dataset.brainVote);if(item){item.votes=Number(item.votes||0)+1;refresh()}return}
+   if(status){const item=w.entries.find(e=>e.id===status.dataset.brainStatus);if(item){const states=["À examiner","Retenue","Écartée"];item.status=states[(states.indexOf(item.status)+1)%states.length];refresh()}return}
    const edit=ev.target.closest("[data-ws-edit]");
-   if(edit){const item=w.entries.find(e=>e.id===edit.dataset.wsEdit);if(!item)return;const value=prompt("Modifier cet élément :",item.content);if(value===null||!value.trim())return;item.content=value.trim();w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w)}
+   if(edit){const item=w.entries.find(e=>e.id===edit.dataset.wsEdit);if(!item)return;const value=prompt("Modifier cet élément :",item.content);if(value===null||!value.trim())return;item.content=value.trim();refresh()}
+   const del=ev.target.closest("[data-ws-delete]");
+   if(del){const item=w.entries.find(e=>e.id===del.dataset.wsDelete);if(!item)return;if(w.entries.some(e=>e.parentId===item.id)){alert("Supprime d’abord les sous-causes rattachées à cet élément.");return}w.entries=w.entries.filter(e=>e.id!==item.id);if(w.selectedId===item.id)w.selectedId=item.parentId||"problem";refresh()}
   });
   canvas?.addEventListener("keydown",ev=>{const node=ev.target.closest("[data-ws-select]");if(node&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();node.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
   form.onsubmit=ev=>{
    ev.preventDefault();const f=new FormData(form),content=String(f.get("content")||"").trim();if(!content)return;
    const at=new Date().toISOString(),entry={id:crypto.randomUUID(),content,createdBy:currentActor(),createdAt:at};
-   if(isFish)entry.group=f.get("group");
+   if(isFish){entry.group=String(f.get("group")||w.selectedGroup||"");entry.parentId=String(f.get("parentId")||"")||null;w.selectedGroup=entry.group;w.selectedId=entry.id}
    if(isBrain){entry.category=String(f.get("category")||"");entry.votes=0;entry.status="À examiner"}
    if(isWhy){const parentId=String(f.get("parentId")||"problem"),parent=parentId==="problem"?null:w.entries.find(e=>e.id===parentId),depth=parent?(parent.depth||1)+1:1;if(depth>5){alert("Le niveau maximal de cinq pourquoi est atteint.");return}entry.parentId=parentId==="problem"?null:parentId;entry.depth=depth;w.selectedId=entry.id}
-   w.entries.push(entry);w.updatedAt=at;saveInvestigationWorkspaces();drawWorkspace(w);
+   w.entries.push(entry);refresh();
   };
   const entryList=editor.querySelector(".dv-workspace-entry-list");
   entryList.onclick=ev=>{
@@ -276,34 +287,35 @@ function investigationWorkspacePage(host){
    const item=w.entries.find(e=>e.id===(edit||del||root)?.dataset[edit?"wsEdit":del?"wsDelete":"wsRoot"]);if(!item)return;
    if(edit){const value=prompt("Modifier cet élément :",item.content);if(value===null||!value.trim())return;item.content=value.trim()}
    else if(root){item.rootCause=!item.rootCause}
-   else if(del){if(w.entries.some(e=>e.parentId===item.id)){alert("Supprime d’abord les sous-causes rattachées à cet élément.");return}if(!confirm("Supprimer cet élément ?"))return;w.entries=w.entries.filter(e=>e.id!==item.id);if(w.selectedId===item.id)w.selectedId=item.parentId||"problem"}
-   w.updatedAt=new Date().toISOString();saveInvestigationWorkspaces();drawWorkspace(w);
+   else if(del){if(w.entries.some(e=>e.parentId===item.id)){alert("Supprime d’abord les sous-causes rattachées à cet élément.");return}w.entries=w.entries.filter(e=>e.id!==item.id);if(w.selectedId===item.id)w.selectedId=item.parentId||"problem"}
+   refresh();
   };
-  const devSelect=$("#dv-ws-deviation",editor),target=$("#dv-ws-target",editor),assign=$("#dv-ws-assign",editor);
-  devSelect.onchange=()=>{const d=db.deviations.find(x=>x.id===devSelect.value);target.innerHTML='<option value="">Sélectionner une investigation…</option>'+(d?.investigations||[]).map((inv,i)=>'<option value="'+i+'">'+esc(inv.number||("INV-"+String(i+1).padStart(2,"0")))+" — "+esc(INVESTIGATION_METHODS.find(m=>m.id===inv.methodId)?.label||inv.methodId)+'</option>').join("");target.disabled=!(d?.investigations||[]).length;assign.disabled=target.disabled};
+  const target=$("#dv-ws-target",editor),assign=$("#dv-ws-assign",editor),feedback=$("#dv-ws-feedback",editor);
+  target.onchange=()=>{assign.disabled=!target.value};
   assign.onclick=()=>{
-   const feedback=$("#dv-ws-feedback",editor);
+   if(!w.deviationId){feedback.textContent="Cet espace n’est pas lié à une déviation. Recrée-le depuis une déviation sélectionnée.";return}
    if(target.value===""){feedback.textContent="Sélectionne une investigation cible.";return}
    if(!w.entries.length){feedback.textContent="Ajoute au moins un élément avant de rattacher l’analyse.";return}
-   const d=db.deviations.find(x=>x.id===devSelect.value),index=Number(target.value),inv=d?.investigations?.[index];
+   const d=db.deviations.find(x=>x.id===w.deviationId),index=Number(target.value),inv=d?.investigations?.[index];
    if(!d||!inv){feedback.textContent="Investigation cible introuvable.";return}
    if(inv.methodId!==w.methodId){feedback.textContent="La méthode de l’espace doit correspondre à celle de l’investigation cible.";return}
    if(inv.status==="Analyse terminée"){feedback.textContent="Cette investigation est terminée. Crée une nouvelle investigation pour préserver son contenu.";return}
-   inv.problem=w.problem||inv.problem;inv.entries=Array.isArray(inv.entries)?inv.entries:[];
+   inv.problem="Déviation "+(d.number||w.deviationNumber);inv.deviationNumber=d.number||w.deviationNumber;inv.entries=Array.isArray(inv.entries)?inv.entries:[];
    const ids=new Map(w.entries.map(e=>[e.id,crypto.randomUUID()]));
    inv.entries.push(...w.entries.map(e=>({...structuredClone(e),id:ids.get(e.id),parentId:e.parentId?(ids.get(e.parentId)||null):null,assignedFromWorkspace:w.id})));
    inv.updatedAt=new Date().toISOString();inv.updatedBy=currentActor();inv.workspaceIds=[...(inv.workspaceIds||[]),w.id];
    w.assignedTo={deviationId:d.id,investigationId:inv.id||null,investigationIndex:index,assignedAt:new Date().toISOString(),assignedBy:currentActor()};w.status="Attribué";
-   saveInvestigationWorkspaces();save("INVESTIGATION_WORKSPACE_ASSIGNED",d.number+" / "+(inv.number||index+1));
+   refresh();save("INVESTIGATION_WORKSPACE_ASSIGNED",d.number+" / "+(inv.number||index+1));
    feedback.textContent="Analyse attribuée à "+(inv.number||"l’investigation sélectionnée")+".";
   };
  };
  $("#dv-ws-create",host).onclick=()=>{
-  const methodId=$("#dv-ws-method",host).value,method=INVESTIGATION_METHODS.find(m=>m.id===methodId),problem=$("#dv-ws-problem",host).value.trim();
-  if(!method){alert("Sélectionne une méthode.");return}if(!problem){alert("Décris le problème ou l’effet à analyser.");$("#dv-ws-problem",host).focus();return}
-  const w={id:crypto.randomUUID(),methodId,title:method.label,problem,entries:[],selectedId:"problem",status:"Brouillon",createdBy:currentActor(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
-  investigationWorkspaces.unshift(w);saveInvestigationWorkspaces();save("INVESTIGATION_WORKSPACE_CREATED",method.label);drawWorkspace(w);
-  $("#dv-ws-saved-list",host).innerHTML=investigationWorkspaces.map(x=>'<button type="button" class="dv-btn dv-btn-secondary" data-ws-open="'+esc(x.id)+'">'+esc(x.title)+' · '+esc(x.status||"Brouillon")+'</button>').join("");
+  const methodId=$("#dv-ws-method",host).value,method=INVESTIGATION_METHODS.find(m=>m.id===methodId),deviationId=$("#dv-ws-deviation-create",host).value,selectedDeviation=db.deviations.find(d=>d.id===deviationId),feedback=$("#dv-ws-create-feedback",host);
+  if(!method){feedback.textContent="Sélectionne une méthode d’investigation.";return}
+  if(!selectedDeviation){feedback.textContent="Sélectionne le numéro de déviation.";$("#dv-ws-deviation-create",host).focus();return}
+  const at=new Date().toISOString(),w={id:crypto.randomUUID(),methodId,title:method.label+" · "+selectedDeviation.number,problem:selectedDeviation.description||"",deviationId:selectedDeviation.id,deviationNumber:selectedDeviation.number,entries:[],selectedId:"problem",selectedGroup:"",status:"Brouillon",createdBy:currentActor(),createdAt:at,updatedAt:at};
+  investigationWorkspaces.unshift(w);saveInvestigationWorkspaces();save("INVESTIGATION_WORKSPACE_CREATED",selectedDeviation.number+" / "+method.label);drawWorkspace(w);
+  $("#dv-ws-saved-list",host).innerHTML=investigationWorkspaces.map(x=>'<button type="button" class="dv-btn dv-btn-secondary" data-ws-open="'+esc(x.id)+'">'+esc(x.deviationNumber||"Déviation non liée")+' · '+esc(x.title)+' · '+esc(x.status||"Brouillon")+'</button>').join("");
   editor.scrollIntoView({behavior:"smooth",block:"start"});
  };
  $("#dv-ws-saved-list",host).onclick=ev=>{const button=ev.target.closest("[data-ws-open]");if(button){const w=investigationWorkspaces.find(x=>x.id===button.dataset.wsOpen);if(w)drawWorkspace(w)}};
