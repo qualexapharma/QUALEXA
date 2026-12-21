@@ -5,7 +5,7 @@
 - Le compte QUALEXA est unique et indépendant des modules.
 - Seul un compte portant le rôle CORE `global_admin` peut créer, modifier, activer, suspendre ou désactiver les comptes.
 - L'administrateur global gère les organisations, structures, rôles et accès aux modules.
-- Aucun module ne crée un compte. Une fiche de personne NETWORK ne crée pas d'identité et ne donne aucun accès.
+- Aucun module ne crée un compte. Une fiche de personne Q-NETWORK ne crée pas d'identité et ne donne aucun accès.
 - L'utilisateur personnalise uniquement les champs de profil autorisés par CORE dans « Mon compte ».
 
 ## Service métier
