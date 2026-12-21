@@ -1,5 +1,5 @@
 /**
- * Adaptateur de persistance localStorage pour la migration E-Logbook.
+ * Adaptateur de persistance localStorage pour la migration Q-Logbook.
  * Les règles de chargement sont alignées sur loadDB() historique.
  * Ce module reste parallèle au runtime historique jusqu'à validation complète.
  */
