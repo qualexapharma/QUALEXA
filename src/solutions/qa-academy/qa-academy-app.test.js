@@ -31,7 +31,7 @@ test("le store initialise des parcours de formation spécialisés", () => {
 test("le store conserve les leçons terminées par utilisateur", () => {
   const storage = memoryStorage();
   const store = createAcademyStore({ storage, userId: "learner-1" });
-  const course = store.getCourse("qa-smq-001");
+  const course = store.getCourse("academoe-aq-01");
   const progress = store.markLessonComplete(course.id, course.lessons[0].id);
   assert.deepEqual(progress.completedLessons, [course.lessons[0].id]);
   const other = createAcademyStore({ storage, userId: "learner-2" });
@@ -40,10 +40,10 @@ test("le store conserve les leçons terminées par utilisateur", () => {
 
 test("le store évalue un quiz et conserve le résultat local", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
-  const result = store.submitQuiz("qa-smq-001", [1, 1]);
+  const result = store.submitQuiz("academoe-aq-01", [1, 1]);
   assert.equal(result.score, 2);
   assert.equal(result.percentage, 100);
-  assert.equal(store.getProgress()["qa-smq-001"].quizResults.length, 1);
+  assert.equal(store.getProgress()["academoe-aq-01"].quizResults.length, 1);
 });
 
 test("l'administration pédagogique peut créer un parcours et ajouter une leçon", () => {
@@ -58,7 +58,7 @@ test("l'administration pédagogique peut créer un parcours et ajouter une leço
 test("le store refuse les données de cours et leçons invalides", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
   assert.throws(() => store.saveCourse({ title: "x" }), { message: "ACADEMOE_COURSE_INVALID" });
-  assert.throws(() => store.addLesson("qa-smq-001", { title: "", content: "" }), { message: "ACADEMOE_LESSON_INVALID" });
+  assert.throws(() => store.addLesson("academoe-aq-01", { title: "", content: "" }), { message: "ACADEMOE_LESSON_INVALID" });
 });
 
 test("le store conserve la réflexion de cas pratique sans mélanger les apprenants", () => {
@@ -77,7 +77,7 @@ test("le store refuse l'absence d'identité et de stockage", () => {
 
 test("l'administration ajoute une question de quiz valide", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
-  const course = store.addQuizQuestion("qa-smq-001", {
+  const course = store.addQuizQuestion("academoe-aq-01", {
     question: "Quel est le but de la revue qualité ?",
     choices: ["Évaluer la performance du système", "Remplacer les audits"],
     answer: 0
@@ -102,13 +102,13 @@ test("la publication exige au moins une leçon et une question", () => {
 
 test("le store refuse les questions de quiz invalides et les statuts inconnus", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
-  assert.throws(() => store.addQuizQuestion("qa-smq-001", { question: "Test ?", choices: ["A", "B"], answer: 5 }), { message: "ACADEMOE_QUIZ_QUESTION_INVALID" });
-  assert.throws(() => store.setCourseStatus("qa-smq-001", "approved"), { message: "ACADEMOE_COURSE_STATUS_INVALID" });
+  assert.throws(() => store.addQuizQuestion("academoe-aq-01", { question: "Test ?", choices: ["A", "B"], answer: 5 }), { message: "ACADEMOE_QUIZ_QUESTION_INVALID" });
+  assert.throws(() => store.setCourseStatus("academoe-aq-01", "approved"), { message: "ACADEMOE_COURSE_STATUS_INVALID" });
 });
 
 test("une leçon est structurée par chapitre et sous-chapitre", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
-  const course = store.addLesson("qa-smq-001", {
+  const course = store.addLesson("academoe-aq-01", {
     chapter: "Gouvernance qualité", subchapter: "Responsabilités",
     title: "Rôle de la direction", content: "La direction définit et soutient le système qualité."
   });
@@ -120,7 +120,7 @@ test("une leçon est structurée par chapitre et sous-chapitre", () => {
 
 test("une leçon peut référencer une ressource PDF ou vidéo HTTPS", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
-  const course = store.addLesson("qa-smq-001", {
+  const course = store.addLesson("academoe-aq-01", {
     chapter: "Références", title: "Lire le guide", content: "Consulter le document associé.",
     resourceType: "pdf", resourceTitle: "Guide qualité", resourceUrl: "https://example.org/guide.pdf"
   });
@@ -131,10 +131,10 @@ test("une leçon peut référencer une ressource PDF ou vidéo HTTPS", () => {
 
 test("le store refuse les ressources sans titre ou URL HTTPS", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "admin-1" });
-  assert.throws(() => store.addLesson("qa-smq-001", {
+  assert.throws(() => store.addLesson("academoe-aq-01", {
     title: "Leçon", content: "Contenu", resourceTitle: "Guide", resourceUrl: "http://example.org/guide.pdf"
   }), { message: "ACADEMOE_RESOURCE_INVALID" });
-  assert.throws(() => store.addLesson("qa-smq-001", {
+  assert.throws(() => store.addLesson("academoe-aq-01", {
     title: "Leçon", content: "Contenu", resourceTitle: "Guide"
   }), { message: "ACADEMOE_RESOURCE_INVALID" });
 });
@@ -162,7 +162,7 @@ test("une tentative sous le seuil échoue et les réponses invalides sont refus�
 
 test("le bilan apprenant agrège les leçons et la dernière évaluation", () => {
   const store = createAcademyStore({ storage: memoryStorage(), userId: "learner-1" });
-  const course = store.getCourse("qa-smq-001");
+  const course = store.getCourse("academoe-aq-01");
   store.markLessonComplete(course.id, course.lessons[0].id);
   store.submitQuiz(course.id, [1, 1]);
   const summary = store.getLearningSummary();
