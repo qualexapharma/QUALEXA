@@ -50,3 +50,15 @@
 .qxa-case-study { border-left: 4px solid var(--qxa-accent, #00a69d); }
 .qxa-case-study .qxa-eyebrow { display: inline-block; margin-bottom: 8px; }
 .qxa-course-extras .qxa-resource-link { display: inline-block; margin: 3px 0; }
+
+
+/* Tableau de suivi des compétences apprenant — ACADEMOE V1.4.0. */
+.qxa-competency-panel { margin: 28px 0; }
+.qxa-competency-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.qxa-competency-list article { display: grid; gap: 5px; padding: 14px 16px; border: 1px solid var(--qxa-border, #dbe4ee); border-radius: 12px; background: var(--qxa-surface, #fff); }
+.qxa-competency-list article span { color: var(--qxa-ink, #16324f); font-weight: 650; }
+.qxa-competency-list article small { color: var(--qxa-muted, #66758a); }
+.qxa-competency-status { justify-self: start; margin-top: 4px; padding: 4px 9px; border-radius: 999px; font-size: .76rem; background: #edf2f7; color: #475569; }
+.qxa-competency-status.acquise { background: #e7f6ee; color: #176b43; }
+.qxa-competency-status.en-cours { background: #fff4df; color: #8a5700; }
+@media (max-width: 720px) { .qxa-competency-list { grid-template-columns: 1fr; } }
