@@ -418,11 +418,11 @@ function canAccessOrganizationRecord(record){
  if(!user.company_id||companyId!==user.company_id)return false;
  if(user.role==="structure_moderator")return true;
  if(user.role==="quality_assurance"){
-  const allowed=Array.isArray(user.authorized_structure_ids)?user.authorized_structure_ids:null;
-  return !allowed||(!!structureId&&allowed.includes(structureId));
+  const allowed=Array.isArray(user.authorized_structure_ids)?user.authorized_structure_ids:[];
+  return !!structureId&&allowed.includes(structureId);
  }
- if(user.structure_id&&structureId)return user.structure_id===structureId;
- return String(user.department||"").trim()===String(department||"").trim();
+ if(user.structure_id)return !!structureId&&user.structure_id===structureId;
+ return !!department&&String(user.department||"").trim()===String(department).trim();
 }
 function canAccessDeviationRecord(deviation){return canAccessOrganizationRecord(deviation)}
 function canAccessEventRecord(event){return canAccessOrganizationRecord(event)}
