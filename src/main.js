@@ -7,7 +7,6 @@ import { createElogbookDeviBridge } from "./integrations/elogbook-devi/bridge.js
 import { createAuditService } from "./core/audit-trail/audit-service.js";
 import { createOrganizationService } from "./core/companies/organization-service.js";
 import { createCorePeopleServices } from "./core/people/people-service.js";
-import { createCoreAdminServices } from "./core/admin/admin-service.js";
 import { createArchiveSnapshot, normalizeArchiveForRestore } from "./solutions/elogbook/services/archive-service.js";
 import { normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord } from "./solutions/elogbook/services/equipment-domain.js";
 import { canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility } from "./solutions/elogbook/services/operation-workflow-policy.js";
