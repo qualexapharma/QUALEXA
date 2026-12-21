@@ -1,0 +1,273 @@
+/**
+ * QUALEXA NETWORK — espace professionnel pharmaceutique.
+ * Version du module : 2.0.0 (socle Phase 1).
+ *
+ * Ce module consomme les services communs exposés par QUALEXA CORE.
+ * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
+ * Les fonctions métier qui nécessitent une API serveur restent désactivées
+ * tant que leur contrat et leur persistance ne sont pas disponibles.
+ */
+
+export const NETWORK_VERSION = "2.0.0";
+
+const NAVIGATION = Object.freeze([
+  { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }] },
+  { group: "Annuaire professionnel", items: [
+    { id: "companies", label: "Entreprises", icon: "▦" },
+    { id: "experts", label: "Experts", icon: "✦" },
+    { id: "suppliers", label: "Fournisseurs", icon: "◇" },
+    { id: "laboratories", label: "Laboratoires", icon: "⚗" }
+  ] },
+  { group: "Opportunités", items: [
+    { id: "marketplace", label: "Marketplace", icon: "▤" },
+    { id: "missions", label: "Missions", icon: "↗" },
+    { id: "consultations", label: "Consultations", icon: "◎" },
+    { id: "jobs", label: "Recrutement", icon: "▣" },
+    { id: "training", label: "Formation", icon: "◈" }
+  ] },
+  { group: "Communauté", items: [
+    { id: "groups", label: "Groupes & communautés", icon: "♧" },
+    { id: "events", label: "Événements", icon: "◷" }
+  ] },
+  { group: "Ressources professionnelles", items: [
+    { id: "knowledge", label: "Knowledge Hub", icon: "▥" },
+    { id: "regulatory", label: "Regulatory Watch", icon: "⚖" },
+    { id: "verified", label: "Verified Profiles", icon: "✓" }
+  ] }
+]);
+
+const PAGE_DETAILS = Object.freeze({
+  companies: ["Entreprises", "Annuaire professionnel des organisations pharmaceutiques, industrielles et de services."],
+  experts: ["Experts", "Espace intégré QUALEXA EXPERT NETWORK : compétences, expériences, disponibilités et prestations."],
+  suppliers: ["Fournisseurs", "Annuaire et catalogues de matières premières, articles de conditionnement, équipements et services."],
+  laboratories: ["Laboratoires", "Capacités analytiques, prestations spécialisées et demandes d'analyses."],
+  marketplace: ["Marketplace", "Espace de découverte des prestations, offres et demandes professionnelles."],
+  missions: ["Missions", "Publication, recherche, candidature et suivi des missions professionnelles."],
+  consultations: ["Consultations", "Demandes de consultation et échanges avec les experts du réseau."],
+  jobs: ["Recrutement", "Offres d'emploi pharmaceutiques et suivi des candidatures."],
+  training: ["Formation", "Catalogue des formations, organismes, formateurs et inscriptions."],
+  groups: ["Groupes & communautés", "Communautés professionnelles, discussions et partage de ressources."],
+  events: ["Événements", "Congrès, séminaires, webinaires, salons et inscriptions."],
+  knowledge: ["Knowledge Hub", "Ressources professionnelles, guides et publications autorisées."],
+  regulatory: ["Regulatory Watch", "Veille réglementaire rattachée aux publications et sources officielles."],
+  verified: ["Verified Profiles", "Processus de vérification des éléments déclarés dans les profils."]
+});
+
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[char]);
+
+/** Construit un élément HTML sans injecter de contenu utilisateur comme balisage. */
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** Récupère le contexte CORE courant ; aucune identité n'est acceptée depuis l'URL. */
+function readCoreContext() {
+  try {
+    return window.QUALEXA_CORE_CONTEXT?.() ?? null;
+  } catch (error) {
+    console.error("[NETWORK] Impossible de lire le contexte CORE.", error);
+    return null;
+  }
+}
+
+/** Récupère les notifications via l'instance CORE partagée, sans stockage local NETWORK. */
+function readCoreNotifications(userId) {
+  try {
+    const service = window.QUALEXA_NOTIFICATIONS;
+    if (!service || typeof service.listNotifications !== "function") return [];
+    return service.listNotifications(userId) || [];
+  } catch (error) {
+    console.error("[NETWORK] Lecture des notifications CORE impossible.", error);
+    return [];
+  }
+}
+
+export function mountNetwork(container) {
+  if (!container || typeof container.replaceChildren !== "function") {
+    throw new TypeError("QUALEXA NETWORK nécessite un conteneur DOM valide.");
+  }
+
+  const context = readCoreContext();
+  const user = context?.user ?? null;
+  const organization = context?.company ?? context?.organization ?? null;
+  let activePage = "dashboard";
+
+  const shell = element("div", "qx-network");
+  shell.innerHTML = `
+    <aside class="qxn-sidebar" aria-label="Navigation QUALEXA NETWORK">
+      <div class="qxn-brand">
+        <span class="qxn-mark">Q</span>
+        <span><b>QUALEXA</b><small>NETWORK · PHARMA</small></span>
+      </div>
+      <div class="qxn-product-version">
+        <span>QUALEXA NETWORK</span><b>V${escapeHTML(NETWORK_VERSION)}</b>
+      </div>
+      <nav class="qxn-nav"></nav>
+      <div class="qxn-sidebar-foot">
+        <span class="qxn-core-dot"></span>
+        <span>Services transversaux CORE</span>
+      </div>
+      <button class="qxn-back" type="button">← Retour aux solutions</button>
+    </aside>
+    <main class="qxn-main">
+      <header class="qxn-topbar">
+        <div><span class="qxn-eyebrow">RÉSEAU PROFESSIONNEL PHARMACEUTIQUE</span><h1 class="qxn-page-title">Tableau de bord</h1></div>
+        <div class="qxn-top-actions">
+          <span class="qxn-context"></span>
+          <button class="qxn-connect" type="button">CONNECT ↗</button>
+          <button class="qxn-notifications" type="button">Notifications <span class="qxn-notif-count">0</span></button>
+          <span class="qxn-avatar" aria-label="Utilisateur connecté"></span>
+        </div>
+      </header>
+      <section class="qxn-content" aria-live="polite"></section>
+      <footer class="qxn-footer">QUALEXA NETWORK · VERSION ${escapeHTML(NETWORK_VERSION)} · Un réseau professionnel dédié à l'industrie pharmaceutique.</footer>
+    </main>`;
+  container.replaceChildren(shell);
+
+  const nav = shell.querySelector(".qxn-nav");
+  const content = shell.querySelector(".qxn-content");
+  const pageTitle = shell.querySelector(".qxn-page-title");
+  const contextLabel = shell.querySelector(".qxn-context");
+  const notifButton = shell.querySelector(".qxn-notifications");
+  const notifCount = shell.querySelector(".qxn-notif-count");
+  const avatar = shell.querySelector(".qxn-avatar");
+
+  // Les données d'identité et d'organisation affichées proviennent exclusivement de CORE.
+  const displayName = user?.full_name || user?.name || user?.username || "Utilisateur connecté";
+  const organizationName = organization?.name || organization?.legal_name || "Contexte professionnel CORE";
+  contextLabel.textContent = organizationName;
+  avatar.textContent = displayName.trim().split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase() || "Q";
+  avatar.title = displayName;
+
+  function renderNavigation() {
+    nav.replaceChildren();
+    for (const section of NAVIGATION) {
+      const group = element("div", "qxn-nav-group");
+      group.append(element("p", "qxn-nav-label", section.group));
+      for (const item of section.items) {
+        const button = element("button", "qxn-nav-item" + (item.id === activePage ? " active" : ""));
+        button.type = "button";
+        button.dataset.page = item.id;
+        const icon = element("span", "qxn-nav-icon", item.icon);
+        const label = element("span", "", item.label);
+        button.append(icon, label);
+        group.append(button);
+      }
+      nav.append(group);
+    }
+  }
+
+  function renderDashboard() {
+    const notifications = readCoreNotifications(user?.id);
+    const unread = notifications.filter(item => !item.readAt).length;
+    notifCount.textContent = String(unread);
+    const welcome = element("section", "qxn-welcome");
+    welcome.append(
+      element("span", "qxn-eyebrow", "VOTRE ESPACE PROFESSIONNEL"),
+      element("h2", "", "Bienvenue sur QUALEXA NETWORK"),
+      element("p", "", "Découvrez les acteurs, les compétences et les opportunités de l'industrie pharmaceutique.")
+    );
+
+    const cards = element("div", "qxn-overview-grid");
+    const metrics = [
+      ["01", "Entreprises", "Annuaire professionnel"],
+      ["02", "Experts", "Compétences & prestations"],
+      ["03", "Fournisseurs", "Produits & services"],
+      ["04", "Laboratoires", "Analyses & capacités"]
+    ];
+    for (const [number, title, description] of metrics) {
+      const card = element("article", "qxn-overview-card");
+      card.append(element("span", "qxn-card-number", number), element("h3", "", title), element("p", "", description));
+      const link = element("button", "qxn-card-link", "Explorer l'espace →");
+      link.type = "button";
+      link.dataset.page = title.toLowerCase();
+      card.append(link);
+      cards.append(card);
+    }
+
+    const lower = element("div", "qxn-dashboard-lower");
+    const feed = element("section", "qxn-panel");
+    feed.append(element("div", "qxn-panel-head", "Actualités du réseau"));
+    feed.append(element("div", "qxn-empty", "Aucune publication disponible pour le moment. Les actualités apparaîtront ici lorsqu'un service de publication connecté sera opérationnel."));
+    const opportunities = element("section", "qxn-panel");
+    opportunities.append(element("div", "qxn-panel-head", "Opportunités professionnelles"));
+    opportunities.append(element("div", "qxn-empty", "Les missions, offres d'emploi et formations seront affichées ici après activation de leurs services métier."));
+    lower.append(feed, opportunities);
+
+    content.replaceChildren(welcome, cards, lower);
+  }
+
+  function renderNotifications() {
+    const notifications = readCoreNotifications(user?.id).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    const heading = element("div", "qxn-section-intro");
+    heading.append(element("span", "qxn-eyebrow", "SERVICES TRANSVERSAUX · CORE"), element("h2", "", "Notifications"), element("p", "", "Notifications transmises par les solutions QUALEXA via le service commun CORE."));
+    const list = element("div", "qxn-notification-list");
+    if (!notifications.length) {
+      list.append(element("div", "qxn-empty", "Aucune notification disponible dans CORE."));
+    } else {
+      for (const item of notifications) {
+        const row = element("article", "qxn-notification-item" + (!item.readAt ? " unread" : ""));
+        const body = element("div", "qxn-notification-body");
+        body.append(element("b", "", item.title || "Notification QUALEXA"), element("p", "", item.message || ""), element("small", "", item.createdAt ? new Date(item.createdAt).toLocaleString() : ""));
+        row.append(element("span", "qxn-notification-indicator"), body);
+        list.append(row);
+      }
+    }
+    content.replaceChildren(heading, list);
+  }
+
+  function renderModulePage(id) {
+    const details = PAGE_DETAILS[id];
+    if (!details) return renderDashboard();
+    const section = element("section", "qxn-section-intro");
+    section.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · ESPACE MÉTIER"), element("h2", "", details[0]), element("p", "", details[1]));
+    const notice = element("div", "qxn-development-notice");
+    notice.append(element("b", "", "Développement progressif — version 2.0.0"), element("p", "", "Le périmètre fonctionnel est défini dans le cahier des charges NETWORK V2.0. Cet espace sera activé après mise en place de ses services métier, de la persistance des données et des contrôles d'accès CORE."));
+    content.replaceChildren(section, notice);
+  }
+
+  function navigate(page) {
+    activePage = page;
+    const title = page === "dashboard" ? "Tableau de bord" : page === "notifications" ? "Notifications" : (PAGE_DETAILS[page]?.[0] || "QUALEXA NETWORK");
+    pageTitle.textContent = title;
+    renderNavigation();
+    if (page === "dashboard") renderDashboard();
+    else if (page === "notifications") renderNotifications();
+    else renderModulePage(page);
+  }
+
+  // La navigation ne présente pas de boutons métier factices : seuls les écrans réellement disponibles s'ouvrent.
+  nav.addEventListener("click", event => {
+    const button = event.target.closest("[data-page]");
+    if (button) navigate(button.dataset.page);
+  });
+  content.addEventListener("click", event => {
+    const button = event.target.closest("[data-page]");
+    if (button) navigate(button.dataset.page);
+  });
+  notifButton.addEventListener("click", () => navigate("notifications"));
+
+  shell.querySelector(".qxn-connect").addEventListener("click", () => {
+    // CONNECT est un service transversal : NETWORK ne crée pas de messagerie de substitution.
+    const opened = window.QUALEXA_CONNECT?.open?.();
+    if (!opened) {
+      content.replaceChildren();
+      const notice = element("div", "qxn-development-notice");
+      notice.append(element("b", "", "QUALEXA CONNECT"), element("p", "", "Le point d'intégration CONNECT n'est pas encore exposé dans cet environnement. Aucune messagerie locale de substitution n'est créée."));
+      content.append(notice);
+    }
+  });
+
+  shell.querySelector(".qxn-back").addEventListener("click", () => {
+    container.dispatchEvent(new CustomEvent("network:back", { bubbles: true }));
+  });
+
+  renderNavigation();
+  navigate("dashboard");
+  return Object.freeze({ version: NETWORK_VERSION, navigate });
+}
