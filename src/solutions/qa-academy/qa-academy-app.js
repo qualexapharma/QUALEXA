@@ -9,13 +9,13 @@ import { mountLessonNotes } from "./qa-academy-notes.js";
 /**
  * QUALEXA ACADEMIE — plateforme d'apprentissage en assurance qualité
  * et management de la qualité.
- * Version du module : 1.23.2
+ * Version du module : 1.24.0
  *
  * Mode de développement : catalogue, contenus et progression sont stockés
  * localement dans le navigateur. Ce stockage n'est ni centralisé ni GMP-validé.
  * Les comptes et les accès restent ceux du portail QUALEXA / CORE.
  */
-export const ACADEMIE_VERSION = "1.23.2";
+export const ACADEMIE_VERSION = "1.24.0";
 
 const CATALOG_KEY = "qualexa.academoe.catalog.local.v1";
 const PROGRESS_PREFIX = "qualexa.academoe.progress.local.v1:";
