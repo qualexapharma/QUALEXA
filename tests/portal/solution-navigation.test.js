@@ -26,3 +26,13 @@ test("each active solution exposes a portal return control", async () => {
   assert.match(academy, /data-portal-back[\s\S]*academoe:back/);
   assert.match(network, /data-portal-back[\s\S]*network:back/);
 });
+
+
+/** Vérifie que la grille du portail combine une densité compacte et un zoom au survol sans reflow. */
+test("portal catalogue combines compact cards with non-displacing hover zoom", async () => {
+  const css = await read("../../style.css");
+  assert.match(css, /\.qx-module-grid\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\).*?gap:10px/s);
+  assert.match(css, /\.qx-module-grid \.module-card:hover,\.qx-module-grid \.module-card:focus-within\{z-index:2;transform:scale\(1\.035\)/);
+  assert.match(css, /@media\(max-width:1050px\).*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/s);
+  assert.match(css, /@media\(max-width:650px\).*?grid-template-columns:1fr/s);
+});
