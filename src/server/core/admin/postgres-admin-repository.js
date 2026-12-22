@@ -32,7 +32,7 @@ function accountShape(row) {
     fullName:row.full_name, username:row.username, email:row.email,
     companyId:row.company_id, companyName:row.company_name,
     structureId:row.structure_id, structureName:row.structure_name,
-    status:row.active?"active":"disabled", roles:row.roles||[row.role].filter(Boolean),
+    status:row.active?"active":"disabled", roles:Array.isArray(row.roles)&&row.roles.length?row.roles:[row.role].filter(Boolean),
     moduleAccess:row.module_access||[], createdAt:row.created_at, updatedAt:row.updated_at
   };
 }
