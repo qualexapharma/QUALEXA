@@ -14,7 +14,7 @@ function statusFor(error){
  if(code.includes("AUTHENTICATED")||code.includes("SESSION"))return 401;
  if(code.includes("FORBIDDEN")||code.includes("ACCESS_DENIED"))return 403;
  if(code.includes("NOT_FOUND"))return 404;
- if(code.includes("REQUIRED")||code.includes("INVALID")||code.includes("MUST_BE")||code.includes("MISMATCH")||code.includes("TRANSITION_NOT_ALLOWED")||code.includes("REQUIRES_AT_LEAST")||error instanceof SyntaxError)return 400;
+ if(code.includes("REQUIRED")||code.includes("INVALID")||code.includes("MUST_BE")||code.includes("MISMATCH")||code.includes("TRANSITION_NOT_ALLOWED")||code.includes("REQUIRES_AT_LEAST")||code.includes("NOT_REVIEWABLE")||error instanceof SyntaxError)return 400;
  if(code.includes("UNAVAILABLE")||code.includes("NOT_CONFIGURED"))return 503;
  return 500;
 }
