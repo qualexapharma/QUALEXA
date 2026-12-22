@@ -887,3 +887,23 @@
 .qx-network .qxn-opportunity-section>.qxn-card-link{margin-top:12px}
 .qx-network[data-theme="light"] .qxn-opportunity-kpi{color:#1c4560;background:linear-gradient(120deg,rgba(73,192,197,.13),rgba(103,157,225,.1))}
 @media(max-width:560px){.qx-network .qxn-opportunity-summary{grid-template-columns:1fr}.qx-network .qxn-opportunity-section{padding:13px}}
+
+/* Espace de relations : cartographie neuronale 2D et gestion des profils sélectionnés. */
+.qxn-relation-toolbar{display:flex;align-items:center;justify-content:flex-end;margin:12px 0}
+.qxn-relation-counter{padding:9px 14px;border:1px solid #2b7181;border-radius:30px;background:rgba(29,117,139,.1);color:#48b9c7;font-size:11px}
+.qxn-relation-status{font-size:11px;color:#6e8498;min-height:20px}
+.qxn-relation-map-frame{position:relative;overflow:hidden;min-height:390px;border:1px solid #274b63;border-radius:18px;background:radial-gradient(ellipse at center,rgba(22,91,119,.32),rgba(7,19,36,.97) 72%);box-shadow:inset 0 0 60px rgba(29,150,180,.08),0 18px 45px rgba(3,17,31,.12)}
+.qxn-relation-map{display:block;width:100%;min-height:390px;max-height:650px}
+.qxn-relation-link{stroke:#38c5d5;stroke-width:1.8;stroke-opacity:.65;filter:drop-shadow(0 0 5px rgba(56,197,213,.8))}
+.qxn-relation-node{cursor:pointer;outline:none}.qxn-relation-node circle{fill:#103c58;stroke:#4bd4df;stroke-width:2.2;filter:drop-shadow(0 0 9px rgba(53,203,221,.75))}
+.qxn-relation-node:hover circle,.qxn-relation-node:focus circle{fill:#176b80;stroke:#b5fbff;stroke-width:3.5}
+.qxn-relation-node text{fill:#d8f7fa;font-size:13px;font-weight:700;pointer-events:none}
+.qxn-relation-core circle{fill:#1c788b;stroke:#b1faff;stroke-width:3;filter:drop-shadow(0 0 17px rgba(67,220,235,.95))}.qxn-relation-core text{fill:#fff;font-size:13px;font-weight:900}
+.qxn-relation-management{margin-top:20px;padding:20px;border:1px solid #dfe8ef;border-radius:14px;background:#fff}.qxn-relation-management h3{margin:0 0 12px;color:#24435d;font-size:14px}
+.qxn-relation-search{display:flex;gap:9px;max-width:780px;margin-bottom:14px}.qxn-relation-selected,.qxn-relation-search-results{display:grid;gap:8px;max-width:900px;margin-bottom:18px}
+.qxn-relation-selected-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid #e3eaf0;border-radius:9px;background:#f8fbfd}
+.qxn-relation-identity{display:grid;gap:4px;min-width:0}.qxn-relation-identity b{font-size:11px;color:#23445e}.qxn-relation-identity small{font-size:9px;color:#71869a}
+.qx-network[data-theme="dark"] .qxn-relation-management{background:#10283d;border-color:#244a64}.qx-network[data-theme="dark"] .qxn-relation-management h3,.qx-network[data-theme="dark"] .qxn-relation-identity b{color:#d8edf7}.qx-network[data-theme="dark"] .qxn-relation-selected-item{background:#15344c;border-color:#2b536c}.qx-network[data-theme="dark"] .qxn-relation-identity small{color:#a4bdcf}
+.qx-network[data-theme="light"] .qxn-relation-map-frame{background:radial-gradient(ellipse at center,#e4fbff,#cbdde9 72%)}.qx-network[data-theme="light"] .qxn-relation-node text{fill:#16415b}.qx-network[data-theme="light"] .qxn-relation-core text{fill:#fff}
+@media(max-width:680px){.qxn-relation-map-frame,.qxn-relation-map{min-height:300px}.qxn-relation-management{padding:14px}.qxn-relation-search{flex-direction:column}.qxn-relation-search .qxn-search-submit{padding:11px}}
+@media(prefers-reduced-motion:reduce){.qxn-relation-map *{animation:none!important;transition:none!important}}
