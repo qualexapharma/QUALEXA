@@ -4,7 +4,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, getNetworkCommunityActionState, formatNetworkDirectoryValue, isNetworkRecordClosed, getNetworkDashboardServiceState } from "./network-app.js";
+import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, getNetworkCommunityActionState, formatNetworkDirectoryValue, isNetworkRecordClosed, getNetworkDashboardServiceState, summarizeNetworkOpportunityRecords } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter, createNetworkCommunityAdapter } from "./network-service-contracts.js";
 
@@ -377,4 +377,11 @@ test("NETWORK dashboard distinguishes connected services without inventing total
   assert.deepEqual(getNetworkDashboardServiceState({ records: [] }), {
     connected: false, total: null
   });
+});
+
+test("NETWORK centre de pilotage résume uniquement les enregistrements reçus", () => {
+  assert.deepEqual(summarizeNetworkOpportunityRecords([
+    { status: "published" }, { status: "open" }, { status: "completed" }, { status: "" }, {}
+  ]), { total: 5, open: 2, closed: 1, unknown: 2 });
+  assert.deepEqual(summarizeNetworkOpportunityRecords(null), { total: 0, open: 0, closed: 0, unknown: 0 });
 });
