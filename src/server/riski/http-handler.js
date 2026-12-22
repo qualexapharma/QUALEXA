@@ -38,7 +38,7 @@ export function createRiskiHttpHandler({repository,getContext,verifyCsrf}={}){
     const transition=transitionAnalysisStatus(analysis.status,body.status,{comment:body.comment,riskCount:(analysis.risks||[]).length,canApprove,canClose});
     return json({data:await repository.transitionStatus({analysisId,nextStatus:transition.to,comment:transition.comment})});
    }
-   let match=path.match(/^\/api\/riski\/analyses\/([^/]+)$/);
+   match=path.match(/^\/api\/riski\/analyses\/([^/]+)$/);
    if(match&&method==="GET")return json({data:await repository.get({analysisId:decodeURIComponent(match[1])})});
    if(match&&method==="PUT"){
     const input=normalizeAnalysisInput(await request.json());
