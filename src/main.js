@@ -400,7 +400,10 @@ function renderModuleWorkspace() {
         mountQaAcademy(workspace, { user });
         workspace.addEventListener("academoe:back", () => {
           workspace.replaceChildren();
+          workspace.remove();
+          document.getElementById("moduleView")?.classList.remove("hidden");
           grid.classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }, { once: true });
       } catch (error) {
         console.error("[QUALEXA Q-ACADEMIE] Échec du chargement du module.", {
