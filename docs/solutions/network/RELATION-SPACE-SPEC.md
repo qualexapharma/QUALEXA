@@ -92,4 +92,4 @@ Ce contrat ne doit pas être considéré comme raccordé tant que le service per
 5. Tester le plafond de dix, les doublons, l'auto-sélection, l'accès concurrent et les états de service indisponible.
 6. Vérifier les thèmes clair/sombre, le clavier, le mobile et reduced motion.
 
-**État : spécification fonctionnelle initiale enregistrée. Le service persistant n'est pas encore raccordé ; aucune relation n'est créée par ce document.**
+**État de développement :** spécification enregistrée ; moteur de disposition radiale SVG, adaptateur strict, tests unitaires et première interface Q-NETWORK intégrés sur `Local-dev`. Le raccordement du service persistant reste à réaliser : l'écran affiche explicitement son indisponibilité tant que `QUALEXA_NETWORK_SERVICES.relationSpace` n'est pas fourni. Aucun lien n'est créé localement et aucune donnée fictive n'est affichée.
