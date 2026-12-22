@@ -36,6 +36,7 @@
   const datePart = d => d ? new Date(d).toLocaleDateString("fr-FR") : "—";
   const timePart = d => d ? new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "—";
   const toast = msg => { const el=$("toast"), modal=document.querySelector("dialog:modal"); if(modal && !modal.contains(el)) modal.appendChild(el); else if(!modal && el.parentElement!==document.body) document.body.appendChild(el); el.textContent=msg; el.classList.add("show"); clearTimeout(el._hideTimer); el._hideTimer=setTimeout(()=>{el.classList.remove("show");if(el.parentElement!==document.body)document.body.appendChild(el);},3800); };
+  let localStorageRecoveryRequired = false;
   let db = { users: [], equipment: [], entries: [], audit_events: [], operation_counters: {}, reference_counters: {}, db_revision:0, settings: { cleaning_validity_days: 7, company_structure: {} }, companies: [{id:"company-default",name:"Entreprise par défaut"}], structures:[], registers:[], operation_events:[] }, currentUser = null, activeEntry = null, signatureAction = "realize";
   // Pont de lecture unique vers l'identité et l'organisation CORE pour les solutions.
   window.QUALEXA_CORE_CONTEXT = () => {
@@ -72,8 +73,15 @@
   }
   // Charge les données locales et complète les étapes de workflow manquantes des anciennes opérations.
   function loadDB(){
-    try { let raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},reference_counters:saved.reference_counters||{},db_revision:Number(saved.db_revision)||0,settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[],reagents:Array.isArray(saved.reagents)?saved.reagents:[],spare_parts:Array.isArray(saved.spare_parts)?saved.spare_parts:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[]}; }
-    catch { db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[]}; }
+    let raw=null;
+    try { raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},reference_counters:saved.reference_counters||{},db_revision:Number(saved.db_revision)||0,settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[],reagents:Array.isArray(saved.reagents)?saved.reagents:[],spare_parts:Array.isArray(saved.spare_parts)?saved.spare_parts:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[]}; }
+    catch(error) {
+      localStorageRecoveryRequired=true;
+      if(raw){try{localStorage.setItem("elogbook_local_gmp_corrupt_backup_"+Date.now(),raw);}catch(backupError){console.error("Sauvegarde de récupération locale impossible",backupError);}}
+      console.error("Données locales illisibles : écriture désactivée pour préserver la copie source.",error);
+      db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[]};
+      toast("Données locales illisibles : aucune écriture ne sera autorisée afin de préserver la copie d’origine. Une récupération est nécessaire.");
+    }
     db.users=db.users.filter(u=>u.username!=="admin" && u.id!=="local-admin");
     db.users.unshift({...adminSeed});
     // Migrate older local records without changing their content.
@@ -181,7 +189,9 @@
   }
 
   function nextOperationCode(dateValue=new Date(),companyId="company-default") {db.operation_counters=db.operation_counters||{};const month=operationMonthKey(dateValue),key=operationCounterKey(companyId,month);db.operation_counters[key]=(Number(db.operation_counters[key])||0)+1;return `${month}-${String(db.operation_counters[key]).padStart(5,"0")}`;}
+  // Empêche toute écriture lorsque les données locales sont illisibles afin de ne pas écraser la seule copie récupérable.
   function saveDB(){
+    if(localStorageRecoveryRequired){toast("Sauvegarde bloquée : les données locales sont illisibles. Préserve le fichier de récupération avant toute nouvelle écriture.");return false;}
     if(currentMode!=="local")return false;
     if(dbWriteConflict){toast("Écriture refusée : une autre fenêtre a modifié les données. Recharge cette page avant de continuer.");return false;}
     const previous=lastPersistedSnapshot||localStorage.getItem(LOCAL_KEY)||null;
