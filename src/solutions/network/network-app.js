@@ -9,7 +9,7 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter, createNetworkRequestAdapter } from "./network-service-contracts.js";
 
 export const NETWORK_VERSION = "2.7.0";
 
@@ -143,6 +143,10 @@ export function mountNetwork(container) {
   // L'organisation et l'identité du candidat sont toujours déterminées côté serveur via CORE.
   const jobService = window.QUALEXA_NETWORK_SERVICES?.jobs ?? null;
   const jobs = createNetworkJobAdapter(jobService);
+
+  // Marketplace : demandes de consultation et de devis persistées par le service quotes.
+  const quoteService = window.QUALEXA_NETWORK_SERVICES?.quotes ?? null;
+  const quoteRequests = createNetworkRequestAdapter(quoteService, "quotes");
 
 
 
@@ -885,6 +889,170 @@ export function mountNetwork(container) {
   }
 
 
+
+  /** Affiche les demandes de consultation et de devis du Marketplace depuis le service persistant. */
+  async function renderMarketplaceDirectory() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "QUALEXA NETWORK · MARKETPLACE"),
+      element("h2", "", "Marketplace professionnel"),
+      element("p", "", "Consulter les demandes professionnelles, proposer une réponse et publier un besoin de consultation ou de devis.")
+    );
+    const actions = element("div", "qxn-mission-actions");
+    const create = element("button", "qxn-search-submit", "Publier une demande");
+    create.type = "button";
+    create.disabled = !quoteService || typeof quoteService.create !== "function";
+    create.addEventListener("click", () => renderMarketplaceRequestForm());
+    actions.append(create);
+
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input");
+    query.type = "search"; query.placeholder = "Produit, prestation ou besoin";
+    query.setAttribute("aria-label", "Rechercher une demande Marketplace");
+    const category = element("input", "qxn-search-input");
+    category.placeholder = "Domaine / catégorie";
+    category.setAttribute("aria-label", "Filtrer par domaine ou catégorie");
+    const country = element("input", "qxn-search-input");
+    country.placeholder = "Pays";
+    country.setAttribute("aria-label", "Filtrer par pays");
+    const submit = element("button", "qxn-search-submit", "Rechercher"); submit.type = "submit";
+    form.append(query, category, country, submit);
+    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
+    const results = element("div", "qxn-directory-results"); results.setAttribute("aria-live", "polite");
+
+    if (!quoteService) {
+      status.textContent = "Le service persistant des demandes Marketplace n'est pas raccordé. Aucune demande fictive n'est affichée.";
+      for (const control of [query, category, country, submit, create]) control.disabled = true;
+    } else status.textContent = "Les demandes sont chargées depuis le service Marketplace autorisé.";
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); if (!quoteService) return;
+      submit.disabled = true; status.textContent = "Recherche des demandes…"; results.replaceChildren();
+      try {
+        const response = await quoteRequests.list({
+          query: query.value.trim(), category: category.value.trim(), country: country.value.trim()
+        }, { page: 1, pageSize: 20 });
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length ? items.length + " demande(s) retournée(s)." : "Aucune demande ne correspond aux critères.";
+        for (const request of items) {
+          const card = element("article", "qxn-directory-card");
+          card.append(
+            element("h3", "", request.title || "Demande sans titre"),
+            element("span", "", [request.category, request.country, request.status].filter(Boolean).join(" · ") || "Demande Marketplace"),
+            element("p", "", formatNetworkDirectoryValue(request.description || request.summary))
+          );
+          if (request.id) {
+            const open = element("button", "qxn-company-open", "Consulter et répondre →");
+            open.type = "button"; open.dataset.marketplaceRequestId = request.id; card.append(open);
+          }
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = "Impossible de charger les demandes Marketplace. Vérifie le service et les autorisations.";
+        console.error("[NETWORK] Lecture du Marketplace impossible.", error);
+      } finally { submit.disabled = false; }
+    });
+
+    content.replaceChildren(heading, actions, form, status, results);
+    if (quoteService) form.requestSubmit?.();
+  }
+
+  /** Prépare une demande Marketplace et laisse le service serveur contrôler sa publication. */
+  function renderMarketplaceRequestForm() {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour au Marketplace"); back.type = "button";
+    back.addEventListener("click", () => navigate("marketplace"));
+    const form = element("form", "qxn-mission-form");
+    const titleLabel = element("label", "qxn-preference-field", "Objet de la demande");
+    const title = element("input", "qxn-preference-control"); title.required = true; title.maxLength = 180; titleLabel.append(title);
+    const categoryLabel = element("label", "qxn-preference-field", "Domaine / catégorie");
+    const category = element("input", "qxn-preference-control"); category.maxLength = 120; categoryLabel.append(category);
+    const countryLabel = element("label", "qxn-preference-field", "Pays / localisation");
+    const country = element("input", "qxn-preference-control"); country.maxLength = 120; countryLabel.append(country);
+    const descriptionLabel = element("label", "qxn-preference-field", "Description du besoin et exigences");
+    const description = element("textarea", "qxn-preference-control"); description.required = true; description.maxLength = 10000; description.rows = 7; descriptionLabel.append(description);
+    const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
+    const save = element("button", "qxn-search-submit", "Publier la demande"); save.type = "submit";
+    const canCreate = Boolean(quoteService && typeof quoteService.create === "function");
+    save.disabled = !canCreate;
+    if (!canCreate) status.textContent = "Publication indisponible : service Marketplace non raccordé.";
+    form.append(titleLabel, categoryLabel, countryLabel, descriptionLabel, save);
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); if (!canCreate) return;
+      save.disabled = true; status.textContent = "Publication de la demande…";
+      try {
+        const created = await quoteRequests.create({
+          title: title.value.trim(), category: category.value.trim(),
+          country: country.value.trim() || null, description: description.value.trim()
+        });
+        status.textContent = "Le service a confirmé la publication de la demande.";
+        if (created?.id) await renderMarketplaceRequestProfile(created.id);
+        else navigate("marketplace");
+      } catch (error) {
+        status.textContent = "La demande n'a pas été publiée. Vérifie les champs, les autorisations et le service.";
+        console.error("[NETWORK] Publication Marketplace impossible.", error);
+      } finally { save.disabled = false; }
+    });
+    panel.append(back, element("h2", "", "Publier une demande Marketplace"), form, status);
+    content.replaceChildren(panel);
+  }
+
+  /** Affiche une demande Marketplace et transmet les réponses au service métier. */
+  async function renderMarketplaceRequestProfile(requestId) {
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", "← Retour au Marketplace"); back.type = "button";
+    back.addEventListener("click", () => navigate("marketplace"));
+    const status = element("p", "qxn-search-status", "Chargement de la demande…");
+    panel.append(back, status); content.replaceChildren(panel);
+    try {
+      const request = await quoteRequests.getById(requestId);
+      if (!request || typeof request !== "object") { status.textContent = "Aucune demande retournée par le service."; return; }
+      const details = element("div", "qxn-company-profile-grid");
+      for (const [label, value] of [
+        ["Description du besoin", request.description || request.summary],
+        ["Domaine / catégorie", request.category],
+        ["Localisation", request.country || request.location],
+        ["Statut", request.status],
+        ["Organisation émettrice", request.organizationName || request.companyName],
+        ["Date de publication", request.createdAt || request.publishedAt]
+      ]) {
+        const card = element("article", "qxn-company-detail-card");
+        card.append(element("h3", "", label), element("p", "", formatNetworkDirectoryValue(value) || "Information non renseignée."));
+        details.append(card);
+      }
+      const responseForm = element("form", "qxn-mission-form");
+      responseForm.append(element("h3", "", "Répondre à la demande"));
+      const messageLabel = element("label", "qxn-preference-field", "Proposition / message");
+      const message = element("textarea", "qxn-preference-control"); message.required = true; message.maxLength = 10000; message.rows = 6; messageLabel.append(message);
+      const amountLabel = element("label", "qxn-preference-field", "Montant indicatif (facultatif)");
+      const amount = element("input", "qxn-preference-control"); amount.maxLength = 80; amountLabel.append(amount);
+      const responseStatus = element("p", "qxn-search-status"); responseStatus.setAttribute("role", "status");
+      const send = element("button", "qxn-search-submit", "Envoyer la réponse"); send.type = "submit";
+      const closed = ["closed", "cancelled", "completed"].includes(String(request.status || "").toLowerCase());
+      const canRespond = Boolean(quoteService && typeof quoteService.respond === "function" && !closed);
+      send.disabled = !canRespond;
+      if (!canRespond) responseStatus.textContent = "Réponse indisponible : demande clôturée ou service de réponse non raccordé.";
+      responseForm.append(messageLabel, amountLabel, send, responseStatus);
+      responseForm.addEventListener("submit", async event => {
+        event.preventDefault(); if (!canRespond) return;
+        send.disabled = true; responseStatus.textContent = "Transmission de la réponse…";
+        try {
+          await quoteRequests.respond(requestId, { message: message.value.trim(), amount: amount.value.trim() || null });
+          responseStatus.textContent = "Le service a confirmé la transmission de la réponse.";
+          responseForm.reset();
+        } catch (error) {
+          responseStatus.textContent = "La réponse n'a pas été confirmée. Vérifie les autorisations et réessaie.";
+          console.error("[NETWORK] Réponse Marketplace impossible.", error);
+        } finally { send.disabled = false; }
+      });
+      panel.replaceChildren(back, element("h2", "", request.title || "Demande Marketplace"), details, responseForm);
+      content.replaceChildren(panel);
+    } catch (error) {
+      status.textContent = "Impossible de charger cette demande Marketplace. Vérifie le service et les autorisations.";
+      console.error("[NETWORK] Lecture de la demande Marketplace impossible.", error);
+    }
+  }
+
   /** Annuaire des missions : publication et candidatures via le service persistant. */
   async function renderMissionsDirectory() {
     const heading = element("div", "qxn-section-intro");
@@ -1192,7 +1360,8 @@ export function mountNetwork(container) {
     pageTitle.textContent = title;
     renderNavigation();
     if (page === "companies") renderCompaniesDirectory();
-    else if (page === "missions" || page === "marketplace") renderMissionsDirectory();
+    else if (page === "marketplace") renderMarketplaceDirectory();
+    else if (page === "missions") renderMissionsDirectory();
     else if (page === "jobs") renderJobsDirectory();
     else if (page === "experts") renderExpertsDirectory();
     else if (page === "suppliers") renderSuppliersDirectory();
@@ -1225,6 +1394,8 @@ export function mountNetwork(container) {
       renderSupplierProfile(supplierButton.dataset.supplierId);
       return;
     }
+    const marketplaceRequestButton = event.target.closest("[data-marketplace-request-id]");
+    if (marketplaceRequestButton) { renderMarketplaceRequestProfile(marketplaceRequestButton.dataset.marketplaceRequestId); return; }
     const jobButton = event.target.closest("[data-job-id]");
     if (jobButton) { renderJobProfile(jobButton.dataset.jobId); return; }
     const missionButton = event.target.closest("[data-mission-id]");
