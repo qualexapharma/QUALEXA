@@ -17,7 +17,8 @@ function writeStore(items) {
 
 /** Produit un identifiant local unique pour un dossier, un risque, une action ou un événement. */
 function makeId(prefix) {
-  const id = globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);\n  return prefix + "_" + id;
+  const id = globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+  return prefix + "_" + id;
 }
 
 /** Ajoute un événement horodaté à l'historique local du dossier concerné. */
