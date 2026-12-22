@@ -115,6 +115,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
       });
     },
     async addAction({analysisId,riskId,input}) {
+      if(!clean(input.description))throw new Error("QRI_ACTION_DESCRIPTION_REQUIRED");
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
         const result=await client.query(
@@ -148,6 +149,8 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
       });
     },
     async assessResidual({analysisId,riskId,input}) {
+      for(const field of ["severity","occurrence","detectability"]){const value=Number(input[field]);if(!Number.isInteger(value)||value<1||value>5)throw new RangeError("QRI_RESIDUAL_"+field.toUpperCase()+"_MUST_BE_1_TO_5");}
+      for(const field of ["severityRationale","occurrenceRationale","detectabilityRationale"]){if(!clean(input[field]))throw new Error("QRI_RESIDUAL_SCORE_RATIONALE_REQUIRED");}
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
         const ready=await client.query(
