@@ -647,3 +647,10 @@
 .dv-attachment-add{display:grid;gap:7px;max-width:520px;margin:12px 0;color:#536579;font-size:11px;font-weight:750}
 .dv-attachment-add input{padding:9px;border:1px solid #d5e0e8;border-radius:8px;background:#fff}
 @media(max-width:650px){.dv-detail-edit-grid{grid-template-columns:1fr}.dv-declaration-edit-actions{align-items:stretch;flex-direction:column}.dv-declaration-edit-actions .dv-btn{width:100%}.dv-detail-attachments li{align-items:flex-start;flex-direction:column}}
+
+/* QUALEXA — signature commune des en-têtes applicatifs */
+.dv-brand{display:flex;align-items:center;gap:13px;min-width:0}
+.dv-brand>img{width:44px;height:44px;flex:0 0 44px;object-fit:contain;padding:2px;filter:brightness(0) invert(1)}
+.dv-brand>span{display:grid;gap:3px;min-width:0}
+.dv-brand h1{margin:2px 0 0}
+@media(max-width:560px){.dv-brand{gap:10px}.dv-brand>img{width:38px;height:38px;flex-basis:38px}}
