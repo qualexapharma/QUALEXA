@@ -994,7 +994,29 @@ body.qx-overview-open{overflow:hidden}
 
 
 /* QUALEXA — toutes les solutions utilisent une grille et des cartes de dimensions identiques.
-   La grille responsive commune est définie dans le bloc .product-grid ci-dessus. */
+   Neutralise aussi l'ancien style product-featured qui faisait occuper deux rangées aux deux premières cartes. */
+#landingView .product-grid>.product-card.product-featured{
+  grid-row:auto;
+  grid-column:span 1;
+  min-height:218px;
+  padding:24px;
+  background:linear-gradient(145deg,#102b35,#0a1c25);
+  border-color:#ffffff16;
+}
+@media(max-width:900px){
+  #landingView .product-grid>.product-card.product-featured{
+    grid-row:auto;
+    grid-column:span 1;
+    min-height:218px;
+    padding:24px;
+  }
+}
+@media(max-width:600px){
+  #landingView .product-grid>.product-card.product-featured{
+    min-height:0;
+    padding:21px;
+  }
+}
 
 
 /* QUALEXA — identité visuelle homogène des logos de modules */
