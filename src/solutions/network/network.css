@@ -907,3 +907,15 @@
 .qx-network[data-theme="light"] .qxn-relation-map-frame{background:radial-gradient(ellipse at center,#e4fbff,#cbdde9 72%)}.qx-network[data-theme="light"] .qxn-relation-node text{fill:#16415b}.qx-network[data-theme="light"] .qxn-relation-core text{fill:#fff}
 @media(max-width:680px){.qxn-relation-map-frame,.qxn-relation-map{min-height:300px}.qxn-relation-management{padding:14px}.qxn-relation-search{flex-direction:column}.qxn-relation-search .qxn-search-submit{padding:11px}}
 @media(prefers-reduced-motion:reduce){.qxn-relation-map *{animation:none!important;transition:none!important}}
+
+/* Simulation temporaire : visualisation performante d'un réseau synthétique de mille profils. */
+.qxn-demo-visualizer{display:grid;grid-template-rows:auto minmax(440px,68vh) auto;gap:10px;width:100%;padding:12px;border:1px solid rgba(63,195,215,.3);border-radius:18px;background:radial-gradient(ellipse at center,rgba(20,81,111,.42),rgba(5,17,34,.98) 78%);overflow:hidden}
+.qxn-demo-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.qxn-demo-controls button{min-width:38px;padding:8px 13px;border:1px solid rgba(77,208,222,.42);border-radius:9px;background:rgba(34,128,151,.2);color:#bdfaff;cursor:pointer}
+.qxn-demo-controls span{min-width:55px;text-align:center;color:#b7eaf0;font-size:11px}
+.qxn-demo-canvas{display:block;width:100%;height:100%;min-height:440px;touch-action:none;cursor:grab}
+.qxn-demo-canvas:active{cursor:grabbing}
+.qxn-demo-tooltip{display:block;min-height:20px;text-align:center;color:#9db9ca;font-size:11px}
+.qxn-relation-counter[data-demo="true"]{color:#f0d69a;border-color:rgba(230,190,104,.45);background:rgba(177,130,48,.13)}
+@media(max-width:680px){.qxn-demo-visualizer{grid-template-rows:auto minmax(340px,58vh) auto;padding:7px}.qxn-demo-canvas{min-height:340px}}
+@media(prefers-reduced-motion:reduce){.qxn-demo-visualizer *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
