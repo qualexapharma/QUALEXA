@@ -9,7 +9,7 @@ test("review checklist covers each risk, each action and residual assessment for
   });
   assert.ok(checklist.some(item => item.id === "risk:r1:residual"));
   assert.ok(checklist.some(item => item.id === "action:a1"));
-  assert.equal(checklist.length, 5);
+  assert.equal(checklist.length, 6);
 });
 
 test("review completion rejects missing confirmations and empty conclusion", () => {
