@@ -868,15 +868,6 @@ export function mountNetwork(container) {
       panel.replaceChildren(back, title, subtitle, details);
       content.replaceChildren(panel);
     } catch (error) {
-          actionStatus.textContent = "L'opération n'a pas été confirmée. Vérifie les conditions, les autorisations et le service.";
-          console.error("[NETWORK] Action de participation impossible.", error);
-          action.disabled = false;
-        }
-      });
-      participation.append(action, actionStatus);
-      panel.replaceChildren(back, title, subtitle, details, participation);
-      content.replaceChildren(panel);
-    } catch (error) {
       status.textContent = "Impossible de charger ce profil. Vérifie les autorisations et le service métier.";
       console.error("[NETWORK] Lecture du profil expert impossible.", error);
     }
