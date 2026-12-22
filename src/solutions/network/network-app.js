@@ -79,6 +79,20 @@ export function getNetworkSearchResultTarget(item = {}) {
   return item.id && target ? { dataKey: target[0], label: target[1], id: String(item.id) } : null;
 }
 
+/** Convertit les valeurs métier simples ou structurées en texte lisible sans exposer [object Object]. */
+export function formatNetworkDirectoryValue(value) {
+  if (value == null || value === "") return "";
+  if (Array.isArray(value)) return value.map(formatNetworkDirectoryValue).filter(Boolean).join(" · ");
+  if (typeof value === "object") {
+    const preferred = ["name", "title", "label", "reference", "value", "description"];
+    for (const key of preferred) {
+      if (value[key] != null && value[key] !== "") return formatNetworkDirectoryValue(value[key]);
+    }
+    return "";
+  }
+  return String(value).trim();
+}
+
 /** Construit un élément HTML sans injecter de contenu utilisateur comme balisage. */
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -855,7 +869,7 @@ export function mountNetwork(container) {
       for (const [label, value] of sections) {
         const card = element("article", "qxn-company-detail-card");
         card.append(element("h3", "", label));
-        const displayValue = Array.isArray(value) ? value.join(" · ") : value;
+        const displayValue = formatNetworkDirectoryValue(value);
         card.append(element("p", "", displayValue || "Information non renseignée."));
         details.append(card);
       }
