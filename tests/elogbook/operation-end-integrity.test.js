@@ -5,7 +5,21 @@ import { readFile } from "node:fs/promises";
 const workflow = await readFile(new URL("../../js/06-operations-workflow.js", import.meta.url), "utf8");
 const register = await readFile(new URL("../../js/04-app-dashboard-equipment.js", import.meta.url), "utf8");
 const exports = await readFile(new URL("../../js/07-exports-settings.js", import.meta.url), "utf8");
+const core = await readFile(new URL("../../js/01-core.js", import.meta.url), "utf8");
+const permissions = await readFile(new URL("../../js/09-users-permissions.js", import.meta.url), "utf8");
 
+
+test("les anciennes opérations reçoivent une étape de workflow cohérente au chargement", () => {
+  assert.match(core, /"En attente de vérification structure":"structure_verification"/);
+  assert.match(core, /"En attente de vérification AQ":"qa_verification"/);
+  assert.match(core, /"Opération vérifiée AQ":"completed"/);
+  assert.match(permissions, /entry\.workflow_stage!=="structure_verification"/);
+});
+
+test("l'historique conserve et affiche tous les retours pour correction", () => {
+  assert.match(workflow, /rejectionHistory=e\.rejection_history\?\.length\?e\.rejection_history/);
+  assert.match(workflow, /Historique des retours pour correction/);
+});
 test("les actions AQ et annulation affichées respectent le statut et l'étape du workflow", () => {
   assert.match(register, /e\.status==="En attente de vérification AQ"&&e\.workflow_stage==="qa_verification"/);
   assert.match(register, /if\(canCancelEntry\(e\)\)/);
