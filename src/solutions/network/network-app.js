@@ -243,6 +243,7 @@ export function mountNetwork(container) {
   avatar.textContent = displayName.trim().split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase() || "Q";
   avatar.title = displayName;
 
+  /** Reconstruit la navigation et expose la page active aux technologies d'assistance. */
   function renderNavigation() {
     nav.replaceChildren();
     for (const section of NAVIGATION) {
@@ -252,6 +253,7 @@ export function mountNetwork(container) {
         const button = element("button", "qxn-nav-item" + (item.id === activePage ? " active" : ""));
         button.type = "button";
         button.dataset.page = item.id;
+        if (item.id === activePage) button.setAttribute("aria-current", "page");
         const icon = element("span", "qxn-nav-icon", item.icon);
         const label = element("span", "", item.label);
         button.append(icon, label);
@@ -1544,7 +1546,17 @@ export function mountNetwork(container) {
     }
   }
 
+  /** Anime le changement d'espace sans retarder le chargement des données métier. */
+  function animatePageTransition() {
+    content.classList.remove("qxn-page-enter");
+    // Force le recalcul pour rejouer l'animation lors de navigations successives.
+    void content.offsetWidth;
+    content.classList.add("qxn-page-enter");
+  }
+
+  /** Change d'espace, synchronise le titre et conserve un état de navigation accessible. */
   function navigate(page) {
+    animatePageTransition();
     activePage = page;
     const title = page === "dashboard" ? "Tableau de bord" : page === "notifications" ? "Notifications" : (PAGE_DETAILS[page]?.[0] || "QUALEXA NETWORK");
     pageTitle.textContent = title;
