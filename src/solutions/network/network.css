@@ -870,3 +870,20 @@
 .qx-network[data-theme="light"] .qxn-service-state[data-state="unavailable"]{color:#9a4e2d}
 @media(max-width:900px){.qx-network .qxn-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.qx-network .qxn-service-grid{grid-template-columns:1fr}}
+
+
+/* Centre de pilotage : synthèse compacte des opportunités issues des API réelles. */
+.qx-network .qxn-opportunity-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.qx-network .qxn-opportunity-kpi{padding:18px 20px;border:1px solid rgba(88,225,223,.2);border-radius:14px;background:linear-gradient(120deg,rgba(49,135,157,.13),rgba(85,113,166,.09));color:var(--qxn-text);font-size:15px;font-weight:800}
+.qx-network .qxn-opportunity-sections{display:grid;grid-template-columns:1fr;gap:18px}
+.qx-network .qxn-opportunity-section{min-width:0;padding:18px;border:1px solid var(--qxn-line);border-radius:16px;background:rgba(75,117,145,.055)}
+.qx-network .qxn-opportunity-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.qx-network .qxn-opportunity-section-head h3{margin:0;color:var(--qxn-text);font-size:16px}
+.qx-network .qxn-opportunity-metrics{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 5px}
+.qx-network .qxn-opportunity-metrics span{padding:6px 10px;border:1px solid var(--qxn-line);border-radius:999px;color:var(--qxn-muted);font-size:11px}
+.qx-network .qxn-opportunity-total{color:var(--qxn-muted);font-size:11px}
+.qx-network .qxn-opportunity-card{margin-top:10px}
+.qx-network .qxn-opportunity-card h4{margin:0 0 8px;color:var(--qxn-text);font-size:14px}
+.qx-network .qxn-opportunity-section>.qxn-card-link{margin-top:12px}
+.qx-network[data-theme="light"] .qxn-opportunity-kpi{color:#1c4560;background:linear-gradient(120deg,rgba(73,192,197,.13),rgba(103,157,225,.1))}
+@media(max-width:560px){.qx-network .qxn-opportunity-summary{grid-template-columns:1fr}.qx-network .qxn-opportunity-section{padding:13px}}
