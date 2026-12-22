@@ -747,7 +747,7 @@ export function mountNetwork(container) {
         const list = element("ul", "qxn-supplier-catalog");
         for (const item of items) {
           const row = element("li", "");
-          row.append(element("strong", "", typeof item === "string" ? item : item?.name || item?.title || "Article"));
+          row.append(element("strong", "", typeof item === "string" ? item : formatNetworkDirectoryValue(item?.name || item?.title) || "Article"));
           row.append(element("span", "", typeof item === "object" && item ? [item.category, item.reference, item.description].map(formatNetworkDirectoryValue).filter(Boolean).join(" · ") : ""));
           list.append(row);
         }
@@ -864,9 +864,7 @@ export function mountNetwork(container) {
       for (const [label, value] of sections) {
         const card = element("article", "qxn-company-detail-card");
         card.append(element("h3", "", label));
-        const displayValue = Array.isArray(value)
-          ? value.map(item => typeof item === "string" ? item : (item?.title || item?.name || item?.label || "")).filter(Boolean).join(" · ")
-          : (typeof value === "object" && value !== null ? (value.name || value.title || "") : value);
+        const displayValue = formatNetworkDirectoryValue(value);
         card.append(element("p", "", displayValue || "Information non renseignée."));
         details.append(card);
       }
@@ -1194,7 +1192,7 @@ export function mountNetwork(container) {
       ];
       for (const [label, value] of sections) {
         const card = element("article", "qxn-company-detail-card");
-        card.append(element("h3", "", label), element("p", "", value || "Information non renseignée.")); details.append(card);
+        card.append(element("h3", "", label), element("p", "", formatNetworkDirectoryValue(value) || "Information non renseignée.")); details.append(card);
       }
       const applyForm = element("form", "qxn-mission-form");
       applyForm.append(element("h3", "", "Candidater à cette mission"));
@@ -1340,7 +1338,7 @@ export function mountNetwork(container) {
         ["Type de contrat", job.contractType], ["Statut", job.status], ["Date de publication", job.publishedAt]
       ]) {
         const card = element("article", "qxn-company-detail-card");
-        card.append(element("h3", "", label), element("p", "", value || "Information non renseignée.")); details.append(card);
+        card.append(element("h3", "", label), element("p", "", formatNetworkDirectoryValue(value) || "Information non renseignée.")); details.append(card);
       }
       const applyForm = element("form", "qxn-mission-form");
       applyForm.append(element("h3", "", "Déposer une candidature"));
