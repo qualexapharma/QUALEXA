@@ -49,3 +49,12 @@
 .qri-review-checklist ul{display:grid;gap:8px;padding-left:20px}
 .qri-review-checklist li{line-height:1.45}
 @media(max-width:700px){.qri-followup-row{grid-template-columns:1fr;gap:6px}}
+
+/* Structure les formulaires de réexamen persistants et leur historique dans la fiche. */
+.qri-review-checklist form{display:grid;gap:12px;margin:12px 0 18px}
+.qri-review-checklist form>label{display:grid;gap:6px;font-weight:600}
+.qri-review-checklist input[type=date],.qri-review-checklist textarea{width:100%;max-width:560px;padding:9px;border:1px solid var(--qri-border,#cbd8df);border-radius:8px;background:var(--qri-surface,#fff);color:inherit}
+.qri-review-checklist fieldset{border:1px solid var(--qri-border,#dce5ea);border-radius:8px;padding:12px}
+.qri-review-items{display:grid;gap:9px;margin-top:8px}
+.qri-review-items label{display:flex;gap:9px;align-items:flex-start;line-height:1.45}
+.qri-review-items input{margin-top:3px}
