@@ -76,6 +76,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         const before=await findAnalysis(client,analysisId,who.companyId,true);
         if(!before) throw new Error("QRI_ANALYSIS_NOT_FOUND");
         if(before.status!=="draft") throw new Error("QRI_ONLY_DRAFT_ANALYSIS_EDITABLE");
+        if(before.method!==input.method){const count=await client.query("SELECT COUNT(*)::int AS total FROM public.qri_risk_items WHERE analysis_id=$1",[analysisId]);if(count.rows[0].total>0)throw new Error("QRI_METHOD_LOCKED_AFTER_RISK_CREATION");}
         const result=await client.query(
           `UPDATE public.qri_analyses SET title=$3,objective=$4,scope=$5,process_name=$6,department=$7,method=$8,structure_id=$9,team=$10::jsonb,reference_documents=$11::jsonb,updated_at=NOW()
            WHERE id=$1 AND company_id=$2 RETURNING *`,
@@ -128,6 +129,8 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
       });
     },
     async updateAction({analysisId,riskId,actionId,input}) {
+      if(["completed","verified"].includes(input.status)&&!clean(input.completionEvidence))throw new Error("QRI_ACTION_COMPLETION_EVIDENCE_REQUIRED");
+      if(input.status==="verified"&&!clean(input.effectivenessResult))throw new Error("QRI_ACTION_EFFECTIVENESS_RESULT_REQUIRED");
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
         const result=await client.query(
