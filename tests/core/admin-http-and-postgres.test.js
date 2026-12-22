@@ -37,7 +37,8 @@ test("admin HTTP handler delegates authorized reads to the CORE service",async()
 test("PostgreSQL repository requires a trusted session and uses canonical identity tables",()=>{
  const pool={query:async()=>({rows:[]}),connect:async()=>({query:async()=>({rows:[]}),release(){}})};
  assert.throws(()=>createPostgresCoreAdminRepository({pool}),/CORE_AUTH_SESSION_RESOLVER_REQUIRED/);
- const repository=createPostgresCoreAdminRepository({pool,getAuthenticatedActor:async()=>({userId:"a-1",roles:["global_admin"]})});\n assert.equal(typeof repository.listAccounts,"function");
+ const repository=createPostgresCoreAdminRepository({pool,getAuthenticatedActor:async()=>({userId:"a-1",roles:["global_admin"]})});
+ assert.equal(typeof repository.listAccounts,"function");
 });
 
 test("PostgreSQL repository rejects actor id spoofing before database access",async()=>{
