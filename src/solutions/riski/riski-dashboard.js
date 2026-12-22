@@ -28,8 +28,8 @@ export function filterRiskAnalyses(analyses = [], filters = {}) {
   const query=String(filters.query||"").trim().toLocaleLowerCase("fr");
   const method=String(filters.method||"");
   const status=String(filters.status||"");
-  const from=filters.from?new Date(filters.from).getTime():null;
-  const to=filters.to?new Date(filters.to).getTime():null;
+  const from=filters.from?new Date(String(filters.from)+"T00:00:00").getTime():null;
+  const to=filters.to?new Date(String(filters.to)+"T23:59:59.999").getTime():null;
   return (Array.isArray(analyses)?analyses:[]).filter(item=>{
     const searchable=[item.analysis_number,item.title,item.process_name,item.department].map(value=>String(value||"").toLocaleLowerCase("fr"));
     const updated=item.updated_at?new Date(item.updated_at).getTime():null;
