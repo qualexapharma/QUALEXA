@@ -86,6 +86,30 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
+    async transitionStatus({analysisId,nextStatus,comment=""}) {
+      const who=requireActor(await getAuthenticatedActor({}));
+      return transaction(pool,async client=>{
+        const before=await findAnalysis(client,analysisId,who.companyId,true);
+        if(!before) throw new Error("QRI_ANALYSIS_NOT_FOUND");
+        let result;
+        if(nextStatus==="in_review"){
+          const count=await client.query("SELECT COUNT(*)::int AS total FROM public.qri_risk_items WHERE analysis_id=$1",[analysisId]);
+          if(count.rows[0].total<1)throw new Error("QRI_WORKFLOW_REQUIRES_AT_LEAST_ONE_RISK");
+          result=await client.query("UPDATE public.qri_analyses SET status='in_review',submitted_at=NOW(),submitted_by=$3,workflow_comment=$4,updated_at=NOW() WHERE id=$1 AND company_id=$2 RETURNING *",[analysisId,who.companyId,who.userId,clean(comment)]);
+        }else if(nextStatus==="approved"){
+          result=await client.query("UPDATE public.qri_analyses SET status='approved',approved_at=NOW(),approved_by=$3,workflow_comment=$4,updated_at=NOW() WHERE id=$1 AND company_id=$2 AND status='in_review' RETURNING *",[analysisId,who.companyId,who.userId,clean(comment)]);
+        }else if(nextStatus==="draft"){
+          result=await client.query("UPDATE public.qri_analyses SET status='draft',workflow_comment=$3,updated_at=NOW() WHERE id=$1 AND company_id=$2 AND status='in_review' RETURNING *",[analysisId,who.companyId,clean(comment)]);
+        }else if(nextStatus==="closed"){
+          result=await client.query("UPDATE public.qri_analyses SET status='closed',closed_at=NOW(),closed_by=$3,workflow_comment=$4,updated_at=NOW() WHERE id=$1 AND company_id=$2 AND status='approved' RETURNING *",[analysisId,who.companyId,who.userId,clean(comment)]);
+        }else{
+          throw new Error("QRI_WORKFLOW_TRANSITION_NOT_ALLOWED");
+        }
+        if(!result.rows[0])throw new Error("QRI_WORKFLOW_TRANSITION_NOT_ALLOWED");
+        await audit(client,analysisId,who.userId,"ANALYSIS_STATUS_CHANGED","analysis",analysisId,result.rows[0],comment);
+        return result.rows[0];
+      });
+    },
     async archive({analysisId,reason}) {
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
