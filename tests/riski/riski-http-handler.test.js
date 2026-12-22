@@ -9,3 +9,21 @@ test("Q-RISKI handler lists analyses only after authentication and access checks
 
 test("Q-RISKI workflow approval requires explicit CORE permission",async()=>{const handler=createRiskiHttpHandler({repository:{get:async()=>({id:"a1",status:"in_review",risks:[{id:"r1"}]}),transitionStatus:async()=>({status:"approved"})},getContext:async()=>({user:{id:"u-1",roles:["collaborator"],moduleAccess:["riski:access"]}}),verifyCsrf:async()=>true});const result=await handler(new Request("https://qualexa.test/api/riski/analyses/a1/status",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:"approved",comment:"Validé"})}));assert.equal(result.status,403);});
 test("Q-RISKI workflow permits approval with dedicated CORE permission",async()=>{const handler=createRiskiHttpHandler({repository:{get:async()=>({id:"a1",status:"in_review",risks:[{id:"r1"}]}),transitionStatus:async()=>({status:"approved"})},getContext:async()=>({user:{id:"u-1",roles:["quality_assurance"],moduleAccess:["riski:access","riski:approve"]}}),verifyCsrf:async()=>true});const result=await handler(new Request("https://qualexa.test/api/riski/analyses/a1/status",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:"approved",comment:"Validé"})}));assert.equal(result.status,200);});
+
+test("Q-RISKI history is paginated and returns normalized audit events", async () => {
+  const handler = createRiskiHttpHandler({
+    repository: { listHistory: async ({ analysisId, limit, beforeId }) => {
+      assert.equal(analysisId, "a1");
+      assert.equal(limit, 10);
+      assert.equal(beforeId, 9);
+      return [{ id: "8", event_type: "ANALYSIS_CREATED", entity_type: "analysis", entity_id: "a1", created_at: "2026-12-22T10:00:00Z", after_data: { title: "Test" } }];
+    } },
+    getContext: async () => ({ user: { id: "u-1", roles: ["collaborator"], moduleAccess: ["riski"] } }),
+    verifyCsrf: async () => true
+  });
+  const result = await handler(new Request("https://qualexa.test/api/riski/analyses/a1/history?limit=10&before=9"));
+  assert.equal(result.status, 200);
+  const body = await result.json();
+  assert.equal(body.data.items[0].label, "Création de l'analyse");
+  assert.deepEqual(body.data.items[0].changes, [{ field: "title", before: "—", after: "Test" }]);
+});
