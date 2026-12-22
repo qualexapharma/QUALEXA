@@ -1,3 +1,11 @@
+## QUALEXA Q-RISKI V1.20–V1.22 — planification, gouvernance et export local
+- V1.20 : un réexamen complet exige un intervalle valide (1 à 3 650 jours), calcule et conserve la prochaine échéance.
+- V1.21 : le tableau de bord distingue les réexamens en retard, dus aujourd'hui, planifiés, non planifiés et non applicables.
+- V1.22 : export CSV du portefeuille local chargé, incluant les analyses, risques, cotations, actions et données du dernier réexamen.
+- Correction de normalisation des champs des actions et risques issus des formulaires; les échéances et responsables sont désormais disponibles pour le suivi.
+- Les scores résiduels sont conservés sous forme imbriquée et sous les champs plats attendus par l'interface; aucune diminution automatique du risque n'est appliquée.
+- Ces fonctions restent limitées au stockage local du navigateur; aucune connexion Neon/Vercel ni partage multi-utilisateur n'est activé.
+
 ## QUALEXA CORE V2.4.1 — raccordement du client d'administration HTTP
 - Le tableau de bord consomme désormais exclusivement les routes HTTP `/api/core/admin/*` ; aucun repository ni service PostgreSQL n'est exposé dans le navigateur.
 - Ajout d'un client HTTP same-origin avec cookies de session, cache désactivé et transmission du jeton CSRF disponible.
