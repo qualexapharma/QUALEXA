@@ -34,14 +34,14 @@ export function createRiskiHttpHandler({repository,getContext,verifyCsrf}={}){
     const body=await request.json(),input=normalizeAnalysisInput(body);
     return json({data:await repository.create({input})},201);
    }
-   let match=path.match(/^\\/api\\/riski\\/analyses\\/([^/]+)\\/history$/);
+   let match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/history$/);
    if(match&&method==="GET"){
     const page=normalizeHistoryPage({limit:url.searchParams.get("limit")||50,beforeId:url.searchParams.get("before")||null});
     const events=await repository.listHistory({analysisId:decodeURIComponent(match[1]),...page});
     const items=events.map(event=>({...normalizeAuditEvent(event),changes:summarizeAuditChanges(event)}));
     return json({data:{items,nextBeforeId:items.length===page.limit?items[items.length-1].id:null}});
    }
-   let match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/status$/);
+   match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/status$/);
    if(match&&method==="PATCH"){
     const analysisId=decodeURIComponent(match[1]),analysis=await repository.get({analysisId}),body=await request.json();
     const canApprove=roles.includes("global_admin")||roles.includes("quality_assurance")||modules.some(x=>String(x)==="riski:approve");
