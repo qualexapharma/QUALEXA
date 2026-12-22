@@ -5,11 +5,11 @@ import { readFile } from "node:fs/promises";
 const entry = await readFile(new URL("../../src/main.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../../style.css", import.meta.url), "utf8");
 
-test("the portal presents CAPA as integrated into DEVI, not as an independent module", () => {
+test("the portal keeps CAPA in the solution registry and includes CAPA workflow in DEVI", () => {
   for (const id of ["elogbook", "devi", "riski", "qa-academy", "clean"]) {
     assert.match(entry, new RegExp('"' + id + '"'));
   }
-  assert.doesNotMatch(entry, /"capa",/);
+  assert.match(entry, /capa:\s*\{\s*code: "CP \/ 03", name: "QUALEXA CAPA"/);\n  assert.match(entry, /CAPA intégrées, responsables et échéances/);
   assert.match(entry, /suivi CAPA dans un espace unique/);
 });
 
