@@ -165,7 +165,7 @@ Aucune table parallèle de comptes, organisations ou structures n'est utilisée 
 
 **Limite volontaire de sécurité :** la création d'un compte est explicitement indisponible tant qu'un vrai mécanisme de provisionnement d'identité/invitation n'est pas raccordé. La colonne historique `users.password_hash` est obligatoire ; le repository ne crée donc ni compte fictif ni hash factice. Les statuts historiques `users.active` ne distinguent pas encore « suspendu » de « désactivé ».
 
-Le handler HTTP classe cette indisponibilité en HTTP 503. Les tests du repository ont été réalignés sur ce contrat. La vérification de syntaxe JavaScript des deux fichiers administratifs et du test modifié a été effectuée dans l'environnement d'exécution disponible ; la suite complète Node n'a pas encore été exécutée dans GitHub Actions (aucun workflow run retourné pour le commit de test interrogé).
+Le handler HTTP classe cette indisponibilité en HTTP 503. Les tests du repository ont été réalignés sur ce contrat. La suite complète a ensuite été exécutée dans GitHub Actions : **344 tests réussis, 0 échec** (run 1016, commit de test `34fe7a4`). Le contrôle de syntaxe JavaScript a également réussi. Le run précédent avait révélé trois assertions de tests devenues obsolètes (version NETWORK, clé de cache Q-ACADEMIE et périmètre CAPA) ainsi qu'un défaut réel : le service People ne prenait pas en charge le contexte de session asynchrone fourni par son handler HTTP. Ce dernier a été corrigé en rendant la résolution du contexte asynchrone.
 
 Commits :
 - repository administratif : `751887c`, puis ajustement rôle historique `24f99a2` ;
@@ -173,3 +173,14 @@ Commits :
 - tests : `b3404eb`, correction fixture `eb092d5`.
 
 Aucun changement Neon supplémentaire et aucun déploiement Vercel n'ont été réalisés pendant cette étape.
+
+
+Correctif complémentaire CORE People :
+- `src/core/people/people-service.js` attend désormais le contexte d'authentification, qu'il soit synchrone ou asynchrone. Cela corrige le refus HTTP 401 constaté dans le test de routage de la messagerie.
+- Commit : `717042d`.
+
+Validation CI finale :
+- Workflow GitHub Actions `QUALEXA automated tests`, run **1016**.
+- Contrôle syntaxe : réussi.
+- Tests Node : **344 / 344 réussis**.
+- Commit testé : `34fe7a48b40988f2e24e43b1bb13ca0bcc6ae02b`.
