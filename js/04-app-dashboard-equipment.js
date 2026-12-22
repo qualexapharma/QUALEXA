@@ -34,7 +34,7 @@
     $("addEquipmentBtn").onclick=()=>openEquipmentDialog();$("addProductBtn").onclick=()=>openProductDialog();$("addEntryBtn").onclick=openEntryDialog;$("addUserBtn").onclick=()=>openUserDialog();
     bindElement("equipmentForm","submit",saveEquipment);bindElement("productForm","submit",saveProduct);bindElement("productSearch","input",renderProducts);bindElement("equipmentCompanySelect","change",()=>populateEquipmentStructureOptions($("equipmentCompanySelect").value,""));bindElement("entryForm","submit",saveEntry);bindElement("signatureForm","submit",submitSignature);bindElement("cancelForm","submit",submitCancellation);bindElement("businessEndForm","submit",submitBusinessEndForm);bindElement("userForm","submit",saveUser);bindElement("reviewForm","submit",submitReview);bindElement("entryPerformedAt","change",toggleLateEntryFields);bindElement("entryOperationEndAt","change",toggleLateEntryFields);bindElement("entryDurationValue","input",toggleLateEntryFields);bindElement("entryOperationCompleted","change",toggleLateEntryFields);
     bindElement("equipmentSearch","input",renderEquipment);["equipmentCompanyFilter","equipmentDeptFilter","equipmentStatusFilter"].forEach(id=>$(id).addEventListener("change",renderEquipment));
-    ["entryCompanyFilter","entryDeptFilter","entryStatusFilter","entryTypeFilter"].forEach(id=>$(id).addEventListener("change",renderEntries));
+    ["entryCompanyFilter","entryDeptFilter","entryStatusFilter","entryTypeFilter"].forEach(id=>$(id).addEventListener("change",renderEntries));\n    bindElement("registerDisplayMode","change",()=>{try{localStorage.setItem("qlogbook-register-display-mode",$("registerDisplayMode").value);}catch(error){}renderEntries();});
     bindElement("addEntrySearchCriterion","click",addSearchCriterion);
     bindElement("entryAdvancedSearch","input",renderEntries);
     bindElement("entryAdvancedSearch","change",renderEntries);
@@ -203,6 +203,27 @@
       const initialInProgress=e.declaration_kind==="operation_in_progress"||e.operation_completed===false;
       return {id:e.id,operation_code:e.operation_code||"—",company:companyName(e.company_id),declaration_date:datePart(e.declaration_at||e.system_entered_at),declaration_time:timePart(e.declaration_at||e.system_entered_at),start_date:datePart(e.operation_start_at||e.performed_at),start_time:timePart(e.operation_start_at||e.performed_at),end_date:initialInProgress?"En cours":(datePart(e.operation_end_at)||"—"),end_time:initialInProgress?"En cours":(timePart(e.operation_end_at)||"—"),duration:e.operation_duration_minutes!=null?`${Math.floor(e.operation_duration_minutes/60)} h ${e.operation_duration_minutes%60} min`:"—",equipment_name:e.equipment_name||"—",equipment_code:e.equipment_code||"—",department:e.department||"—",type:e.type||"—",cleaning_subtype:e.cleaning_subtype==="major"?"Nettoyage majeur (complet)":e.cleaning_subtype==="minor"?"Nettoyage mineur (partiel)":"—",previous_product:e.previous_product||"—",previous_batch:e.previous_batch||"—",designation:e.designation||e.product||"—",batch:e.batch||"—",realizer_name:e.realizer_name||"—",status:e.status||"—",cancellation_reason:e.cancellation_reason||"—",actions:actions.join(" ")};
     });
+    // Le mode nécessaire reprend strictement les colonnes essentielles de l'extraction PDF nécessaire.
+    const displayMode=$("registerDisplayMode")?.value||"complete";
+    const necessaryColumns=[
+      {key:"declaration_datetime",label:"Date et heure de déclaration"},
+      {key:"previous_product",label:"Produit précédent"},
+      {key:"previous_batch",label:"N° de lot du produit précédent"},
+      {key:"start_date",label:"Date de début"},
+      {key:"start_time",label:"Heure de début"},
+      {key:"type",label:"Type d’opération"},
+      {key:"description",label:"Description / opération réalisée"},
+      {key:"designation",label:"Désignation"},
+      {key:"batch",label:"N° de lot"},
+      {key:"measured_value",label:"Valeur mesurée"},
+      {key:"realizer_name",label:"Réalisateur"},
+      {key:"verified_by",label:"Vérificateur structure"},
+      {key:"verified_by_qa",label:"Vérificateur AQ"},
+      {key:"observation",label:"Observation"},
+      {key:"operation_code",label:"Identification de l’opération"}
+    ];
+    const hasMeasurement=data.some(e=>e.equipment_type==="measurement"||db.equipment.find(q=>q.company_id===e.company_id&&(e.equipment_id?q.id===e.equipment_id:q.code===e.equipment_code))?.equipment_type==="measurement");
+    const necessaryRecords=records.map((row,index)=>{const e=data[index],declaration=e.declaration_at||e.system_entered_at||e.created_at;return {...row,declaration_datetime:declaration?fmt(declaration):"—",description:e.description||"—",measured_value:e.measured_value??"—",verified_by:e.verified_by||e.verified_by_name||"—",verified_by_qa:e.verified_by_qa||e.verified_by_qa_name||"—",observation:e.observation||"—"};});
     const columns=[
       {key:"operation_code",label:"Identification opération"},{key:"company",label:"Entreprise"},
       {key:"declaration_date",label:"Date déclaration"},{key:"declaration_time",label:"Heure déclaration"},
@@ -213,7 +234,7 @@
       {key:"previous_product",label:"Produit précédent"},{key:"previous_batch",label:"N° lot produit précédent"},{key:"designation",label:"Désignation"},{key:"batch",label:"N° de lot"},{key:"realizer_name",label:"Réalisateur"},
       {key:"status",label:"Statut",render:r=>badge(r.status)},{key:"cancellation_reason",label:"Motif annulation"},{key:"actions",label:"Actions",render:r=>r.actions}
     ];
-    $("entriesTable").innerHTML=keyedTable(columns,records,"register-table");
+    const visibleColumns=displayMode==="necessary"?necessaryColumns.filter(column=>column.key!=="measured_value"||hasMeasurement).concat([{key:"actions",label:"Actions",render:r=>r.actions}]):columns;\n    $("entriesTable").innerHTML=keyedTable(visibleColumns,displayMode==="necessary"?necessaryRecords:records,"register-table");
     $all("[data-finish-operation]").forEach(b=>b.onclick=()=>openFinishOperationDialog(b.dataset.finishOperation));
     $all("[data-realize]").forEach(b=>b.onclick=()=>openSignature(b.dataset.realize,"realize"));
     $all("[data-verify]").forEach(b=>b.onclick=()=>openSignature(b.dataset.verify,"verify"));
