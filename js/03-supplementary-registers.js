@@ -302,7 +302,12 @@ let activeBusinessEventId=null,businessEndOperationId=null;
       return balances.available;
     }
     const key=inventoryIdentityKey(kind,record);let stock=0;
-    for(const op of [...(db.entries||[])].reverse()){
+    const chronological=[...(db.entries||[])].map((op,index)=>({op,index})).sort((a,b)=>{
+      const dateA=new Date(a.op.operation_start_at||a.op.performed_at||a.op.created_at||0).getTime();
+      const dateB=new Date(b.op.operation_start_at||b.op.performed_at||b.op.created_at||0).getTime();
+      return (Number.isFinite(dateA)?dateA:0)-(Number.isFinite(dateB)?dateB:0)||a.index-b.index;
+    });
+    for(const {op} of chronological){
       if(op.inventory_kind!==kind||op.status!=="Vérifiée AQ"||inventoryIdentityKey(kind,op)!==key)continue;
       const sign=inventorySign(kind,op.movement_type),qty=Number(op.movement_quantity)||0;
       if(sign===0)stock=qty;else if(sign===1||sign===-1)stock+=qty*sign;
