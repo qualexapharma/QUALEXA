@@ -1198,3 +1198,73 @@ body.qx-overview-open{overflow:hidden}
 #entriesPage > .filters > label{flex:0 0 auto;margin:0}
 #entriesPage > .filters > label select,
 #entriesPage > .filters > select{height:42px;min-height:42px;align-self:flex-end}
+
+/* Q-LOGBOOK — harmonisation de l'espace de travail : en-tête, filtres, panneaux et tableaux. */
+#appView .main{box-sizing:border-box;min-width:0}
+#appView .topbar{
+  position:relative;height:auto;min-height:88px;padding:14px 0;
+  align-items:center;gap:18px;flex-wrap:wrap;
+}
+#appView .topbar:after{top:auto;bottom:-1px;left:0}
+#appView .topbar>h2{flex:0 1 auto;min-width:150px}
+#appView .topbar .user-box{min-width:0;max-width:min(100%,620px);margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+#appView .topbar .user-box>div{min-width:0;max-width:390px}
+#appView .topbar .user-box small{
+  max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;overflow-wrap:anywhere;line-height:1.45;
+}
+#appView .page{width:100%;min-width:0}
+#appView .section-head{gap:16px;align-items:center;margin:14px 0 18px}
+#appView .section-head>div:first-child{min-width:0}
+#appView .section-head h3{font-size:18px;letter-spacing:-.025em}
+#appView .section-head p{line-height:1.55}
+#appView .advanced-search-panel{padding:17px 19px;margin:0 0 16px}
+#appView .advanced-search-title{gap:14px;align-items:center}
+#appView .advanced-search-title small{display:block;margin-top:5px;color:var(--qx-muted);line-height:1.45}
+#appView .advanced-search .search-row{display:grid;grid-template-columns:minmax(190px,280px) minmax(0,1fr) 40px;gap:10px}
+#appView #entriesPage>.filters{
+  display:grid;grid-template-columns:minmax(190px,.85fr) repeat(4,minmax(0,1fr));
+  align-items:end;gap:10px;margin:0 0 18px;
+}
+#appView #entriesPage>.filters>label{display:flex;flex-direction:column;justify-content:flex-end;gap:7px;min-width:0;margin:0;color:var(--qx-muted);font-size:11px;font-weight:700}
+#appView #entriesPage>.filters>label select,
+#appView #entriesPage>.filters>select{
+  box-sizing:border-box;width:100%;min-width:0;max-width:none;height:44px;min-height:44px;
+  padding:0 12px;border-radius:11px;font-size:12px;align-self:stretch;
+}
+#appView .panel{min-width:0}
+#appView .panel-head{gap:14px;align-items:center}
+#appView .panel-head>div{min-width:0}
+#appView .register-display-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#appView .register-display-controls label{font-size:10px;font-weight:800;letter-spacing:.04em}
+#appView .register-display-controls select{min-height:38px;padding:0 11px;font-size:11px}
+#appView .table-wrap{max-width:100%;overscroll-behavior-x:contain}
+#appView table th{white-space:normal;line-height:1.4;vertical-align:bottom}
+#appView table td{vertical-align:middle;line-height:1.45}
+#appView .table-wrap tbody tr:last-child td{border-bottom:0}
+#appView button,#appView input,#appView select,#appView textarea{font:inherit}
+#appView button.primary,#appView button.secondary{min-height:40px;border-radius:10px;padding:0 15px;font-size:11px;font-weight:800}
+#appView :focus-visible{outline:2px solid var(--qx-accent);outline-offset:2px}
+@media(max-width:1180px){
+  #appView .main{padding-left:24px;padding-right:24px}
+  #appView #entriesPage>.filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #appView #entriesPage>.filters>label{grid-column:span 1}
+}
+@media(max-width:760px){
+  #appView .topbar{align-items:flex-start;min-height:0;padding:13px 0;margin-bottom:20px}
+  #appView .topbar .user-box{width:100%;max-width:none;margin-left:0;justify-content:flex-start}
+  #appView .topbar .user-box>div{max-width:calc(100% - 54px)}
+  #appView .section-head{align-items:flex-start}
+  #appView #entriesPage>.filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #appView .advanced-search .search-row{grid-template-columns:minmax(0,1fr) 40px}
+  #appView .advanced-search .search-row .entry-criterion{grid-column:1/-1}
+  #appView .panel{padding:15px}
+}
+@media(max-width:480px){
+  #appView .main{padding-left:12px;padding-right:12px}
+  #appView #entriesPage>.filters{grid-template-columns:minmax(0,1fr)}
+  #appView .section-head{flex-direction:column;align-items:stretch}
+  #appView .section-head>button{width:100%}
+  #appView .advanced-search-title{align-items:flex-start;flex-direction:column}
+  #appView .register-display-controls{width:100%;justify-content:space-between}
+}
