@@ -8,8 +8,8 @@ import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter } from "./network-service-contracts.js";
 
-test("NETWORK expose la version fonctionnelle 2.5.0", () => {
-  assert.equal(NETWORK_VERSION, "2.6.0");
+test("NETWORK expose la version fonctionnelle 2.7.0", () => {
+  assert.equal(NETWORK_VERSION, "2.7.0");
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
