@@ -254,11 +254,11 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
       context.lineWidth = connectedToSelection ? 1.7 : .65;
       context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
     });
-    const order = graph.nodes.map((node, index) => ({ node, point: projected[index] })).sort((a, b) => a.point.z - b.point.z);
-    order.forEach(({ node, point }) => {
+    const order = graph.nodes.map((node, index) => ({ node, point: projected[index], index })).sort((a, b) => a.point.z - b.point.z);
+    order.forEach(({ node, point, index }) => {
       if (point.depth < .12) return;
       const radius = Math.max(.8, node.radius * point.depth * camera.zoom);
-      const isSelected = graph.nodes.indexOf(node) === selectedIndex;
+      const isSelected = index === selectedIndex;
       context.beginPath(); context.arc(point.x, point.y, isSelected ? radius + 3 : radius, 0, Math.PI * 2);
       context.fillStyle = isSelected ? "#ffffff" : point.depth > 1 ? "#d8fbff" : "#55cce9";
       context.shadowColor = isSelected ? "#a6fbff" : "#38bfe9"; context.shadowBlur = isSelected ? 25 : Math.max(1, 9 * point.depth);
