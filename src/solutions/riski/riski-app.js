@@ -24,7 +24,7 @@ export function mountQRiski(root,{user=null}={}){
  </div>`;
  const $=selector=>root.querySelector(selector);
  const status=$("[data-qri-status]"),rows=$("[data-qri-rows]"),dialog=$("[data-qri-create-dialog]"),detail=$("[data-qri-detail]");
- let analyses=[];
+ let analyses=[];let editingAnalysisId=null;
  const setStatus=(message,kind="info")=>{status.textContent=message;status.className="qri-status-line "+kind;};
  const filters=()=>({q:$("[data-qri-search]").value.trim(),method:$("[data-qri-method]").value,status:$("[data-qri-state]").value});
  function renderRows(){
@@ -37,18 +37,20 @@ export function mountQRiski(root,{user=null}={}){
   try{analyses=await api.list(filters());if(!Array.isArray(analyses))analyses=analyses?.items||[];renderRows();setStatus(analyses.length+" analyse(s) chargée(s) depuis QUALEXA CORE / Neon.","success");}
   catch(error){analyses=[];renderRows();setStatus(error.status===503?"Le service de données Q-RISKI n'est pas encore raccordé au serveur authentifié. Aucune donnée n'est enregistrée dans le navigateur.":error.status===401?"Session expirée : reconnecte-toi pour accéder aux analyses.":error.status===403?"Accès refusé par les habilitations CORE.":"Impossible de charger les analyses : "+error.message,"warning");}
  }
- function openCreate(){dialog.showModal();dialog.querySelector("[name=title]").focus();}
+ function openCreate(){editingAnalysisId=null;const form=$("[data-qri-create-form]");form.reset();$("[data-qri-create-error]").textContent="";dialog.showModal();dialog.querySelector("[name=title]").focus();}
+ function openEdit(a){editingAnalysisId=a.id;const form=$("[data-qri-create-form]");for(const key of ["title","method","objective","scope"])form.elements[key].value=a[key]??"";form.elements.processName.value=a.process_name??"";form.elements.department.value=a.department??"";$("[data-qri-create-error]").textContent="";dialog.showModal();dialog.querySelector("[name=title]").focus();}
  function closeCreate(){dialog.close();}
  function renderDetail(a){
   const risks=a.risks||[];
   detail.hidden=false;
-  detail.innerHTML=`<div class="qri-detail-head"><div><span class="qri-eyebrow">${esc(a.analysis_number)} · ${esc(label(a.status))}</span><h2>${esc(a.title)}</h2><p>${esc(a.objective||"")}</p></div><button type="button" class="qri-button qri-button-light" data-qri-detail-close>Fermer</button></div>
+  detail.innerHTML=`<div class="qri-detail-head"><div><span class="qri-eyebrow">${esc(a.analysis_number)} · ${esc(label(a.status))}</span><h2>${esc(a.title)}</h2><p>${esc(a.objective||"")}</p></div><div class="qri-detail-actions"><button type="button" class="qri-button qri-button-light" data-qri-edit>Modifier</button><button type="button" class="qri-button qri-button-light" data-qri-detail-close>Fermer</button></div></div>
   <div class="qri-detail-meta"><span><b>Méthode</b>${a.method==="amdec_developpee"?"AMDEC développée":"AMDEC simple"}</span><span><b>Processus</b>${esc(a.process_name||"—")}</span><span><b>Périmètre</b>${esc(a.scope||"—")}</span></div>
   <div class="qri-section-heading"><h3>Évaluation des risques</h3>${a.status==="draft"?'<button type="button" class="qri-button qri-button-primary" data-qri-add-risk>+ Ajouter un risque</button>':""}</div>
   <div class="qri-table-wrap"><table class="qri-table qri-risk-table"><thead><tr><th>Étape / élément</th><th>Mode de défaillance</th><th>Causes</th><th>Effets</th><th>S</th><th>O</th><th>D</th><th>NPR</th><th>Actions</th><th>NPR résiduel</th></tr></thead><tbody>${risks.map(r=>`<tr><td>${esc(r.process_step||r.function_or_element||"—")}</td><td>${esc(r.failure_mode)}</td><td>${esc((r.causes||[]).join("; "))}</td><td>${esc((r.effects||[]).join("; "))}</td><td>${r.severity}</td><td>${r.occurrence}</td><td>${r.detectability}</td><td><b>${r.initial_npr}</b></td><td><span>${(r.actions||[]).length} action(s)</span>${a.status==="draft"?`<button class="qri-link" type="button" data-qri-add-action="${esc(r.id)}">+ Ajouter</button>`:""}${(r.actions||[]).map(action=>`<div class="qri-action-line">${esc(action.description)} · ${esc(action.status)}${a.status==="draft"?` <button class="qri-link" type="button" data-qri-update-action="${esc(r.id)}" data-action-id="${esc(action.id)}">Modifier</button>`:""}</div>`).join("")}</td><td>${r.residual_npr??"—"}${a.method==="amdec_developpee"&&a.status==="draft"?`<button class="qri-link" type="button" data-qri-residual="${esc(r.id)}">Réévaluer</button>`:""}</td></tr>`).join("")||'<tr><td colspan="10">Aucun risque enregistré.</td></tr>'}</tbody></table></div>
   <div data-qri-risk-form-host></div>`;
   detail.scrollIntoView({behavior:"smooth",block:"start"});
   detail.querySelector("[data-qri-detail-close]").onclick=()=>{detail.hidden=true;};
+  detail.querySelector("[data-qri-edit]")?.addEventListener("click",()=>{if(a.status==="draft")openEdit(a);});
   detail.querySelector("[data-qri-add-risk]")?.addEventListener("click",()=>renderRiskForm(a));
   detail.querySelectorAll("[data-qri-add-action]").forEach(button=>button.addEventListener("click",()=>renderActionForm(a,button.dataset.qriAddAction)));
   detail.querySelectorAll("[data-qri-update-action]").forEach(button=>button.addEventListener("click",()=>renderActionUpdateForm(a,button.dataset.qriUpdateAction,button.dataset.actionId)));
@@ -107,7 +109,7 @@ export function mountQRiski(root,{user=null}={}){
   event.preventDefault();const form=event.currentTarget,data=Object.fromEntries(new FormData(form));
   const validation=validateAnalysisInput(data);const error=$("[data-qri-create-error]");
   if(!validation.valid){error.textContent=Object.values(validation.errors).join(" ");return;}
-  try{const created=await api.create(data);closeCreate();form.reset();await load();renderDetail(await api.get(created.id));}
+  try{const saved=editingAnalysisId?await api.update(editingAnalysisId,data):await api.create(data);const targetId=editingAnalysisId||saved.id;editingAnalysisId=null;closeCreate();form.reset();await load();renderDetail(await api.get(targetId));}
   catch(err){error.textContent=err.status===503?"Service API Q-RISKI non raccordé : aucune analyse n'a été enregistrée.":err.message;}
  });
  load();
