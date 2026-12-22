@@ -9,12 +9,14 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
+import { createNetworkRelationSpaceAdapter, renderRelationSpaceMap } from "./network-relation-space.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter, createNetworkRequestAdapter, createNetworkCommunityAdapter } from "./network-service-contracts.js";
 
 export const NETWORK_VERSION = "2.7.0";
 
 const NAVIGATION = Object.freeze([
   { group: "Vue d'ensemble", items: [{ id: "dashboard", label: "Tableau de bord", icon: "⌂" }, { id: "preferences", label: "Préférences", icon: "⚙" }] },
+  { group: "Relations professionnelles", items: [{ id: "relation-space", label: "Espace de relations", icon: "✧" }] },
   { group: "Annuaire professionnel", items: [
     { id: "companies", label: "Entreprises", icon: "▦" },
     { id: "experts", label: "Experts", icon: "✦" },
@@ -39,6 +41,7 @@ const NAVIGATION = Object.freeze([
 ]);
 
 const PAGE_DETAILS = Object.freeze({
+  "relation-space": ["Espace de relations", "Cartographie personnelle de vos profils professionnels sélectionnés."],
   "opportunity-center": ["Centre de pilotage", "Vue consolidée des demandes, missions et offres d’emploi."],
   companies: ["Entreprises", "Annuaire professionnel des organisations pharmaceutiques, industrielles et de services."],
   experts: ["Experts", "Espace intégré QUALEXA EXPERT NETWORK : compétences, expériences, disponibilités et prestations."],
@@ -207,6 +210,9 @@ export function mountNetwork(container) {
   const eventService = window.QUALEXA_NETWORK_SERVICES?.events ?? null;
   const events = createNetworkDirectoryAdapter(eventService, "events");
   const eventParticipation = createNetworkCommunityAdapter(eventService, "events");
+  // L’espace de relations est alimenté uniquement par son service persistant ; CORE conserve l’identité du titulaire.
+  const relationSpaceService = window.QUALEXA_NETWORK_SERVICES?.relationSpace ?? null;
+  const relationSpace = createNetworkRelationSpaceAdapter(relationSpaceService);
 
 
 
@@ -1736,6 +1742,55 @@ export function mountNetwork(container) {
     }
   }
 
+  /** Affiche la cartographie neuronale personnelle et gère dix profils maximum via le service métier. */
+  async function renderRelationSpace() {
+    const intro = element("div", "qxn-section-intro");
+    intro.append(element("span", "qxn-eyebrow", "CARTOGRAPHIE PROFESSIONNELLE PERSONNELLE"), element("h2", "", "Mon espace de relations"), element("p", "", "Sélectionnez jusqu’à dix profils QUALEXA à retrouver dans votre cartographie. Cette sélection est privée et ne constitue ni un abonnement, ni une demande d’amitié, ni une relation réciproque."));
+    const toolbar = element("div", "qxn-relation-toolbar");
+    const counter = element("strong", "qxn-relation-counter", "— / 10 profils");
+    const status = element("p", "qxn-relation-status", "Chargement de votre espace…");
+    const map = element("div", "qxn-relation-map-frame");
+    const management = element("section", "qxn-relation-management");
+    const heading = element("h3", "", "Gérer mes profils sélectionnés");
+    const form = element("form", "qxn-relation-search");
+    const input = element("input", "qxn-search-input"); input.type = "search"; input.placeholder = "Rechercher un profil QUALEXA…"; input.setAttribute("aria-label", "Rechercher un profil professionnel"); input.minLength = 2;
+    const submit = element("button", "qxn-search-submit", "Rechercher"); submit.type = "submit"; form.append(input, submit);
+    const searchResults = element("div", "qxn-relation-search-results"); const selected = element("div", "qxn-relation-selected");
+    toolbar.append(counter); management.append(heading, form, searchResults, element("h3", "", "Profils dans mon espace"), selected); content.replaceChildren(intro, toolbar, status, map, management);
+    let profiles = [];
+    const renderSelected = () => {
+      counter.textContent = profiles.length + " / 10 profils"; selected.replaceChildren();
+      if (!profiles.length) selected.append(element("p", "qxn-empty", "Votre espace est vide. Recherchez un profil professionnel pour commencer."));
+      for (const profile of profiles) {
+        const row = element("div", "qxn-relation-selected-item"); const identity = element("div", "qxn-relation-identity");
+        identity.append(element("b", "", profile.name || profile.id), element("small", "", [profile.role, profile.organization].filter(Boolean).join(" · ")));
+        const remove = element("button", "qxn-mark-read", "Retirer"); remove.type = "button";
+        remove.addEventListener("click", async () => { remove.disabled = true; try { await relationSpace.remove(profile.id); profiles = await relationSpace.list(); renderSelected(); renderRelationSpaceMap(map, profiles, { name: displayName }, id => renderExpertProfile(id)); status.textContent = "Espace de relations actualisé."; } catch (error) { status.textContent = "Retrait impossible. Vérifiez le service et réessayez."; remove.disabled = false; } });
+        row.append(identity, remove); selected.append(row);
+      }
+    };
+    if (!relationSpaceService) { counter.textContent = "Service non raccordé"; status.textContent = "Le service persistant de l’espace de relations n’est pas encore raccordé. Aucune relation fictive ou sauvegarde locale n’est utilisée."; map.replaceChildren(element("div", "qxn-empty", "La cartographie apparaîtra ici dès que le service métier sera disponible.")); form.hidden = true; selected.append(element("p", "qxn-empty", "Gestion indisponible tant que le service persistant n’est pas raccordé.")); return; }
+    try { profiles = await relationSpace.list(); renderSelected(); renderRelationSpaceMap(map, profiles, { name: displayName }, id => renderExpertProfile(id)); status.textContent = "Votre cartographie personnelle est chargée."; }
+    catch (error) { counter.textContent = "Espace indisponible"; status.textContent = "Impossible de charger votre espace. Vérifiez la disponibilité du service."; map.replaceChildren(element("div", "qxn-empty", "Aucune donnée n’a été chargée.")); console.error("[NETWORK] Lecture de l’espace de relations impossible.", error); return; }
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); const query = input.value.trim(); if (query.length < 2) { status.textContent = "Saisissez au moins deux caractères."; return; }
+      submit.disabled = true; status.textContent = "Recherche des profils QUALEXA…"; searchResults.replaceChildren();
+      try {
+        const response = await experts.list({ query }, { page: 1, pageSize: 20 }); const results = Array.isArray(response?.items) ? response.items : [];
+        if (!results.length) searchResults.append(element("p", "qxn-empty", "Aucun profil correspondant."));
+        for (const profile of results) {
+          const id = String(profile.id ?? profile.profileId ?? "").trim(); if (!id || profiles.some(item => item.id === id)) continue;
+          const row = element("div", "qxn-relation-selected-item"); const identity = element("div", "qxn-relation-identity");
+          identity.append(element("b", "", profile.name || profile.fullName || "Profil professionnel"), element("small", "", [profile.role || profile.title || profile.specialty, profile.organizationName || profile.organization?.name].filter(Boolean).join(" · ")));
+          const add = element("button", "qxn-search-submit", "Ajouter"); add.type = "button"; add.disabled = profiles.length >= 10;
+          add.addEventListener("click", async () => { add.disabled = true; try { await relationSpace.add(id); profiles = await relationSpace.list(); renderSelected(); renderRelationSpaceMap(map, profiles, { name: displayName }, profileId => renderExpertProfile(profileId)); status.textContent = "Profil ajouté à votre espace personnel."; searchResults.replaceChildren(); input.value = ""; } catch (error) { status.textContent = error.message === "NETWORK_RELATION_SPACE_LIMIT_REACHED" ? "La limite de dix profils est atteinte. Retirez un profil avant d’en ajouter un autre." : "Ajout impossible. Vérifiez le service et réessayez."; add.disabled = false; } });
+          row.append(identity, add); searchResults.append(row);
+        }
+        if (!searchResults.childElementCount) searchResults.append(element("p", "qxn-empty", "Aucun nouveau profil à ajouter dans ces résultats.")); status.textContent = results.length + " résultat(s) retourné(s).";
+      } catch (error) { status.textContent = "La recherche de profils est indisponible."; } finally { submit.disabled = false; }
+    });
+  }
+
   /** Anime le changement d'espace sans retarder le chargement des données métier. */
   function animatePageTransition() {
     content.classList.remove("qxn-page-enter");
@@ -1761,6 +1816,7 @@ export function mountNetwork(container) {
     else if (page === "laboratories") renderLaboratoriesDirectory();
     else if (page === "groups") renderCommunityDirectory("groups", groupService, groups);
     else if (page === "events") renderCommunityDirectory("events", eventService, events);
+    else if (page === "relation-space") renderRelationSpace();
     else if (page === "dashboard") renderDashboard();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
