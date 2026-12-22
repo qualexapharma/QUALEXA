@@ -1,0 +1,5 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildRiskReportHtml } from "../../src/solutions/riski/riski-report.js";
+test("PDF report contains the analysis, risk register and action evidence",()=>{const html=buildRiskReportHtml({analysis_number:"QR-2026-0001",title:"AMDEC remplissage",status:"draft",method:"amdec_developpee",objective:"Prévenir",scope:"Ligne 1",risks:[{failure_mode:"Sous-dosage",causes:["Pompe"],effects:["Lot non conforme"],severity:5,occurrence:2,detectability:3,initial_npr:30,actions:[{description:"Maintenance",responsible_name:"AQ",status:"completed",completion_evidence:"OT 123"}]}]});assert.match(html,/AMDEC remplissage/);assert.match(html,/NPR initial/);assert.match(html,/Maintenance/);assert.match(html,/OT 123/);});
+test("PDF report escapes user-controlled HTML",()=>{const html=buildRiskReportHtml({title:"<script>alert(1)</script>",risks:[]});assert.doesNotMatch(html,/<script>alert\(1\)<\/script>/);assert.match(html,/&lt;script&gt;/);});
