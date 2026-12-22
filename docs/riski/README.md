@@ -25,7 +25,7 @@ Les migrations Q-RISKI sont conservées dans le dépôt. Elles ne doivent pas ê
 
 ## Détails des versions 1.11 à 1.13
 
-- **V1.11 — Historique :** route de lecture `GET /api/riski/analyses/:id/history`, limitée à l'entreprise de l'acteur CORE. Pagination par identifiant d'audit, taille maximale de 100 événements.
+- **V1.11 — Historique :** route de lecture `GET /api/riski/analyses/:id/history`, limitée à l'entreprise de l'acteur CORE. Pagination par identifiant d'audit, taille maximale de 100 événements. Le panneau « Historique » est disponible depuis la fiche d'analyse.
 - **V1.12 — Traçabilité :** libellés métier des événements et résumé des changements calculé à partir d'une liste blanche de champs. Les instantanés JSON bruts ne sont pas renvoyés par l'API.
 - **V1.13 — Gouvernance :** fonction de synthèse des réexamens échus, du jour, planifiés, non planifiés et non applicables, ainsi que des actions ouvertes et inefficaces. Elle exploite uniquement les champs déjà présents dans les données chargées.
 
