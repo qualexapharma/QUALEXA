@@ -33,7 +33,7 @@ export function createRiskiHttpHandler({repository,getContext,verifyCsrf}={}){
    let match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/status$/);
    if(match&&method==="PATCH"){
     const analysisId=decodeURIComponent(match[1]),analysis=await repository.get({analysisId}),body=await request.json();
-    const canApprove=roles.includes("global_admin")||modules.some(x=>String(x)==="riski:approve");
+    const canApprove=roles.includes("global_admin")||roles.includes("quality_assurance")||modules.some(x=>String(x)==="riski:approve");
     const canClose=roles.includes("global_admin")||modules.some(x=>String(x)==="riski:close");
     const transition=transitionAnalysisStatus(analysis.status,body.status,{comment:body.comment,riskCount:(analysis.risks||[]).length,canApprove,canClose});
     return json({data:await repository.transitionStatus({analysisId,nextStatus:transition.to,comment:transition.comment})});
