@@ -1,7 +1,7 @@
 const METHODS = new Set(["amdec_simple","amdec_developpee"]);
-  // clean: explique le rôle de cette fonction et les données qu'elle traite.
+// Supprime les espaces inutiles d'une valeur textuelle de dossier.
 const clean = value => String(value ?? "").trim();
-  // validateAnalysisInput: explique le rôle de cette fonction et les données qu'elle traite.
+// Contrôle les champs requis et la méthode autorisée pour créer ou modifier un dossier.
 export function validateAnalysisInput(input = {}) {
   const errors = {};
   if (!clean(input.title)) errors.title = "Le titre est obligatoire.";
@@ -10,7 +10,7 @@ export function validateAnalysisInput(input = {}) {
   if (!clean(input.scope)) errors.scope = "Le périmètre est obligatoire.";
   return { valid: Object.keys(errors).length === 0, errors };
 }
-  // normalizeAnalysisInput: explique le rôle de cette fonction et les données qu'elle traite.
+// Valide et normalise les champs d'un dossier avant transmission au repository.
 export function normalizeAnalysisInput(input = {}) {
   const validation = validateAnalysisInput(input);
   if (!validation.valid) throw Object.assign(new Error("QRI_ANALYSIS_INVALID"), { errors: validation.errors });
@@ -22,7 +22,7 @@ export function normalizeAnalysisInput(input = {}) {
     referenceDocuments: Array.isArray(input.referenceDocuments) ? input.referenceDocuments.map(clean).filter(Boolean) : []
   };
 }
-  // nextAnalysisNumber: explique le rôle de cette fonction et les données qu'elle traite.
+// Construit une référence d'analyse unique au format QR-AAAA-NNNN.
 export function nextAnalysisNumber(year, sequence) {
   const y = Number(year), n = Number(sequence);
   if (!Number.isInteger(y) || y < 2000 || y > 9999 || !Number.isInteger(n) || n < 1) throw new RangeError("QRI_ANALYSIS_NUMBER_INVALID");
