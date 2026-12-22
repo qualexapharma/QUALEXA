@@ -4,7 +4,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, getNetworkCommunityActionState, formatNetworkDirectoryValue, isNetworkRecordClosed } from "./network-app.js";
+import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, getNetworkCommunityActionState, formatNetworkDirectoryValue, isNetworkRecordClosed, getNetworkDashboardServiceState } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter, createNetworkCommunityAdapter } from "./network-service-contracts.js";
 
@@ -360,3 +360,21 @@ test("NETWORK profile avatar validates type and size",()=>{const a=createNetwork
 test("NETWORK profile adapter fails closed without CORE",()=>{const a=createNetworkProfileAdapter(null);assert.throws(()=>a.get(),{message:"NETWORK_SERVICE_UNAVAILABLE:CORE_PROFILE.get"});});
 test("NETWORK messaging adapter validates and delegates private messages",async()=>{const calls=[];const a=createNetworkMessagingAdapter({listInbox:()=>({items:[{id:"m1"}]}),listSent:()=>({items:[]}),send:p=>{calls.push(p);return {id:"m2"};},markRead:p=>p});assert.equal((await a.listInbox()).items[0].id,"m1");await a.listSent({page:2,pageSize:10});await a.send({recipientEmail:"member@company.com",subject:"Bonjour",body:"Message privé"});await a.markRead("m1");assert.deepEqual(calls[0],{message:{recipientEmail:"member@company.com",subject:"Bonjour",body:"Message privé"}});assert.throws(()=>a.send({recipientEmail:"invalid",subject:"A",body:"B"}),{message:"NETWORK_MESSAGE_RECIPIENT_INVALID"});assert.throws(()=>a.send({recipientEmail:"member@company.com",subject:"",body:"B"}),{message:"NETWORK_MESSAGE_REQUIRED_FIELDS"});});
 test("NETWORK messaging adapter fails closed without CORE service",()=>{const a=createNetworkMessagingAdapter(null);assert.throws(()=>a.listInbox(),{message:"NETWORK_SERVICE_UNAVAILABLE:CORE_MESSAGING.listInbox"});});
+
+test("NETWORK dashboard distinguishes connected services without inventing totals", () => {
+  assert.deepEqual(getNetworkDashboardServiceState({ items: [{ id: "x" }] }), {
+    connected: true, total: null
+  });
+  assert.deepEqual(getNetworkDashboardServiceState({ items: [], total: 0 }), {
+    connected: true, total: 0
+  });
+  assert.deepEqual(getNetworkDashboardServiceState({ items: [], totalCount: "12" }), {
+    connected: true, total: 12
+  });
+  assert.deepEqual(getNetworkDashboardServiceState(null), {
+    connected: false, total: null
+  });
+  assert.deepEqual(getNetworkDashboardServiceState({ records: [] }), {
+    connected: false, total: null
+  });
+});
