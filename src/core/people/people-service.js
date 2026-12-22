@@ -36,8 +36,8 @@ function normalizePagination(value = {}) {
   return { page, pageSize };
 }
 
-function requireActor(getContext) {
-  const context = getContext?.();
+async function requireActor(getContext) {
+  const context = await getContext?.();
   const user = context?.user;
   if (!user?.id) throw new Error("CORE_AUTHENTICATED_USER_REQUIRED");
   return Object.freeze({
@@ -82,18 +82,18 @@ export function createCorePeopleServices({ repository, getContext = () => null }
   }
 
   async function getProfile() {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     return requireRepositoryMethod(repository, "getProfile")({ userId: actor.id, companyId: actor.companyId });
   }
 
   async function updateProfile(input) {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     const profile = normalizeProfile(input);
     return requireRepositoryMethod(repository, "updateProfile")({ userId: actor.id, companyId: actor.companyId, profile });
   }
 
   async function uploadAvatar(file) {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     if (!file || typeof file !== "object" || !AVATAR_TYPES.has(clean(file.type))) {
       throw new Error("CORE_AVATAR_TYPE_INVALID");
     }
@@ -105,21 +105,21 @@ export function createCorePeopleServices({ repository, getContext = () => null }
   }
 
   async function listInbox(pagination = {}) {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     return requireRepositoryMethod(repository, "listMessages")({
       userId: actor.id, companyId: actor.companyId, folder: "inbox", pagination: normalizePagination(pagination)
     });
   }
 
   async function listSent(pagination = {}) {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     return requireRepositoryMethod(repository, "listMessages")({
       userId: actor.id, companyId: actor.companyId, folder: "sent", pagination: normalizePagination(pagination)
     });
   }
 
   async function sendMessage(input = {}) {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("CORE_MESSAGE_INVALID");
     const recipientEmail = clean(input.recipientEmail).toLowerCase();
     const subject = clean(input.subject);
@@ -136,21 +136,21 @@ export function createCorePeopleServices({ repository, getContext = () => null }
   }
 
   async function markMessageRead(messageId) {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     const id = clean(messageId);
     if (!id) throw new Error("CORE_MESSAGE_ID_REQUIRED");
     return requireRepositoryMethod(repository, "markMessageRead")({ userId: actor.id, companyId: actor.companyId, messageId: id });
   }
 
   async function listNotifications(pagination = {}) {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     return requireRepositoryMethod(repository, "listNotifications")({
       userId: actor.id, companyId: actor.companyId, pagination: normalizePagination(pagination)
     });
   }
 
   async function markNotificationRead(notificationId) {
-    const actor = requireActor(getContext);
+    const actor = await requireActor(getContext);
     const id = clean(notificationId);
     if (!id) throw new Error("CORE_NOTIFICATION_ID_REQUIRED");
     return requireRepositoryMethod(repository, "markNotificationRead")({ userId: actor.id, companyId: actor.companyId, notificationId: id });
