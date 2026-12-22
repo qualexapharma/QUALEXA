@@ -1192,3 +1192,9 @@ body.qx-overview-open{overflow:hidden}
 .user-roles-toggle:focus-visible{outline:2px solid var(--teal,#168d88);outline-offset:2px}
 .user-roles-details{display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:260px}
 .user-role-chip{display:block;padding:5px 8px;border:1px solid var(--line,#dce5eb);border-radius:6px;background:var(--surface,#fff);color:var(--text,#263746);font-size:10px;line-height:1.4;white-space:normal}
+
+/* Aligne les filtres du registre principal sans étirer les sélecteurs sur toute la hauteur de la ligne. */
+#entriesPage > .filters{align-items:flex-end}
+#entriesPage > .filters > label{flex:0 0 auto;margin:0}
+#entriesPage > .filters > label select,
+#entriesPage > .filters > select{height:42px;min-height:42px;align-self:flex-end}
