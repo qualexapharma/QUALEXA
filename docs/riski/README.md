@@ -19,7 +19,10 @@ Le module est autonome et limité aux analyses de risques. Les seules méthodes 
 | 1.13 | Gouvernance | Indicateurs des réexamens et des actions de maîtrise |
 | 1.14 | Liste de contrôle | Préparation structurée du réexamen par analyse, risque et action |
 | 1.15 | Validation du réexamen | Contrôle de la conclusion, de la date et de la confirmation de chaque point requis |
-| 1.16 | Suivi des actions | Priorisation des actions en retard, proches de l'échéance, sans date ou terminées |\n| 1.17 | Réexamens persistants | Enregistrement transactionnel des dates, conclusions, confirmations et instantanés de contrôle |\n| 1.18 | Historique des décisions | Consultation des réexamens par date, auteur et conclusion, avec audit trail |\n| 1.19 | Rapport PDF enrichi | Ajout de l'historique des réexamens et du taux de confirmation au rapport |
+| 1.16 | Suivi des actions | Priorisation des actions en retard, proches de l'échéance, sans date ou terminées |
+| 1.17 | Réexamens persistants | Enregistrement transactionnel des dates, conclusions, confirmations et instantanés de contrôle |
+| 1.18 | Historique des décisions | Consultation des réexamens par date, auteur et conclusion, avec audit trail |
+| 1.19 | Rapport PDF enrichi | Ajout de l'historique des réexamens et du taux de confirmation au rapport |
 
 ## Détails des versions 1.11 à 1.19
 
@@ -28,7 +31,10 @@ Le module est autonome et limité aux analyses de risques. Les seules méthodes 
 - **V1.13 — Gouvernance :** synthèse des réexamens en retard, du jour, planifiés, non planifiés et non applicables, ainsi que des actions ouvertes et inefficaces.
 - **V1.14 — Liste de contrôle :** génération d'une liste de vérifications du périmètre, des références, des causes/effets, des cotations, des actions et, pour l'AMDEC développée, du risque résiduel. La liste est affichée dans la fiche d'analyse.
 - **V1.15 — Validation :** contrôle métier des confirmations requises, de la conclusion et de la date du réexamen. Cette validation est disponible comme fonction métier, mais son enregistrement durable n'est pas activé.
-- **V1.16 — Suivi des actions :** tableau de bord des actions avec état calculé par rapport à la date du jour et priorité des actions en retard. Le tableau présente les huit premières actions prioritaires du portefeuille chargé.\n- **V1.17 — Réexamens persistants :** création de la table additive `qri_reviews` dans une migration séparée, endpoint de création et de lecture, contrôles serveur de conclusion/date/points obligatoires, stockage de l'instantané de la liste de contrôle et audit transactionnel.\n- **V1.18 — Historique des décisions :** affichage de la date, du réviseur, de la conclusion et du nombre de points confirmés; les événements `REVIEW_RECORDED` rejoignent l'historique d'audit existant.\n- **V1.19 — Rapport PDF enrichi :** le rapport charge les réexamens persistés et ajoute une section avec date, auteur, conclusion et points confirmés / total.
+- **V1.16 — Suivi des actions :** tableau de bord des actions avec état calculé par rapport à la date du jour et priorité des actions en retard. Le tableau présente les huit premières actions prioritaires du portefeuille chargé.
+- **V1.17 — Réexamens persistants :** création de la table additive `qri_reviews` dans une migration séparée, endpoint de création et de lecture, contrôles serveur de conclusion/date/points obligatoires, stockage de l'instantané de la liste de contrôle et audit transactionnel.
+- **V1.18 — Historique des décisions :** affichage de la date, du réviseur, de la conclusion et du nombre de points confirmés; les événements `REVIEW_RECORDED` rejoignent l'historique d'audit existant.
+- **V1.19 — Rapport PDF enrichi :** le rapport charge les réexamens persistés et ajoute une section avec date, auteur, conclusion et points confirmés / total.
 
 ## Limites fonctionnelles actuelles
 
