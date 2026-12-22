@@ -24,7 +24,10 @@ export function loadClassicScript(src, { documentRef = globalThis.document } = {
   }
   return new Promise((resolve, reject) => {
     const script = documentRef.createElement("script");
-    script.src = new URL(src, documentRef.baseURI).href;
+    // Invalide le cache des scripts corrigés tout en conservant le chargement historique séquentiel.
+    const cacheVersions = { "js/01-core.js": "20261223-qlogbook-entry-fix-01", "js/04-app-dashboard-equipment.js": "20261223-qlogbook-role-header-fix-01" };
+    const versionedSrc = cacheVersions[src] ? `${src}?v=${cacheVersions[src]}` : src;
+    script.src = new URL(versionedSrc, documentRef.baseURI).href;
     script.async = false;
     script.onload = () => resolve(src);
     script.onerror = () => reject(new Error(`Échec du chargement du composant historique : ${src}`));
