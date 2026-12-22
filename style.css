@@ -1043,3 +1043,12 @@ body.qx-overview-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   #landingView .product-card .product-symbol{transition:none}
 }
+
+
+/* QUALEXA — logo commun dans la navigation Q-Logbook */
+#appView .brand .qx-module-brand-logo{
+  width:38px;height:38px;flex:0 0 38px;
+  display:block;object-fit:contain;
+  padding:1px;border:0;border-radius:0;
+  background:transparent;box-shadow:none;
+}
