@@ -6,6 +6,12 @@ const workflow = await readFile(new URL("../../js/06-operations-workflow.js", im
 const register = await readFile(new URL("../../js/04-app-dashboard-equipment.js", import.meta.url), "utf8");
 const exports = await readFile(new URL("../../js/07-exports-settings.js", import.meta.url), "utf8");
 
+test("les actions AQ et annulation affichées respectent le statut et l'étape du workflow", () => {
+  assert.match(register, /e\.status==="En attente de vérification AQ"&&e\.workflow_stage==="qa_verification"/);
+  assert.match(register, /if\(canCancelEntry\(e\)\)/);
+  assert.match(workflow, /e\.status==="En attente de vérification AQ"&&e\.workflow_stage==="qa_verification"/);
+});
+
 test("la déclaration de fin est un enregistrement distinct et ne modifie pas la déclaration initiale", () => {
   assert.match(workflow, /declaration_kind:completed\?"operation_complete":"operation_in_progress"/);
   assert.match(workflow, /operation_code:nextOperationCode\(now,parent\.company_id\|\|currentUser\.company_id\|\|db\.companies\[0\]\.id\)/);
