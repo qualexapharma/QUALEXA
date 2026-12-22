@@ -76,6 +76,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
       );
       return result.rows;
     },
+    // Charge un dossier, ses risques et ses actions après contrôle de l’entreprise propriétaire.
     async get({analysisId}) {
       const who=requireActor(await getAuthenticatedActor({}));
       const analysis=await pool.query(ANALYSIS_SELECT+" WHERE a.id=$1 AND a.company_id=$2",[analysisId,who.companyId]);
