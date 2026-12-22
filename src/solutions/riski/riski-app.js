@@ -4,7 +4,7 @@ import { buildSeverityOccurrenceMatrix } from "./riski-matrix.js";
 import { openAnalysisPdf } from "./riski-report.js";
 import { summarizeRiskPortfolio, filterRiskAnalyses } from "./riski-dashboard.js";
 import { buildReviewChecklist, buildActionFollowUp } from "./riski-governance.js";
-export const Q_RISKI_VERSION = "1.16";
+export const Q_RISKI_VERSION = "1.19";
 // Échappe les valeurs utilisateur avant leur insertion dans le HTML.
  const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Convertit les statuts techniques en libellés français destinés à l'interface.
@@ -18,7 +18,7 @@ export const Q_RISKI_VERSION = "1.16";
  <div class="qri-shell">
   <header class="qri-header"><div class="qri-brand"><span class="qri-mark">RK</span><span><strong>QUALEXA Q-RISKI</strong><small>QUALITY RISK MANAGEMENT</small></span></div><div class="qri-header-actions"><span class="qri-user">${name}</span><button class="qri-button qri-button-light" type="button" data-qri-back>← Retour aux Q-APP</button></div></header>
   <main class="qri-main">
-   <section class="qri-hero"><div><span class="qri-eyebrow">GESTION DES RISQUES QUALITÉ</span><h1>Analyser. Évaluer. Maîtriser.</h1><p>Création et suivi des analyses AMDEC simples et développées, avec justification des cotations et réévaluation du risque résiduel.</p></div><div class="qri-hero-version"><span>VERSION</span><strong>1.16</strong><small>AMDEC simple & développée</small></div></section>
+   <section class="qri-hero"><div><span class="qri-eyebrow">GESTION DES RISQUES QUALITÉ</span><h1>Analyser. Évaluer. Maîtriser.</h1><p>Création et suivi des analyses AMDEC simples et développées, avec justification des cotations et réévaluation du risque résiduel.</p></div><div class="qri-hero-version"><span>VERSION</span><strong>1.19</strong><small>AMDEC simple & développée</small></div></section>
    <section class="qri-section qri-dashboard"><div class="qri-section-heading"><div><span class="qri-eyebrow">ESPACE DE TRAVAIL</span><h2>Mes analyses de risques</h2></div><button class="qri-button qri-button-primary" type="button" data-qri-new>+ Nouvelle analyse</button></div>
     <div class="qri-status-line" data-qri-status role="status">Connexion au service Q-RISKI…</div>
     <div class="qri-kpi-grid" data-qri-kpis aria-label="Indicateurs du portefeuille"><article><span>Analyses</span><strong>0</strong></article><article><span>Risques identifiés</span><strong>0</strong></article><article><span>Actions en retard</span><strong>0</strong></article><article><span>NPR initial maximal</span><strong>—</strong></article></div>
