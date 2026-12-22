@@ -19,22 +19,22 @@ Le module est autonome et limité aux analyses de risques. Les seules méthodes 
 | 1.13 | Gouvernance | Indicateurs des réexamens et des actions de maîtrise |
 | 1.14 | Liste de contrôle | Préparation structurée du réexamen par analyse, risque et action |
 | 1.15 | Validation du réexamen | Contrôle de la conclusion, de la date et de la confirmation de chaque point requis |
-| 1.16 | Suivi des actions | Priorisation des actions en retard, proches de l'échéance, sans date ou terminées |
+| 1.16 | Suivi des actions | Priorisation des actions en retard, proches de l'échéance, sans date ou terminées |\n| 1.17 | Réexamens persistants | Enregistrement transactionnel des dates, conclusions, confirmations et instantanés de contrôle |\n| 1.18 | Historique des décisions | Consultation des réexamens par date, auteur et conclusion, avec audit trail |\n| 1.19 | Rapport PDF enrichi | Ajout de l'historique des réexamens et du taux de confirmation au rapport |
 
-## Détails des versions 1.11 à 1.16
+## Détails des versions 1.11 à 1.19
 
 - **V1.11 — Historique :** route `GET /api/riski/analyses/:id/history`, limitée à l'entreprise de l'acteur CORE et paginée. Le panneau « Historique » est disponible depuis la fiche d'analyse.
 - **V1.12 — Traçabilité :** les événements sont traduits en libellés lisibles. Les changements sont résumés à partir d'une liste blanche; les instantanés JSON bruts ne sont pas renvoyés au navigateur.
 - **V1.13 — Gouvernance :** synthèse des réexamens en retard, du jour, planifiés, non planifiés et non applicables, ainsi que des actions ouvertes et inefficaces.
 - **V1.14 — Liste de contrôle :** génération d'une liste de vérifications du périmètre, des références, des causes/effets, des cotations, des actions et, pour l'AMDEC développée, du risque résiduel. La liste est affichée dans la fiche d'analyse.
 - **V1.15 — Validation :** contrôle métier des confirmations requises, de la conclusion et de la date du réexamen. Cette validation est disponible comme fonction métier, mais son enregistrement durable n'est pas activé.
-- **V1.16 — Suivi des actions :** tableau de bord des actions avec état calculé par rapport à la date du jour et priorité des actions en retard. Le tableau présente les huit premières actions prioritaires du portefeuille chargé.
+- **V1.16 — Suivi des actions :** tableau de bord des actions avec état calculé par rapport à la date du jour et priorité des actions en retard. Le tableau présente les huit premières actions prioritaires du portefeuille chargé.\n- **V1.17 — Réexamens persistants :** création de la table additive `qri_reviews` dans une migration séparée, endpoint de création et de lecture, contrôles serveur de conclusion/date/points obligatoires, stockage de l'instantané de la liste de contrôle et audit transactionnel.\n- **V1.18 — Historique des décisions :** affichage de la date, du réviseur, de la conclusion et du nombre de points confirmés; les événements `REVIEW_RECORDED` rejoignent l'historique d'audit existant.\n- **V1.19 — Rapport PDF enrichi :** le rapport charge les réexamens persistés et ajoute une section avec date, auteur, conclusion et points confirmés / total.
 
 ## Limites fonctionnelles actuelles
 
-Les fonctions V1.14 et V1.15 préparent le réexamen mais ne créent pas encore un dossier de réexamen persistant. Les dates, confirmations et conclusions ne sont donc pas enregistrées durablement. Le suivi V1.16 exploite les actions déjà renvoyées par le service.
+Les réexamens V1.17 sont persistants après application de la migration `20261222_qriski_reviews_v117.sql`. Cette migration est uniquement versionnée dans GitHub et n'a pas été exécutée sur Neon. Jusqu'à son application contrôlée sur Local-dev, les routes de réexamen renverront une indisponibilité SQL; aucune donnée n'est enregistrée localement en remplacement.
 
-Le raccordement complet du serveur API Q-RISKI au serveur Node authentifié reste requis pour un fonctionnement réel. Aucune migration Neon et aucun déploiement Vercel ne sont inclus dans ces versions.
+Le raccordement complet du serveur API Q-RISKI au serveur Node authentifié reste requis pour un fonctionnement réel. La migration Neon est fournie mais non appliquée. Aucun déploiement Vercel n'est inclus dans ces versions.
 
 ## Choix d'interface des tableaux
 
