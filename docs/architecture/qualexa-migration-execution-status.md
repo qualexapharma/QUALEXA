@@ -148,3 +148,28 @@ L'objectif de la phase actuelle n'est pas de réécrire intégralement Q-Logbook
 - Le repository profils/messagerie doit être aligné sur les nouvelles clés et le service de notifications doit être implémenté côté serveur.
 - Les tables métier et adaptateurs propres à DEVI, CAPA, RISKI, CLEAN, QA Academy et NETWORK restent à concevoir et migrer par domaine.
 - Aucun changement n'a été fait sur la branche Neon `production`, ni sur Vercel.
+
+
+## 22 décembre 2026 — Adaptation du repository administratif CORE
+
+Le repository PostgreSQL administratif a été réaligné sur les tables canoniques déjà présentes dans Neon Local-dev :
+
+- comptes lus et mis à jour via `users` ;
+- organisations via `companies` ;
+- structures via `structures` ;
+- rôles via `core_user_roles` et `core_role_catalog` ;
+- habilitations via `core_account_module_access.user_id` ;
+- audit via `core_admin_audit_events`.
+
+Aucune table parallèle de comptes, organisations ou structures n'est utilisée par ce repository.
+
+**Limite volontaire de sécurité :** la création d'un compte est explicitement indisponible tant qu'un vrai mécanisme de provisionnement d'identité/invitation n'est pas raccordé. La colonne historique `users.password_hash` est obligatoire ; le repository ne crée donc ni compte fictif ni hash factice. Les statuts historiques `users.active` ne distinguent pas encore « suspendu » de « désactivé ».
+
+Le handler HTTP classe cette indisponibilité en HTTP 503. Les tests du repository ont été réalignés sur ce contrat. La vérification de syntaxe JavaScript des deux fichiers administratifs et du test modifié a été effectuée dans l'environnement d'exécution disponible ; la suite complète Node n'a pas encore été exécutée dans GitHub Actions (aucun workflow run retourné pour le commit de test interrogé).
+
+Commits :
+- repository administratif : `751887c`, puis ajustement rôle historique `24f99a2` ;
+- handler HTTP : `a29a038` ;
+- tests : `b3404eb`, correction fixture `eb092d5`.
+
+Aucun changement Neon supplémentaire et aucun déploiement Vercel n'ont été réalisés pendant cette étape.
