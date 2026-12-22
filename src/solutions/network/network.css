@@ -287,3 +287,133 @@
 @media(prefers-reduced-motion:reduce){
   .qx-network *,.qx-network *:before,.qx-network *:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+/* Finition V2.7.1 — cohérence des contrôles et contenus métier dans le thème sombre. */
+.qx-network .qxn-page-title{
+  margin:0;
+  color:#edf7ff;
+  font-size:clamp(19px,2vw,25px);
+  font-weight:750;
+  letter-spacing:-.45px;
+}
+.qx-network button:not(.qxn-nav-item){
+  font-family:inherit;
+  cursor:pointer;
+}
+.qx-network input,
+.qx-network select,
+.qx-network textarea{
+  font-family:inherit;
+}
+.qx-network input:not([type="checkbox"]):not([type="radio"]),
+.qx-network select,
+.qx-network textarea{
+  color:#e5f3fb;
+  background-color:rgba(11,29,46,.86);
+  border:1px solid rgba(120,177,202,.25);
+  border-radius:10px;
+}
+.qx-network input:not([type="checkbox"]):not([type="radio"]):disabled,
+.qx-network select:disabled,
+.qx-network textarea:disabled{
+  opacity:.52;
+  cursor:not-allowed;
+}
+.qx-network select option{
+  color:#e5f3fb;
+  background:#10283d;
+}
+.qx-network input[type="date"],
+.qx-network input[type="datetime-local"],
+.qx-network input[type="time"]{
+  color-scheme:dark;
+}
+.qx-network input::placeholder,
+.qx-network textarea::placeholder{
+  color:#7894a9;
+  opacity:1;
+}
+.qx-network .qxn-mission-form,
+.qx-network .qxn-profile-form{
+  color:#c5d9e7;
+}
+.qx-network .qxn-mission-form label,
+.qx-network .qxn-profile-form label{
+  color:#b9d4e4;
+}
+.qx-network .qxn-message-toolbar button,
+.qx-network .qxn-mission-actions button,
+.qx-network .qxn-mission-form button,
+.qx-network .qxn-profile-form button{
+  min-height:36px;
+  border:1px solid rgba(119,179,202,.25);
+  border-radius:9px;
+  background:linear-gradient(110deg,rgba(23,91,105,.9),rgba(31,76,111,.92));
+  color:#e4f8ff;
+  font-weight:750;
+  transition:transform .2s ease,border-color .2s ease,filter .2s ease;
+}
+.qx-network .qxn-message-toolbar button:hover,
+.qx-network .qxn-mission-actions button:hover:not(:disabled),
+.qx-network .qxn-mission-form button:hover:not(:disabled),
+.qx-network .qxn-profile-form button:hover:not(:disabled){
+  transform:translateY(-1px);
+  border-color:rgba(88,225,223,.48);
+  filter:brightness(1.12);
+}
+.qx-network .qxn-message-toolbar button:disabled,
+.qx-network .qxn-mission-actions button:disabled,
+.qx-network .qxn-mission-form button:disabled,
+.qx-network .qxn-profile-form button:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+  transform:none;
+}
+.qx-network .qxn-message-toolbar button.active{
+  background:rgba(44,125,139,.32);
+  border-color:rgba(88,225,223,.48);
+}
+.qx-network .qxn-company-open:hover,
+.qx-network .qxn-company-back:hover,
+.qx-network .qxn-mark-all:hover:not(:disabled),
+.qx-network .qxn-mark-read:hover:not(:disabled){
+  border-color:rgba(88,225,223,.5);
+  color:#efffff;
+}
+.qx-network .qxn-profile-avatar-label,
+.qx-network .qxn-preference-field{
+  color:#b9d4e4;
+}
+.qx-network .qxn-profile-form input[readonly]{
+  background:rgba(35,59,77,.8);
+  color:#91a9bd;
+  border-color:rgba(117,174,201,.16);
+}
+.qx-network .qxn-supplier-catalog li{
+  padding:12px 0;
+}
+.qx-network .qxn-lab-disclaimer{
+  border-radius:0 9px 9px 0;
+}
+.qx-network :where(a){
+  color:#83d9ef;
+  text-decoration-color:rgba(131,217,239,.35);
+  text-underline-offset:3px;
+}
+.qx-network :where(a:hover){
+  color:#b2f7ff;
+}
+@media(max-width:680px){
+  .qx-network .qxn-mission-form,
+  .qx-network .qxn-profile-form{
+    min-width:0;
+  }
+  .qx-network .qxn-message-compose,
+  .qx-network .qxn-profile-editor{
+    max-width:100%;
+  }
+  .qx-network .qxn-profile-avatar{
+    max-width:100%;
+  }
+}
+
