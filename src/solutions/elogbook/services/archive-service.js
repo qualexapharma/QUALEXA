@@ -6,7 +6,7 @@
 export const ARCHIVE_SCHEMA_VERSION = 2;
 export const LEGACY_ARCHIVE_SCHEMA_VERSIONS = Object.freeze([3, 4]);
 export const ARCHIVE_COLLECTIONS = Object.freeze([
-  "users", "companies", "structures", "equipment", "entries",
+  "users", "companies", "structures", "equipment", "reagents", "spare_parts", "entries",
   "audit_events", "registers", "operation_events"
 ]);
 export const ARCHIVE_COUNTERS = Object.freeze(["operation_counters", "reference_counters"]);
