@@ -28,11 +28,13 @@ test("seul le collaborateur auteur peut signer la réalisation avant signature",
   assert.equal(canSignRealization({ ...entry, realization_signed_at: "2026-01-01" }, collaborator, permissions), false);
 });
 test("la vérification structure dépend du rôle, du statut, de l'étape et de la permission métier", () => {
-  const pending = { ...entry, status: S.STRUCTURE_PENDING, workflow_stage: W.STRUCTURE_VERIFICATION };
+  const pending = { ...entry, status: S.STRUCTURE_PENDING, workflow_stage: W.STRUCTURE_VERIFICATION,
+    realization_signed_at: "2026-01-01T10:00:00Z", realization_signed_by_id: "u1" };
   assert.equal(canVerifyStructure(pending, verifier, permissions), true);
   assert.equal(canVerifyStructure(pending, qa, permissions), false);
   assert.equal(canVerifyStructure(entry, verifier, permissions), false);
   assert.equal(canVerifyStructure({ ...pending, workflow_stage: W.REALIZATION }, verifier, permissions), false);
+  assert.equal(canVerifyStructure({ ...pending, realization_signed_by_id: verifier.id }, verifier, permissions), false);
   assert.equal(canVerifyStructure(pending, verifier, { canVerifyStructure: () => false }), false);
 });
 test("la vérification AQ exige la vérification structure et un signataire distinct", () => {
@@ -44,7 +46,9 @@ test("la vérification AQ exige la vérification structure et un signataire dist
 });
 test("le refus dépend de l'étape courante", () => {
   assert.equal(canRejectOperation(entry, collaborator, permissions), true);
-  assert.equal(canRejectOperation({ ...entry, status: S.STRUCTURE_PENDING, workflow_stage: W.STRUCTURE_VERIFICATION }, verifier, permissions), true);
+  assert.equal(canRejectOperation(entry, { ...collaborator, id: "u2" }, permissions), false);
+  assert.equal(canRejectOperation({ ...entry, status: S.STRUCTURE_PENDING, workflow_stage: W.STRUCTURE_VERIFICATION,
+    realization_signed_at: "2026-01-01T10:00:00Z", realization_signed_by_id: "u1" }, verifier, permissions), true);
   assert.equal(canRejectOperation({ ...entry, status: S.QA_PENDING, workflow_stage: W.QA_VERIFICATION }, qa, permissions), true);
   assert.equal(canRejectOperation({ ...entry, workflow_stage: W.STRUCTURE_VERIFICATION }, verifier, permissions), false);
   assert.equal(canRejectOperation({ ...entry, workflow_stage: W.COMPLETED }, qa, permissions), false);
