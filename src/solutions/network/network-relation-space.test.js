@@ -52,6 +52,8 @@ test("la simulation génère exactement 1 000 profils et un réseau de liens al�
   assert.equal(graph.nodes.length, 1000);
   assert.ok(graph.links.length >= 1000);
   assert.equal(graph.isDemo, true);
+  assert.ok(graph.nodes.every(node => Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z)));
+  assert.ok(graph.nodes.some(node => node.z < 0) && graph.nodes.some(node => node.z > 0));
   assert.deepEqual(graph, createRelationSpaceDemoGraph(1000, 42));
   assert.ok(graph.links.every(link => link.source !== link.target && link.source >= 0 && link.target < 1000));
 });
