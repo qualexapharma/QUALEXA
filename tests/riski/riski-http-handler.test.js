@@ -63,3 +63,14 @@ test("Q-RISKI refuses incomplete review submissions", async () => {
   assert.equal(result.status, 400);
   assert.equal((await result.json()).error, "QRI_REVIEW_INVALID");
 });
+
+test("Q-RISKI lists persisted reviews for the requested analysis", async () => {
+  const handler = createRiskiHttpHandler({
+    repository: { listReviews: async ({ analysisId }) => [{ id: "review-1", analysis_id: analysisId, conclusion: "Maintenir les mesures." }] },
+    getContext: async () => ({ user: { id: "u-1", roles: ["collaborator"], moduleAccess: ["riski"] } }),
+    verifyCsrf: async () => true
+  });
+  const result = await handler(new Request("https://qualexa.test/api/riski/analyses/a1/reviews"));
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).data[0].conclusion, "Maintenir les mesures.");
+});
