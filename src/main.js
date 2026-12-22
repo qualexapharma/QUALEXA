@@ -323,10 +323,10 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/riski/riski.css?v=1.19.0";
+          stylesheet.href = "./src/solutions/riski/riski.css?v=1.22.0";
           document.head.append(stylesheet);
         }
-        const { mountQRiski } = await import("./solutions/riski/riski-app.js?v=1.19.0");
+        const { mountQRiski } = await import("./solutions/riski/riski-app.js?v=1.22.0");
         mountQRiski(workspace, { user });
         workspace.addEventListener("riski:back", () => {
           workspace.replaceChildren();
@@ -432,7 +432,10 @@ function renderModuleWorkspace() {
         back.textContent = "← Retour aux solutions";
         back.addEventListener("click", () => {
           workspace.replaceChildren();
+          workspace.remove();
+          document.getElementById("moduleView")?.classList.remove("hidden");
           grid.classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }, { once: true });
         workspace.append(panel, diagnostic, back);
       }
