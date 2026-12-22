@@ -142,6 +142,7 @@
     const rows=$$("#entryAdvancedSearch .search-row");
     return rows.every(row=>{const value=row.querySelector(".entry-criterion-value").value.trim().toLocaleLowerCase("fr");if(!value)return true;const field=row.querySelector(".entry-criterion").value;let haystack="";const map={operation_code:entry.operation_code,product:entry.product,batch:entry.batch,equipment:`${entry.equipment_name||""} ${entry.equipment_code||""}`,type:entry.type,realizer:entry.realizer_name,status:entry.status,department:entry.department,description:entry.description,attachment_ref:entry.attachment_ref};haystack=map[field]||"";return String(haystack).toLocaleLowerCase("fr").includes(value);});
   }
+  // Affiche uniquement les actions compatibles avec l'étape réelle du workflow de chaque opération.
   function renderEntries(){
     const co=$("entryCompanyFilter").value,dep=$("entryDeptFilter").value,st=$("entryStatusFilter").value,typ=$("entryTypeFilter").value;
     const sortMode=$("entrySortMode")?.value||"start";
@@ -153,10 +154,10 @@
       if(e.operation_completed===false&&!finishDeclaration&&e.status!=="Annulé"&&currentUser.role==="collaborator"&&canSeeEntry(e))actions.push(`<button class="action-btn primary" data-finish-operation="${e.id}">Déclarer la fin de l’opération</button>`);
       if(canSignRealization(e))actions.push(`<button class="action-btn" data-realize="${e.id}">Signer réalisation</button>`);
       if(canVerifyStructure(e))actions.push(`<button class="action-btn primary" data-verify="${e.id}">Vérifier</button>`);
-      if(e.verified_at&&!e.verified_by_qa_at&&e.status!=="Annulé"&&isQA()&&e.verified_by_id!==currentUser.id&&e.realization_signed_by_id!==currentUser.id)actions.push(`<button class="action-btn" data-verifyqa="${e.id}">Vérification AQ</button>`);
+      if(e.status==="En attente de vérification AQ"&&e.workflow_stage==="qa_verification"&&e.verified_at&&!e.verified_by_qa_at&&!e.verification_exempt&&isQA()&&e.verified_by_id!==currentUser.id&&e.realization_signed_by_id!==currentUser.id)actions.push(`<button class="action-btn" data-verifyqa="${e.id}">Vérification AQ</button>`);
       if(((isQA()&&sameCompany(e)&&e.status==="En attente de vérification AQ")||(currentUser.role==="structure_verifier"&&sameCompany(e)&&currentUser.department===e.department&&e.status==="En attente de vérification structure"))&&e.status!=="Annulé")actions.push(`<button class="action-btn danger-btn" data-reject="${e.id}">Refuser / retourner</button>`);
       if(e.status==="Retourné pour correction"&&e.declared_by_id===currentUser.id)actions.push(`<button class="action-btn" data-correct="${e.id}">Corriger</button>`);
-      if((isQA()||currentUser?.role==="structure_verifier"&&canVerifyStructure(e))&&e.status!=="Annulé")actions.push(`<button class="action-btn danger-btn" data-cancel="${e.id}">Annuler</button>`);
+      if(canCancelEntry(e))actions.push(`<button class="action-btn danger-btn" data-cancel="${e.id}">Annuler</button>`);
       if(e.attachment)actions.push(`<button class="action-btn" data-attachment="${e.id}">Pièce jointe</button>`);
       actions.push(`<button class="action-btn" data-detail="${e.id}">Détails</button>`);
       if(e.deleted){actions.length=0;actions.push(`<button class="action-btn" data-detail="${e.id}">Détails</button>`);}else if(isAdmin())actions.push(`<button class="action-btn danger-btn" data-deleteentry="${e.id}">Supprimer</button>`);
