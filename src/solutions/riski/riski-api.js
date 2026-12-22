@@ -15,6 +15,7 @@ async function request(path, options = {}) {
 export const createRiskiApi = () => Object.freeze({
   list: filters => request("/analyses?" + new URLSearchParams(filters || {})),
   get: id => request("/analyses/" + encodeURIComponent(id)),
+  history: (id, { limit = 50, before = null } = {}) => request("/analyses/" + encodeURIComponent(id) + "/history?" + new URLSearchParams({ limit: String(limit), ...(before ? { before: String(before) } : {}) })),
   create: analysis => request("/analyses", { method:"POST", body:JSON.stringify(analysis) }),
   update: (id, analysis) => request("/analyses/" + encodeURIComponent(id), { method:"PUT", body:JSON.stringify(analysis) }),
   remove: (id, reason) => request("/analyses/" + encodeURIComponent(id), { method:"DELETE", body:JSON.stringify({reason}) }),
