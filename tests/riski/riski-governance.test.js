@@ -20,6 +20,8 @@ test("review completion rejects missing confirmations and empty conclusion", () 
   const ids = buildReviewChecklist(analysis).map(item => item.id);
   const complete = validateReviewCompletion(analysis, { reviewedAt: "2026-12-22", conclusion: "Aucun changement significatif.", confirmedItemIds: ids });
   assert.equal(complete.valid, true);
+  const future = validateReviewCompletion(analysis, { reviewedAt: "2026-12-23", conclusion: "À revoir", confirmedItemIds: ids }, "2026-12-22");
+  assert.ok(future.errors.includes("QRI_REVIEW_DATE_INVALID"));
 });
 
 test("action follow-up prioritizes overdue actions and identifies upcoming due dates", () => {
@@ -28,7 +30,7 @@ test("action follow-up prioritizes overdue actions and identifies upcoming due d
       { id: "late", description: "Action en retard", status: "planned", due_date: "2026-12-20" },
       { id: "soon", description: "Action proche", status: "in_progress", due_date: "2026-12-26" },
       { id: "none", description: "Sans date", status: "planned" },
-      { id: "done", description: "Vérifiée", status: "verified", due_date: "2026-12-01" }
+      { id: "done", description: "Réalisée", status: "completed", due_date: "2026-12-01" }
     ] }
   ] }], "2026-12-22T12:00:00Z");
   assert.deepEqual(rows.map(item => item.dueState), ["overdue", "due_soon", "no_due_date", "not_applicable"]);
