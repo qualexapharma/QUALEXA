@@ -166,18 +166,15 @@ export function createRelationSpaceDemoGraph(count = 1000, seed = 20261222) {
   return { nodes, links, owner: { id: "demo-owner", name: "MON PROFIL" }, isDemo: true };
 }
 
-/** Affiche le graphe de démonstration sur canvas avec zoom, déplacement et inspection des nœuds. */
+/** Affiche le graphe de démonstration dans une scène spatiale 3D avec orbite, profondeur, zoom et inspection. */
 export function renderRelationSpaceDemo(container, graph = createRelationSpaceDemoGraph()) {
   if (!container || typeof container.replaceChildren !== "function") throw new TypeError("NETWORK_RELATION_SPACE_CONTAINER_REQUIRED");
   const wrapper = document.createElement("div");
-  wrapper.className = "qxn-demo-visualizer";
+  wrapper.className = "qxn-demo-visualizer qxn-demo-universe";
   const canvas = document.createElement("canvas");
   canvas.className = "qxn-demo-canvas";
   canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "Simulation visuelle de mille profils de test et de leurs relations aléatoires. Utilisez la molette pour zoomer et faites glisser pour déplacer.");
-  const tooltip = document.createElement("output");
-  tooltip.className = "qxn-demo-tooltip";
-  tooltip.textContent = "Survolez un point pour inspecter un profil de test.";
+  canvas.setAttribute("aria-label", "Univers tridimensionnel de mille profils de test. Faites glisser pour orbiter, utilisez la molette pour zoomer et sélectionnez un point pour inspecter son profil.");
   const controls = document.createElement("div");
   controls.className = "qxn-demo-controls";
   const zoomOut = document.createElement("button");
@@ -185,9 +182,14 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   const zoomLabel = document.createElement("span"); zoomLabel.textContent = "100 %";
   const zoomIn = document.createElement("button");
   zoomIn.type = "button"; zoomIn.textContent = "+"; zoomIn.setAttribute("aria-label", "Zoomer");
+  const pause = document.createElement("button");
+  pause.type = "button"; pause.textContent = "Pause rotation"; pause.setAttribute("aria-pressed", "false");
   const reset = document.createElement("button");
   reset.type = "button"; reset.textContent = "Recentrer";
-  controls.append(zoomOut, zoomLabel, zoomIn, reset);
+  controls.append(zoomOut, zoomLabel, zoomIn, pause, reset);
+  const tooltip = document.createElement("output");
+  tooltip.className = "qxn-demo-tooltip";
+  tooltip.textContent = "Univers Q-NETWORK · faites glisser pour explorer les constellations.";
   wrapper.append(controls, canvas, tooltip);
   container.replaceChildren(wrapper);
 
@@ -196,110 +198,132 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
     tooltip.textContent = "Canvas indisponible dans ce navigateur.";
     return { nodeCount: graph.nodes.length, linkCount: graph.links.length, destroy() {} };
   }
-  const view = { scale: 0.48, x: 0, y: 0, dragging: false, pointerX: 0, pointerY: 0 };
-  let width = 0;
-  let height = 0;
-  let pixelRatio = 1;
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const camera = { yaw: -0.28, pitch: 0.18, zoom: 1, dragging: false, lastX: 0, lastY: 0 };
+  let width = 1, height = 1, pixelRatio = 1, frame = 0, animationId = 0;
+  let rotating = !reducedMotion;
+  let projected = [];
 
-
-  /** Redimensionne le canevas en tenant compte de la densité de pixels de l'écran. */
+  /** Redimensionne la scène 3D selon le conteneur et la densité de pixels de l'écran. */
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
-    width = Math.max(1, rect.width);
-    height = Math.max(1, rect.height);
+    width = Math.max(1, rect.width); height = Math.max(1, rect.height);
     pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * pixelRatio);
-    canvas.height = Math.round(height * pixelRatio);
+    canvas.width = Math.round(width * pixelRatio); canvas.height = Math.round(height * pixelRatio);
     draw();
   };
 
-  /** Dessine les arêtes et les mille nœuds à partir de la transformation caméra courante. */
+  /** Projette un point du volume 3D sur le plan écran selon l'orientation et la perspective caméra. */
+  const project = node => {
+    const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
+    const cp = Math.cos(camera.pitch), sp = Math.sin(camera.pitch);
+    const x1 = node.x * cy - node.z * sy;
+    const z1 = node.x * sy + node.z * cy;
+    const y1 = node.y * cp - z1 * sp;
+    const z2 = node.y * sp + z1 * cp;
+    const focal = Math.min(width, height) * 0.78 * camera.zoom;
+    const depth = 1500 / (1500 + z2);
+    return { x: width / 2 + x1 * focal / 900 * depth, y: height / 2 + y1 * focal / 900 * depth, depth, z: z2 };
+  };
+
+  /** Dessine le champ d'étoiles, les connexions et les profils avec profondeur et perspective. */
   const draw = () => {
-    if (!context || !width || !height) return;
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, width, height);
-    context.save();
-    context.translate(width / 2 + view.x, height / 2 + view.y);
-    context.scale(view.scale, view.scale);
-    context.lineWidth = 1 / view.scale;
-    context.strokeStyle = "rgba(62, 202, 221, .22)";
-    context.beginPath();
+    const background = context.createRadialGradient(width * .5, height * .48, 8, width * .5, height * .5, Math.max(width, height) * .72);
+    background.addColorStop(0, "#102f50"); background.addColorStop(.55, "#07182e"); background.addColorStop(1, "#020713");
+    context.fillStyle = background; context.fillRect(0, 0, width, height);
+    // Les étoiles de fond sont fixes dans l'écran pour renforcer la sensation de profondeur.
+    for (let i = 0; i < 105; i += 1) {
+      const x = ((i * 127.1) % 997) / 997 * width;
+      const y = ((i * 311.7) % 991) / 991 * height;
+      const alpha = .18 + ((i * 19) % 60) / 100;
+      context.fillStyle = "rgba(190,225,255," + alpha + ")";
+      context.fillRect(x, y, i % 9 === 0 ? 1.8 : 1, i % 9 === 0 ? 1.8 : 1);
+    }
+    projected = graph.nodes.map(node => project(node));
+    context.lineWidth = .7;
     graph.links.forEach(link => {
-      const source = graph.nodes[link.source];
-      const target = graph.nodes[link.target];
-      if (!source || !target) return;
-      context.moveTo(source.x, source.y);
-      context.lineTo(target.x, target.y);
+      const a = projected[link.source], b = projected[link.target];
+      if (!a || !b || a.depth < .18 || b.depth < .18) return;
+      const alpha = Math.max(.035, Math.min(.32, (a.depth + b.depth) * .13));
+      context.strokeStyle = "rgba(72,195,229," + alpha + ")";
+      context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
     });
-    context.stroke();
-    graph.nodes.forEach(node => {
-      context.beginPath();
-      context.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-      context.fillStyle = "#42c9dc";
-      context.shadowColor = "rgba(59, 209, 230, .75)";
-      context.shadowBlur = 7 / view.scale;
-      context.fill();
+    const order = graph.nodes.map((node, index) => ({ node, point: projected[index] })).sort((a, b) => a.point.z - b.point.z);
+    order.forEach(({ node, point }) => {
+      if (point.depth < .12) return;
+      const radius = Math.max(.8, node.radius * point.depth * camera.zoom);
+      context.beginPath(); context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+      context.fillStyle = point.depth > 1 ? "#d8fbff" : "#55cce9";
+      context.shadowColor = "#38bfe9"; context.shadowBlur = Math.max(1, 9 * point.depth);
+      context.fill(); context.shadowBlur = 0;
     });
-    context.shadowBlur = 0;
-    context.beginPath();
-    context.arc(0, 0, 12, 0, Math.PI * 2);
-    context.fillStyle = "#e7ffff";
-    context.fill();
-    context.strokeStyle = "#36c8dc";
-    context.lineWidth = 3 / view.scale;
-    context.stroke();
-    context.restore();
-    zoomLabel.textContent = Math.round(view.scale * 100) + " %";
+    const centerPulse = 13 + Math.sin(frame * .045) * 1.5;
+    context.beginPath(); context.arc(width / 2, height / 2, centerPulse, 0, Math.PI * 2);
+    context.fillStyle = "#e8fdff"; context.shadowColor = "#5beaff"; context.shadowBlur = 24; context.fill(); context.shadowBlur = 0;
+    context.beginPath(); context.arc(width / 2, height / 2, 23, 0, Math.PI * 2);
+    context.strokeStyle = "rgba(91,234,255,.7)"; context.lineWidth = 1; context.stroke();
+    zoomLabel.textContent = Math.round(camera.zoom * 100) + " %";
   };
 
-  /** Modifie le zoom autour du centre de la vue sans déplacer le graphe. */
-  const changeZoom = factor => {
-    view.scale = Math.max(0.12, Math.min(3.5, view.scale * factor));
-    draw();
+  /** Met à jour l'orbite et cadence le rendu sans animation lorsque le mouvement réduit est demandé. */
+  const animate = () => {
+    if (rotating && !camera.dragging) camera.yaw += .0017;
+    frame += 1; draw();
+    if (!reducedMotion) animationId = window.requestAnimationFrame(animate);
   };
 
-  /** Convertit les coordonnées écran en coordonnées du graphe pour repérer le nœud survolé. */
+  /** Change l'échelle de la caméra en conservant le centre de l'univers. */
+  const changeZoom = factor => { camera.zoom = Math.max(.35, Math.min(2.8, camera.zoom * factor)); draw(); };
+
+  /** Identifie le profil le plus proche du pointeur dans la projection 3D courante. */
   const inspect = event => {
     const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left - width / 2 - view.x) / view.scale;
-    const y = (event.clientY - rect.top - height / 2 - view.y) / view.scale;
-    let nearest = null;
-    let distance = 14 / view.scale;
-    graph.nodes.forEach(node => {
-      const candidate = Math.hypot(node.x - x, node.y - y);
-      if (candidate < distance) { nearest = node; distance = candidate; }
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    let nearest = null, distance = 12;
+    projected.forEach((point, index) => {
+      const candidate = Math.hypot(point.x - x, point.y - y);
+      if (candidate < distance) { nearest = graph.nodes[index]; distance = candidate; }
     });
-    tooltip.textContent = nearest ? nearest.name + " · identifiant de démonstration" : "Survolez un point pour inspecter un profil de test.";
+    tooltip.textContent = nearest ? nearest.name + " · nœud de démonstration" : "Univers Q-NETWORK · faites glisser pour explorer les constellations.";
   };
 
-  /** Démarre le déplacement du plan lorsque l'utilisateur saisit la zone de visualisation. */
+  /** Démarre l'orbite manuelle de la caméra à partir du pointeur. */
   const pointerDown = event => {
-    view.dragging = true;
-    view.pointerX = event.clientX;
-    view.pointerY = event.clientY;
+    camera.dragging = true; camera.lastX = event.clientX; camera.lastY = event.clientY;
     canvas.setPointerCapture?.(event.pointerId);
   };
 
-  /** Déplace la caméra pendant le glissement ou inspecte le nœud sous le pointeur. */
+  /** Oriente la caméra pendant le glissement ou inspecte le profil sous le pointeur. */
   const pointerMove = event => {
-    if (view.dragging) {
-      view.x += event.clientX - view.pointerX;
-      view.y += event.clientY - view.pointerY;
-      view.pointerX = event.clientX;
-      view.pointerY = event.clientY;
-      draw();
+    if (camera.dragging) {
+      camera.yaw += (event.clientX - camera.lastX) * .006;
+      camera.pitch = Math.max(-1.35, Math.min(1.35, camera.pitch + (event.clientY - camera.lastY) * .006));
+      camera.lastX = event.clientX; camera.lastY = event.clientY; draw();
     } else inspect(event);
   };
 
-  /** Termine le déplacement du plan après le relâchement du pointeur. */
-  const pointerUp = () => { view.dragging = false; };
+  /** Termine l'orbite manuelle après le relâchement du pointeur. */
+  const pointerUp = () => { camera.dragging = false; };
 
-  /** Ajuste le zoom avec la molette sans déclencher le défilement de la page. */
-  const wheel = event => { event.preventDefault(); changeZoom(event.deltaY < 0 ? 1.12 : 0.89); };
+  /** Ajuste le zoom à la molette sans déclencher le défilement de la page. */
+  const wheel = event => { event.preventDefault(); changeZoom(event.deltaY < 0 ? 1.1 : .91); };
 
-  zoomIn.addEventListener("click", () => changeZoom(1.25));
-  zoomOut.addEventListener("click", () => changeZoom(0.8));
-  reset.addEventListener("click", () => { view.scale = 0.48; view.x = 0; view.y = 0; draw(); });
+  /** Active ou suspend la rotation automatique de l'univers. */
+  const toggleRotation = () => {
+    rotating = !rotating; pause.textContent = rotating ? "Pause rotation" : "Reprendre rotation";
+    pause.setAttribute("aria-pressed", String(!rotating));
+    if (reducedMotion) draw();
+  };
+
+  /** Restaure l'orientation, l'inclinaison et le zoom initiaux de la caméra. */
+  const recenter = () => { camera.yaw = -.28; camera.pitch = .18; camera.zoom = 1; draw(); };
+
+  zoomIn.addEventListener("click", () => changeZoom(1.2));
+  zoomOut.addEventListener("click", () => changeZoom(.83));
+  pause.addEventListener("click", toggleRotation);
+  reset.addEventListener("click", recenter);
   canvas.addEventListener("pointerdown", pointerDown);
   canvas.addEventListener("pointermove", pointerMove);
   canvas.addEventListener("pointerup", pointerUp);
@@ -308,11 +332,13 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
   observer?.observe(canvas);
   resize();
+  if (!reducedMotion) animationId = window.requestAnimationFrame(animate);
   return {
     nodeCount: graph.nodes.length,
     linkCount: graph.links.length,
-    /** Libère les observateurs et événements du rendu de démonstration. */
+    /** Libère la boucle d'animation, les observateurs et les événements de la scène 3D. */
     destroy() {
+      window.cancelAnimationFrame(animationId);
       observer?.disconnect();
       canvas.removeEventListener("pointerdown", pointerDown);
       canvas.removeEventListener("pointermove", pointerMove);
