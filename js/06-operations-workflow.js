@@ -1,7 +1,30 @@
 /* Opérations : équipements, saisie, signatures, vérifications et annulations. */
 
+  // Conserve le contexte de création rapide afin de sélectionner la fiche dès son enregistrement.
+  let pendingQuickAdd=null;
+  // Lance une création depuis la déclaration après contrôle du droit de gestion du référentiel.
+  function openQuickAddFromEntry(kind,query){
+    const value=String(query||"").trim();if(!value)return;
+    if(!(isAdmin()||isModerator())){toast("La création d’une fiche depuis la déclaration nécessite un droit de gestion du référentiel.");return;}
+    pendingQuickAdd={kind,query:value};
+    if(kind==="equipment")openEquipmentDialog(null,value);else openProductDialog(null,value);
+  }
+  // Sélectionne automatiquement la fiche créée dans la déclaration encore ouverte.
+  function completeQuickAdd(kind,record){
+    if(!pendingQuickAdd||pendingQuickAdd.kind!==kind||!record)return;
+    fillOptions();
+    if(kind==="equipment"){
+      $("entryEquipmentNotRequired").checked=false;$("entryEquipment").disabled=false;$("entryEquipment").value=record.id;
+      $("entryEquipmentSearch").value=`${record.code} – ${record.name}`;$("addEquipmentFromEntry").classList.add("hidden");syncEntryDepartment();refreshPreviousProductPreview();
+    }else{
+      $("entryProductNotRequired").checked=false;$("entryProduct").disabled=false;$("entryProduct").value=record.id;
+      $("entryProductSearch").value=`${record.code} – ${record.commercial_name}`;$("addProductFromEntry").classList.add("hidden");
+    }
+    pendingQuickAdd=null;
+  }
+
   // Ouvre la fiche produit intégrée au registre principal, avec le même périmètre entreprise que les équipements.
-  function openProductDialog(id=null){
+  function openProductDialog(id=null,quickName=""){
     const existing=id?db.products.find(product=>product.id===id):null;
     if(id&&!existing){toast("Produit introuvable.");return;}
     if(!(isAdmin()||isModerator())){toast("Ajout et modification réservés au modérateur entreprise ou à l’administrateur.");return;}
@@ -19,6 +42,7 @@
       for(const name of ["code","commercial_name","dci","pharmaceutical_form"])form.elements[name].value=existing[name]||"";
     }else{
       $("productCompanySelect").value=isAdmin()?($("productCompanySelect").value||db.companies[0]?.id||""):currentUser.company_id;
+      if(quickName){form.elements.code.value=quickName;form.elements.commercial_name.value=quickName;}
     }
     $("productCompanySelect").disabled=!isAdmin();
     $("productCompanyField").classList.toggle("hidden",!isAdmin());
@@ -44,10 +68,10 @@
     const now=new Date().toISOString(),record={...existing,...data,id:existing?.id||localId(),created_at:existing?.created_at||now,updated_at:now,active:true};
     if(existing){const before={...existing};Object.assign(existing,record);audit("UPDATE","products",record.id,"Modification du produit "+record.code,before,record);}
     else{db.products.push(record);audit("CREATE","products",record.id,"Identification du produit "+record.code,null,record);}
-    saveDB();$("productDialog").close();form.reset();refreshAll();toast(existing?"Produit mis à jour.":"Produit identifié et enregistré.");
+    saveDB();$("productDialog").close();form.reset();refreshAll();if(!existing)completeQuickAdd("product",record);toast(existing?"Produit mis à jour.":"Produit enregistré.");
   }
   // Ouvre le formulaire équipement existant sans modifier son fonctionnement.
-  function openEquipmentDialog(id=null){
+  function openEquipmentDialog(id=null,quickName=""){
     const existing=id?db.equipment.find(x=>x.id===id):null;
     if(id&&!existing){toast("Équipement introuvable. Actualise la liste puis réessaie.");return;}
     if(existing&&!canManageEquipment(existing)){toast("Modification réservée au vérificateur de la structure ou à l’administrateur.");return;}
@@ -80,6 +104,7 @@
       populateEquipmentStructureOptions(companyId,currentUser?.department||"");
       const department=field("department");
       if(department)department.value=currentUser?.department||department.value;
+      if(quickName&&field("name"))field("name").value=quickName;
       const trackingField=field("cleaning_tracking_started_at");
       if(trackingField)trackingField.value=toLocalInputValue(new Date());
     }
@@ -151,7 +176,7 @@
     }
     if(existing){const old={...existing};Object.assign(existing,payload);audit("UPDATE","equipment",id,`Modification équipement ${payload.code}.`,old,payload);}
     else{db.equipment.push(payload);audit("CREATE","equipment",payload.id,`Création équipement ${payload.code}.`,null,payload);}
-    saveDB();$("equipmentDialog").close();form.reset();refreshAll();toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
+    saveDB();$("equipmentDialog").close();form.reset();refreshAll();if(!existing)completeQuickAdd("equipment",payload);toast(existing?"Équipement modifié localement.":"Équipement enregistré localement.");
   }
   function toggleLateEntryFields(){const form=$("entryForm"),field=$("lateJustificationField"),reason=form?.elements.late_justification;if(!form||!field)return;const start=new Date(form.elements.performed_at.value),completed=$("entryOperationCompleted")?.checked!==false,end=completed&&form.elements.operation_end_at.value?new Date(form.elements.operation_end_at.value):null,eq=db.equipment.find(item=>item.id===form.elements.equipment_id.value),cfg=eq?(db.settings.company_structure?.[eq.company_id+"::"+eq.department]||{}):{},threshold=Math.max(0,Number(cfg.late_entry_threshold_minutes??60)),reference=completed&&end&&!Number.isNaN(+end)?end:start,late=!Number.isNaN(+reference)&&Date.now()-reference.getTime()>threshold*60000;field.classList.toggle("hidden",!late);reason.required=late;}
   function syncCleaningType(){const show=$("entryType")?.value==="Nettoyage équipement",field=$("cleaningSubtypeField");field?.classList.toggle("hidden",!show);const radios=$$("#entryForm input[name=cleaning_subtype]");radios.forEach((r,i)=>{r.required=show&&i===0;if(!show)r.checked=false;});}
