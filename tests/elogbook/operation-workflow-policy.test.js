@@ -27,10 +27,13 @@ test("seul le collaborateur auteur peut signer la réalisation avant signature",
   assert.equal(canSignRealization(entry, { ...collaborator, id: "u2" }, permissions), false);
   assert.equal(canSignRealization({ ...entry, realization_signed_at: "2026-01-01" }, collaborator, permissions), false);
 });
-test("la vérification structure dépend du rôle et de la permission métier", () => {
-  assert.equal(canVerifyStructure(entry, verifier, permissions), true);
-  assert.equal(canVerifyStructure(entry, qa, permissions), false);
-  assert.equal(canVerifyStructure(entry, verifier, { canVerifyStructure: () => false }), false);
+test("la vérification structure dépend du rôle, du statut, de l'étape et de la permission métier", () => {
+  const pending = { ...entry, status: S.STRUCTURE_PENDING, workflow_stage: W.STRUCTURE_VERIFICATION };
+  assert.equal(canVerifyStructure(pending, verifier, permissions), true);
+  assert.equal(canVerifyStructure(pending, qa, permissions), false);
+  assert.equal(canVerifyStructure(entry, verifier, permissions), false);
+  assert.equal(canVerifyStructure({ ...pending, workflow_stage: W.REALIZATION }, verifier, permissions), false);
+  assert.equal(canVerifyStructure(pending, verifier, { canVerifyStructure: () => false }), false);
 });
 test("la vérification AQ exige la vérification structure et un signataire distinct", () => {
   const pending = { ...entry, status: S.QA_PENDING, workflow_stage: W.QA_VERIFICATION,
@@ -41,13 +44,15 @@ test("la vérification AQ exige la vérification structure et un signataire dist
 });
 test("le refus dépend de l'étape courante", () => {
   assert.equal(canRejectOperation(entry, collaborator, permissions), true);
-  assert.equal(canRejectOperation({ ...entry, workflow_stage: W.STRUCTURE_VERIFICATION }, verifier, permissions), true);
-  assert.equal(canRejectOperation({ ...entry, workflow_stage: W.QA_VERIFICATION }, qa, permissions), true);
+  assert.equal(canRejectOperation({ ...entry, status: S.STRUCTURE_PENDING, workflow_stage: W.STRUCTURE_VERIFICATION }, verifier, permissions), true);
+  assert.equal(canRejectOperation({ ...entry, status: S.QA_PENDING, workflow_stage: W.QA_VERIFICATION }, qa, permissions), true);
+  assert.equal(canRejectOperation({ ...entry, workflow_stage: W.STRUCTURE_VERIFICATION }, verifier, permissions), false);
   assert.equal(canRejectOperation({ ...entry, workflow_stage: W.COMPLETED }, qa, permissions), false);
 });
 test("seul le déclarant initial peut corriger une opération retournée", () => {
   const returned = { ...entry, workflow_stage: W.CORRECTION, status: S.RETURNED, declared_by_id: "u1" };
   assert.equal(canCorrectOperation(returned, collaborator), true);
+  assert.equal(canCorrectOperation({ ...returned, status: S.DRAFT }, collaborator), false);
   assert.equal(canCorrectOperation(returned, { ...collaborator, id: "u2" }), false);
 });
 test("annulation avant signature par le déclarant, après signature par l'AQ uniquement", () => {
