@@ -335,3 +335,13 @@ Le prototype local comprend une première interface de navigation, déclaration 
 - Les modules 1.12 à 1.34 constituent des incréments de spécification et des socles de prototype ; leur présence dans le dépôt ne prouve pas leur intégration complète dans l'interface.
 - Les intégrations CORE, sécurité serveur, signatures électroniques, stockage documentaire sécurisé, sauvegardes exécutées, notifications, synchronisation multi-postes et validation formelle restent des prérequis avant usage opérationnel GxP.
 - La stabilisation doit être suivie d'une revue technique et fonctionnelle, d'une analyse de risques, d'une validation du système informatisé et d'une approbation organisationnelle formelle.
+
+## Mise à jour — état de développement local au 22 décembre 2026
+
+Le module Q-DEVI est structuré dans `src/solutions/devi/` autour de la déclaration d'événements, du dossier de déviation, de l'évaluation G×O×D et d'impact, du confinement, de l'investigation, des causes, des actions, de l'efficacité, des approbations, du tableau de bord et de l'historique.
+
+Le runtime est un prototype local utilisant le stockage navigateur. Le contexte CORE et le contrôle d'accès du portail peuvent être utilisés côté client, mais ne constituent pas une autorisation serveur. Les notifications, signatures, persistance centralisée et intégrations intermodules ne sont pas considérées comme actives. Les seuils de criticité présents dans le prototype ne sont pas des seuils réglementaires approuvés.
+
+Un diagnostic technique a été ajouté au message d'échec de chargement de Q-DEVI dans le portail afin de permettre d'identifier l'erreur exacte lors du prochain essai. La correction définitive du défaut de chargement reste conditionnée à l'observation de ce diagnostic et à un test navigateur.
+
+La fiche d'état du module est disponible dans [docs/modules/devi.md](modules/devi.md).
