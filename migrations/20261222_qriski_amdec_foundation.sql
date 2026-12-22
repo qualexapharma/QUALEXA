@@ -26,6 +26,13 @@ CREATE INDEX IF NOT EXISTS idx_qri_analyses_company_updated
 CREATE INDEX IF NOT EXISTS idx_qri_analyses_owner_status
   ON public.qri_analyses(owner_user_id, status, updated_at DESC);
 
+CREATE TABLE IF NOT EXISTS public.qri_analysis_counters (
+  company_id TEXT NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
+  analysis_year INTEGER NOT NULL CHECK (analysis_year BETWEEN 2000 AND 9999),
+  last_number INTEGER NOT NULL DEFAULT 0 CHECK (last_number >= 0),
+  PRIMARY KEY(company_id, analysis_year)
+);
+
 CREATE TABLE IF NOT EXISTS public.qri_risk_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   analysis_id UUID NOT NULL REFERENCES public.qri_analyses(id) ON DELETE CASCADE,
