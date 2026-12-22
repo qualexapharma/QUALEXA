@@ -174,8 +174,9 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   wrapper.className = "qxn-demo-visualizer qxn-demo-universe";
   const canvas = document.createElement("canvas");
   canvas.className = "qxn-demo-canvas";
-  canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "Univers tridimensionnel de mille profils de test. Faites glisser pour orbiter, utilisez la molette pour zoomer et sélectionnez un point pour inspecter son profil.");
+  canvas.setAttribute("role", "application");
+  canvas.setAttribute("tabindex", "0");
+  canvas.setAttribute("aria-label", "Univers tridimensionnel de mille profils fictifs. Faites glisser pour orbiter, utilisez la molette ou les touches plus et moins pour zoomer. Flèches pour orienter, espace pour suspendre la rotation, origine pour recentrer.");
   const controls = document.createElement("div");
   controls.className = "qxn-demo-controls";
   const zoomOut = document.createElement("button");
@@ -188,10 +189,17 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   const reset = document.createElement("button");
   reset.type = "button"; reset.textContent = "Recentrer";
   controls.append(zoomOut, zoomLabel, zoomIn, pause, reset);
+  const telemetry = document.createElement("div");
+  telemetry.className = "qxn-demo-telemetry";
+  const profileMetric = document.createElement("span");
+  profileMetric.textContent = graph.nodes.length.toLocaleString("fr-FR") + " PROFILS";
+  const linkMetric = document.createElement("span");
+  linkMetric.textContent = graph.links.length.toLocaleString("fr-FR") + " CONNEXIONS";
+  telemetry.append(profileMetric, linkMetric);
   const tooltip = document.createElement("output");
   tooltip.className = "qxn-demo-tooltip";
   tooltip.textContent = "Univers Q-NETWORK · faites glisser pour explorer les constellations.";
-  wrapper.append(controls, canvas, tooltip);
+  wrapper.append(controls, telemetry, canvas, tooltip);
   container.replaceChildren(wrapper);
 
   const context = canvas.getContext("2d");
@@ -351,6 +359,22 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   /** Restaure l'orientation, l'inclinaison et le zoom initiaux de la caméra. */
   const recenter = () => { camera.yaw = -.28; camera.pitch = .18; camera.zoom = 1; draw(); };
 
+  /** Interprète les commandes clavier pour explorer l’univers sans souris ni geste tactile. */
+  const keyboardControl = event => {
+    const key = event.key;
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "=", "-", "_", " ", "Home"].includes(key)) return;
+    event.preventDefault();
+    if (key === "ArrowLeft") camera.yaw -= .12;
+    if (key === "ArrowRight") camera.yaw += .12;
+    if (key === "ArrowUp") camera.pitch = Math.max(-1.35, camera.pitch - .1);
+    if (key === "ArrowDown") camera.pitch = Math.min(1.35, camera.pitch + .1);
+    if (key === "+" || key === "=") camera.zoom = Math.min(2.8, camera.zoom * 1.15);
+    if (key === "-" || key === "_") camera.zoom = Math.max(.35, camera.zoom * .87);
+    if (key === " ") toggleRotation();
+    if (key === "Home") recenter();
+    draw();
+  };
+
   zoomIn.addEventListener("click", () => changeZoom(1.2));
   zoomOut.addEventListener("click", () => changeZoom(.83));
   pause.addEventListener("click", toggleRotation);
@@ -361,6 +385,7 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   canvas.addEventListener("pointercancel", pointerUp);
   canvas.addEventListener("click", selectNode);
   canvas.addEventListener("wheel", wheel, { passive: false });
+  canvas.addEventListener("keydown", keyboardControl);
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
   observer?.observe(canvas);
   resize();
@@ -378,6 +403,7 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
       canvas.removeEventListener("pointercancel", pointerUp);
       canvas.removeEventListener("click", selectNode);
       canvas.removeEventListener("wheel", wheel);
+      canvas.removeEventListener("keydown", keyboardControl);
     }
   };
 }
