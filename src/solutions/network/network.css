@@ -850,3 +850,23 @@
   .qx-network .qxn-context-switch:before,
   .qx-network .qxn-theme-toggle:before{display:none}
 }
+
+
+/* Tableau de bord : cartes de disponibilité pilotées par les réponses réelles des services. */
+.qx-network .qxn-dashboard-overview{margin:24px 0 28px}
+.qx-network .qxn-dashboard-heading{font-size:12px;font-weight:800;letter-spacing:1.7px;color:var(--qxn-accent,#72eee6)}
+.qx-network .qxn-dashboard-caption{margin:7px 0 17px;color:var(--qxn-muted);font-size:13px;line-height:1.6}
+.qx-network .qxn-service-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.qx-network .qxn-service-card{min-height:190px;display:flex;flex-direction:column;align-items:flex-start}
+.qx-network .qxn-service-card .qxn-card-number{font-size:10px;letter-spacing:1.3px}
+.qx-network .qxn-service-card .qxn-service-state{display:inline-flex;align-items:center;gap:8px;margin:8px 0 14px;padding:6px 9px;border:1px solid rgba(132,164,185,.22);border-radius:999px;font-size:11px;color:var(--qxn-muted);background:rgba(115,151,177,.07)}
+.qx-network .qxn-service-state:before{content:"";width:6px;height:6px;border-radius:50%;background:#8c9ba8}
+.qx-network .qxn-service-state[data-state="connected"]{color:#83e6cf;border-color:rgba(85,220,183,.28);background:rgba(42,173,135,.08)}
+.qx-network .qxn-service-state[data-state="connected"]:before{background:#58ddb5;box-shadow:0 0 9px rgba(88,221,181,.65)}
+.qx-network .qxn-service-state[data-state="unavailable"]{color:#e4ad91;border-color:rgba(225,145,103,.25)}
+.qx-network .qxn-service-state[data-state="unavailable"]:before{background:#d99572}
+.qx-network .qxn-service-card .qxn-card-link{margin-top:auto}
+.qx-network[data-theme="light"] .qxn-service-state[data-state="connected"]{color:#087c65}
+.qx-network[data-theme="light"] .qxn-service-state[data-state="unavailable"]{color:#9a4e2d}
+@media(max-width:900px){.qx-network .qxn-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.qx-network .qxn-service-grid{grid-template-columns:1fr}}
