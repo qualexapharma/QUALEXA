@@ -1,6 +1,7 @@
 import { normalizeAnalysisInput } from "../../solutions/riski/riski-analysis.js";
 import { createSimpleRisk } from "../../solutions/riski/amdec-simple.js";
 import { createDevelopedRisk } from "../../solutions/riski/amdec-developed.js";
+import { transitionAnalysisStatus } from "../../solutions/riski/riski-workflow.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 function statusFor(error){
  const code=String(error?.message||"");
@@ -9,7 +10,7 @@ function statusFor(error){
  if(code.includes("AUTHENTICATED")||code.includes("SESSION"))return 401;
  if(code.includes("FORBIDDEN")||code.includes("ACCESS_DENIED"))return 403;
  if(code.includes("NOT_FOUND"))return 404;
- if(code.includes("REQUIRED")||code.includes("INVALID")||code.includes("MUST_BE")||code.includes("MISMATCH")||error instanceof SyntaxError)return 400;
+ if(code.includes("REQUIRED")||code.includes("INVALID")||code.includes("MUST_BE")||code.includes("MISMATCH")||code.includes("TRANSITION_NOT_ALLOWED")||code.includes("REQUIRES_AT_LEAST")||error instanceof SyntaxError)return 400;
  if(code.includes("UNAVAILABLE")||code.includes("NOT_CONFIGURED"))return 503;
  return 500;
 }
@@ -28,6 +29,14 @@ export function createRiskiHttpHandler({repository,getContext,verifyCsrf}={}){
    if(path==="/api/riski/analyses"&&method==="POST"){
     const body=await request.json(),input=normalizeAnalysisInput(body);
     return json({data:await repository.create({input})},201);
+   }
+   let match=path.match(/^\\/api\\/riski\\/analyses\\/([^/]+)\\/status$/);
+   if(match&&method==="PATCH"){
+    const analysisId=decodeURIComponent(match[1]),analysis=await repository.get({analysisId}),body=await request.json();
+    const canApprove=roles.includes("global_admin")||modules.some(x=>String(x)==="riski:approve");
+    const canClose=roles.includes("global_admin")||modules.some(x=>String(x)==="riski:close");
+    const transition=transitionAnalysisStatus(analysis.status,body.status,{comment:body.comment,riskCount:(analysis.risks||[]).length,canApprove,canClose});
+    return json({data:await repository.transitionStatus({analysisId,nextStatus:transition.to,comment:transition.comment})});
    }
    let match=path.match(/^\/api\/riski\/analyses\/([^/]+)$/);
    if(match&&method==="GET")return json({data:await repository.get({analysisId:decodeURIComponent(match[1])})});
