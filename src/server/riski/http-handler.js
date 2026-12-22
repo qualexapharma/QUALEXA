@@ -48,6 +48,8 @@ export function createRiskiHttpHandler({repository,getContext,verifyCsrf}={}){
    }
    match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/risks\/([^/]+)\/actions$/);
    if(match&&method==="POST")return json({data:await repository.addAction({analysisId:decodeURIComponent(match[1]),riskId:decodeURIComponent(match[2]),input:await request.json()})},201);
+   match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/risks\/([^/]+)\/actions\/([^/]+)$/);
+   if(match&&method==="PUT")return json({data:await repository.updateAction({analysisId:decodeURIComponent(match[1]),riskId:decodeURIComponent(match[2]),actionId:decodeURIComponent(match[3]),input:await request.json()})});
    match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/risks\/([^/]+)\/residual$/);
    if(match&&method==="POST"){
     const body=await request.json();
