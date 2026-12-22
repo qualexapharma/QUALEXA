@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRiskiHttpHandler } from "../../src/server/riski/http-handler.js";
+const response=(status,body)=>({status,json:()=>body});
+test("R-Q-RISKI handler rejects unauthenticated requests",async()=>{const handler=createRiskiHttpHandler({repository:{},getContext:async()=>null,verifyCsrf:async()=>true});const result=await handler(new Request("https://qualexa.test/api/riski/analyses"));assert.equal(result.status,401);});
+test("Q-RISKI handler enforces CORE module access",async()=>{const handler=createRiskiHttpHandler({repository:{},getContext:async()=>({user:{id:"u-1",roles:["collaborator"],moduleAccess:[]}}),verifyCsrf:async()=>true});const result=await handler(new Request("https://qualexa.test/api/riski/analyses"));assert.equal(result.status,403);});
+test("Q-RISKI handler requires CSRF validation for writes",async()=>{const handler=createRiskiHttpHandler({repository:{},getContext:async()=>({user:{id:"u-1",roles:["collaborator"],moduleAccess:["riski"]}}),verifyCsrf:async()=>false});const result=await handler(new Request("https://qualexa.test/api/riski/analyses",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({})}));assert.equal(result.status,403);});
+test("Q-RISKI handler lists analyses only after authentication and access checks",async()=>{const handler=createRiskiHttpHandler({repository:{list:async()=>[{id:"a1"}]},getContext:async()=>({user:{id:"u-1",roles:["collaborator"],moduleAccess:["riski"]}}),verifyCsrf:async()=>true});const result=await handler(new Request("https://qualexa.test/api/riski/analyses"));assert.equal(result.status,200);assert.deepEqual((await result.json()).data,[{id:"a1"}]);});
