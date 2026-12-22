@@ -4,12 +4,30 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, formatNetworkDirectoryValue } from "./network-app.js";
+import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, getNetworkCommunityActionState, formatNetworkDirectoryValue } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter, createNetworkCommunityAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.7.0", () => {
   assert.equal(NETWORK_VERSION, "2.7.0");
+});
+
+test("NETWORK community profiles derive the correct membership and registration actions", () => {
+  assert.deepEqual(getNetworkCommunityActionState("groups", {}), {
+    actionName: "join", label: "Rejoindre le groupe"
+  });
+  assert.deepEqual(getNetworkCommunityActionState("groups", { membershipStatus: "member" }), {
+    actionName: "leave", label: "Quitter le groupe"
+  });
+  assert.deepEqual(getNetworkCommunityActionState("events", {}), {
+    actionName: "register", label: "S'inscrire à l'événement"
+  });
+  assert.deepEqual(getNetworkCommunityActionState("events", { registrationStatus: "confirmed" }), {
+    actionName: "unregister", label: "Annuler mon inscription"
+  });
+  assert.deepEqual(getNetworkCommunityActionState("events", { participationStatus: "attending" }), {
+    actionName: "unregister", label: "Annuler mon inscription"
+  });
 });
 
 test("NETWORK directory value formatter handles structured values", () => {
