@@ -4,12 +4,19 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget } from "./network-app.js";
+import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, formatNetworkDirectoryValue } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.7.0", () => {
   assert.equal(NETWORK_VERSION, "2.7.0");
+});
+
+test("NETWORK directory value formatter handles structured values", () => {
+  assert.equal(formatNetworkDirectoryValue(["GMP", { name: "ISO 17025" }, { title: "Microbiologie" }]), "GMP · ISO 17025 · Microbiologie");
+  assert.equal(formatNetworkDirectoryValue({ description: "Analyses physico-chimiques" }), "Analyses physico-chimiques");
+  assert.equal(formatNetworkDirectoryValue({ unknown: "ignored" }), "");
+  assert.equal(formatNetworkDirectoryValue(null), "");
 });
 
 test("NETWORK global search resolves supported business result types", () => {
