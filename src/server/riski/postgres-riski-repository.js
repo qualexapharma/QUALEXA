@@ -97,7 +97,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         if(nextStatus==="in_review"){
           const count=await client.query("SELECT COUNT(*)::int AS total FROM public.qri_risk_items WHERE analysis_id=$1",[analysisId]);
           if(count.rows[0].total<1)throw new Error("QRI_WORKFLOW_REQUIRES_AT_LEAST_ONE_RISK");
-          result=await client.query("UPDATE public.qri_analyses SET status='in_review',submitted_at=NOW(),submitted_by=$3,workflow_comment=$4,updated_at=NOW() WHERE id=$1 AND company_id=$2 RETURNING *",[analysisId,who.companyId,who.userId,clean(comment)]);
+          result=await client.query("UPDATE public.qri_analyses SET status='in_review',submitted_at=NOW(),submitted_by=$3,workflow_comment=$4,updated_at=NOW() WHERE id=$1 AND company_id=$2 AND status='draft' RETURNING *",[analysisId,who.companyId,who.userId,clean(comment)]);
         }else if(nextStatus==="approved"){
           result=await client.query("UPDATE public.qri_analyses SET status='approved',approved_at=NOW(),approved_by=$3,workflow_comment=$4,updated_at=NOW() WHERE id=$1 AND company_id=$2 AND status='in_review' RETURNING *",[analysisId,who.companyId,who.userId,clean(comment)]);
         }else if(nextStatus==="draft"){
