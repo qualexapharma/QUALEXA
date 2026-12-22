@@ -15,7 +15,11 @@
     fillOptions();
     if(kind==="equipment"){
       $("entryEquipmentNotRequired").checked=false;$("entryEquipment").disabled=false;$("entryEquipment").value=record.id;
-      $("entryEquipmentSearch").value=`${record.code} – ${record.name}`;$("addEquipmentFromEntry").classList.add("hidden");syncEntryDepartment();refreshPreviousProductPreview();
+      $("entryEquipmentSearch").value=`${record.code} – ${record.name}`;$("addEquipmentFromEntry").classList.add("hidden");
+      // Évite de conserver un produit sélectionné pour une autre entreprise après le changement d'équipement.
+      const selectedProduct=db.products.find(product=>product.id===$("entryProduct").value&&product.company_id===record.company_id&&product.active!==false);
+      if(!selectedProduct){$("entryProduct").value="";$("entryProductSearch").value="";}
+      syncEntryDepartment();refreshPreviousProductPreview();
     }else{
       $("entryProductNotRequired").checked=false;$("entryProduct").disabled=false;$("entryProduct").value=record.id;
       $("entryProductSearch").value=`${record.code} – ${record.commercial_name}`;$("addProductFromEntry").classList.add("hidden");
