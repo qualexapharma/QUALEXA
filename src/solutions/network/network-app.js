@@ -580,9 +580,9 @@ export function mountNetwork(container) {
     const heading = element("div", "qxn-section-intro");
     heading.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · LABORATORIES · V2.3.4"), element("h2", "", "Annuaire des laboratoires"), element("p", "", "Identifier les laboratoires de contrôle qualité, microbiologie, analyses et essais spécialisés."));
     const form = element("form", "qxn-directory-filters");
-    const query = element("input", "qxn-search-input"); query.type = "search"; query.placeholder = "Laboratoire, méthode ou analyse";
-    const country = element("input", "qxn-search-input"); country.placeholder = "Pays";
-    const category = element("select", "qxn-search-input");
+    const query = element("input", "qxn-search-input"); query.type = "search"; query.placeholder = "Laboratoire, méthode ou analyse"; query.setAttribute("aria-label", "Rechercher un laboratoire");
+    const country = element("input", "qxn-search-input"); country.placeholder = "Pays"; country.setAttribute("aria-label", "Filtrer les laboratoires par pays");
+    const category = element("select", "qxn-search-input"); category.setAttribute("aria-label", "Filtrer les laboratoires par domaine");
     for (const pair of [["", "Tous les domaines"], ["quality-control", "Contrôle qualité"], ["microbiology", "Microbiologie"], ["chemical-analysis", "Analyses physico-chimiques"], ["stability", "Études de stabilité"], ["environmental", "Contrôle environnemental"], ["clinical", "Analyses spécialisées"]]) {
       const option = element("option", "", pair[1]); option.value = pair[0]; category.append(option);
     }
@@ -633,7 +633,7 @@ export function mountNetwork(container) {
       for (const pair of sections) {
         const card = element("article", "qxn-company-detail-card"); card.append(element("h3", "", pair[0]));
         const value = pair[1];
-        const display = Array.isArray(value) ? value.map(item => typeof item === "string" ? item : (item?.name || item?.title || item?.reference || "")).filter(Boolean).join(" · ") : (typeof value === "object" && value !== null ? value.name || value.title || "" : value);
+        const display = formatNetworkDirectoryValue(value);
         card.append(element("p", "", display || "Information non renseignée.")); details.append(card);
       }
       const note = element("p", "qxn-lab-disclaimer", "Les accréditations et certifications sont affichées telles que déclarées par le laboratoire. Leur validité et leur portée doivent être vérifiées auprès de l'organisme émetteur.");
@@ -650,12 +650,12 @@ export function mountNetwork(container) {
     heading.append(element("span", "qxn-eyebrow", "QUALEXA NETWORK · FOURNISSEURS · V2.3.4"), element("h2", "", "Annuaire des fournisseurs"), element("p", "", "Rechercher des fournisseurs pharmaceutiques, leurs catalogues, capacités et services."));
     const form = element("form", "qxn-directory-filters");
     const query = element("input", "qxn-search-input");
-    query.type = "search"; query.placeholder = "Fournisseur, produit ou référence";
-    const category = element("select", "qxn-search-input");
+    query.type = "search"; query.placeholder = "Fournisseur, produit ou référence"; query.setAttribute("aria-label", "Rechercher un fournisseur, produit ou référence");
+    const category = element("select", "qxn-search-input"); category.setAttribute("aria-label", "Filtrer les fournisseurs par catégorie");
     for (const pair of [["", "Toutes les catégories"], ["raw-materials", "Matières premières"], ["packaging", "Articles de conditionnement"], ["equipment", "Équipements"], ["reagents", "Réactifs et standards"], ["consumables", "Consommables"], ["services", "Services"]]) {
       const option = element("option", "", pair[1]); option.value = pair[0]; category.append(option);
     }
-    const country = element("input", "qxn-search-input"); country.placeholder = "Pays";
+    const country = element("input", "qxn-search-input"); country.placeholder = "Pays"; country.setAttribute("aria-label", "Filtrer les fournisseurs par pays");
     const submit = element("button", "qxn-search-submit", "Rechercher"); submit.type = "submit";
     form.append(query, category, country, submit);
     const status = element("p", "qxn-search-status"); status.setAttribute("role", "status");
@@ -703,7 +703,7 @@ export function mountNetwork(container) {
       for (const pair of sections) {
         const card = element("article", "qxn-company-detail-card"); card.append(element("h3", "", pair[0]));
         const value = pair[1];
-        const display = Array.isArray(value) ? value.map(item => typeof item === "string" ? item : (item?.name || item?.title || "")).filter(Boolean).join(" · ") : (typeof value === "object" && value !== null ? value.name || value.title || "" : value);
+        const display = formatNetworkDirectoryValue(value);
         card.append(element("p", "", display || "Information non renseignée.")); details.append(card);
       }
       const catalog = element("article", "qxn-company-detail-card"); catalog.append(element("h3", "", "Catalogue produits et services"));
