@@ -1,6 +1,6 @@
 /**
  * QUALEXA NETWORK — espace professionnel pharmaceutique.
- * Version du module : 2.6.0 (profil CORE et messagerie privée).
+ * Version du module : 2.7.0.
  *
  * Ce module consomme les services communs exposés par QUALEXA CORE.
  * Il ne crée ni comptes, ni habilitations, ni moteur local de notifications.
@@ -493,6 +493,7 @@ export function mountNetwork(container) {
     }
   }
 
+  /** Affiche l'annuaire des entreprises à partir du service métier raccordé. */
   async function renderCompaniesDirectory() {
     const heading = element("div", "qxn-section-intro");
     heading.append(
@@ -725,6 +726,7 @@ export function mountNetwork(container) {
     }
   }
 
+  /** Affiche l'annuaire des experts avec filtres et données du service métier. */
   async function renderExpertsDirectory() {
     const heading = element("div", "qxn-section-intro");
     heading.append(
@@ -842,6 +844,7 @@ export function mountNetwork(container) {
     }
   }
 
+  /** Charge et affiche la fiche détaillée d'une entreprise identifiée par son service métier. */
   async function renderCompanyProfile(companyId) {
     const panel = element("section", "qxn-company-profile");
     const back = element("button", "qxn-company-back", "← Retour à l'annuaire");
