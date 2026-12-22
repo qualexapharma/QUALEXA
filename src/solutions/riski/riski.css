@@ -40,3 +40,12 @@
 .qri-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}.qri-kpi-grid article{display:grid;gap:5px;padding:14px;border:1px solid #dfe8ec;border-radius:9px;background:#fff}.qri-kpi-grid article span{font-size:10px;color:#6d8190}.qri-kpi-grid article strong{font-size:23px;color:#205a5b;font-weight:700}.qri-kpi-grid article small{font-size:9px;color:#84939e}.qri-date-filter{display:grid;gap:4px;color:#607786;font-size:9px}.qri-date-filter input{min-height:34px;padding:6px 8px;border:1px solid #d7e1e6;border-radius:6px;background:#fff;color:#29495c}
 @media(max-width:760px){.qri-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qri-toolbar{flex-wrap:wrap}.qri-date-filter{flex:1 1 140px}}
 @media(max-width:420px){.qri-kpi-grid{gap:6px}.qri-kpi-grid article{padding:10px}.qri-kpi-grid article strong{font-size:19px}}
+
+/* Présente les actions à suivre et la liste de contrôle sans alourdir le registre principal. */
+.qri-followup-panel,.qri-review-checklist{margin:18px 0;padding:16px;border:1px solid var(--qri-border,#dce5ea);border-radius:12px;background:var(--qri-surface,#fff)}
+.qri-followup-row{display:grid;grid-template-columns:minmax(0,2fr) auto minmax(120px,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--qri-border,#e5ebef)}
+.qri-followup-row strong,.qri-followup-row small{display:block}
+.qri-followup-row small{margin-top:4px;color:var(--qri-muted,#687b88)}
+.qri-review-checklist ul{display:grid;gap:8px;padding-left:20px}
+.qri-review-checklist li{line-height:1.45}
+@media(max-width:700px){.qri-followup-row{grid-template-columns:1fr;gap:6px}}
