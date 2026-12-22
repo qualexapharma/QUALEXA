@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, formatNetworkDirectoryValue } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter, createNetworkCommunityAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.7.0", () => {
   assert.equal(NETWORK_VERSION, "2.7.0");
@@ -177,6 +177,36 @@ test("NETWORK groups and events use isolated persistent directory services", asy
   });
   assert.throws(() => createNetworkDirectoryAdapter(null, "events").list({}), {
     message: "NETWORK_SERVICE_UNAVAILABLE:events.list"
+  });
+});
+
+test("NETWORK community adapter delegates group membership and event registration", async () => {
+  const calls = [];
+  const groups = createNetworkCommunityAdapter({
+    join: payload => { calls.push(["join", payload]); return { joined: true }; },
+    leave: payload => { calls.push(["leave", payload]); return { left: true }; }
+  }, "groups");
+  const events = createNetworkCommunityAdapter({
+    register: payload => { calls.push(["register", payload]); return { registered: true }; },
+    unregister: payload => { calls.push(["unregister", payload]); return { unregistered: true }; }
+  }, "events");
+  assert.deepEqual(await groups.join("group-1"), { joined: true });
+  assert.deepEqual(await groups.leave("group-1"), { left: true });
+  assert.deepEqual(await events.register("event-1"), { registered: true });
+  assert.deepEqual(await events.unregister("event-1"), { unregistered: true });
+  assert.deepEqual(calls, [
+    ["join", { id: "group-1" }],
+    ["leave", { id: "group-1" }],
+    ["register", { id: "event-1" }],
+    ["unregister", { id: "event-1" }]
+  ]);
+  assert.throws(() => groups.join(" "), { message: "NETWORK_COMMUNITY_ID_REQUIRED" });
+  assert.throws(() => groups.register("group-1"), { message: "NETWORK_COMMUNITY_ACTION_INVALID" });
+  assert.throws(() => createNetworkCommunityAdapter(null, "groups").join("group-1"), {
+    message: "NETWORK_SERVICE_UNAVAILABLE:groups.join"
+  });
+  assert.throws(() => createNetworkCommunityAdapter(null, "events").register("event-1"), {
+    message: "NETWORK_SERVICE_UNAVAILABLE:events.register"
   });
 });
 
