@@ -314,10 +314,10 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/riski/riski.css?v=1.01";
+          stylesheet.href = "./src/solutions/riski/riski.css?v=1.04";
           document.head.append(stylesheet);
         }
-        const { mountQRiski } = await import("./solutions/riski/riski-app.js?v=1.01");
+        const { mountQRiski } = await import("./solutions/riski/riski-app.js?v=1.04");
         mountQRiski(workspace, { user });
         workspace.addEventListener("riski:back", () => {
           workspace.replaceChildren();
