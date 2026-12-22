@@ -36,8 +36,11 @@ export function prepareOperationCorrection(entry, user, input, { now = () => new
   const current = new Date(now());
   const start = new Date(performed);
   if (Number.isNaN(+start) || start > current) return { ok: false, code: "FUTURE_DATE" };
-  const end = entry.operation_completed ? new Date(entry.operation_end_at) : null;
-  if (entry.operation_completed && (!end || Number.isNaN(+end) || end < start || end > current)) {
+  // Préserve la fin des anciennes opérations lorsque le booléen operation_completed n'existait pas encore.
+  const completed = entry.operation_completed === true ||
+    (entry.operation_completed === undefined && !!entry.operation_end_at);
+  const end = completed ? new Date(entry.operation_end_at) : null;
+  if (completed && (!end || Number.isNaN(+end) || end < start || end > current)) {
     return { ok: false, code: "INVALID_INTERVAL" };
   }
   const at = current.toISOString();
@@ -69,8 +72,9 @@ export function prepareOperationCorrection(entry, user, input, { now = () => new
       operation_start_at: start.toISOString(),
       performed_at: start.toISOString(),
       actual_performed_at: start.toISOString(),
-      operation_end_at: entry.operation_completed ? entry.operation_end_at : null,
-      operation_duration_minutes: entry.operation_completed ? Math.round((end - start) / 60000) : null,
+      operation_completed: completed,
+      operation_end_at: completed ? end.toISOString() : null,
+      operation_duration_minutes: completed ? Math.round((end - start) / 60000) : null,
       realization_signed_at: null, realization_signed_by_id: null, realization_signed_by: null,
       verified_at: null, verified_by: null, verified_by_id: null,
       verified_by_qa_at: null, verified_by_qa: null, verified_by_qa_id: null,
