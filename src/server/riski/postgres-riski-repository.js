@@ -91,6 +91,8 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
       return transaction(pool,async client=>{
         const before=await findAnalysis(client,analysisId,who.companyId,true);
         if(!before) throw new Error("QRI_ANALYSIS_NOT_FOUND");
+        const allowed={draft:["in_review"],in_review:["approved","draft"],approved:["closed"],closed:[],archived:[]};
+        if(!allowed[before.status]?.includes(nextStatus))throw new Error("QRI_WORKFLOW_TRANSITION_NOT_ALLOWED");
         let result;
         if(nextStatus==="in_review"){
           const count=await client.query("SELECT COUNT(*)::int AS total FROM public.qri_risk_items WHERE analysis_id=$1",[analysisId]);
