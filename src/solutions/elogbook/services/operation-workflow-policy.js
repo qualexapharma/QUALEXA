@@ -33,6 +33,8 @@ export function canVerifyStructure(entry, user, permissions) {
   return !!entry && !!user && user.role === "structure_verifier" &&
     entry.status === OPERATION_STATUSES.STRUCTURE_PENDING &&
     entry.workflow_stage === WORKFLOW_STAGES.STRUCTURE_VERIFICATION &&
+    !!entry.realization_signed_at && !entry.verified_at &&
+    entry.realization_signed_by_id !== user.id &&
     !!permissions?.canVerifyStructure?.(entry);
 }
 // Autorise la validation AQ uniquement après une vérification Structure tracée et indépendante.
@@ -45,17 +47,20 @@ export function canVerifyQA(entry, user, permissions) {
     entry.realization_signed_by_id !== user.id && !entry.verification_exempt;
 }
 // Limite le retour pour correction à l'acteur responsable de l'étape réellement en attente.
+// Limite le retour pour correction à l'acteur autorisé et distinct de l'étape qu'il contrôle.
 export function canRejectOperation(entry, user, permissions) {
   if (!entry || !user || entry.deleted || entry.status === OPERATION_STATUSES.CANCELLED) return false;
   if (entry.workflow_stage === WORKFLOW_STAGES.REALIZATION) {
     return user.role === "collaborator" && !!permissions?.canSeeEntry?.(entry) &&
+      entry.declared_by_id === user.id &&
       entry.status === OPERATION_STATUSES.DRAFT && !entry.realization_signed_at;
   }
   if (entry.workflow_stage === WORKFLOW_STAGES.STRUCTURE_VERIFICATION && entry.status === OPERATION_STATUSES.STRUCTURE_PENDING) {
     return canVerifyStructure(entry, user, permissions);
   }
   if (entry.workflow_stage === WORKFLOW_STAGES.QA_VERIFICATION && entry.status === OPERATION_STATUSES.QA_PENDING) {
-    return user.role === "quality_assurance" && !!permissions?.canSeeEntry?.(entry);
+    return user.role === "quality_assurance" && !!permissions?.canSeeEntry?.(entry) &&
+      entry.verified_by_id !== user.id && entry.realization_signed_by_id !== user.id;
   }
   return false;
 }
