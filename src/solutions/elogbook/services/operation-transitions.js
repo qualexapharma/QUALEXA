@@ -45,6 +45,7 @@ export function prepareOperationCorrection(entry, user, input, { now = () => new
     description: entry.description, product: entry.product, batch: entry.batch,
     measured_value: entry.measured_value, observation: entry.observation,
     attachment_ref: entry.attachment_ref, operation_start_at: entry.operation_start_at,
+    performed_at: entry.performed_at, actual_performed_at: entry.actual_performed_at,
     operation_end_at: entry.operation_end_at, operation_duration_minutes: entry.operation_duration_minutes,
     signatures: {
       realization: { person: entry.realization_signed_by || null, date: entry.realization_signed_at || null },
@@ -67,6 +68,8 @@ export function prepareOperationCorrection(entry, user, input, { now = () => new
       attachment_ref: String(input.attachment_ref || "").trim(),
       operation_start_at: start.toISOString(),
       performed_at: start.toISOString(),
+      actual_performed_at: start.toISOString(),
+      operation_end_at: entry.operation_completed ? entry.operation_end_at : null,
       operation_duration_minutes: entry.operation_completed ? Math.round((end - start) / 60000) : null,
       realization_signed_at: null, realization_signed_by_id: null, realization_signed_by: null,
       verified_at: null, verified_by: null, verified_by_id: null,
