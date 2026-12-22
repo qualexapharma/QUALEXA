@@ -7,6 +7,8 @@
 export function normalizeRelationSpaceProfiles(profiles, ownerProfileId) {
   if (!Array.isArray(profiles)) throw new Error("NETWORK_RELATION_SPACE_INVALID_RESPONSE");
   const ownerId = String(ownerProfileId ?? "").trim();
+  if (!ownerId) throw new Error("NETWORK_RELATION_SPACE_OWNER_REQUIRED");
+  if (profiles.length > 10) throw new Error("NETWORK_RELATION_SPACE_LIMIT_REACHED");
   const seen = new Set();
   return profiles.map(profile => {
     const id = String(profile?.id ?? profile?.profileId ?? "").trim();
