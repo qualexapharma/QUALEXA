@@ -204,6 +204,7 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   let width = 1, height = 1, pixelRatio = 1, frame = 0, animationId = 0;
   let rotating = !reducedMotion;
   let projected = [];
+  let selectedIndex = -1;
 
   /** Redimensionne la scène 3D selon le conteneur et la densité de pixels de l'écran. */
   const resize = () => {
@@ -247,18 +248,25 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
     graph.links.forEach(link => {
       const a = projected[link.source], b = projected[link.target];
       if (!a || !b || a.depth < .18 || b.depth < .18) return;
-      const alpha = Math.max(.035, Math.min(.32, (a.depth + b.depth) * .13));
-      context.strokeStyle = "rgba(72,195,229," + alpha + ")";
+      const connectedToSelection = selectedIndex >= 0 && (link.source === selectedIndex || link.target === selectedIndex);
+      const alpha = connectedToSelection ? .9 : Math.max(.025, Math.min(.24, (a.depth + b.depth) * .1));
+      context.strokeStyle = connectedToSelection ? "rgba(105,245,255," + alpha + ")" : "rgba(72,195,229," + alpha + ")";
+      context.lineWidth = connectedToSelection ? 1.7 : .65;
       context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
     });
     const order = graph.nodes.map((node, index) => ({ node, point: projected[index] })).sort((a, b) => a.point.z - b.point.z);
     order.forEach(({ node, point }) => {
       if (point.depth < .12) return;
       const radius = Math.max(.8, node.radius * point.depth * camera.zoom);
-      context.beginPath(); context.arc(point.x, point.y, radius, 0, Math.PI * 2);
-      context.fillStyle = point.depth > 1 ? "#d8fbff" : "#55cce9";
-      context.shadowColor = "#38bfe9"; context.shadowBlur = Math.max(1, 9 * point.depth);
+      const isSelected = graph.nodes.indexOf(node) === selectedIndex;
+      context.beginPath(); context.arc(point.x, point.y, isSelected ? radius + 3 : radius, 0, Math.PI * 2);
+      context.fillStyle = isSelected ? "#ffffff" : point.depth > 1 ? "#d8fbff" : "#55cce9";
+      context.shadowColor = isSelected ? "#a6fbff" : "#38bfe9"; context.shadowBlur = isSelected ? 25 : Math.max(1, 9 * point.depth);
       context.fill(); context.shadowBlur = 0;
+      if (isSelected) {
+        context.beginPath(); context.arc(point.x, point.y, radius + 9, 0, Math.PI * 2);
+        context.strokeStyle = "rgba(140,248,255,.9)"; context.lineWidth = 1.4; context.stroke();
+      }
     });
     const centerPulse = 13 + Math.sin(frame * .045) * 1.5;
     context.beginPath(); context.arc(width / 2, height / 2, centerPulse, 0, Math.PI * 2);
@@ -278,16 +286,38 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   /** Change l'échelle de la caméra en conservant le centre de l'univers. */
   const changeZoom = factor => { camera.zoom = Math.max(.35, Math.min(2.8, camera.zoom * factor)); draw(); };
 
-  /** Identifie le profil le plus proche du pointeur dans la projection 3D courante. */
-  const inspect = event => {
+  /** Recherche l'indice du nœud le plus proche du pointeur dans la projection 3D courante. */
+  const findNearestNode = event => {
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left, y = event.clientY - rect.top;
-    let nearest = null, distance = 12;
+    let nearestIndex = -1, distance = 15;
     projected.forEach((point, index) => {
       const candidate = Math.hypot(point.x - x, point.y - y);
-      if (candidate < distance) { nearest = graph.nodes[index]; distance = candidate; }
+      if (candidate < distance) { nearestIndex = index; distance = candidate; }
     });
-    tooltip.textContent = nearest ? nearest.name + " · nœud de démonstration" : "Univers Q-NETWORK · faites glisser pour explorer les constellations.";
+    return nearestIndex;
+  };
+
+  /** Affiche le profil sélectionné et met en évidence ses connexions dans la constellation. */
+  const selectNode = event => {
+    const index = findNearestNode(event);
+    if (index < 0) {
+      selectedIndex = -1;
+      tooltip.textContent = "Aucune étoile sélectionnée · choisissez un nœud lumineux.";
+    } else {
+      selectedIndex = index;
+      const selectedNode = graph.nodes[index];
+      const degree = graph.links.filter(link => link.source === index || link.target === index).length;
+      tooltip.textContent = selectedNode.name + " · " + degree + " connexions · profil fictif de démonstration";
+    }
+    draw();
+  };
+
+  /** Identifie le profil le plus proche du pointeur et actualise l'indication contextuelle. */
+  const inspect = event => {
+    if (selectedIndex >= 0) return;
+    const index = findNearestNode(event);
+    tooltip.textContent = index >= 0 ? graph.nodes[index].name + " · cliquer pour isoler ses connexions" : "Univers Q-NETWORK · faites glisser pour explorer les constellations.";
   };
 
   /** Démarre l'orbite manuelle de la caméra à partir du pointeur. */
@@ -329,6 +359,7 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   canvas.addEventListener("pointermove", pointerMove);
   canvas.addEventListener("pointerup", pointerUp);
   canvas.addEventListener("pointercancel", pointerUp);
+  canvas.addEventListener("click", selectNode);
   canvas.addEventListener("wheel", wheel, { passive: false });
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
   observer?.observe(canvas);
@@ -345,6 +376,7 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
       canvas.removeEventListener("pointermove", pointerMove);
       canvas.removeEventListener("pointerup", pointerUp);
       canvas.removeEventListener("pointercancel", pointerUp);
+      canvas.removeEventListener("click", selectNode);
       canvas.removeEventListener("wheel", wheel);
     }
   };
