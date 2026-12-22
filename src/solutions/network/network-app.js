@@ -259,6 +259,7 @@ export function mountNetwork(container) {
     notifCount.textContent = String(notifications.filter(item => !item.readAt).length);
   }
 
+  /** Affiche les résultats de recherche et relie chaque fiche au bon annuaire métier. */
   function renderSearch() {
     const heading = element("div", "qxn-section-intro");
     heading.append(
@@ -306,10 +307,29 @@ export function mountNetwork(container) {
             element("span", "", item.category || item.type || "Réseau professionnel"),
             element("p", "", item.description || "")
           );
-          if (company.id) {
-            const detailButton = element("button", "qxn-company-open", "Consulter la fiche →");
+          // Le type du résultat détermine la fiche métier à ouvrir; aucun objet global "company" n'existe ici.
+          const resultType = String(item.type || item.category || "").trim().toLowerCase();
+          const detailTargets = {
+            company: ["companyId", "Consulter l'entreprise →"],
+            companies: ["companyId", "Consulter l'entreprise →"],
+            entreprise: ["companyId", "Consulter l'entreprise →"],
+            entreprises: ["companyId", "Consulter l'entreprise →"],
+            expert: ["expertId", "Consulter le profil →"],
+            experts: ["expertId", "Consulter le profil →"],
+            supplier: ["supplierId", "Consulter le fournisseur →"],
+            suppliers: ["supplierId", "Consulter le fournisseur →"],
+            laboratory: ["laboratoryId", "Consulter le laboratoire →"],
+            laboratories: ["laboratoryId", "Consulter le laboratoire →"],
+            mission: ["missionId", "Consulter la mission →"],
+            missions: ["missionId", "Consulter la mission →"],
+            job: ["jobId", "Consulter l'offre →"],
+            jobs: ["jobId", "Consulter l'offre →"]
+          };
+          const target = detailTargets[resultType];
+          if (item.id && target) {
+            const detailButton = element("button", "qxn-company-open", target[1]);
             detailButton.type = "button";
-            detailButton.dataset.companyId = company.id;
+            detailButton.dataset[target[0]] = item.id;
             card.append(detailButton);
           }
           results.append(card);
