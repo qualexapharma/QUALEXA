@@ -12,9 +12,11 @@ import { normalizeEquipmentInput, validateEquipmentInput, buildEquipmentRecord }
 import { canSignRealization, canVerifyStructure, canVerifyQA, canRejectOperation, canCorrectOperation, canCancelOperation, canLogicallyDeleteOperation, getOperationActionEligibility } from "./solutions/elogbook/services/operation-workflow-policy.js";
 import { prepareOperationRejection, prepareOperationCorrection } from "./solutions/elogbook/services/operation-transitions.js";
 import { DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure } from "./solutions/elogbook/services/operation-catalog.js";
+import { calculateInventoryBalances, validateInventoryMovement } from "./solutions/elogbook/services/inventory-ledger.js";
 
 // Le catalogue métier extrait est injecté avant le chargement du runtime classique.
 window.QUALEXA_OPERATION_CATALOG = Object.freeze({ DEPARTMENTS, USER_DEPARTMENTS, OPERATION_DOMAINS, TYPES, operationDomainsForStructure });
+window.QUALEXA_INVENTORY_LEDGER = Object.freeze({ calculateInventoryBalances, validateInventoryMovement });
 // Instance CORE unique, partagée par toutes les solutions QUALEXA.
 window.QUALEXA_NOTIFICATIONS = createNotificationService({ getContext: () => window.QUALEXA_CORE_CONTEXT?.() || null });
 window.QUALEXA_AUTHENTICATION = Object.freeze({ authenticateLocalUser });
