@@ -548,7 +548,7 @@ export function mountNetwork(container) {
           card.append(
             element("h3", "", company.name || company.legalName || "Entreprise sans nom"),
             element("span", "", [company.country, company.sector].filter(Boolean).join(" · ") || "Informations complémentaires non renseignées"),
-            element("p", "", company.description || company.activities || "")
+            element("p", "", formatNetworkDirectoryValue(company.description || company.activities))
           );
           // Ouvre la fiche complète via le gestionnaire centralisé de navigation métier.
           if (company.id) {
@@ -603,7 +603,7 @@ export function mountNetwork(container) {
         status.textContent = items.length ? items.length + " laboratoire(s) retourné(s)." : "Aucun laboratoire ne correspond aux critères.";
         for (const lab of items) {
           const card = element("article", "qxn-directory-card");
-          card.append(element("h3", "", lab.name || lab.legalName || "Laboratoire"), element("span", "", [lab.country, lab.category || lab.specialty].filter(Boolean).join(" · ") || "Profil laboratoire"), element("p", "", lab.description || lab.capabilitiesSummary || ""));
+          card.append(element("h3", "", lab.name || lab.legalName || "Laboratoire"), element("span", "", [lab.country, lab.category || lab.specialty].filter(Boolean).join(" · ") || "Profil laboratoire"), element("p", "", formatNetworkDirectoryValue(lab.description || lab.capabilitiesSummary)));
           if (lab.id) { const open = element("button", "qxn-company-open", "Consulter le laboratoire →"); open.type = "button"; open.dataset.laboratoryId = lab.id; card.append(open); }
           results.append(card);
         }
@@ -673,7 +673,7 @@ export function mountNetwork(container) {
         status.textContent = items.length ? items.length + " fournisseur(s) retourné(s)." : "Aucun fournisseur ne correspond aux critères.";
         for (const supplier of items) {
           const card = element("article", "qxn-directory-card");
-          card.append(element("h3", "", supplier.name || supplier.legalName || "Fournisseur"), element("span", "", [supplier.country, supplier.category].filter(Boolean).join(" · ") || "Profil fournisseur"), element("p", "", supplier.description || ""));
+          card.append(element("h3", "", supplier.name || supplier.legalName || "Fournisseur"), element("span", "", [supplier.country, supplier.category].filter(Boolean).join(" · ") || "Profil fournisseur"), element("p", "", formatNetworkDirectoryValue(supplier.description)));
           if (supplier.id) { const open = element("button", "qxn-company-open", "Consulter le fournisseur →"); open.type = "button"; open.dataset.supplierId = supplier.id; card.append(open); }
           results.append(card);
         }
@@ -714,7 +714,7 @@ export function mountNetwork(container) {
         for (const item of items) {
           const row = element("li", "");
           row.append(element("strong", "", typeof item === "string" ? item : item?.name || item?.title || "Article"));
-          row.append(element("span", "", typeof item === "object" && item ? [item.category, item.reference, item.description].filter(Boolean).join(" · ") : ""));
+          row.append(element("span", "", typeof item === "object" && item ? [item.category, item.reference, item.description].map(formatNetworkDirectoryValue).filter(Boolean).join(" · ") : ""));
           list.append(row);
         }
         catalog.append(list);
@@ -778,7 +778,7 @@ export function mountNetwork(container) {
           card.append(
             element("h3", "", name),
             element("span", "", [expert.country, expert.specialty || expert.primaryExpertise].filter(Boolean).join(" · ") || "Profil professionnel"),
-            element("p", "", expert.headline || expert.summary || expert.description || "")
+            element("p", "", formatNetworkDirectoryValue(expert.headline || expert.summary || expert.description))
           );
           if (expert.id) {
             const open = element("button", "qxn-company-open", "Consulter le profil →");
