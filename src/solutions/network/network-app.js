@@ -171,6 +171,8 @@ export function mountNetwork(container) {
   const user = executionContext.user;
   const organization = executionContext.organization;
   let activePage = "dashboard";
+  // Conserve la référence du rendu temporaire afin de libérer ses observateurs à la sortie de l’écran.
+  let relationSpaceDemoHandle = null;
   // Le service de recherche est injecté par l'intégration applicative ; aucun stockage local n'est utilisé.
   const searchService = window.QUALEXA_NETWORK_SERVICES?.search ?? null;
   const search = createNetworkSearchAdapter(searchService);
@@ -1762,13 +1764,14 @@ export function mountNetwork(container) {
     toolbar.append(counter, demoButton); management.append(heading, form, searchResults, element("h3", "", "Profils dans mon espace"), selected); content.replaceChildren(intro, toolbar, status, map, management);
     // Bascule temporairement vers un graphe synthétique en mémoire, puis revient à la vue métier réelle.
     demoButton.addEventListener("click", () => {
-      if (demoButton.dataset.active === "true") { renderRelationSpace(); return; }
+      if (demoButton.dataset.active === "true") { relationSpaceDemoHandle?.destroy(); relationSpaceDemoHandle = null; renderRelationSpace(); return; }
       demoButton.dataset.active = "true";
       demoButton.textContent = "Retour à mon espace réel";
       management.hidden = true;
       counter.textContent = "1 000 profils de test";
+      counter.dataset.demo = "true";
       status.textContent = "MODE DÉMONSTRATION — 1 000 profils fictifs et relations aléatoires. Données temporaires en mémoire, aucune écriture métier.";
-      renderRelationSpaceDemo(map);
+      relationSpaceDemoHandle = renderRelationSpaceDemo(map);
     });
     let profiles = [];
     const renderSelected = () => {
@@ -1814,6 +1817,8 @@ export function mountNetwork(container) {
 
   /** Change d'espace, synchronise le titre et conserve un état de navigation accessible. */
   function navigate(page) {
+    // Détruit la simulation temporaire dès que l’utilisateur quitte l’espace de relations.
+    if (page !== "relation-space" && relationSpaceDemoHandle) { relationSpaceDemoHandle.destroy(); relationSpaceDemoHandle = null; }
     animatePageTransition();
     activePage = page;
     const title = page === "dashboard" ? "Tableau de bord" : page === "notifications" ? "Notifications" : (PAGE_DETAILS[page]?.[0] || "QUALEXA NETWORK");
