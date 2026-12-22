@@ -3,6 +3,7 @@ import { createSimpleRisk } from "../../solutions/riski/amdec-simple.js";
 import { createDevelopedRisk } from "../../solutions/riski/amdec-developed.js";
 import { transitionAnalysisStatus } from "../../solutions/riski/riski-workflow.js";
 import { normalizeAuditEvent, summarizeAuditChanges, normalizeHistoryPage } from "../../solutions/riski/riski-history.js";
+import { buildReviewChecklist, validateReviewCompletion } from "../../solutions/riski/riski-governance.js";
 // Construit une réponse HTTP JSON sans cache avec le statut et les en-têtes adaptés.
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 // Convertit les erreurs métier Q-RISKI en codes HTTP explicites.
@@ -49,7 +50,19 @@ export function createRiskiHttpHandler({repository,getContext,verifyCsrf}={}){
     const transition=transitionAnalysisStatus(analysis.status,body.status,{comment:body.comment,riskCount:(analysis.risks||[]).length,canApprove,canClose});
     return json({data:await repository.transitionStatus({analysisId,nextStatus:transition.to,comment:transition.comment})});
    }
-   match=path.match(/^\/api\/riski\/analyses\/([^/]+)$/);
+   match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/reviews$/);
+   if(match&&method==="GET")return json({data:await repository.listReviews({analysisId:decodeURIComponent(match[1])})});
+   if(match&&method==="POST"){
+    const analysisId=decodeURIComponent(match[1]),analysis=await repository.get({analysisId}),body=await request.json();
+    const checklist=buildReviewChecklist(analysis);
+    const review={reviewedAt:body.reviewedAt,conclusion:body.conclusion,confirmedItemIds:body.confirmedItemIds};
+    const validation=validateReviewCompletion(analysis,review,new Date());
+    if(!validation.valid)return json({error:"QRI_REVIEW_INVALID",details:validation.errors,missingItems:validation.missingItems},400);
+    const confirmed=new Set(body.confirmedItemIds.map(String));
+    const confirmedItemIds=checklist.map(item=>item.id).filter(id=>confirmed.has(id));
+    return json({data:await repository.createReview({analysisId,...review,confirmedItemIds,checklistSnapshot:checklist})},201);
+   }
+      match=path.match(/^\/api\/riski\/analyses\/([^/]+)$/);
    if(match&&method==="GET")return json({data:await repository.get({analysisId:decodeURIComponent(match[1])})});
    if(match&&method==="PUT"){
     const input=normalizeAnalysisInput(await request.json());
