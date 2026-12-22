@@ -369,7 +369,7 @@ export function mountQaAcademy(container, { user, storage } = {}) {
   shell.className = "qxa-shell";
   shell.innerHTML = `
     <aside class="qxa-sidebar">
-      <div class="qxa-brand"><span class="qxa-mark">QA</span><span><b>QUALEXA</b><small>ACADEMIE · QUALITY LEARNING</small></span></div>
+      <div class="qxa-brand"><img class="qxa-mark" src="qualexa-logo-ruban-classique.png" alt="QUALEXA"><span><b>QUALEXA</b><small>ACADEMIE · QUALITY LEARNING</small></span></div>
       <div class="qxa-version">QUALEXA ACADEMIE <b>V${ACADEMIE_VERSION}</b></div>
       <nav class="qxa-nav" aria-label="Navigation Académie">
         <button type="button" data-view="dashboard">Vue d'ensemble</button>
