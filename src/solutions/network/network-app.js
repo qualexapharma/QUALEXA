@@ -101,6 +101,21 @@ export function isNetworkRecordClosed(status) {
   return ["closed", "cancelled", "completed", "filled"].includes(String(status ?? "").trim().toLowerCase());
 }
 
+/** Normalise le résultat d'un contrôle de service sans déduire un total depuis une page partielle. */
+export function getNetworkDashboardServiceState(response) {
+  if (!response || typeof response !== "object" || !Array.isArray(response.items)) {
+    return { connected: false, total: null };
+  }
+  const rawTotal = response.total ?? response.totalCount ?? response.count;
+  const total = Number(rawTotal);
+  return {
+    connected: true,
+    total: rawTotal !== undefined && rawTotal !== null && Number.isFinite(total) && total >= 0
+      ? total
+      : null
+  };
+}
+
 /** Convertit les valeurs métier simples ou structurées en texte lisible sans exposer [object Object]. */
 export function formatNetworkDirectoryValue(value) {
   if (value == null || value === "") return "";
@@ -263,44 +278,95 @@ export function mountNetwork(container) {
     }
   }
 
+  /** Affiche les espaces NETWORK et vérifie leur disponibilité via les API métier réelles. */
   function renderDashboard() {
     const notifications = core.getNotifications();
-    const unread = notifications.filter(item => !item.readAt).length;
-    notifCount.textContent = String(unread);
+    notifCount.textContent = String(notifications.filter(item => !item.readAt).length);
     const welcome = element("section", "qxn-welcome");
     welcome.append(
       element("span", "qxn-eyebrow", "VOTRE ESPACE PROFESSIONNEL"),
       element("h2", "", "Bienvenue sur QUALEXA NETWORK"),
-      element("p", "", "Découvrez les acteurs, les compétences et les opportunités de l'industrie pharmaceutique.")
+      element("p", "", "Une vision centralisée des annuaires, opportunités et communautés professionnelles.")
     );
 
-    const cards = element("div", "qxn-overview-grid");
-    const metrics = [
-      ["01", "Entreprises", "Annuaire professionnel", "companies"],
-      ["02", "Experts", "Compétences & prestations", "experts"],
-      ["03", "Fournisseurs", "Produits & services", "suppliers"],
-      ["04", "Laboratoires", "Analyses & capacités", "laboratories"]
+    const overview = element("section", "qxn-dashboard-overview");
+    overview.append(
+      element("div", "qxn-dashboard-heading", "ÉTAT DES ESPACES"),
+      element("p", "qxn-dashboard-caption", "Disponibilité vérifiée auprès des services métier connectés. Aucun indicateur n'est calculé à partir de données simulées.")
+    );
+    const services = [
+      { id: "companies", label: "Entreprises", description: "Annuaire professionnel", adapter: companies, service: companyService },
+      { id: "experts", label: "Experts", description: "Compétences & prestations", adapter: experts, service: expertService },
+      { id: "suppliers", label: "Fournisseurs", description: "Produits & services", adapter: suppliers, service: supplierService },
+      { id: "laboratories", label: "Laboratoires", description: "Analyses & capacités", adapter: laboratories, service: laboratoryService },
+      { id: "marketplace", label: "Marketplace", description: "Consultations & devis", adapter: quoteRequests, service: quoteService },
+      { id: "missions", label: "Missions", description: "Opportunités professionnelles", adapter: missions, service: missionService },
+      { id: "jobs", label: "Recrutement", description: "Offres & candidatures", adapter: jobs, service: jobService },
+      { id: "groups", label: "Communautés", description: "Groupes professionnels", adapter: groups, service: groupService },
+      { id: "events", label: "Événements", description: "Congrès & séminaires", adapter: events, service: eventService }
     ];
-    for (const [number, title, description, pageId] of metrics) {
-      const card = element("article", "qxn-overview-card");
-      card.append(element("span", "qxn-card-number", number), element("h3", "", title), element("p", "", description));
-      const link = element("button", "qxn-card-link", "Explorer l'espace →");
+    const grid = element("div", "qxn-overview-grid qxn-service-grid");
+    const checks = [];
+    for (const item of services) {
+      const card = element("article", "qxn-overview-card qxn-service-card");
+      card.append(
+        element("span", "qxn-card-number", "Q-NETWORK"),
+        element("h3", "", item.label),
+        element("p", "", item.description)
+      );
+      const state = element("span", "qxn-service-state", item.service ? "Vérification en cours…" : "Service non raccordé");
+      state.dataset.serviceState = item.id;
+      state.setAttribute("role", "status");
+      card.append(state);
+      const link = element("button", "qxn-card-link", "Ouvrir l'espace →");
       link.type = "button";
-      link.dataset.page = pageId;
+      link.dataset.page = item.id;
       card.append(link);
-      cards.append(card);
+      grid.append(card);
+      if (item.service) {
+        checks.push(
+          Promise.resolve()
+            .then(() => item.adapter.list({}, { page: 1, pageSize: 1 }))
+            .then(response => ({ id: item.id, state: getNetworkDashboardServiceState(response) }))
+            .catch(error => {
+              console.error("[NETWORK] Contrôle de disponibilité impossible pour " + item.id + ".", error);
+              return { id: item.id, state: { connected: false, total: null } };
+            })
+        );
+      }
     }
+    overview.append(grid);
 
     const lower = element("div", "qxn-dashboard-lower");
     const feed = element("section", "qxn-panel");
-    feed.append(element("div", "qxn-panel-head", "Actualités du réseau"));
-    feed.append(element("div", "qxn-empty", "Aucune publication disponible pour le moment. Les actualités apparaîtront ici lorsqu'un service de publication connecté sera opérationnel."));
+    feed.append(
+      element("div", "qxn-panel-head", "Actualités du réseau"),
+      element("div", "qxn-empty", "Le flux de publications sera disponible lorsqu'un service de publication sera raccordé.")
+    );
     const opportunities = element("section", "qxn-panel");
-    opportunities.append(element("div", "qxn-panel-head", "Opportunités professionnelles"));
-    opportunities.append(element("div", "qxn-empty", "Les missions et offres d'emploi seront affichées ici après activation de leurs services métier."));
+    opportunities.append(
+      element("div", "qxn-panel-head", "Activité professionnelle"),
+      element("div", "qxn-empty", "Les activités détaillées seront affichées à partir des événements réellement transmis par les services métier.")
+    );
     lower.append(feed, opportunities);
+    content.replaceChildren(welcome, overview, lower);
 
-    content.replaceChildren(welcome, cards, lower);
+    // Les contrôles asynchrones ne mettent à jour que les cartes du tableau de bord encore présentes.
+    Promise.all(checks).then(results => {
+      for (const result of results) {
+        const stateNode = content.querySelector('[data-service-state="' + result.id + '"]');
+        if (!stateNode) continue;
+        if (!result.state.connected) {
+          stateNode.textContent = "Service indisponible";
+          stateNode.dataset.state = "unavailable";
+          continue;
+        }
+        stateNode.textContent = result.state.total === null
+          ? "Service opérationnel · volume non communiqué"
+          : result.state.total + " enregistrement(s) déclaré(s)";
+        stateNode.dataset.state = "connected";
+      }
+    });
   }
 
   // Le compte, le profil personnel et la messagerie sont gérés dans l’espace QUALEXA CORE,
