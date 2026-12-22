@@ -1,4 +1,5 @@
 const transitions=Object.freeze({draft:["in_review"],in_review:["approved","draft"],approved:["closed"],closed:[],archived:[]});
+  // transitionAnalysisStatus: explique le rôle de cette fonction et les données qu'elle traite.
 export function transitionAnalysisStatus(currentStatus,nextStatus,{comment="",riskCount=0,canApprove=false,canClose=false}={}){
  if(!transitions[currentStatus]?.includes(nextStatus))throw new Error("QRI_WORKFLOW_TRANSITION_NOT_ALLOWED");
  if(nextStatus==="in_review"&&Number(riskCount)<1)throw new Error("QRI_WORKFLOW_REQUIRES_AT_LEAST_ONE_RISK");
