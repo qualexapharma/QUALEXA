@@ -131,3 +131,20 @@ L'objectif de la phase actuelle n'est pas de réécrire intégralement Q-Logbook
 - Ajout de la description CLEAN en français et en anglais.
 - Correction de l'affichage de la version de référence dans l'écran de connexion : 9.3.
 - Ces ajustements ne modifient pas le moteur métier Q-Logbook.
+
+
+## Mise à jour — 22 décembre 2026 : fondation CORE Neon Local-dev
+
+- Une sauvegarde Neon de la branche `Local-dev` a été créée avant modification : `backup-local-dev-before-core-2026-12-22`.
+- Migration additive `migrations/20261222_core_legacy_identity_foundation.sql` enregistrée dans GitHub.
+- Migration testée avec succès sur une branche Neon temporaire issue de `Local-dev`, puis appliquée à Neon `Local-dev`.
+- Les tables historiques `users`, `companies` et `structures` restent les référentiels canoniques. Aucune table parallèle `core_accounts`, `core_admin_organizations` ou `core_admin_structures` n'a été créée.
+- Ajout de l'email nullable aux utilisateurs (sans remplissage automatique), catalogue des rôles, rôles complémentaires, habilitations modules, audit d'administration, profils, messagerie privée et notifications.
+- Contrôle après migration sur la branche de test : 5 utilisateurs, 2 entreprises, 12 structures, 6 rôles CORE. Les données métier historiques n'ont pas été modifiées.
+
+### Limites et prochaines actions obligatoires
+
+- Le dépôt `src/server/core/admin/postgres-admin-repository.js` attend encore les tables parallèles `core_accounts`, `core_admin_organizations` et `core_admin_structures`. Il doit être adapté aux référentiels historiques avant activation du service d'administration ; la migration existante `20261221_core_admin_v1.sql` ne doit pas être appliquée.
+- Le repository profils/messagerie doit être aligné sur les nouvelles clés et le service de notifications doit être implémenté côté serveur.
+- Les tables métier et adaptateurs propres à DEVI, CAPA, RISKI, CLEAN, QA Academy et NETWORK restent à concevoir et migrer par domaine.
+- Aucun changement n'a été fait sur la branche Neon `production`, ni sur Vercel.
