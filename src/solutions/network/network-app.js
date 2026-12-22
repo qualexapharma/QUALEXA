@@ -113,7 +113,7 @@ export function mountNetwork(container) {
   shell.innerHTML = `
     <aside class="qxn-sidebar" aria-label="Navigation QUALEXA NETWORK">
       <div class="qxn-brand">
-        <span class="qxn-mark">Q</span>
+        <img class="qxn-mark" src="qualexa-logo-ruban-classique.png" alt="QUALEXA">
         <span><b>QUALEXA</b><small>NETWORK · PHARMA</small></span>
       </div>
       <div class="qxn-product-version">
