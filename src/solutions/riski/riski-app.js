@@ -70,7 +70,7 @@ export function mountQRiski(root,{user=null}={}){
  async function runWorkflowTransition(a,nextStatus,canApprove,canClose){
   const needsComment=["approved","draft","closed"].includes(nextStatus);
   const comment=needsComment?window.prompt("Commentaire / justification obligatoire :"):window.prompt("Commentaire de transmission (facultatif) :");
-  if(needsComment&&!comment?.trim())return;
+  if(comment===null||(needsComment&&!comment.trim()))return;
   try{await api.transition(a.id,{status:nextStatus,comment:comment||"",canApprove,canClose});await load();await refreshAnalysis(a);setStatus("Statut de l’analyse actualisé : "+label(nextStatus)+".","success");}
   catch(error){setStatus("Transition impossible : "+error.message,"warning");}
  }
