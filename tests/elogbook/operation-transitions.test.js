@@ -39,6 +39,8 @@ test("la correction conserve les anciennes valeurs et réinitialise les signatur
  const result=prepareOperationCorrection(base,user,{description:"Nouvelle",product:"P2",batch:"L2",performed_at:"2026-12-19T08:30",reason:"Rectification"},{now:fixedNow});
  assert.equal(result.ok,true);assert.equal(result.entry.status,"Brouillon");
  assert.equal(result.entry.realization_signed_at,null);assert.equal(result.entry.verified_at,null);
+ assert.equal(result.entry.performed_at,"2026-12-19T08:30:00.000Z");
+ assert.equal(result.entry.actual_performed_at,"2026-12-19T08:30:00.000Z");
  assert.equal(result.entry.correction_history.length,1);assert.equal(result.entry.correction_history[0].previous.description,"Ancienne");
  assert.equal(base.realization_signed_at,"2026-12-19T10:00:00.000Z");
 });
