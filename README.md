@@ -107,3 +107,11 @@ Le chantier reste limité au développement local sur Local-dev. Neon, Vercel, l
 - Résultats d'évaluation avec score, seuil, réussite/non-réussite et historique local.
 - Synthèse apprenant des leçons terminées et des évaluations réussies.
 - Ces indicateurs sont pédagogiques et locaux : ils ne constituent ni une certification ni un dossier de formation réglementaire.
+
+## Documentation actualisée des modules — 22 décembre 2026
+
+La documentation de référence par module est regroupée dans [docs/modules/README.md](docs/modules/README.md). Elle décrit séparément CORE, Q-LOGBOOK, Q-DEVI, Q-CAPA, Q-CLEAN, Q-RISKI, Q-ACADEMIE et Q-NETWORK, avec les limites réelles du code et les travaux restants.
+
+**État de développement actuel :** la branche de travail est `Local-dev`. Le développement continue localement. Neon et Vercel restent gelés; aucune migration, modification de configuration ni déploiement ne doit être effectué pendant cette phase. Q-RISKI utilise actuellement son adaptateur local navigateur. Les autres modules conservent leurs modes et runtimes respectifs, décrits dans leurs fiches dédiées.
+
+La présence d'un contrat, d'un écran ou d'un repository préparatoire ne signifie pas que le parcours est raccordé en environnement réel. Les statuts de chaque module doivent être lus dans sa fiche dédiée.
