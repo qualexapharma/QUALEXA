@@ -10,6 +10,8 @@ test("l'archive inclut toutes les collections, compteurs et paramètres", () => 
   const database = {
     users: [{ id: "u1" }], companies: [{ id: "c1" }],
     structures: [{ id: "s1" }], equipment: [{ id: "eq1" }],
+    reagents: [{ id: "rg1", reference: "LOT-1" }],
+    spare_parts: [{ id: "sp1", reference: "REF-1" }],
     entries: [{ id: "op1" }], audit_events: [{ id: "a1" }],
     registers: [{ id: "r1" }], operation_events: [{ id: "ev1" }],
     operation_counters: { "c1::26-12": 4 },
@@ -20,7 +22,7 @@ test("l'archive inclut toutes les collections, compteurs et paramètres", () => 
     exportedAt: "2026-12-19T10:00:00.000Z", exportedBy: "Admin"
   });
   assert.equal(archive.archive_schema_version, ARCHIVE_SCHEMA_VERSION);
-  for (const key of ["users", "companies", "structures", "equipment", "entries", "audit_events", "registers", "operation_events"]) {
+  for (const key of ["users", "companies", "structures", "equipment", "reagents", "spare_parts", "entries", "audit_events", "registers", "operation_events"]) {
     assert.deepEqual(archive[key], database[key]);
   }
   assert.deepEqual(archive.operation_counters, database.operation_counters);
@@ -39,7 +41,7 @@ test("la restauration d'une archive complète conserve structures et registres",
   const archive = createArchiveSnapshot({
     users: [{ id: "u1", username: "alice" }],
     companies: [{ id: "c1" }], structures: [{ id: "s1" }],
-    equipment: [{ id: "eq1" }], entries: [{ id: "op1" }],
+    equipment: [{ id: "eq1" }], reagents: [{ id: "rg1" }], spare_parts: [{ id: "sp1" }], entries: [{ id: "op1" }],
     audit_events: [{ id: "a1" }], registers: [{ id: "r1" }],
     operation_events: [{ id: "ev1" }],
     operation_counters: { c: 1 }, reference_counters: { EQ: 2 },
@@ -50,6 +52,8 @@ test("la restauration d'une archive complète conserve structures et registres",
   });
   assert.deepEqual(restored.structures, [{ id: "s1" }]);
   assert.deepEqual(restored.registers, [{ id: "r1" }]);
+  assert.deepEqual(restored.reagents, [{ id: "rg1" }]);
+  assert.deepEqual(restored.spare_parts, [{ id: "sp1" }]);
   assert.deepEqual(restored.operation_events, [{ id: "ev1" }]);
   assert.deepEqual(restored.reference_counters, { EQ: 2 });
   assert.equal(restored.users.at(-1).id, "admin");
