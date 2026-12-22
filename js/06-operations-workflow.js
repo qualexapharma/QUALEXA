@@ -42,6 +42,8 @@
       for(const name of ["code","commercial_name","dci","pharmaceutical_form"])form.elements[name].value=existing[name]||"";
     }else{
       $("productCompanySelect").value=isAdmin()?($("productCompanySelect").value||db.companies[0]?.id||""):currentUser.company_id;
+      const declarationEquipment=db.equipment.find(item=>item.id===$("entryEquipment")?.value);
+      if(quickName&&isAdmin()&&declarationEquipment)$("productCompanySelect").value=declarationEquipment.company_id;
       if(quickName){form.elements.code.value=quickName;form.elements.commercial_name.value=quickName;}
     }
     $("productCompanySelect").disabled=!isAdmin();
