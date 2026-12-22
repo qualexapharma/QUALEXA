@@ -284,7 +284,10 @@ function renderModuleWorkspace() {
         back.textContent = "← Retour aux modules";
         back.addEventListener("click", () => {
           workspace.replaceChildren();
+          workspace.remove();
+          document.getElementById("moduleView")?.classList.remove("hidden");
           grid.classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }, { once: true });
         workspace.append(panel, back);
       }
