@@ -29,3 +29,5 @@
 @media(max-width:760px){.qri-toolbar>*{flex:1 1 100%}.qri-refresh{margin-left:0}.qri-form-grid,.qri-score-grid,.qri-detail-meta{grid-template-columns:1fr}.qri-dialog-inner{padding:18px}.qri-detail-head{flex-direction:column}.qri-panel{padding:14px}}
 
 .qri-action-line{margin-top:5px;padding-top:5px;border-top:1px solid #edf1f4;color:#65798a;font-size:9px;line-height:1.5}.qri-action-line .qri-link{padding:2px 4px;font-size:9px}
+
+.qri-detail-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
