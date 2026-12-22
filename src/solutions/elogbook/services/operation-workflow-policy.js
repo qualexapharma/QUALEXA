@@ -73,6 +73,7 @@ export function canCorrectOperation(entry, user) {
     entry.workflow_stage === WORKFLOW_STAGES.CORRECTION &&
     entry.declared_by_id === user.id;
 }
+// Autorise l'annulation au déclarant avant signature, puis réserve l'action à l'AQ après démarrage du circuit.
 export function canCancelOperation(entry, user, permissions) {
   if (!entry || !user || entry.deleted || entry.status === OPERATION_STATUSES.CANCELLED ||
       !permissions?.sameCompany?.(entry) || !permissions?.canSeeEntry?.(entry)) return false;
