@@ -93,7 +93,7 @@
       if(!e.department) e.department=e.equipment?.department||"Production";
       e.department=normalizeDepartment(e.department);
       if(!e.realizer_name) e.realizer_name=e.created_by_name||"Non renseigné";
-      if(e.status==="Vérifié" && !e.verified_by_qa_at) e.status="En attente de vérification AQ"; if(e.status==="En attente de vérification")e.status="En attente de vérification structure"; if(e.status==="Vérifié AQ")e.status="Opération vérifiée AQ";
+      if(e.status==="Vérifié" && e.verified_by_qa_at)e.status="Opération vérifiée AQ"; if(e.status==="Vérifié" && !e.verified_by_qa_at) e.status="En attente de vérification AQ"; if(e.status==="En attente de vérification")e.status="En attente de vérification structure"; if(e.status==="Vérifié AQ")e.status="Opération vérifiée AQ";
       if(e.cancelled_at && e.status!=="Annulé") e.status="Annulé";
       if(!e.workflow_stage){
         const legacyStages={
