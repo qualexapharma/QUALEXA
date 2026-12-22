@@ -1069,3 +1069,109 @@ body.qx-overview-open{overflow:hidden}
   .qx-module-grid{grid-auto-rows:220px}
   .qx-module-grid .module-card{max-height:220px}
 }
+
+
+/* Q-LOGBOOK FUTURE UI — couche visuelle applicative inspirée de l'univers Q-NETWORK.
+   Les règles sont limitées à #appView : le portail public et les écrans de connexion restent inchangés. */
+#appView{
+  --qx-bg:#071522;--qx-bg-soft:#0b1d2d;--qx-panel:rgba(14,34,51,.82);--qx-panel-strong:#10283b;
+  --qx-line:rgba(104,180,194,.20);--qx-line-strong:rgba(91,220,207,.38);--qx-text:#e7f4f6;
+  --qx-muted:#8daab8;--qx-accent:#55ded0;--qx-accent-2:#65aef5;--qx-shadow:0 18px 55px rgba(0,0,0,.24);
+  min-height:100vh;color:var(--qx-text);background:
+    radial-gradient(ellipse at 78% 0%,rgba(37,151,163,.15),transparent 34%),
+    radial-gradient(ellipse at 8% 65%,rgba(49,105,175,.12),transparent 38%),var(--qx-bg);
+  transition:background .25s ease,color .25s ease;
+}
+#appView[data-theme="light"]{
+  --qx-bg:#edf4f7;--qx-bg-soft:#f5fafb;--qx-panel:rgba(255,255,255,.88);--qx-panel-strong:#fff;
+  --qx-line:rgba(46,100,121,.15);--qx-line-strong:rgba(26,151,145,.34);--qx-text:#183247;
+  --qx-muted:#607b8c;--qx-accent:#087f7a;--qx-accent-2:#286eb4;--qx-shadow:0 16px 42px rgba(24,67,84,.09);
+}
+#appView .sidebar{
+  background:linear-gradient(180deg,#091b2b 0%,#0c2639 58%,#0a1b2b 100%);
+  border-right:1px solid rgba(83,207,201,.22);box-shadow:12px 0 40px rgba(0,0,0,.18);
+  padding:24px 15px;
+}
+#appView[data-theme="light"] .sidebar{background:linear-gradient(180deg,#102b40,#153d52);color:#e5f4f7}
+#appView .brand{padding-bottom:30px;border-bottom:1px solid rgba(104,180,194,.15);margin-bottom:20px}
+#appView .brand-mark{background:linear-gradient(145deg,#123f50,#176c70);color:#9af6e9;border:1px solid rgba(95,227,211,.38);box-shadow:0 0 26px rgba(56,211,196,.15)}
+#appView .brand b{font-size:15px;letter-spacing:.045em}
+#appView .brand small{color:#7faebc;letter-spacing:.13em;text-transform:uppercase}
+#appView .sidebar-section-label{color:#5f9ca9;font-size:9px;letter-spacing:.18em;font-weight:800;padding:15px 12px 6px}
+#appView .nav-btn{position:relative;border:1px solid transparent;border-radius:11px;color:#a9c3ce;padding:11px 12px;transition:background .2s,border-color .2s,color .2s,transform .2s}
+#appView .nav-btn:hover{background:rgba(62,190,184,.10);border-color:rgba(85,222,208,.2);color:#e9ffff;transform:translateX(2px)}
+#appView .nav-btn.active{background:linear-gradient(100deg,rgba(48,177,169,.22),rgba(57,118,166,.13));border-color:rgba(85,222,208,.36);color:#eaffff;box-shadow:inset 3px 0 #55ded0,0 6px 20px rgba(0,0,0,.12)}
+#appView .nav-icon{color:#62d6cb}
+#appView .sidebar-bottom{border-top:1px solid rgba(104,180,194,.16);padding-top:15px;color:#91b0bd}
+#appView .connection-dot{box-shadow:0 0 12px #55ded0}
+#appView .logout{background:rgba(208,94,105,.13);border:1px solid rgba(224,111,121,.24);color:#ffc4c8}
+#appView .main{padding:0 38px 54px;min-width:0}
+#appView .topbar{border-bottom:1px solid var(--qx-line);margin-bottom:28px;gap:18px}
+#appView .topbar:after{content:"";position:absolute;left:240px;right:0;top:95px;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--qx-line-strong),transparent);opacity:.65}
+#appView .topbar .eyebrow,#appView .eyebrow{color:var(--qx-accent);letter-spacing:.18em}
+#appView .topbar h2{color:var(--qx-text);letter-spacing:-.025em}
+#appView .user-box b{color:var(--qx-text)}
+#appView .user-box small{color:var(--qx-muted)}
+#appView .avatar{background:linear-gradient(145deg,#174b5c,#1d7778);color:#b8fff3;border:1px solid rgba(85,222,208,.36);box-shadow:0 0 18px rgba(85,222,208,.12)}
+#appView .welcome{padding:22px 24px;border:1px solid var(--qx-line);border-radius:18px;background:linear-gradient(110deg,rgba(21,70,85,.42),rgba(18,43,64,.58));box-shadow:var(--qx-shadow);position:relative;overflow:hidden}
+#appView .welcome:after{content:"";position:absolute;width:260px;height:260px;right:-100px;top:-150px;border:1px solid rgba(85,222,208,.2);border-radius:50%;box-shadow:0 0 0 24px rgba(85,222,208,.025),0 0 0 50px rgba(85,222,208,.02)}
+#appView[data-theme="light"] .welcome{background:linear-gradient(110deg,#fff,#e7f5f5)}
+#appView .welcome h1{color:var(--qx-text);font-size:clamp(23px,2.2vw,31px);letter-spacing:-.04em}
+#appView .welcome p:not(.eyebrow){color:var(--qx-muted)}
+#appView .live-pill{background:rgba(57,197,164,.13);border:1px solid rgba(85,222,176,.25);color:#73e8c4;letter-spacing:.04em}
+#appView[data-theme="light"] .live-pill{color:#087b60}
+#appView .stats{gap:14px}
+#appView .stat-card,#appView .panel,#appView .advanced-search-panel,#appView .export-card,#appView .register-card{
+  color:var(--qx-text);background:var(--qx-panel);border:1px solid var(--qx-line);border-radius:15px;box-shadow:var(--qx-shadow);backdrop-filter:blur(14px)
+}
+#appView .stat-card{position:relative;overflow:hidden;padding:20px}
+#appView .stat-card:before{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--qx-accent),transparent);opacity:.55}
+#appView .stat-card span,#appView .stat-card small{color:var(--qx-muted)}
+#appView .stat-card strong{color:var(--qx-accent);font-size:30px;text-shadow:0 0 20px rgba(85,222,208,.12)}
+#appView .panel{padding:20px}
+#appView .panel h3,#appView .section-head h3,#appView .export-card h3{color:var(--qx-text)}
+#appView .panel-head{border-bottom:1px solid var(--qx-line);padding-bottom:12px}
+#appView .section-head p,#appView .muted{color:var(--qx-muted)}
+#appView button.primary{background:linear-gradient(105deg,#168f8b,#2776a8);border:1px solid rgba(112,244,226,.34);color:#f2ffff;box-shadow:0 8px 22px rgba(19,150,144,.2);transition:transform .18s,filter .18s,box-shadow .18s}
+#appView button.primary:hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 12px 28px rgba(19,150,144,.28)}
+#appView button.secondary{background:rgba(93,137,159,.13);border:1px solid var(--qx-line);color:var(--qx-text)}
+#appView button.secondary:hover{border-color:var(--qx-line-strong);background:rgba(69,169,169,.13)}
+#appView input,#appView select,#appView textarea{background:var(--qx-panel-strong);border:1px solid var(--qx-line);border-radius:10px;color:var(--qx-text)}
+#appView input::placeholder,#appView textarea::placeholder{color:var(--qx-muted);opacity:.75}
+#appView input:focus,#appView select:focus,#appView textarea:focus{border-color:var(--qx-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--qx-accent) 17%,transparent)}
+#appView label{color:var(--qx-muted)}
+#appView table{border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:10px}
+#appView th{background:rgba(55,132,151,.16);color:var(--qx-accent);border-bottom:1px solid var(--qx-line);font-size:10px;letter-spacing:.07em;text-transform:uppercase}
+#appView td{color:var(--qx-text);border-bottom:1px solid var(--qx-line)}
+#appView tbody tr{background:rgba(255,255,255,.012);transition:background .15s}
+#appView tbody tr:hover{background:rgba(70,192,183,.08)}
+#appView .table-wrap{border:1px solid var(--qx-line);border-radius:12px;overflow:auto}
+#appView .empty{color:var(--qx-muted);background:transparent}
+#appView .local-mode-banner{background:rgba(135,91,35,.18);border-color:rgba(219,170,89,.28);color:#f0c982}
+#appView .qx-theme-toggle{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:9px 12px;border-radius:10px;border:1px solid var(--qx-line-strong);background:rgba(72,164,165,.12);color:var(--qx-accent);font-size:10px;font-weight:800;letter-spacing:.09em}
+#appView .qx-theme-toggle>span:first-child{font-size:15px}
+#appView dialog{background:var(--qx-panel-strong);color:var(--qx-text);border:1px solid var(--qx-line-strong);border-radius:17px;box-shadow:0 28px 90px rgba(0,0,0,.38)}
+#appView dialog::backdrop{background:rgba(2,12,22,.72);backdrop-filter:blur(5px)}
+#appView dialog h2,#appView dialog h3{color:var(--qx-text)}
+#appView .qx-app-switcher-trigger{border:1px solid var(--qx-line);background:rgba(64,151,158,.12);color:var(--qx-accent);border-radius:10px}
+#appView .qx-app-switcher-menu{background:var(--qx-panel-strong);border:1px solid var(--qx-line-strong);box-shadow:var(--qx-shadow);color:var(--qx-text)}
+#appView[data-theme="light"]{color-scheme:light}
+#appView[data-theme="light"] .main{background:transparent}
+#appView[data-theme="light"] .sidebar{background:linear-gradient(180deg,#102b40,#153d52)}
+#appView[data-theme="light"] .stat-card,#appView[data-theme="light"] .panel,#appView[data-theme="light"] .advanced-search-panel,#appView[data-theme="light"] .export-card,#appView[data-theme="light"] .register-card{background:rgba(255,255,255,.9)}
+#appView[data-theme="light"] .nav-btn.active{color:#f2ffff}
+#appView[data-theme="light"] td{color:#183247}
+#appView[data-theme="light"] input,#appView[data-theme="light"] select,#appView[data-theme="light"] textarea{background:#fff;color:#183247}
+#appView[data-theme="light"] dialog{background:#fff;color:#183247}
+#appView[data-theme="light"] dialog h2,#appView[data-theme="light"] dialog h3{color:#183247}
+#appView .qx-theme-toggle:focus-visible,#appView .nav-btn:focus-visible{outline:2px solid var(--qx-accent);outline-offset:3px}
+@media(max-width:900px){#appView .main{padding-left:20px;padding-right:20px}#appView .topbar{height:auto;min-height:86px;flex-wrap:wrap;padding:16px 0}}
+@media(max-width:650px){
+  #appView .main{margin-left:0;width:100%;padding:0 12px 30px}
+  #appView .topbar:after{display:none}
+  #appView .user-box{flex-wrap:wrap;justify-content:flex-start;padding:0 0 12px}
+  #appView .qx-theme-toggle-label{display:none}
+  #appView .welcome{padding:17px}
+  #appView .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){#appView,#appView *{transition:none!important;scroll-behavior:auto!important}}
