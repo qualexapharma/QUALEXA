@@ -11,6 +11,7 @@ function statusFor(error){
  const code=String(error?.message||"");
  if(error?.code==="23505")return 409;
  if(error?.code==="23503"||error?.code==="23514")return 400;
+ if(error?.code==="42P01"||error?.code==="3F000")return 503;
  if(code.includes("AUTHENTICATED")||code.includes("SESSION"))return 401;
  if(code.includes("FORBIDDEN")||code.includes("ACCESS_DENIED"))return 403;
  if(code.includes("NOT_FOUND"))return 404;
