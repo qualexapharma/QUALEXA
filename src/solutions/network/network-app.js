@@ -9,7 +9,7 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter, createNetworkRequestAdapter } from "./network-service-contracts.js";
+import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter, createNetworkRequestAdapter, createNetworkCommunityAdapter } from "./network-service-contracts.js";
 
 export const NETWORK_VERSION = "2.7.0";
 
@@ -151,8 +151,10 @@ export function mountNetwork(container) {
   // Groupes et événements utilisent le contrat d'annuaire persistant commun, sans données locales.
   const groupService = window.QUALEXA_NETWORK_SERVICES?.groups ?? null;
   const groups = createNetworkDirectoryAdapter(groupService, "groups");
+  const groupParticipation = createNetworkCommunityAdapter(groupService, "groups");
   const eventService = window.QUALEXA_NETWORK_SERVICES?.events ?? null;
   const events = createNetworkDirectoryAdapter(eventService, "events");
+  const eventParticipation = createNetworkCommunityAdapter(eventService, "events");
 
 
 
@@ -846,7 +848,43 @@ export function mountNetwork(container) {
         card.append(element("p", "", displayValue || "Information non renseignée."));
         details.append(card);
       }
-      panel.replaceChildren(back, title, subtitle, details);
+      // Les actions ne sont activées que si le service expose explicitement la méthode persistante correspondante.
+      const participation = element("div", "qxn-mission-actions");
+      const isActive = isEvent
+        ? ["registered", "confirmed", "attending"].includes(String(item.registrationStatus || item.participationStatus || "").toLowerCase())
+        : ["member", "joined", "active"].includes(String(item.membershipStatus || item.participationStatus || "").toLowerCase());
+      const actionName = isEvent ? (isActive ? "unregister" : "register") : (isActive ? "leave" : "join");
+      const actionService = isEvent ? eventService : groupService;
+      const actionAdapter = isEvent ? eventParticipation : groupParticipation;
+      const actionLabel = isEvent
+        ? (isActive ? "Annuler mon inscription" : "S'inscrire à l'événement")
+        : (isActive ? "Quitter le groupe" : "Rejoindre le groupe");
+      const action = element("button", "qxn-search-submit", actionLabel);
+      action.type = "button";
+      action.disabled = typeof actionService?.[actionName] !== "function";
+      const actionStatus = element("p", "qxn-search-status");
+      actionStatus.setAttribute("role", "status");
+      if (action.disabled) {
+        actionStatus.textContent = isEvent
+          ? "Les inscriptions ne sont pas disponibles : le service d'événements ne propose pas encore cette opération."
+          : "Les adhésions ne sont pas disponibles : le service des groupes ne propose pas encore cette opération.";
+      }
+      action.addEventListener("click", async () => {
+        if (action.disabled) return;
+        action.disabled = true;
+        actionStatus.textContent = isEvent ? "Traitement de l'inscription…" : "Traitement de l'adhésion…";
+        try {
+          await actionAdapter[actionName](resourceId);
+          actionStatus.textContent = "Le service métier a confirmé l'opération.";
+          await renderCommunityProfile(page, resourceId);
+        } catch (error) {
+          actionStatus.textContent = "L'opération n'a pas été confirmée. Vérifie les conditions, les autorisations et le service.";
+          console.error("[NETWORK] Action de participation impossible.", error);
+          action.disabled = false;
+        }
+      });
+      participation.append(action, actionStatus);
+      panel.replaceChildren(back, title, subtitle, details, participation);
       content.replaceChildren(panel);
     } catch (error) {
       status.textContent = "Impossible de charger ce profil. Vérifie les autorisations et le service métier.";
