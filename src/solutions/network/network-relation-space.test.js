@@ -3,7 +3,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeRelationSpaceProfiles, buildRelationSpaceLayout, createNetworkRelationSpaceAdapter } from "./network-relation-space.js";
+import { normalizeRelationSpaceProfiles, buildRelationSpaceLayout, createNetworkRelationSpaceAdapter, createRelationSpaceDemoGraph } from "./network-relation-space.js";
 
 test("l'espace de relations normalise les profils professionnels existants", () => {
   assert.deepEqual(normalizeRelationSpaceProfiles([{ id: "p1", fullName: "A. Expert", title: "Pharmacien" }], "owner"), [
@@ -44,4 +44,19 @@ test("l'adaptateur transmet uniquement l'identifiant du profil cible", async () 
 
 test("l'adaptateur échoue fermé si le service persistant est absent", async () => {
   await assert.rejects(createNetworkRelationSpaceAdapter(null).list(), { message: "NETWORK_SERVICE_UNAVAILABLE:relationSpace.list" });
+});
+
+
+test("la simulation génère exactement 1 000 profils et un réseau de liens aléatoires reproductible", () => {
+  const graph = createRelationSpaceDemoGraph(1000, 42);
+  assert.equal(graph.nodes.length, 1000);
+  assert.ok(graph.links.length >= 1000);
+  assert.equal(graph.isDemo, true);
+  assert.deepEqual(graph, createRelationSpaceDemoGraph(1000, 42));
+  assert.ok(graph.links.every(link => link.source !== link.target && link.source >= 0 && link.target < 1000));
+});
+
+test("la simulation ne dépasse jamais 1 000 profils", () => {
+  assert.equal(createRelationSpaceDemoGraph(1500).nodes.length, 1000);
+  assert.equal(createRelationSpaceDemoGraph(1).nodes.length, 1);
 });
