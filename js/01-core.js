@@ -76,11 +76,12 @@
     let raw=null;
     try { raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},reference_counters:saved.reference_counters||{},db_revision:Number(saved.db_revision)||0,settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[],reagents:Array.isArray(saved.reagents)?saved.reagents:[],spare_parts:Array.isArray(saved.spare_parts)?saved.spare_parts:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[]}; }
     catch(error) {
-      localStorageRecoveryRequired=true;
-      if(raw){try{localStorage.setItem("elogbook_local_gmp_corrupt_backup_"+Date.now(),raw);}catch(backupError){console.error("Sauvegarde de récupération locale impossible",backupError);}}
-      console.error("Données locales illisibles : écriture désactivée pour préserver la copie source.",error);
+      let recoveryBackupKey="";
+      if(raw){try{recoveryBackupKey="elogbook_local_gmp_corrupt_backup_"+Date.now();localStorage.setItem(recoveryBackupKey,raw);}catch(backupError){console.error("Sauvegarde de récupération locale impossible",backupError);}}
+      localStorageRecoveryRequired=!recoveryBackupKey;
+      console.error("Données locales illisibles : une copie de récupération a été tentée avant réinitialisation.",error);
       db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[]};
-      toast("Données locales illisibles : aucune écriture ne sera autorisée afin de préserver la copie d’origine. Une récupération est nécessaire.");
+      toast(recoveryBackupKey?"Données locales illisibles : une copie brute a été préservée sous "+recoveryBackupKey+". Vérifie cette copie avant de poursuivre.":"Données locales illisibles et copie de récupération impossible : toutes les écritures sont bloquées.");
     }
     db.users=db.users.filter(u=>u.username!=="admin" && u.id!=="local-admin");
     db.users.unshift({...adminSeed});
