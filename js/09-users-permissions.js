@@ -117,12 +117,15 @@ function migrateEntryStructureIds(){
       canSeeEntry
     });
   }
-  const canVerifyStructure = entry => permissionService
-    ? permissionService.canVerifyStructure(entry)
-    : !!entry && hasRole(currentUser,"structure_verifier") && sameCompany(entry) && currentUser.company_id === entry.company_id &&
-      ((currentUser.structure_id && entry.structure_id) ? currentUser.structure_id === entry.structure_id : currentUser.department === entry.department) &&
-      entry.status === "En attente de vérification structure" && !!entry.realization_signed_at && !entry.verified_at &&
-      entry.realization_signed_by_id !== currentUser.id;
+  // Vérifie les invariants de l'étape Structure avant de déléguer le contrôle de périmètre à CORE.
+  const canVerifyStructure = entry => {
+    if(!entry||entry.status!=="En attente de vérification structure"||entry.workflow_stage!=="structure_verification"||
+      !entry.realization_signed_at||entry.verified_at||entry.realization_signed_by_id===currentUser.id)return false;
+    return permissionService
+      ? permissionService.canVerifyStructure(entry)
+      : hasRole(currentUser,"structure_verifier") && sameCompany(entry) && currentUser.company_id === entry.company_id &&
+        ((currentUser.structure_id && entry.structure_id) ? currentUser.structure_id === entry.structure_id : currentUser.department === entry.department);
+  };
   const roleLabel = target => (permissionService ? permissionService.roleLabel(target) : target.role === "global_admin" ? "Administrateur global" : target.role === "quality_assurance" ? "Assurance qualité – Vérificateur AQ" : target.role === "structure_moderator" ? `Modérateur entreprise – ${companyName(target.company_id)}` : target.role === "structure_verifier" ? `Vérificateur – ${target.department} – ${companyName(target.company_id)}` : target.role === "devi_investigator" ? "Collaborateur – Investigateur (DEVI)" : target.role === "devi_lead_investigator" ? "Collaborateur – Investigateur principal (DEVI)" : `Collaborateur – ${target.department} – ${companyName(target.company_id)}`) + (Array.isArray(target.roles)&&target.roles.length>1 ? " · "+target.roles.slice(1).map(r=>({collaborator:"Collaborateur – Réalisateur",structure_verifier:"Vérificateur – Superviseur de structure",structure_moderator:"Modérateur entreprise",quality_assurance:"Assurance qualité – Vérificateur AQ",devi_investigator:"Collaborateur – Investigateur (DEVI)",devi_lead_investigator:"Collaborateur – Investigateur principal (DEVI)",global_admin:"Administrateur global"}[r]||r)).join(" + ") : "");
 
 function renderUsers(){if(!canManageUsers())return;const usersTable=$("usersTable");if(!usersTable)return;updateDangerZoneAvailability();updateDangerControls();
