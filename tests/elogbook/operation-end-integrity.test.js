@@ -10,6 +10,12 @@ const permissions = await readFile(new URL("../../js/09-users-permissions.js", i
 
 
 
+
+test("une base locale illisible est sauvegardée avant réinitialisation et les écritures sont bloquées si la copie échoue", () => {
+  assert.match(core, /recoveryBackupKey="elogbook_local_gmp_corrupt_backup_"/);
+  assert.match(core, /localStorageRecoveryRequired=!recoveryBackupKey/);
+  assert.match(core, /if\(localStorageRecoveryRequired\)\{toast\(/);
+});
 test("la récupération après une base locale illisible réinitialise toutes les collections métier", () => {
   assert.match(core, /catch \{ db=\{[\s\S]*?structures:\[\],registers:\[\],operation_events:\[\],reagents:\[\],spare_parts:\[\]/);
 });
