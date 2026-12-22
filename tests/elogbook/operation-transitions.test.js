@@ -9,9 +9,15 @@ const fixedNow=()=> "2026-12-20T08:00:00.000Z";
 
 test("le refus prépare une nouvelle version sans muter l'entrée source",()=>{
  const source={...base,status:"Brouillon",workflow_stage:"realization",realization_signed_at:null};
- const result=prepareOperationRejection(source,user,permission,{now:fixedNow});
+ const result=prepareOperationRejection(source,user,permission,{reason:"Données à compléter",now:fixedNow});
  assert.equal(result.ok,true);assert.equal(result.entry.status,"Retourné pour correction");
  assert.equal(result.entry.workflow_stage,"correction");assert.equal(source.status,"Brouillon");
+});
+
+test("le retour pour correction exige un motif explicite",()=>{
+ const source={...base,status:"Brouillon",workflow_stage:"realization",realization_signed_at:null};
+ const result=prepareOperationRejection(source,user,permission,{now:fixedNow});
+ assert.deepEqual(result,{ok:false,code:"REASON_REQUIRED"});
 });
 test("le refus interdit un utilisateur non habilité",()=>{
  const result=prepareOperationRejection(base,{...user,id:"u2"},permission,{now:fixedNow});
