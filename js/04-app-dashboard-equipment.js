@@ -31,7 +31,7 @@
     try{const savedRegisterMode=localStorage.getItem("qlogbook-register-display-mode");if(savedRegisterMode&&$("registerDisplayMode"))$("registerDisplayMode").value=savedRegisterMode;}catch(error){}
     setInterval(()=>{if(currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}},60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}});
-    bindElement("loginForm","submit",login);bindElement("openElogbookBtn","click",enterElogbook);bindElement("moduleLogoutBtn","click",logout);bindElement("returnModuleHubBtn","click",showModuleHub);bindElement("coreAdminBackBtn","click",showModuleHub);bindElement("coreAdminLogoutBtn","click",logout);bindElement("consultingForm","submit",submitConsultingRequest);$all("[data-open-consulting]").forEach(b=>b.addEventListener("click",openConsultingModal));$all("[data-close-consulting]").forEach(b=>b.addEventListener("click",closeConsultingModal));bindElement("consultingModal","click",e=>{if(e.target===$("consultingModal"))closeConsultingModal();});$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));initLandingPreferences();initAppTheme();
+    bindElement("loginForm","submit",login);bindElement("moduleLogoutBtn","click",logout);bindElement("returnModuleHubBtn","click",showModuleHub);bindElement("coreAdminBackBtn","click",showModuleHub);bindElement("coreAdminLogoutBtn","click",logout);bindElement("consultingForm","submit",submitConsultingRequest);$all("[data-open-consulting]").forEach(b=>b.addEventListener("click",openConsultingModal));$all("[data-close-consulting]").forEach(b=>b.addEventListener("click",closeConsultingModal));bindElement("consultingModal","click",e=>{if(e.target===$("consultingModal"))closeConsultingModal();});$("logoutBtn").onclick=logout;$all("[data-open-login]").forEach(b=>b.addEventListener("click",()=>showLogin()));$all("[data-back-landing]").forEach(b=>b.addEventListener("click",showLanding));initLandingPreferences();initAppTheme();
     $all(".nav-btn").forEach(b=>b.onclick=()=>page(b.dataset.page));$all("[data-goto]").forEach(b=>b.onclick=()=>page(b.dataset.goto));$all("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
     $("addEquipmentBtn").onclick=()=>openEquipmentDialog();$("addProductBtn").onclick=()=>openProductDialog();$("addEntryBtn").onclick=openEntryDialog;$("addUserBtn").onclick=()=>openUserDialog();
     bindElement("equipmentForm","submit",saveEquipment);bindElement("productForm","submit",saveProduct);bindElement("productSearch","input",renderProducts);bindElement("equipmentCompanySelect","change",()=>populateEquipmentStructureOptions($("equipmentCompanySelect").value,""));bindElement("entryForm","submit",saveEntry);bindElement("signatureForm","submit",submitSignature);bindElement("cancelForm","submit",submitCancellation);bindElement("businessEndForm","submit",submitBusinessEndForm);bindElement("userForm","submit",saveUser);bindElement("reviewForm","submit",submitReview);bindElement("entryPerformedAt","change",toggleLateEntryFields);bindElement("entryOperationEndAt","change",toggleLateEntryFields);bindElement("entryDurationValue","input",toggleLateEntryFields);bindElement("entryOperationCompleted","change",toggleLateEntryFields);
@@ -60,7 +60,38 @@
     showLanding();
 
   }
-  function setUserHeader(){ $("userName").textContent=currentUser.full_name;$("userRole").textContent=roleLabel(currentUser);$("userInitials").textContent=currentUser.full_name.slice(0,1).toUpperCase();$("connectionLabel").textContent="LOCAL · Navigateur";$all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));$all(".danger-zone").forEach(b=>b.classList.toggle("hidden",!isAdmin()||typeof DEV_MODE==="undefined"||DEV_MODE!==true));$all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));$all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())));$all('.nav-btn[data-page="equipment"],.nav-btn[data-page="audit"]').forEach(b=>b.classList.toggle("hidden",isCollaborator()));$("addEquipmentBtn").classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator()));$("addProductBtn").classList.toggle("hidden",!(isAdmin()||isModerator()));$("addEntryBtn").classList.toggle("hidden",!isCollaborator()&&!isQA()); }
+  // Produit un libellé de rôle fiable sans dépendre d'une fonction historique absente du runtime.
+  function getCurrentUserRoleLabel(user){
+    const labels={
+      global_admin:"Administrateur global",
+      collaborator:"Collaborateur",
+      structure_verifier:"Vérificateur de structure",
+      structure_moderator:"Modérateur entreprise",
+      quality_assurance:"Assurance qualité – Vérificateur AQ",
+      devi_investigator:"Collaborateur – Investigateur (DEVI)",
+      devi_lead_investigator:"Collaborateur – Investigateur principal (DEVI)"
+    };
+    const roles=[...new Set(Array.isArray(user?.roles)&&user.roles.length?user.roles:[user?.role||"collaborator"])];
+    const primary=roles.map(role=>labels[role]||String(role)).filter(Boolean);
+    return primary.length>1?`${primary[0]} + ${primary.length-1} autre(s)`:primary[0]||"Rôle non défini";
+  }
+  // Met à jour l'en-tête en tolérant les éléments facultatifs du portail et tous les profils de rôle.
+  function setUserHeader(){
+    const fullName=currentUser?.full_name||currentUser?.username||"Utilisateur";
+    const name=$("userName"),role=$("userRole"),initials=$("userInitials"),connection=$("connectionLabel");
+    if(name)name.textContent=fullName;
+    if(role)role.textContent=getCurrentUserRoleLabel(currentUser);
+    if(initials)initials.textContent=fullName.trim().slice(0,1).toUpperCase();
+    if(connection)connection.textContent="LOCAL · Navigateur";
+    $all(".admin-only").forEach(b=>b.classList.toggle("hidden",!isAdmin()));
+    $all(".danger-zone").forEach(b=>b.classList.toggle("hidden",!isAdmin()||typeof DEV_MODE==="undefined"||DEV_MODE!==true));
+    $all(".moderator-or-admin").forEach(b=>b.classList.toggle("hidden",!canManageUsers()));
+    $all(".export-access").forEach(b=>b.classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())));
+    $all('.nav-btn[data-page="equipment"],.nav-btn[data-page="audit"]').forEach(b=>b.classList.toggle("hidden",isCollaborator()));
+    $("addEquipmentBtn")?.classList.toggle("hidden",!(isAdmin()||currentUser?.role==="structure_verifier"||isModerator()));
+    $("addProductBtn")?.classList.toggle("hidden",!(isAdmin()||isModerator()));
+    $("addEntryBtn")?.classList.toggle("hidden",!isCollaborator()&&!isQA());
+  }
   function refreshAll(){ synchronizeExpiredCleaningStatuses();renderDashboard();renderEquipment();renderProducts();renderEntries();renderAudit();renderUsers();fillOptions();fillExportEquipmentOptions();renderBusinessRegisters(); }
   function table(headers,rows){ if(!rows.length)return '<div class="empty">Aucun enregistrement à afficher.</div>';return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`; }
   // Rendu du registre par clés explicites : l'ordre des valeurs d'un tableau ne peut plus décaler les colonnes.
