@@ -144,6 +144,7 @@ export function createRelationSpaceDemoGraph(count = 1000, seed = 20261222) {
       name: "Profil test " + String(index + 1).padStart(4, "0"),
       x: Math.cos(angle) * distance,
       y: Math.sin(angle) * distance,
+      z: (random() - 0.5) * 1500,
       radius: 2.2 + random() * 1.8
     };
   });
