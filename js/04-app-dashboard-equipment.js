@@ -236,7 +236,8 @@
       {key:"previous_product",label:"Produit précédent"},{key:"previous_batch",label:"N° lot produit précédent"},{key:"designation",label:"Désignation"},{key:"batch",label:"N° de lot"},{key:"realizer_name",label:"Réalisateur"},
       {key:"status",label:"Statut",render:r=>badge(r.status)},{key:"cancellation_reason",label:"Motif annulation"},{key:"actions",label:"Actions",render:r=>r.actions}
     ];
-    const visibleColumns=displayMode==="necessary"?necessaryColumns.filter(column=>column.key!=="measured_value"||hasMeasurement).concat([{key:"actions",label:"Actions",render:r=>r.actions}]):columns;\n    $("entriesTable").innerHTML=keyedTable(visibleColumns,displayMode==="necessary"?necessaryRecords:records,"register-table");
+    const visibleColumns=displayMode==="necessary"?necessaryColumns.filter(column=>column.key!=="measured_value"||hasMeasurement).concat([{key:"actions",label:"Actions",render:r=>r.actions}]):columns;
+    $("entriesTable").innerHTML=keyedTable(visibleColumns,displayMode==="necessary"?necessaryRecords:records,"register-table");
     $all("[data-finish-operation]").forEach(b=>b.onclick=()=>openFinishOperationDialog(b.dataset.finishOperation));
     $all("[data-realize]").forEach(b=>b.onclick=()=>openSignature(b.dataset.realize,"realize"));
     $all("[data-verify]").forEach(b=>b.onclick=()=>openSignature(b.dataset.verify,"verify"));
