@@ -354,7 +354,10 @@ function renderModuleWorkspace() {
         back.textContent = "← Retour aux solutions";
         back.addEventListener("click", () => {
           workspace.replaceChildren();
+          workspace.remove();
+          document.getElementById("moduleView")?.classList.remove("hidden");
           grid.classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }, { once: true });
         workspace.append(panel, diagnostic, back);
       }
@@ -374,12 +377,14 @@ function renderModuleWorkspace() {
       }
       grid.classList.add("hidden");
       detail.classList.add("hidden");
-      let workspace = hub.querySelector("#qaAcademyWorkspace");
+      let workspace = document.getElementById("qaAcademyWorkspace");
       if (!workspace) {
         workspace = document.createElement("section");
         workspace.id = "qaAcademyWorkspace";
-        hub.append(workspace);
+        workspace.className = "qx-module-fullscreen";
+        document.body.append(workspace);
       }
+      document.getElementById("moduleView")?.classList.add("hidden");
       workspace.replaceChildren();
       workspace.scrollIntoView({ behavior: "smooth", block: "start" });
       try {
@@ -444,12 +449,14 @@ function renderModuleWorkspace() {
       }
       grid.classList.add("hidden");
       detail.classList.add("hidden");
-      let workspace = hub.querySelector("#networkWorkspace");
+      let workspace = document.getElementById("networkWorkspace");
       if (!workspace) {
         workspace = document.createElement("section");
         workspace.id = "networkWorkspace";
-        hub.append(workspace);
+        workspace.className = "qx-module-fullscreen";
+        document.body.append(workspace);
       }
+      document.getElementById("moduleView")?.classList.add("hidden");
       workspace.replaceChildren();
       workspace.scrollIntoView({ behavior: "smooth", block: "start" });
       try {
