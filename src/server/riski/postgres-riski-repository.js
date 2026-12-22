@@ -149,7 +149,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
       return transaction(pool,async client=>{
         const ready=await client.query(
           `SELECT r.id FROM public.qri_risk_items r JOIN public.qri_analyses a ON a.id=r.analysis_id
-           WHERE r.id=$1 AND a.id=$2 AND a.company_id=$3 AND a.status='draft'
+           WHERE r.id=$1 AND a.id=$2 AND a.company_id=$3 AND a.status='draft' AND a.method='amdec_developpee'
            AND EXISTS(SELECT 1 FROM public.qri_control_actions ca WHERE ca.risk_item_id=r.id AND ca.status IN ('completed','verified')) FOR UPDATE OF r`,
           [riskId,analysisId,who.companyId]
         );
