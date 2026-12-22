@@ -43,6 +43,7 @@ test("la vérification AQ exige la vérification structure et un signataire dist
   assert.equal(canVerifyQA(pending, qa, permissions), true);
   assert.equal(canVerifyQA(pending, { ...qa, id: "v1" }, permissions), false);
   assert.equal(canVerifyQA({ ...pending, verified_at: null }, qa, permissions), false);
+  assert.equal(canVerifyQA({ ...pending, workflow_stage: W.REALIZATION }, qa, permissions), false);
 });
 test("le refus dépend de l'étape courante", () => {
   assert.equal(canRejectOperation(entry, collaborator, permissions), true);
