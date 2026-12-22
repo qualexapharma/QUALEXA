@@ -277,7 +277,7 @@ function renderModuleWorkspace() {
         const panel = document.createElement("div");
         panel.className = "local-mode-banner";
         panel.setAttribute("role", "alert");
-        panel.textContent = "QUALEXA Q-DEVI n’a pas pu être chargé. Diagnostic local : " + String(error?.message || error || "Erreur inconnue");
+        panel.textContent = "QUALEXA Q-DEVI n’a pas pu être chargé. Le portail et les autres modules restent disponibles. Diagnostic local : " + String(error?.message || error || "Erreur inconnue");
         const back = document.createElement("button");
         back.type = "button";
         back.className = "secondary";
