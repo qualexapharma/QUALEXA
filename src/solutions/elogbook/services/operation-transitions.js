@@ -7,15 +7,20 @@ export function prepareOperationRejection(entry, user, permissions, { reason = "
   if (!canRejectOperation(entry, user, permissions)) return { ok: false, code: "NOT_AUTHORIZED" };
   if (!String(reason || "").trim()) return { ok: false, code: "REASON_REQUIRED" };
   const at = iso(now());
+  const rejection = {
+    at, by: user.full_name, by_id: user.id,
+    stage: entry.workflow_stage, reason: String(reason || "").trim()
+  };
   return {
     ok: true,
     entry: {
       ...entry,
+      rejection_history: [...(entry.rejection_history || []), rejection],
       rejected_at: at,
       rejected_by: user.full_name,
       rejected_by_id: user.id,
       rejected_stage: entry.workflow_stage,
-      rejection_reason: String(reason || "").trim(),
+      rejection_reason: rejection.reason,
       status: OPERATION_STATUSES.RETURNED,
       workflow_stage: WORKFLOW_STAGES.CORRECTION
     }
