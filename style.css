@@ -911,26 +911,41 @@ body.qx-overview-open{overflow:hidden}
 }
 
 
-/* QUALEXA — grille de solutions interactive : cartes compactes puis déploiement au survol/focus. */
+/* QUALEXA — grille compacte : les cartes gardent leur emplacement pendant l'agrandissement au survol. */
 #landingView .product-grid{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   align-items:start;
-  gap:22px;
+  gap:12px;
+  perspective:1200px;
 }
-#landingView .product-grid .product-card{
+#landingView .product-grid>.product-card{
   position:relative;
   z-index:1;
-  min-width:0;
+  box-sizing:border-box;
+  width:100%;
+  height:218px;
   min-height:218px;
-  padding:24px;
+  min-width:0;
+  padding:22px;
+  margin:0;
+  overflow:visible;
   transform-origin:center top;
-  overflow:hidden;
+  background:linear-gradient(145deg,#102b35,#0a1c25);
+  border-color:#ffffff16;
+  transition:transform .32s cubic-bezier(.2,.7,.2,1),border-color .25s ease,box-shadow .32s ease;
 }
-#landingView .product-grid .product-card>p,
-#landingView .product-grid .product-card>ul,
-#landingView .product-grid .product-card>.card-foot,
-#landingView .product-grid .product-card>.product-link{
+#landingView .product-grid>.product-card.product-featured{
+  grid-row:auto;
+  grid-column:span 1;
+  height:218px;
+  min-height:218px;
+  padding:22px;
+}
+#landingView .product-grid>.product-card>p,
+#landingView .product-grid>.product-card>ul,
+#landingView .product-grid>.product-card>.card-foot,
+#landingView .product-grid>.product-card>.product-link{
   opacity:0;
   max-height:0;
   margin-top:0;
@@ -938,84 +953,74 @@ body.qx-overview-open{overflow:hidden}
   overflow:hidden;
   transform:translateY(8px);
   pointer-events:none;
-  transition:opacity .24s ease,max-height .38s ease,margin .3s ease,transform .3s ease;
+  transition:opacity .22s ease,max-height .34s ease,margin .25s ease,transform .25s ease;
 }
-#landingView .product-grid .product-card>h3{margin-bottom:0;transition:margin .25s ease}
-#landingView .product-grid .product-card:hover,
-#landingView .product-grid .product-card:focus-within{
-  z-index:5;
-  min-height:0;
-  transform:translateY(-5px) scale(1.035);
+#landingView .product-grid>.product-card>h3{
+  margin-bottom:0;
+  transition:margin .22s ease;
+}
+#landingView .product-grid>.product-card:hover,
+#landingView .product-grid>.product-card:focus-within{
+  z-index:20;
+  height:218px;
+  min-height:218px;
   overflow:visible;
+  transform:translateY(-4px) scale(1.055);
   border-color:#43d2c5;
-  box-shadow:0 24px 54px rgba(0,0,0,.22),0 0 0 1px rgba(67,210,197,.16);
+  box-shadow:0 20px 42px rgba(0,0,0,.28),0 0 0 1px rgba(67,210,197,.16);
 }
-#landingView .product-grid .product-card:hover>p,
-#landingView .product-grid .product-card:hover>ul,
-#landingView .product-grid .product-card:hover>.card-foot,
-#landingView .product-grid .product-card:hover>.product-link,
-#landingView .product-grid .product-card:focus-within>p,
-#landingView .product-grid .product-card:focus-within>ul,
-#landingView .product-grid .product-card:focus-within>.card-foot,
-#landingView .product-grid .product-card:focus-within>.product-link{
+#landingView .product-grid>.product-card:hover>p,
+#landingView .product-grid>.product-card:hover>ul,
+#landingView .product-grid>.product-card:hover>.card-foot,
+#landingView .product-grid>.product-card:hover>.product-link,
+#landingView .product-grid>.product-card:focus-within>p,
+#landingView .product-grid>.product-card:focus-within>ul,
+#landingView .product-grid>.product-card:focus-within>.card-foot,
+#landingView .product-grid>.product-card:focus-within>.product-link{
   opacity:1;
   max-height:260px;
-  margin-top:12px;
-  margin-bottom:12px;
+  margin-top:9px;
+  margin-bottom:9px;
+  overflow:visible;
   transform:translateY(0);
   pointer-events:auto;
 }
-#landingView .product-grid .product-card:hover>h3,
-#landingView .product-grid .product-card:focus-within>h3{margin-bottom:10px}
-#landingView .product-grid .product-card>ul{padding-left:19px}
-#landingView .product-grid .product-card>.product-link{display:block}
-#landingView .product-grid .product-card>.product-link:last-child{margin-bottom:0}
+#landingView .product-grid>.product-card:hover>h3,
+#landingView .product-grid>.product-card:focus-within>h3{margin-bottom:9px}
+#landingView .product-grid>.product-card>ul{padding-left:19px}
+#landingView .product-grid>.product-card>.product-link{display:block}
+#landingView .product-grid>.product-card>.product-link:last-child{margin-bottom:0}
 @media(max-width:900px){
-  #landingView .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #landingView .product-grid .product-card:hover,
-  #landingView .product-grid .product-card:focus-within{transform:translateY(-3px) scale(1.015)}
+  #landingView .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #landingView .product-grid>.product-card:hover,
+  #landingView .product-grid>.product-card:focus-within{transform:translateY(-3px) scale(1.025)}
 }
 @media(max-width:600px){
-  #landingView .product-grid{grid-template-columns:1fr;gap:14px}
-  #landingView .product-grid .product-card{min-height:0;padding:21px}
-  #landingView .product-grid .product-card>p,
-  #landingView .product-grid .product-card>ul,
-  #landingView .product-grid .product-card>.card-foot,
-  #landingView .product-grid .product-card>.product-link{
-    opacity:1;max-height:260px;margin-top:10px;margin-bottom:10px;transform:none;pointer-events:auto;
-  }
-  #landingView .product-grid .product-card:hover,
-  #landingView .product-grid .product-card:focus-within{transform:none}
-}
-@media(prefers-reduced-motion:reduce){
-  #landingView .product-grid .product-card,
-  #landingView .product-grid .product-card>*{transition:none!important}
-}
-
-
-/* QUALEXA — toutes les solutions utilisent une grille et des cartes de dimensions identiques.
-   Neutralise aussi l'ancien style product-featured qui faisait occuper deux rangées aux deux premières cartes. */
-#landingView .product-grid>.product-card.product-featured{
-  grid-row:auto;
-  grid-column:span 1;
-  min-height:218px;
-  padding:24px;
-  background:linear-gradient(145deg,#102b35,#0a1c25);
-  border-color:#ffffff16;
-}
-@media(max-width:900px){
+  #landingView .product-grid{grid-template-columns:1fr;gap:12px}
+  #landingView .product-grid>.product-card,
   #landingView .product-grid>.product-card.product-featured{
-    grid-row:auto;
-    grid-column:span 1;
-    min-height:218px;
-    padding:24px;
-  }
-}
-@media(max-width:600px){
-  #landingView .product-grid>.product-card.product-featured{
+    height:auto;
     min-height:0;
     padding:21px;
+    overflow:visible;
   }
+  #landingView .product-grid>.product-card>p,
+  #landingView .product-grid>.product-card>ul,
+  #landingView .product-grid>.product-card>.card-foot,
+  #landingView .product-grid>.product-card>.product-link{
+    opacity:1;
+    max-height:260px;
+    margin-top:10px;
+    margin-bottom:10px;
+    transform:none;
+    pointer-events:auto;
+  }
+  #landingView .product-grid>.product-card:hover,
+  #landingView .product-grid>.product-card:focus-within{height:auto;transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #landingView .product-grid>.product-card,
+  #landingView .product-grid>.product-card>*{transition:none!important}
 }
 
 
