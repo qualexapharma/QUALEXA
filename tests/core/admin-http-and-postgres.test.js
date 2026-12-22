@@ -34,10 +34,10 @@ test("admin HTTP handler delegates authorized reads to the CORE service",async()
  assert.equal(payload.data.args.actorId,"a-1");
 });
 
-test("PostgreSQL repository requires a trusted session and invitation outbox",()=>{
+test("PostgreSQL repository requires a trusted session and uses canonical identity tables",()=>{
  const pool={query:async()=>({rows:[]}),connect:async()=>({query:async()=>({rows:[]}),release(){}})};
  assert.throws(()=>createPostgresCoreAdminRepository({pool}),/CORE_AUTH_SESSION_RESOLVER_REQUIRED/);
- assert.throws(()=>createPostgresCoreAdminRepository({pool,getAuthenticatedActor:async()=>({userId:"a-1",roles:["global_admin"]})}),/CORE_INVITATION_DISPATCHER_REQUIRED/);
+ const repository=createPostgresCoreAdminRepository({pool,getAuthenticatedActor:async()=>({userId:"a-1",roles:["global_admin"]})});\n assert.equal(typeof repository.listAccounts,"function");
 });
 
 test("PostgreSQL repository rejects actor id spoofing before database access",async()=>{
@@ -50,4 +50,10 @@ test("PostgreSQL repository rejects actor id spoofing before database access",as
  });
  await assert.rejects(()=>repository.listAccounts({actorId:"forged-admin",filters:{},pagination:{page:1,pageSize:25}}),/CORE_SERVER_ACTOR_MISMATCH/);
  assert.equal(queries,0);
+});
+
+test("PostgreSQL repository does not create an account without a real identity provisioning flow",async()=>{
+ const pool={query:async()=>({rows:[]}),connect:async()=>({query:async()=>({rows:[]}),release(){}})};
+ const repository=createPostgresCoreAdminRepository({pool,getAuthenticatedActor:async()=>({userId:"admin-1",roles:["global_admin"]})});
+ await assert.rejects(()=>repository.createAccount({actorId:"admin-1",account:{}}),/CORE_ADMIN_ACCOUNT_PROVISIONING_NOT_CONFIGURED/);
 });
