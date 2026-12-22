@@ -44,7 +44,7 @@ export function summarizeAuditChanges(event = {}) {
     const oldValue = before[key] ?? null;
     const newValue = after[key] ?? null;
     if (JSON.stringify(oldValue) === JSON.stringify(newValue)) return [];
-    const display = value => value === null ? "—" : String(value).slice(0, 240);
+    // Formate une valeur d’audit en texte court et lisible sans injecter de HTML.\n    const display = value => value === null ? "—" : String(value).slice(0, 240);
     return [{ field: key, before: display(oldValue), after: display(newValue) }];
   });
 }
