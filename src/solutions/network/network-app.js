@@ -130,7 +130,7 @@ export function mountNetwork(container) {
         <div><span class="qxn-eyebrow">RÉSEAU PROFESSIONNEL PHARMACEUTIQUE</span><h1 class="qxn-page-title">Tableau de bord</h1></div>
         <div class="qxn-top-actions">
           <span class="qxn-context"></span>
-          <button class="qxn-context-switch" type="button" ${contextService ? "" : "disabled"}>Changer de contexte</button>
+          <button class="qxn-context-switch" type="button" ${contextService ? "" : "disabled"}>Changer de contexte</button><button class="qxn-context-switch" type="button" data-portal-back>← Retour aux Q-APP</button>
           <button class="qxn-global-search" type="button">Recherche</button>
           <button class="qxn-connect" type="button">CONNECT ↗</button>
           <button class="qxn-notifications" type="button">Notifications <span class="qxn-notif-count">0</span></button>
@@ -142,6 +142,8 @@ export function mountNetwork(container) {
     </main>`;
   container.replaceChildren(shell);
 
+  // Permet de quitter Q-NETWORK et de restaurer le portail sans recharger la page.
+  shell.querySelector("[data-portal-back]").addEventListener("click", () => container.dispatchEvent(new CustomEvent("network:back", { bubbles: true })));
   const nav = shell.querySelector(".qxn-nav");
   const content = shell.querySelector(".qxn-content");
   const pageTitle = shell.querySelector(".qxn-page-title");
