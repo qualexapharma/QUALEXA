@@ -131,6 +131,7 @@ export function renderRelationSpaceMap(container, profiles, owner, onSelect = ()
 export function createRelationSpaceDemoGraph(count = 1000, seed = 20261222) {
   const total = Math.max(1, Math.min(1000, Math.floor(Number(count) || 1000)));
   let state = seed >>> 0;
+  // Produit une séquence pseudo-aléatoire stable pour que la simulation soit reproductible.
   const random = () => {
     state = (1664525 * state + 1013904223) >>> 0;
     return state / 4294967296;
@@ -199,7 +200,7 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   let width = 0;
   let height = 0;
   let pixelRatio = 1;
-  let frame = 0;
+
 
   /** Redimensionne le canevas en tenant compte de la densité de pixels de l'écran. */
   const resize = () => {
@@ -308,10 +309,11 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   observer?.observe(canvas);
   resize();
   return {
+    nodeCount: graph.nodes.length,
+    linkCount: graph.links.length,
     /** Libère les observateurs et événements du rendu de démonstration. */
     destroy() {
       observer?.disconnect();
-      cancelAnimationFrame(frame);
       canvas.removeEventListener("pointerdown", pointerDown);
       canvas.removeEventListener("pointermove", pointerMove);
       canvas.removeEventListener("pointerup", pointerUp);
