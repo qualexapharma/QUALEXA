@@ -15,6 +15,8 @@ test("l'espace de relations refuse auto-sélection, doublons et réponses invali
   assert.throws(() => normalizeRelationSpaceProfiles([{ id: "owner" }], "owner"), { message: "NETWORK_RELATION_SPACE_PROFILE_INVALID" });
   assert.throws(() => normalizeRelationSpaceProfiles([{ id: "p1" }, { id: "p1" }], "owner"), { message: "NETWORK_RELATION_SPACE_DUPLICATE" });
   assert.throws(() => normalizeRelationSpaceProfiles(null, "owner"), { message: "NETWORK_RELATION_SPACE_INVALID_RESPONSE" });
+  assert.throws(() => normalizeRelationSpaceProfiles([{ id: "p1" }], ""), { message: "NETWORK_RELATION_SPACE_OWNER_REQUIRED" });
+  assert.throws(() => normalizeRelationSpaceProfiles(Array.from({ length: 11 }, (_, index) => ({ id: String(index) })), "owner"), { message: "NETWORK_RELATION_SPACE_LIMIT_REACHED" });
 });
 
 test("la disposition radiale est stable et respecte le plafond de dix nœuds", () => {
