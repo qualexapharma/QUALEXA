@@ -47,3 +47,9 @@ Le raccordement complet du serveur API Q-RISKI au serveur Node authentifié rest
 - V1.05–V1.07 : tableaux HTML sémantiques, CSS responsive, en-têtes fixes et défilement horizontal.
 - La matrice S × O est rendue en CSS Grid, adaptée à une visualisation 5 × 5.
 - AG Grid Community reste une option envisagée pour une grille interactive avancée; son intégration dépend de la mise en place d'un bundler et d'une gestion de dépendances locales. Aucun chargement CDN n'est ajouté.
+
+## Mise à jour — mode local de développement (22 décembre 2026)
+
+Pendant la poursuite du développement, `src/solutions/riski/riski-api.js` délègue les opérations à `src/solutions/riski/riski-local-api.js`. Les dossiers et opérations pris en charge sont stockés dans le navigateur local. Ce mode évite les appels à une route API qui n'est pas encore montée dans le serveur authentifié.
+
+Cette adaptation locale ne remplace pas le repository PostgreSQL comme solution multi-utilisateur : les données ne sont pas partagées entre navigateurs et ne sont pas une source centralisée. La migration V1.17 reste non appliquée. Neon et Vercel demeurent gelés. Pour le périmètre et les limites détaillés, consulter [docs/modules/riski.md](../modules/riski.md).
