@@ -27,3 +27,39 @@ test("Q-RISKI history is paginated and returns normalized audit events", async (
   assert.equal(body.data.items[0].label, "Création de l'analyse");
   assert.deepEqual(body.data.items[0].changes, [{ field: "title", before: "—", after: "Test" }]);
 });
+
+test("Q-RISKI persists a review only when every checklist item and conclusion are supplied", async () => {
+  let saved = null;
+  const analysis = { id: "a1", status: "draft", method: "amdec_simple", risks: [{ id: "r1", failure_mode: "Défaut", actions: [] }] };
+  const handler = createRiskiHttpHandler({
+    repository: {
+      get: async () => analysis,
+      createReview: async input => { saved = input; return { id: "review-1", ...input }; }
+    },
+    getContext: async () => ({ user: { id: "u-1", roles: ["collaborator"], moduleAccess: ["riski"] } }),
+    verifyCsrf: async () => true
+  });
+  const confirmedItemIds = ["scope", "references", "risk:r1:causes-effects", "risk:r1:scores"];
+  const result = await handler(new Request("https://qualexa.test/api/riski/analyses/a1/reviews", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ reviewedAt: new Date().toISOString().slice(0, 10), conclusion: "Aucun changement requis.", confirmedItemIds })
+  }));
+  assert.equal(result.status, 201);
+  assert.equal(saved.analysisId, "a1");
+  assert.equal(saved.checklistSnapshot.length, 4);
+  assert.deepEqual(saved.confirmedItemIds, confirmedItemIds);
+});
+
+test("Q-RISKI refuses incomplete review submissions", async () => {
+  const handler = createRiskiHttpHandler({
+    repository: { get: async () => ({ id: "a1", method: "amdec_simple", risks: [] }) },
+    getContext: async () => ({ user: { id: "u-1", roles: ["collaborator"], moduleAccess: ["riski"] } }),
+    verifyCsrf: async () => true
+  });
+  const result = await handler(new Request("https://qualexa.test/api/riski/analyses/a1/reviews", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ reviewedAt: new Date().toISOString().slice(0, 10), conclusion: "", confirmedItemIds: [] })
+  }));
+  assert.equal(result.status, 400);
+  assert.equal((await result.json()).error, "QRI_REVIEW_INVALID");
+});
