@@ -60,6 +60,8 @@ export function canRejectOperation(entry, user, permissions) {
   }
   if (entry.workflow_stage === WORKFLOW_STAGES.QA_VERIFICATION && entry.status === OPERATION_STATUSES.QA_PENDING) {
     return user.role === "quality_assurance" && !!permissions?.canSeeEntry?.(entry) &&
+      !!entry.realization_signed_at && !!entry.realization_signed_by_id &&
+      !!entry.verified_at && !!entry.verified_by_id &&
       entry.verified_by_id !== user.id && entry.realization_signed_by_id !== user.id;
   }
   return false;
@@ -75,7 +77,7 @@ export function canCancelOperation(entry, user, permissions) {
   if (!entry || !user || entry.deleted || entry.status === OPERATION_STATUSES.CANCELLED ||
       !permissions?.sameCompany?.(entry) || !permissions?.canSeeEntry?.(entry)) return false;
   const realizationStarted = !!entry.realization_signed_at || !!entry.verified_at || !!entry.verified_by_qa_at;
-  if (!realizationStarted) return user.role === "collaborator" && entry.declared_by_id === user.id;
+  if (!realizationStarted) return ["collaborator", "quality_assurance"].includes(user.role) && entry.declared_by_id === user.id;
   return user.role === "quality_assurance";
 }
 /** Les opérations ne sont jamais supprimables ; utiliser l'annulation tracée. */
