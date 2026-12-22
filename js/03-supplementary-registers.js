@@ -195,6 +195,7 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     recomputeBusinessOperationStatus(operation);audit("SIGN_BUSINESS_EVENT","operation_events",event.id,"Signature "+signatureAction+" – "+event.operation_id+".",old,{workflow_stage:event.workflow_stage,status:event.status});
     saveDB();activeBusinessEventId=null;$("signatureDialog").close();refreshAll();toast("Signature de l’événement enregistrée localement.");
   }
+  /** Valide et crée une déclaration de registre, y compris les mouvements de stock avant leur circuit de vérification. */
   async function createBusinessOperation(e){
     e.preventDefault();
     if(!isCollaborator()&&!isQA()){toast("Déclaration réservée aux collaborateurs et à l’Assurance qualité.");return;}
@@ -217,11 +218,31 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     const movementQuantity=inventoryKind?Number(values.movement_quantity):null;
     const movementType=inventoryKind?values.movement_type:null;
     const sign=inventoryKind?inventorySign(inventoryKind,movementType):null;
-    const stockBefore=inventoryKind?inventoryStockForMovement(inventoryKind,{...values,company_id:register.company_id,structure_id:register.structure_id}):null;
-    if(inventoryKind&&(!Number.isFinite(movementQuantity)||movementQuantity<=0)){toast("La quantité mouvementée doit être strictement positive.");return;}
+    const inventoryRecord={...values,company_id:register.company_id,structure_id:register.structure_id};
+    const ledger=window.QUALEXA_INVENTORY_LEDGER;
+    const balances=inventoryKind&&typeof ledger?.calculateInventoryBalances==="function"
+      ?ledger.calculateInventoryBalances(inventoryKind,inventoryRecord,db.entries||[],{
+        resolveLegacyReference:(kind,articleId)=>{
+          const source=kind==="reagent"?(db.reagents||[]):(db.spare_parts||[]);
+          return source.find(item=>item.id===articleId)?.reference||"";
+        }
+      }):{available:inventoryStockForMovement(inventoryKind,inventoryRecord),quarantined:0};
+    const stockBefore=inventoryKind?balances.available:null;
     if(inventoryKind&&sign===null){toast("Type de mouvement non reconnu.");return;}
+    if(inventoryKind&&typeof ledger?.validateInventoryMovement==="function"){
+      const validation=ledger.validateInventoryMovement(inventoryKind,movementType,movementQuantity,balances);
+      if(!validation.valid){
+        const messages={
+          INVALID_QUANTITY:"La quantité mouvementée doit être strictement positive.",
+          INSUFFICIENT_AVAILABLE_STOCK:"Stock disponible insuffisant pour cet article/lot : "+inventoryFormat(balances.available)+" "+values.article_unit+" disponible(s).",
+          INSUFFICIENT_QUARANTINED_STOCK:"La quantité à libérer dépasse le stock actuellement en quarantaine ("+inventoryFormat(balances.quarantined)+" "+values.article_unit+").",
+          UNKNOWN_MOVEMENT_TYPE:"Type de mouvement non reconnu."
+        };
+        toast(messages[validation.code]||"Mouvement de stock invalide.");return;
+      }
+    }else if(inventoryKind&&(!Number.isFinite(movementQuantity)||movementQuantity<=0)){toast("La quantité mouvementée doit être strictement positive.");return;}
     if(inventoryKind&&sign===-1&&movementQuantity>stockBefore){toast("Stock insuffisant pour cet article/lot : "+inventoryFormat(stockBefore)+" "+values.article_unit+" disponible(s).");return;}
-    if(inventoryKind){values.inventory_stock_before=stockBefore;}
+    if(inventoryKind){values.inventory_stock_before=stockBefore;values.inventory_quarantined_before=balances.quarantined||0;}
     const now=new Date(),id=localId(),code=nextOperationCode(now,register.company_id);
     const entry={id,operation_code:code,register_id:register.id,type:register.name,record_mode:"B",register_fields_snapshot:register.fields||[],operation_data:values,...values,inventory_kind:inventoryKind,article_id:null,article_code:"",article_designation:values.article_designation||"",article_reference:values.article_reference||"",article_unit:values.article_unit||"",inventory_stock_before:stockBefore,equipment_id:null,equipment_code:"",equipment_name:"",company_id:register.company_id,structure_id:register.structure_id,department:register.department,description:$("businessOperationDescription").value.trim(),operation_start_at:start.toISOString(),performed_at:start.toISOString(),declaration_at:now.toISOString(),system_entered_at:now.toISOString(),created_at:now.toISOString(),realizer_name:currentUser.full_name,created_by_name:currentUser.full_name,created_by_id:currentUser.id,status:"Brouillon",workflow_stage:"realization"};
     db.entries.unshift(entry);
@@ -268,9 +289,20 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     }
     return [kind,record.company_id||"",record.structure_id||"",String(record.article_designation||"").trim().toLocaleLowerCase(),String(reference).trim().toLocaleLowerCase(),String(record.article_unit||"").trim()].join("|");
   }
+  /** Calcule les soldes validés d'un article en déléguant le rejeu chronologique au service métier. */
   function inventoryStockForMovement(kind,record){
+    const ledger=window.QUALEXA_INVENTORY_LEDGER;
+    if(typeof ledger?.calculateInventoryBalances==="function"){
+      const balances=ledger.calculateInventoryBalances(kind,record,db.entries||[],{
+        resolveLegacyReference:(inventoryKind,articleId)=>{
+          const source=inventoryKind==="reagent"?(db.reagents||[]):(db.spare_parts||[]);
+          return source.find(item=>item.id===articleId)?.reference||"";
+        }
+      });
+      return balances.available;
+    }
     const key=inventoryIdentityKey(kind,record);let stock=0;
-    for(const op of db.entries||[]){
+    for(const op of [...(db.entries||[])].reverse()){
       if(op.inventory_kind!==kind||op.status!=="Vérifiée AQ"||inventoryIdentityKey(kind,op)!==key)continue;
       const sign=inventorySign(kind,op.movement_type),qty=Number(op.movement_quantity)||0;
       if(sign===0)stock=qty;else if(sign===1||sign===-1)stock+=qty*sign;
