@@ -26,7 +26,7 @@ export function mountQRiski(root,{user=null}={}){
  const status=$("[data-qri-status]"),rows=$("[data-qri-rows]"),dialog=$("[data-qri-create-dialog]"),detail=$("[data-qri-detail]");
  let analyses=[];
  const setStatus=(message,kind="info")=>{status.textContent=message;status.className="qri-status-line "+kind;};
- const filters=()=>({q:$("[data-qri-search").value.trim(),method:$("[data-qri-method").value,status:$("[data-qri-state").value});
+ const filters=()=>({q:$("[data-qri-search]").value.trim(),method:$("[data-qri-method]").value,status:$("[data-qri-state]").value});
  function renderRows(){
   const q=filters().q.toLowerCase(),method=filters().method,state=filters().status;
   const visible=analyses.filter(a=>(!q||[a.analysis_number,a.title,a.process_name].some(v=>String(v||"").toLowerCase().includes(q)))&&(!method||a.method===method)&&(!state||a.status===state));
@@ -37,7 +37,7 @@ export function mountQRiski(root,{user=null}={}){
   try{analyses=await api.list(filters());if(!Array.isArray(analyses))analyses=analyses?.items||[];renderRows();setStatus(analyses.length+" analyse(s) chargée(s) depuis QUALEXA CORE / Neon.","success");}
   catch(error){analyses=[];renderRows();setStatus(error.status===503?"Le service de données Q-RISKI n'est pas encore raccordé au serveur authentifié. Aucune donnée n'est enregistrée dans le navigateur.":error.status===401?"Session expirée : reconnecte-toi pour accéder aux analyses.":error.status===403?"Accès refusé par les habilitations CORE.":"Impossible de charger les analyses : "+error.message,"warning");}
  }
- function openCreate(){dialog.showModal();$("[name=title]",dialog).focus();}
+ function openCreate(){dialog.showModal();dialog.querySelector("[name=title]").focus();}
  function closeCreate(){dialog.close();}
  function renderDetail(a){
   const risks=a.risks||[];
@@ -77,7 +77,7 @@ export function mountQRiski(root,{user=null}={}){
  $("[data-qri-new]").addEventListener("click",openCreate);
  root.querySelectorAll("[data-qri-close]").forEach(button=>button.addEventListener("click",closeCreate));
  $("[data-qri-refresh]").addEventListener("click",load);
- [$("[data-qri-search"),$("[data-qri-method"),$("[data-qri-state")].forEach(input=>input.addEventListener("input",renderRows));
+ [$("[data-qri-search]"),$("[data-qri-method]"),$("[data-qri-state]")].forEach(input=>input.addEventListener("input",renderRows));
  rows.addEventListener("click",async event=>{const button=event.target.closest("[data-qri-open]");if(!button)return;try{renderDetail(await api.get(button.dataset.qriOpen));}catch(error){setStatus("Impossible d'ouvrir l'analyse : "+error.message,"warning");}});
  $("[data-qri-create-form]").addEventListener("submit",async event=>{
   event.preventDefault();const form=event.currentTarget,data=Object.fromEntries(new FormData(form));
