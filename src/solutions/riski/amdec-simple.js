@@ -16,7 +16,7 @@ export function validateSimpleRisk(input = {}) {
   }
   return { valid: Object.keys(errors).length === 0, errors };
 }
-const list = value => Array.isArray(value) ? value.map(x=>String(x).trim()).filter(Boolean) : String(value ?? "").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+const list = value => Array.isArray(value) ? value.map(x=>String(x).trim()).filter(Boolean) : String(value ?? "").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
 export function createSimpleRisk(input = {}) {
   const validation = validateSimpleRisk(input);
   if (!validation.valid) throw Object.assign(new Error("QRI_SIMPLE_RISK_INVALID"), { errors: validation.errors });
