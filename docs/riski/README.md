@@ -11,6 +11,9 @@ Le module est autonome et limité aux analyses de risques. Les méthodes prises 
 | 1.05 | Export PDF | Rapport imprimable avec registre, justifications et plan d'actions |
 | 1.06 | Matrice | Cartographie Gravité × Occurrence et cotations résiduelles |
 | 1.07 | Workflow | Soumission, revue, approbation, retour en correction et clôture |
+| 1.08 | Pilotage | Indicateurs du portefeuille et filtres avancés |
+| 1.09 | Critères NPR | Validation et classification selon les seuils de l'organisation |
+| 1.10 | Réexamens | Calcul des échéances et états de réexamen périodique |
 
 ## Choix d'interface des tableaux
 - V1.05–V1.07 : tableaux HTML sémantiques, CSS responsive, en-têtes fixes et défilement horizontal.
