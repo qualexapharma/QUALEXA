@@ -127,6 +127,23 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
+    async updateAction({analysisId,riskId,actionId,input}) {
+      const who=requireActor(await getAuthenticatedActor({}));
+      return transaction(pool,async client=>{
+        const result=await client.query(
+          `UPDATE public.qri_control_actions ca SET status=$4,completion_evidence=$5,effectiveness_result=$6,
+           completed_at=CASE WHEN $4 IN ('completed','verified') THEN COALESCE(ca.completed_at,NOW()) ELSE ca.completed_at END,
+           verified_at=CASE WHEN $4='verified' THEN NOW() ELSE ca.verified_at END,updated_at=NOW()
+           FROM public.qri_risk_items r JOIN public.qri_analyses a ON a.id=r.analysis_id
+           WHERE ca.id=$1 AND ca.risk_item_id=r.id AND r.id=$2 AND a.id=$3 AND a.company_id=$7 AND a.status='draft'
+           RETURNING ca.*`,
+          [actionId,riskId,analysisId,input.status,clean(input.completionEvidence),clean(input.effectivenessResult),who.companyId]
+        );
+        if(!result.rows[0]) throw new Error("QRI_ACTION_NOT_FOUND_OR_NOT_EDITABLE");
+        await audit(client,analysisId,who.userId,"CONTROL_ACTION_UPDATED","action",actionId,result.rows[0]);
+        return result.rows[0];
+      });
+    },
     async assessResidual({analysisId,riskId,input}) {
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
