@@ -1,80 +1,90 @@
-/**
- * QUALEXA Q-RISKI — V1.01
- * Socle d'interface et point d'entrée du module.
- * Aucun dossier d'analyse n'est encore créé ou persisté dans cette version.
- */
-export const Q_RISKI_VERSION = "1.01";
-
-const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-}[char]));
-
-export function mountQRiski(root, { user = null } = {}) {
-  if (!root) throw new TypeError("Q_RISKI_ROOT_REQUIRED");
-
-  const displayName = escapeHtml(user?.full_name || user?.name || user?.username || "Utilisateur QUALEXA");
-  root.innerHTML = `
-    <div class="qri-shell">
-      <header class="qri-header">
-        <div class="qri-brand">
-          <span class="qri-mark" aria-hidden="true">RK</span>
-          <span><strong>QUALEXA Q-RISKI</strong><small>QUALITY RISK MANAGEMENT</small></span>
-        </div>
-        <div class="qri-header-actions">
-          <span class="qri-user">${displayName}</span>
-          <button type="button" class="qri-button qri-button-light" data-qri-back>← Retour aux Q-APP</button>
-        </div>
-      </header>
-
-      <main class="qri-main">
-        <section class="qri-hero">
-          <div>
-            <span class="qri-eyebrow">ESPACE DE GESTION DES RISQUES</span>
-            <h1>Analyser. Évaluer. Maîtriser.</h1>
-            <p>Un espace dédié à la réalisation et à la documentation des analyses de risques selon les méthodes AMDEC.</p>
-          </div>
-          <div class="qri-hero-version"><span>VERSION DU MODULE</span><strong>1.01</strong><small>Fondation technique</small></div>
-        </section>
-
-        <section class="qri-section">
-          <div class="qri-section-heading">
-            <div><span class="qri-eyebrow">MÉTHODOLOGIES</span><h2>Analyses de risques</h2></div>
-            <span class="qri-status">Développement initial</span>
-          </div>
-          <div class="qri-method-grid">
-            <article class="qri-method-card">
-              <div class="qri-method-top"><span class="qri-method-code">AMDEC / 01</span><span class="qri-pill">Méthode initiale</span></div>
-              <h3>AMDEC simple</h3>
-              <p>Identification structurée des défaillances, causes, effets et évaluation de la criticité.</p>
-              <ul><li>Gravité, occurrence et détectabilité</li><li>Calcul du NPR</li><li>Mesures de maîtrise</li></ul>
-              <span class="qri-method-foot">Développement prévu en V1.03</span>
-            </article>
-            <article class="qri-method-card qri-method-featured">
-              <div class="qri-method-top"><span class="qri-method-code">AMDEC / 02</span><span class="qri-pill qri-pill-teal">Méthode avancée</span></div>
-              <h3>AMDEC développée</h3>
-              <p>Analyse approfondie avec justifications, suivi détaillé des actions et réévaluation du risque résiduel.</p>
-              <ul><li>Causes et conséquences multiples</li><li>Plan de maîtrise et suivi des actions</li><li>Calcul et justification du risque résiduel</li></ul>
-              <span class="qri-method-foot">Développement prévu en V1.04 à V1.06</span>
-            </article>
-          </div>
-        </section>
-
-        <section class="qri-section qri-foundation">
-          <div><span class="qri-eyebrow">SOCLE FONCTIONNEL</span><h2>Une construction progressive</h2><p>La première version met en place l'espace Q-RISKI et son architecture d'accueil. La création des analyses, les calculs AMDEC, les matrices et les exports seront ajoutés dans les versions dédiées.</p></div>
-          <div class="qri-roadmap">
-            <div><b>V1.01</b><span>Fondation et interface</span><em>En cours</em></div>
-            <div><b>V1.02</b><span>Gestion des analyses</span><em>À venir</em></div>
-            <div><b>V1.03–1.06</b><span>AMDEC et maîtrise des risques</span><em>À venir</em></div>
-            <div><b>V1.07</b><span>Rapports PDF professionnels</span><em>À venir</em></div>
-          </div>
-        </section>
-
-        <p class="qri-notice" role="note">V1.01 — Le socle d'interface est initialisé. Aucune analyse n'est encore enregistrée et aucun calcul de criticité n'est présenté comme opérationnel.</p>
-      </main>
-      <footer class="qri-footer">QUALEXA Q-RISKI · V1.01 · Module autonome</footer>
-    </div>`;
-
-  root.querySelector("[data-qri-back]")?.addEventListener("click", () => {
-    root.dispatchEvent(new CustomEvent("riski:back", { bubbles: true }));
+import { createRiskiApi } from "./riski-api.js";
+import { validateAnalysisInput } from "./riski-analysis.js";
+export const Q_RISKI_VERSION = "1.04";
+const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const label = status => ({draft:"Brouillon",in_review:"En revue",approved:"Approuvée",closed:"Clôturée",archived:"Archivée"}[status]||status||"—");
+export function mountQRiski(root,{user=null}={}){
+ if(!root)throw new TypeError("Q_RISKI_ROOT_REQUIRED");
+ const api=createRiskiApi();
+ const name=esc(user?.full_name||user?.name||user?.username||"Utilisateur QUALEXA");
+ root.innerHTML=`
+ <div class="qri-shell">
+  <header class="qri-header"><div class="qri-brand"><span class="qri-mark">RK</span><span><strong>QUALEXA Q-RISKI</strong><small>QUALITY RISK MANAGEMENT</small></span></div><div class="qri-header-actions"><span class="qri-user">${name}</span><button class="qri-button qri-button-light" type="button" data-qri-back>← Retour aux Q-APP</button></div></header>
+  <main class="qri-main">
+   <section class="qri-hero"><div><span class="qri-eyebrow">GESTION DES RISQUES QUALITÉ</span><h1>Analyser. Évaluer. Maîtriser.</h1><p>Création et suivi des analyses AMDEC simples et développées, avec justification des cotations et réévaluation du risque résiduel.</p></div><div class="qri-hero-version"><span>VERSION</span><strong>1.04</strong><small>AMDEC simple & développée</small></div></section>
+   <section class="qri-section qri-dashboard"><div class="qri-section-heading"><div><span class="qri-eyebrow">ESPACE DE TRAVAIL</span><h2>Mes analyses de risques</h2></div><button class="qri-button qri-button-primary" type="button" data-qri-new>+ Nouvelle analyse</button></div>
+    <div class="qri-status-line" data-qri-status role="status">Connexion au service Q-RISKI…</div>
+    <div class="qri-toolbar"><input type="search" data-qri-search placeholder="Rechercher une analyse…" aria-label="Rechercher une analyse"><select data-qri-method aria-label="Filtrer par méthode"><option value="">Toutes les méthodes</option><option value="amdec_simple">AMDEC simple</option><option value="amdec_developpee">AMDEC développée</option></select><select data-qri-state aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option value="draft">Brouillon</option><option value="in_review">En revue</option><option value="approved">Approuvée</option><option value="closed">Clôturée</option><option value="archived">Archivée</option></select><button class="qri-button qri-button-light qri-refresh" type="button" data-qri-refresh>Actualiser</button></div>
+    <div class="qri-table-wrap"><table class="qri-table"><thead><tr><th>Référence</th><th>Titre</th><th>Méthode</th><th>Processus</th><th>Statut</th><th>Dernière modification</th><th></th></tr></thead><tbody data-qri-rows><tr><td colspan="7">Chargement des analyses…</td></tr></tbody></table></div>
+   </section>
+   <section class="qri-section qri-method-grid"><article class="qri-method-card"><span class="qri-method-code">AMDEC / 01</span><h3>AMDEC simple</h3><p>Défaillances, causes, effets, cotations S/O/D et NPR calculé automatiquement.</p></article><article class="qri-method-card qri-method-featured"><span class="qri-method-code">AMDEC / 02</span><h3>AMDEC développée</h3><p>Analyse détaillée, justifications obligatoires, actions multiples et calcul indépendant du risque résiduel.</p></article></section>
+   <section class="qri-panel" data-qri-detail hidden></section>
+   <dialog class="qri-dialog" data-qri-create-dialog><form method="dialog" class="qri-dialog-inner" data-qri-create-form><div class="qri-dialog-head"><div><span class="qri-eyebrow">NOUVEAU DOSSIER</span><h2>Créer une analyse</h2></div><button class="qri-icon-button" type="button" data-qri-close aria-label="Fermer">×</button></div><label>Titre de l'analyse *<input name="title" required maxlength="240" placeholder="Ex. : Analyse AMDEC du processus de remplissage"></label><label>Méthodologie *<select name="method" required><option value="amdec_simple">AMDEC simple</option><option value="amdec_developpee">AMDEC développée</option></select></label><label>Objectif *<textarea name="objective" required rows="2"></textarea></label><label>Périmètre *<textarea name="scope" required rows="2"></textarea></label><div class="qri-form-grid"><label>Processus / activité<input name="processName"></label><label>Département<input name="department"></label></div><p class="qri-form-error" data-qri-create-error></p><div class="qri-dialog-actions"><button type="button" class="qri-button qri-button-light" data-qri-close>Annuler</button><button type="submit" class="qri-button qri-button-primary">Créer l'analyse</button></div></form></dialog>
+  </main><footer class="qri-footer">QUALEXA Q-RISKI · AMDEC · Module autonome</footer>
+ </div>`;
+ const $=selector=>root.querySelector(selector);
+ const status=$("[data-qri-status]"),rows=$("[data-qri-rows]"),dialog=$("[data-qri-create-dialog]"),detail=$("[data-qri-detail]");
+ let analyses=[];
+ const setStatus=(message,kind="info")=>{status.textContent=message;status.className="qri-status-line "+kind;};
+ const filters=()=>({q:$("[data-qri-search").value.trim(),method:$("[data-qri-method").value,status:$("[data-qri-state").value});
+ function renderRows(){
+  const q=filters().q.toLowerCase(),method=filters().method,state=filters().status;
+  const visible=analyses.filter(a=>(!q||[a.analysis_number,a.title,a.process_name].some(v=>String(v||"").toLowerCase().includes(q)))&&(!method||a.method===method)&&(!state||a.status===state));
+  rows.innerHTML=visible.length?visible.map(a=>`<tr><td><strong>${esc(a.analysis_number)}</strong></td><td>${esc(a.title)}</td><td>${a.method==="amdec_developpee"?"AMDEC développée":"AMDEC simple"}</td><td>${esc(a.process_name||"—")}</td><td><span class="qri-state">${esc(label(a.status))}</span></td><td>${a.updated_at?new Date(a.updated_at).toLocaleDateString("fr-FR"):"—"}</td><td><button class="qri-link" data-qri-open="${esc(a.id)}" type="button">Ouvrir →</button></td></tr>`).join(""):'<tr><td colspan="7">Aucune analyse correspondant aux critères.</td></tr>';
+ }
+ async function load(){
+  setStatus("Chargement depuis le service sécurisé…");
+  try{analyses=await api.list(filters());if(!Array.isArray(analyses))analyses=analyses?.items||[];renderRows();setStatus(analyses.length+" analyse(s) chargée(s) depuis QUALEXA CORE / Neon.","success");}
+  catch(error){analyses=[];renderRows();setStatus(error.status===503?"Le service de données Q-RISKI n'est pas encore raccordé au serveur authentifié. Aucune donnée n'est enregistrée dans le navigateur.":error.status===401?"Session expirée : reconnecte-toi pour accéder aux analyses.":error.status===403?"Accès refusé par les habilitations CORE.":"Impossible de charger les analyses : "+error.message,"warning");}
+ }
+ function openCreate(){dialog.showModal();$("[name=title]",dialog).focus();}
+ function closeCreate(){dialog.close();}
+ function renderDetail(a){
+  const risks=a.risks||[];
+  detail.hidden=false;
+  detail.innerHTML=`<div class="qri-detail-head"><div><span class="qri-eyebrow">${esc(a.analysis_number)} · ${esc(label(a.status))}</span><h2>${esc(a.title)}</h2><p>${esc(a.objective||"")}</p></div><button type="button" class="qri-button qri-button-light" data-qri-detail-close>Fermer</button></div>
+  <div class="qri-detail-meta"><span><b>Méthode</b>${a.method==="amdec_developpee"?"AMDEC développée":"AMDEC simple"}</span><span><b>Processus</b>${esc(a.process_name||"—")}</span><span><b>Périmètre</b>${esc(a.scope||"—")}</span></div>
+  <div class="qri-section-heading"><h3>Évaluation des risques</h3>${a.status==="draft"?'<button type="button" class="qri-button qri-button-primary" data-qri-add-risk>+ Ajouter un risque</button>':""}</div>
+  <div class="qri-table-wrap"><table class="qri-table qri-risk-table"><thead><tr><th>Étape / élément</th><th>Mode de défaillance</th><th>Causes</th><th>Effets</th><th>S</th><th>O</th><th>D</th><th>NPR</th><th>Actions</th><th>NPR résiduel</th></tr></thead><tbody>${risks.map(r=>`<tr><td>${esc(r.process_step||r.function_or_element||"—")}</td><td>${esc(r.failure_mode)}</td><td>${esc((r.causes||[]).join("; "))}</td><td>${esc((r.effects||[]).join("; "))}</td><td>${r.severity}</td><td>${r.occurrence}</td><td>${r.detectability}</td><td><b>${r.initial_npr}</b></td><td>${(r.actions||[]).length}</td><td>${r.residual_npr??"—"}</td></tr>`).join("")||'<tr><td colspan="10">Aucun risque enregistré.</td></tr>'}</tbody></table></div>
+  <div data-qri-risk-form-host></div>`;
+  detail.scrollIntoView({behavior:"smooth",block:"start"});
+  detail.querySelector("[data-qri-detail-close]").onclick=()=>{detail.hidden=true;};
+  detail.querySelector("[data-qri-add-risk]")?.addEventListener("click",()=>renderRiskForm(a));
+ }
+ function renderRiskForm(a){
+  const host=detail.querySelector("[data-qri-risk-form-host]");
+  const developed=a.method==="amdec_developpee";
+  host.innerHTML=`<form class="qri-risk-form"><h3>Ajouter un risque — ${developed?"AMDEC développée":"AMDEC simple"}</h3>
+   ${developed?'<label>Étape du processus<input name="processStep"></label><label>Fonction / élément<input name="functionOrElement"></label>':""}
+   <label>Mode de défaillance *<textarea name="failureMode" required></textarea></label>
+   <div class="qri-form-grid"><label>Causes (une par ligne)<textarea name="causes" rows="3"></textarea></label><label>Effets (un par ligne)<textarea name="effects" rows="3"></textarea></label></div>
+   ${developed?'<label>Mesures de prévention existantes<textarea name="existingPrevention"></textarea></label><label>Moyens de détection existants<textarea name="existingDetection"></textarea></label>':""}
+   <div class="qri-score-grid"><label>Gravité (1–5)<input name="severity" type="number" min="1" max="5" value="1" required></label><label>Occurrence (1–5)<input name="occurrence" type="number" min="1" max="5" value="1" required></label><label>Détectabilité (1–5)<input name="detectability" type="number" min="1" max="5" value="1" required></label></div>
+   ${developed?'<label>Justification gravité *<textarea name="severityRationale" required></textarea></label><label>Justification occurrence *<textarea name="occurrenceRationale" required></textarea></label><label>Justification détectabilité *<textarea name="detectabilityRationale" required></textarea></label>':""}
+   <p class="qri-live-npr">NPR calculé : <strong data-qri-npr>1</strong></p><p class="qri-form-error" data-qri-risk-error></p><div class="qri-dialog-actions"><button type="button" class="qri-button qri-button-light" data-qri-risk-cancel>Annuler</button><button type="submit" class="qri-button qri-button-primary">Enregistrer le risque</button></div></form>`;
+  const form=host.querySelector("form"),scores=["severity","occurrence","detectability"].map(n=>form.elements[n]);
+  const calc=()=>{const n=scores.reduce((v,input)=>v*Math.min(5,Math.max(1,Number(input.value)||1)),1);form.querySelector("[data-qri-npr]").textContent=n;};
+  scores.forEach(input=>input.addEventListener("input",calc));
+  form.querySelector("[data-qri-risk-cancel]").onclick=()=>host.replaceChildren();
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();const data=Object.fromEntries(new FormData(form));
+   const input={...data,severity:Number(data.severity),occurrence:Number(data.occurrence),detectability:Number(data.detectability),causes:String(data.causes||"").split("\\n").map(x=>x.trim()).filter(Boolean),effects:String(data.effects||"").split("\\n").map(x=>x.trim()).filter(Boolean)};
+   try{await api.addRisk(a.id,input);const refreshed=await api.get(a.id);renderDetail(refreshed);setStatus("Risque enregistré.","success");}
+   catch(error){form.querySelector("[data-qri-risk-error]").textContent=error.status===503?"API Q-RISKI non raccordée : le risque n'a pas été enregistré.":error.message;}
   });
+ }
+ $("[data-qri-back]").addEventListener("click",()=>root.dispatchEvent(new CustomEvent("riski:back",{bubbles:true})));
+ $("[data-qri-new]").addEventListener("click",openCreate);
+ root.querySelectorAll("[data-qri-close]").forEach(button=>button.addEventListener("click",closeCreate));
+ $("[data-qri-refresh]").addEventListener("click",load);
+ [$("[data-qri-search"),$("[data-qri-method"),$("[data-qri-state")].forEach(input=>input.addEventListener("input",renderRows));
+ rows.addEventListener("click",async event=>{const button=event.target.closest("[data-qri-open]");if(!button)return;try{renderDetail(await api.get(button.dataset.qriOpen));}catch(error){setStatus("Impossible d'ouvrir l'analyse : "+error.message,"warning");}});
+ $("[data-qri-create-form]").addEventListener("submit",async event=>{
+  event.preventDefault();const form=event.currentTarget,data=Object.fromEntries(new FormData(form));
+  const validation=validateAnalysisInput(data);const error=$("[data-qri-create-error]");
+  if(!validation.valid){error.textContent=Object.values(validation.errors).join(" ");return;}
+  try{const created=await api.create(data);closeCreate();form.reset();await load();renderDetail(await api.get(created.id));}
+  catch(err){error.textContent=err.status===503?"Service API Q-RISKI non raccordé : aucune analyse n'a été enregistrée.":err.message;}
+ });
+ load();
 }
