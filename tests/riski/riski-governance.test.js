@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildReviewChecklist, validateReviewCompletion, buildActionFollowUp } from "../../src/solutions/riski/riski-governance.js";
+import { buildReviewChecklist, validateReviewCompletion, buildActionFollowUp, summarizeReviewGovernance } from "../../src/solutions/riski/riski-governance.js";
 
 test("review checklist covers each risk, each action and residual assessment for developed AMDEC", () => {
   const checklist = buildReviewChecklist({
@@ -40,4 +40,19 @@ test("action follow-up prioritizes overdue actions and identifies upcoming due d
 test("action follow-up rejects invalid reference or due dates", () => {
   assert.throws(() => buildActionFollowUp([], "not-a-date"), /QRI_REVIEW_DATE_INVALID/);
   assert.throws(() => buildActionFollowUp([{ risks: [{ actions: [{ due_date: "bad-date" }] }] }], "2026-12-22"), /QRI_ACTION_DUE_DATE_INVALID/);
+});
+
+test("review governance separates overdue, due today, scheduled and unscheduled analyses", () => {
+  const rows = summarizeReviewGovernance([
+    { id: "1", status: "approved", next_review_at: "2026-12-20T00:00:00.000Z" },
+    { id: "2", status: "approved", next_review_at: "2026-12-22T00:00:00.000Z" },
+    { id: "3", status: "draft", next_review_at: "2027-01-15T00:00:00.000Z" },
+    { id: "4", status: "draft" },
+    { id: "5", status: "closed" }
+  ], "2026-12-22T12:00:00.000Z");
+  assert.equal(rows.overdue, 1);
+  assert.equal(rows.dueToday, 1);
+  assert.equal(rows.scheduled, 1);
+  assert.equal(rows.notScheduled, 1);
+  assert.equal(rows.notApplicable, 1);
 });
