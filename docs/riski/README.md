@@ -23,8 +23,11 @@ Le module est autonome et limité aux analyses de risques. Les seules méthodes 
 | 1.17 | Réexamens persistants | Enregistrement transactionnel des dates, conclusions, confirmations et instantanés de contrôle |
 | 1.18 | Historique des décisions | Consultation des réexamens par date, auteur et conclusion, avec audit trail |
 | 1.19 | Rapport PDF enrichi | Ajout de l'historique des réexamens et du taux de confirmation au rapport |
+| 1.20 | Planification | Enregistrement de l'intervalle et calcul de la prochaine échéance après réexamen |
+| 1.21 | Gouvernance | Indicateurs du portefeuille : en retard, à échéance, planifiés et non planifiés |
+| 1.22 | Export | Export CSV du portefeuille avec analyses, risques, actions et réexamens |
 
-## Détails des versions 1.11 à 1.19
+## Détails des versions 1.11 à 1.22
 
 - **V1.11 — Historique :** route `GET /api/riski/analyses/:id/history`, limitée à l'entreprise de l'acteur CORE et paginée. Le panneau « Historique » est disponible depuis la fiche d'analyse.
 - **V1.12 — Traçabilité :** les événements sont traduits en libellés lisibles. Les changements sont résumés à partir d'une liste blanche; les instantanés JSON bruts ne sont pas renvoyés au navigateur.
@@ -35,6 +38,10 @@ Le module est autonome et limité aux analyses de risques. Les seules méthodes 
 - **V1.17 — Réexamens persistants :** création de la table additive `qri_reviews` dans une migration séparée, endpoint de création et de lecture, contrôles serveur de conclusion/date/points obligatoires, stockage de l'instantané de la liste de contrôle et audit transactionnel.
 - **V1.18 — Historique des décisions :** affichage de la date, du réviseur, de la conclusion et du nombre de points confirmés; les événements `REVIEW_RECORDED` rejoignent l'historique d'audit existant.
 - **V1.19 — Rapport PDF enrichi :** le rapport charge les réexamens persistés et ajoute une section avec date, auteur, conclusion et points confirmés / total.
+
+- **V1.20 — Planification :** chaque réexamen local validé enregistre un intervalle (1 à 3 650 jours) et calcule la prochaine échéance; l'intervalle et la date sont visibles dans l'historique du dossier.
+- **V1.21 — Gouvernance :** les indicateurs du tableau de bord distinguent les dossiers en retard, à réexaminer aujourd'hui, planifiés, non planifiés et non applicables.
+- **V1.22 — Export CSV :** téléchargement du portefeuille actuellement chargé avec les métadonnées des analyses, risques, cotations, actions et dernier réexamen. L'export reflète uniquement les données locales chargées.
 
 ## Limites fonctionnelles actuelles
 
