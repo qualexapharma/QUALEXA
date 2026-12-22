@@ -2,8 +2,8 @@ import { createRiskiApi } from "./riski-api.js";
 import { validateAnalysisInput } from "./riski-analysis.js";
 import { buildSeverityOccurrenceMatrix } from "./riski-matrix.js";
 import { openAnalysisPdf } from "./riski-report.js";
-import { summarizeRiskPortfolio, filterRiskAnalyses } from "./riski-dashboard.js";
-import { buildReviewChecklist, buildActionFollowUp, summarizeReviewGovernance } from "./riski-governance.js";
+import { summarizeRiskPortfolio, filterRiskAnalyses, summarizeReviewGovernance } from "./riski-dashboard.js";
+import { buildReviewChecklist, buildActionFollowUp } from "./riski-governance.js";
 import { exportRiskPortfolioCsv } from "./riski-export.js";
 export const Q_RISKI_VERSION = "1.22";
 // Échappe les valeurs utilisateur avant leur insertion dans le HTML.
