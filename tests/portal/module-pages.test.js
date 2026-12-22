@@ -9,7 +9,8 @@ test("the portal keeps CAPA in the solution registry and includes CAPA workflow 
   for (const id of ["elogbook", "devi", "riski", "qa-academy", "clean"]) {
     assert.match(entry, new RegExp('"' + id + '"'));
   }
-  assert.match(entry, /capa:\s*\{\s*code: "CP \/ 03", name: "QUALEXA CAPA"/);\n  assert.match(entry, /CAPA intégrées, responsables et échéances/);
+  assert.match(entry, /capa:\s*\{\s*code: "CP \/ 03", name: "QUALEXA CAPA"/);
+  assert.match(entry, /CAPA intégrées, responsables et échéances/);
   assert.match(entry, /suivi CAPA dans un espace unique/);
 });
 
