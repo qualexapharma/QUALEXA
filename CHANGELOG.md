@@ -366,3 +366,10 @@
 - Les services de profil et de messagerie doivent être fournis par CORE via `window.QUALEXA_CORE_SERVICES`.
 - Aucun stockage local ni faux envoi : les écritures restent désactivées tant que les API CORE authentifiées ne sont pas raccordées.
 - Le serveur doit dériver l'expéditeur de la session, résoudre les destinataires QUALEXA et garantir la confidentialité entre participants.
+
+## Documentation des modules — 22 décembre 2026
+- Ajout d'un index documentaire commun dans `docs/modules/README.md`.
+- Ajout des fiches d'état CORE, Q-LOGBOOK, Q-DEVI, Q-CAPA, Q-CLEAN, Q-RISKI, Q-ACADEMIE et Q-NETWORK.
+- Documentation explicite des fonctions présentes, du mode d'exécution, des limites de raccordement et des priorités de développement.
+- Actualisation des notes Q-RISKI et Q-DEVI sur le mode local et les limites de persistance.
+- Aucun changement Neon, Vercel ou déploiement.
