@@ -4,12 +4,25 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountNetwork, NETWORK_VERSION } from "./network-app.js";
+import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter } from "./network-service-contracts.js";
 
 test("NETWORK expose la version fonctionnelle 2.7.0", () => {
   assert.equal(NETWORK_VERSION, "2.7.0");
+});
+
+test("NETWORK global search resolves supported business result types", () => {
+  assert.deepEqual(getNetworkSearchResultTarget({ id: "company-1", type: "company" }), {
+    dataKey: "companyId", label: "Consulter l'entreprise →", id: "company-1"
+  });
+  assert.equal(getNetworkSearchResultTarget({ id: "expert-1", category: "expert" }).dataKey, "expertId");
+  assert.equal(getNetworkSearchResultTarget({ id: "supplier-1", type: "supplier" }).dataKey, "supplierId");
+  assert.equal(getNetworkSearchResultTarget({ id: "lab-1", type: "laboratory" }).dataKey, "laboratoryId");
+  assert.equal(getNetworkSearchResultTarget({ id: "mission-1", type: "mission" }).dataKey, "missionId");
+  assert.equal(getNetworkSearchResultTarget({ id: "job-1", type: "job" }).dataKey, "jobId");
+  assert.equal(getNetworkSearchResultTarget({ type: "company" }), null);
+  assert.equal(getNetworkSearchResultTarget({ id: "other-1", type: "unknown" }), null);
 });
 
 test("NETWORK expose une recherche globale sans fabriquer de résultats", async () => {
