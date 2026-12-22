@@ -48,3 +48,12 @@ test("la correction refuse une date future et une durée incohérente",()=>{
  assert.equal(prepareOperationCorrection(base,user,{description:"x",performed_at:"2026-12-21T08:00"},{now:fixedNow}).code,"FUTURE_DATE");
  assert.equal(prepareOperationCorrection(base,user,{description:"x",performed_at:"2026-12-19T10:00"},{now:fixedNow}).code,"INVALID_INTERVAL");
 });
+
+test("la correction préserve la fin des anciennes opérations sans indicateur operation_completed",()=>{
+ const legacy={...base};delete legacy.operation_completed;
+ const result=prepareOperationCorrection(legacy,user,{description:"Version corrigée",performed_at:"2026-12-19T08:30:00Z"},{now:fixedNow});
+ assert.equal(result.ok,true);
+ assert.equal(result.entry.operation_completed,true);
+ assert.equal(result.entry.operation_end_at,"2026-12-19T09:00:00.000Z");
+ assert.equal(result.entry.operation_duration_minutes,30);
+});
