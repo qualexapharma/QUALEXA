@@ -47,7 +47,7 @@ export function filterRiskAnalyses(analyses = [], filters = {}) {
  */
 export function summarizeReviewGovernance(analyses = [], referenceDate = new Date()) {
   const list = Array.isArray(analyses) ? analyses : [];
-  const day = date => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  // Ramène une date au début de son jour UTC pour comparer les échéances au calendrier.\n  const day = date => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
   const reference = new Date(referenceDate);
   if (Number.isNaN(reference.getTime())) throw new RangeError("QRI_REVIEW_DATE_INVALID");
   const counts = { overdue: 0, dueToday: 0, scheduled: 0, notScheduled: 0, notApplicable: 0 };
