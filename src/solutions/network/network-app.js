@@ -96,6 +96,11 @@ export function getNetworkCommunityActionState(page, item = {}) {
   };
 }
 
+/** Indique si un enregistrement NETWORK n'accepte plus de nouvelle réponse ou candidature selon son statut métier. */
+export function isNetworkRecordClosed(status) {
+  return ["closed", "cancelled", "completed", "filled"].includes(String(status ?? "").trim().toLowerCase());
+}
+
 /** Convertit les valeurs métier simples ou structurées en texte lisible sans exposer [object Object]. */
 export function formatNetworkDirectoryValue(value) {
   if (value == null || value === "") return "";
@@ -1053,7 +1058,7 @@ export function mountNetwork(container) {
       const amount = element("input", "qxn-preference-control"); amount.maxLength = 80; amountLabel.append(amount);
       const responseStatus = element("p", "qxn-search-status"); responseStatus.setAttribute("role", "status");
       const send = element("button", "qxn-search-submit", "Envoyer la réponse"); send.type = "submit";
-      const closed = ["closed", "cancelled", "completed"].includes(String(request.status || "").toLowerCase());
+      const closed = isNetworkRecordClosed(request.status);
       const canRespond = Boolean(quoteService && typeof quoteService.respond === "function" && !closed);
       send.disabled = !canRespond;
       if (!canRespond) responseStatus.textContent = "Réponse indisponible : demande clôturée ou service de réponse non raccordé.";
@@ -1198,7 +1203,7 @@ export function mountNetwork(container) {
       const apply = element("button", "qxn-search-submit", "Envoyer ma candidature"); apply.type = "submit";
       const applyStatus = element("p", "qxn-search-status"); applyStatus.setAttribute("role", "status");
       applyForm.append(messageLabel, apply, applyStatus);
-      const canApply = missionService && typeof missionService.apply === "function" && mission.status !== "closed" && mission.status !== "cancelled";
+      const canApply = missionService && typeof missionService.apply === "function" && !isNetworkRecordClosed(mission.status);
       apply.disabled = !canApply;
       if (!canApply) applyStatus.textContent = "La candidature est indisponible dans cet environnement ou cette mission n'accepte plus de candidatures.";
       applyForm.addEventListener("submit", async event => {
@@ -1345,7 +1350,7 @@ export function mountNetwork(container) {
       const cv = element("input", "qxn-preference-control"); cv.maxLength = 180; cv.placeholder = "Référence documentaire sécurisée, si disponible"; cvLabel.append(cv);
       const applyStatus = element("p", "qxn-search-status"); applyStatus.setAttribute("role", "status");
       const apply = element("button", "qxn-search-submit", "Envoyer ma candidature"); apply.type = "submit";
-      const canApply = Boolean(jobService && typeof jobService.apply === "function" && !["closed", "cancelled", "filled"].includes(String(job.status || "").toLowerCase()));
+      const canApply = Boolean(jobService && typeof jobService.apply === "function" && !isNetworkRecordClosed(job.status));
       apply.disabled = !canApply;
       if (!canApply) applyStatus.textContent = "Candidature indisponible : offre clôturée ou service de candidature non raccordé.";
       applyForm.append(noteLabel, cvLabel, apply, applyStatus);
