@@ -1,0 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { transitionAnalysisStatus } from "../../src/solutions/riski/riski-workflow.js";
+test("draft can be submitted only with at least one risk",()=>{assert.throws(()=>transitionAnalysisStatus("draft","in_review",{riskCount:0}),/QRI_WORKFLOW_REQUIRES_AT_LEAST_ONE_RISK/);assert.equal(transitionAnalysisStatus("draft","in_review",{riskCount:1}).to,"in_review");});
+test("approval requires explicit approval permission and comment",()=>{assert.throws(()=>transitionAnalysisStatus("in_review","approved",{canApprove:false,comment:"OK"}),/QRI_WORKFLOW_APPROVAL_FORBIDDEN/);assert.throws(()=>transitionAnalysisStatus("in_review","approved",{canApprove:true,comment:""}),/QRI_WORKFLOW_COMMENT_REQUIRED/);assert.equal(transitionAnalysisStatus("in_review","approved",{canApprove:true,comment:"Validé"}).to,"approved");});
+test("return for correction and closure require their respective permissions",()=>{assert.throws(()=>transitionAnalysisStatus("in_review","draft",{canApprove:false,comment:"À corriger"}),/QRI_WORKFLOW_RETURN_FORBIDDEN/);assert.throws(()=>transitionAnalysisStatus("approved","closed",{canClose:false,comment:"Terminé"}),/QRI_WORKFLOW_CLOSE_FORBIDDEN/);assert.equal(transitionAnalysisStatus("approved","closed",{canClose:true,comment:"Clôture"}).to,"closed");});
+test("invalid transitions are rejected",()=>{assert.throws(()=>transitionAnalysisStatus("closed","draft"),/QRI_WORKFLOW_TRANSITION_NOT_ALLOWED/);});
