@@ -17,7 +17,7 @@ test("une base locale illisible est sauvegardée avant réinitialisation et les 
   assert.match(core, /if\(localStorageRecoveryRequired\)\{toast\(/);
 });
 test("la récupération après une base locale illisible réinitialise toutes les collections métier", () => {
-  assert.match(core, /catch \{ db=\{[\s\S]*?structures:\[\],registers:\[\],operation_events:\[\],reagents:\[\],spare_parts:\[\]/);
+  assert.match(core, /catch\(error\)[\s\S]*?structures:\[\],registers:\[\],operation_events:\[\],reagents:\[\],spare_parts:\[\]/);
 });
 test("les anciennes opérations reçoivent une étape de workflow cohérente au chargement", () => {
   assert.match(core, /"En attente de vérification structure":"structure_verification"/);
