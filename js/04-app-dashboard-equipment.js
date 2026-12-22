@@ -1,5 +1,31 @@
 /* Initialisation, tableau de bord, équipements et registre principal. */
 
+  // Applique et mémorise le thème visuel de l'espace Q-LOGBOOK sans modifier les préférences du portail public.
+  function applyAppTheme(theme){
+    const selected=theme==="light"?"light":"dark";
+    const app=$("appView");
+    if(!app)return;
+    app.dataset.theme=selected;
+    const button=$("appThemeToggle");
+    if(button){
+      const next=selected==="dark"?"light":"dark";
+      button.setAttribute("aria-label",next==="light"?"Basculer en mode clair":"Basculer en mode sombre");
+      button.title=next==="light"?"Basculer en mode clair":"Basculer en mode sombre";
+      button.innerHTML=next==="light"?'<span aria-hidden="true">☼</span><span class="qx-theme-toggle-label">MODE CLAIR</span>':'<span aria-hidden="true">☾</span><span class="qx-theme-toggle-label">MODE SOMBRE</span>';
+    }
+  }
+  // Initialise le thème sauvegardé et relie le bouton de bascule clair/sombre de l'application.
+  function initAppTheme(){
+    let saved="dark";
+    try{saved=localStorage.getItem("qlogbook-app-theme")||"dark";}catch(error){}
+    applyAppTheme(saved);
+    bindElement("appThemeToggle","click",()=>{
+      const next=$("appView").dataset.theme==="dark"?"light":"dark";
+      applyAppTheme(next);
+      try{localStorage.setItem("qlogbook-app-theme",next);}catch(error){}
+    });
+  }
+
   function init(){
     setInterval(()=>{if(currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}},60000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser&&synchronizeExpiredCleaningStatuses()){renderDashboard();renderEquipment();}});
