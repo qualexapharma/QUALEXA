@@ -777,6 +777,27 @@
 .qx-network ::-webkit-scrollbar-thumb{background:rgba(104,164,185,.35);border:2px solid transparent;border-radius:20px;background-clip:padding-box}
 .qx-network ::-webkit-scrollbar-track{background:transparent}
 
+/* Transition d'espace légère : aucune animation bloquante sur les appels métier. */
+.qx-network .qxn-content.qxn-page-enter{
+  animation:qxn-page-enter .28s cubic-bezier(.2,.72,.25,1) both;
+}
+@keyframes qxn-page-enter{
+  from{opacity:.35;transform:translate3d(0,9px,0);filter:blur(2px)}
+  to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+.qx-network .qxn-nav-item[aria-current="page"]{position:relative}
+.qx-network .qxn-nav-item[aria-current="page"]:after{
+  content:"";position:absolute;right:13px;top:50%;width:5px;height:5px;
+  border-radius:50%;background:#72eee6;box-shadow:0 0 10px rgba(114,238,230,.9);
+  transform:translateY(-50%);
+}
+.qx-network[data-theme="light"] .qxn-nav-item[aria-current="page"]:after{
+  background:#087f91;box-shadow:0 0 9px rgba(8,127,145,.45);
+}
+@media(prefers-reduced-motion:reduce){
+  .qx-network .qxn-content.qxn-page-enter{animation:none}
+}
+
 /* Finition lumineuse cohérente : les effets restent subtils en mode clair. */
 .qx-network[data-theme="light"] .qxn-sidebar:after{
   border-color:rgba(8,127,145,.12);
