@@ -19,5 +19,6 @@ export const createRiskiApi = () => Object.freeze({
   addRisk: (analysisId, risk) => request("/analyses/" + encodeURIComponent(analysisId) + "/risks", { method:"POST", body:JSON.stringify(risk) }),
   updateRisk: (analysisId, riskId, risk) => request("/analyses/" + encodeURIComponent(analysisId) + "/risks/" + encodeURIComponent(riskId), { method:"PUT", body:JSON.stringify(risk) }),
   addAction: (analysisId, riskId, action) => request("/analyses/" + encodeURIComponent(analysisId) + "/risks/" + encodeURIComponent(riskId) + "/actions", { method:"POST", body:JSON.stringify(action) }),
+  updateAction: (analysisId, riskId, actionId, action) => request("/analyses/" + encodeURIComponent(analysisId) + "/risks/" + encodeURIComponent(riskId) + "/actions/" + encodeURIComponent(actionId), { method:"PUT", body:JSON.stringify(action) }),
   assessResidual: (analysisId, riskId, assessment) => request("/analyses/" + encodeURIComponent(analysisId) + "/risks/" + encodeURIComponent(riskId) + "/residual", { method:"POST", body:JSON.stringify(assessment) })
 });
