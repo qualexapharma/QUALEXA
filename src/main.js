@@ -255,9 +255,10 @@ function renderModuleWorkspace() {
       }
       grid.classList.add("hidden");
       detail.classList.add("hidden");
-      let workspace = hub.querySelector("#deviWorkspace");
-      if (!workspace) { workspace = document.createElement("section"); workspace.id = "deviWorkspace"; hub.append(workspace); }
-      workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+      let workspace = document.getElementById("deviWorkspace");
+      if (!workspace) { workspace = document.createElement("section"); workspace.id = "deviWorkspace"; workspace.className = "qx-module-fullscreen"; document.body.append(workspace); }
+      document.getElementById("moduleView")?.classList.add("hidden");
+      workspace.scrollIntoView({ behavior: "instant", block: "start" });
       try {
         // Q-DEVI est chargé à la demande : une erreur dans ce module ne doit
         // jamais empêcher le portail, QUALEXA Q-LOGBOOK ou l'authentification de démarrer.
@@ -265,7 +266,10 @@ function renderModuleWorkspace() {
         mountDevi(workspace);
         workspace.addEventListener("devi:back", () => {
           workspace.replaceChildren();
+          workspace.remove();
+          document.getElementById("moduleView")?.classList.remove("hidden");
           grid.classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }, { once: true });
       } catch (error) {
         console.error("[QUALEXA Q-DEVI] Échec du chargement du module.", error);
@@ -300,14 +304,16 @@ function renderModuleWorkspace() {
       }
       grid.classList.add("hidden");
       detail.classList.add("hidden");
-      let workspace = hub.querySelector("#riskiWorkspace");
+      let workspace = document.getElementById("riskiWorkspace");
       if (!workspace) {
         workspace = document.createElement("section");
         workspace.id = "riskiWorkspace";
-        hub.append(workspace);
+        workspace.className = "qx-module-fullscreen";
+        document.body.append(workspace);
       }
+      document.getElementById("moduleView")?.classList.add("hidden");
       workspace.replaceChildren();
-      workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+      workspace.scrollIntoView({ behavior: "instant", block: "start" });
       try {
         const styleId = "qualexa-riski-style";
         if (!document.getElementById(styleId)) {
@@ -321,7 +327,10 @@ function renderModuleWorkspace() {
         mountQRiski(workspace, { user });
         workspace.addEventListener("riski:back", () => {
           workspace.replaceChildren();
+          workspace.remove();
+          document.getElementById("moduleView")?.classList.remove("hidden");
           grid.classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }, { once: true });
       } catch (error) {
         console.error("[QUALEXA Q-RISKI] Échec du chargement du module.", error);
