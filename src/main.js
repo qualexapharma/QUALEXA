@@ -208,7 +208,7 @@ function renderModuleWorkspace() {
     const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy", "riski"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Accéder à QUALEXA Q-LOGBOOK →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Accéder à QUALEXA Q-DEVI →" : id === "network" ? "Accéder à QUALEXA Q-NETWORK →" : id === "qa-academy" ? "Accéder à QUALEXA Q-ACADEMIE →" : id === "riski" ? "Ouvrir QUALEXA Q-RISKI →" : "Découvrir le module →";
     button.setAttribute("aria-label", button.textContent.replace(" →", ""));
     card.dataset.moduleId = id;
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "V2.6.0 · Profils & messagerie" : id === "qa-academy" ? "V1.24.0 · 22 parcours de formation" : id === "riski" ? "V1.01 · Fondation technique" : "En cours de création";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "V2.6.0 · Profils & messagerie" : id === "qa-academy" ? "V1.24.0 · 22 parcours de formation" : id === "riski" ? "V1.07 · Cycle de revue et approbation" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -314,10 +314,10 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link");
           stylesheet.id = styleId;
           stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/riski/riski.css?v=1.04.1";
+          stylesheet.href = "./src/solutions/riski/riski.css?v=1.07.1";
           document.head.append(stylesheet);
         }
-        const { mountQRiski } = await import("./solutions/riski/riski-app.js?v=1.04.1");
+        const { mountQRiski } = await import("./solutions/riski/riski-app.js?v=1.07.1");
         mountQRiski(workspace, { user });
         workspace.addEventListener("riski:back", () => {
           workspace.replaceChildren();
