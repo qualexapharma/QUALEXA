@@ -219,7 +219,7 @@ let activeBusinessEventId=null,businessEndOperationId=null;
     const movementType=inventoryKind?values.movement_type:null;
     const sign=inventoryKind?inventorySign(inventoryKind,movementType):null;
     const inventoryRecord={...values,company_id:register.company_id,structure_id:register.structure_id};
-    const ledger=window.QUALEXA_INVENTORY_LEDGER;
+    const ledger=globalThis.window?.QUALEXA_INVENTORY_LEDGER;
     const balances=inventoryKind&&typeof ledger?.calculateInventoryBalances==="function"
       ?ledger.calculateInventoryBalances(inventoryKind,inventoryRecord,db.entries||[],{
         resolveLegacyReference:(kind,articleId)=>{
@@ -291,7 +291,7 @@ let activeBusinessEventId=null,businessEndOperationId=null;
   }
   /** Calcule les soldes validés d'un article en déléguant le rejeu chronologique au service métier. */
   function inventoryStockForMovement(kind,record){
-    const ledger=window.QUALEXA_INVENTORY_LEDGER;
+    const ledger=globalThis.window?.QUALEXA_INVENTORY_LEDGER;
     if(typeof ledger?.calculateInventoryBalances==="function"){
       const balances=ledger.calculateInventoryBalances(kind,record,db.entries||[],{
         resolveLegacyReference:(inventoryKind,articleId)=>{
