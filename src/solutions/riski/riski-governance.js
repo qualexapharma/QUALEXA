@@ -34,7 +34,7 @@ export function buildReviewChecklist(analysis = {}) {
  * Vérifie qu'un réexamen couvre tous les éléments obligatoires de sa liste de contrôle.
  * Les identifiants confirmés sont comparés à la liste générée pour éviter les validations partielles.
  */
-export function validateReviewCompletion(analysis = {}, review = {}) {
+export function validateReviewCompletion(analysis = {}, review = {}, referenceDate = new Date()) {
   const checklist = buildReviewChecklist(analysis);
   const confirmed = new Set(Array.isArray(review.confirmedItemIds) ? review.confirmedItemIds.map(String) : []);
   const missingItems = checklist.filter(item => item.required && !confirmed.has(item.id)).map(item => item.id);
@@ -43,7 +43,8 @@ export function validateReviewCompletion(analysis = {}, review = {}) {
   if (!conclusion) errors.push("QRI_REVIEW_CONCLUSION_REQUIRED");
   if (missingItems.length) errors.push("QRI_REVIEW_CHECKLIST_INCOMPLETE");
   const reviewedAt = new Date(review.reviewedAt || "");
-  if (Number.isNaN(reviewedAt.getTime())) errors.push("QRI_REVIEW_DATE_INVALID");
+  const reference = new Date(referenceDate);
+  if (Number.isNaN(reviewedAt.getTime()) || Number.isNaN(reference.getTime()) || reviewedAt.getTime() > reference.getTime()) errors.push("QRI_REVIEW_DATE_INVALID");
   return Object.freeze({ valid: errors.length === 0, errors, missingItems, checklistCount: checklist.length });
 }
 
@@ -59,7 +60,7 @@ export function buildActionFollowUp(analyses = [], referenceDate = new Date()) {
   for (const analysis of Array.isArray(analyses) ? analyses : []) {
     for (const risk of Array.isArray(analysis?.risks) ? analysis.risks : []) {
       for (const action of Array.isArray(risk?.actions) ? risk.actions : []) {
-        const terminal = ["verified", "cancelled"].includes(action.status);
+        const terminal = ["completed", "verified", "cancelled"].includes(action.status);
         const due = action.due_date ? new Date(action.due_date) : null;
         if (due && Number.isNaN(due.getTime())) throw new RangeError("QRI_ACTION_DUE_DATE_INVALID");
         const daysRemaining = due ? Math.round((Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), due.getUTCDate()) - referenceDay) / 86400000) : null;
