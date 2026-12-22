@@ -205,6 +205,7 @@ export function mountNetwork(container) {
           <button class="qxn-global-search" type="button">Recherche</button>
           <button class="qxn-connect" type="button">CONNECT ↗</button>
           <button class="qxn-notifications" type="button">Notifications <span class="qxn-notif-count">0</span></button>
+          <button class="qxn-theme-toggle" type="button" data-theme-toggle aria-label="Activer le mode clair" aria-pressed="false"><span aria-hidden="true">☼</span><span data-theme-label>Mode clair</span></button>
           <span class="qxn-avatar" aria-label="Utilisateur connecté"></span>
         </div>
       </header>
@@ -222,6 +223,18 @@ export function mountNetwork(container) {
   const notifButton = shell.querySelector(".qxn-notifications");
   const notifCount = shell.querySelector(".qxn-notif-count");
   const avatar = shell.querySelector(".qxn-avatar");
+  const themeToggle = shell.querySelector("[data-theme-toggle]");
+  const themeLabel = shell.querySelector("[data-theme-label]");
+
+  // Bascule entre les deux thèmes sans stockage local ni modification des données métier.
+  themeToggle.addEventListener("click", () => {
+    const isLight = shell.dataset.theme !== "light";
+    shell.dataset.theme = isLight ? "light" : "dark";
+    themeToggle.setAttribute("aria-pressed", String(isLight));
+    themeToggle.setAttribute("aria-label", isLight ? "Activer le mode sombre" : "Activer le mode clair");
+    themeLabel.textContent = isLight ? "Mode sombre" : "Mode clair";
+    themeToggle.querySelector("[aria-hidden]").textContent = isLight ? "☾" : "☼";
+  });
 
   // Les données d'identité et d'organisation affichées proviennent exclusivement de CORE.
   const displayName = user?.full_name || user?.name || user?.username || "Utilisateur connecté";
