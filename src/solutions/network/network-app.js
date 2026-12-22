@@ -535,6 +535,13 @@ export function mountNetwork(container) {
             element("span", "", [company.country, company.sector].filter(Boolean).join(" · ") || "Informations complémentaires non renseignées"),
             element("p", "", company.description || company.activities || "")
           );
+          // Ouvre la fiche complète via le gestionnaire centralisé de navigation métier.
+          if (company.id) {
+            const open = element("button", "qxn-company-open", "Consulter l'entreprise →");
+            open.type = "button";
+            open.dataset.companyId = company.id;
+            card.append(open);
+          }
           results.append(card);
         }
       } catch (error) {
