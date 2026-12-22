@@ -1,6 +1,7 @@
+import { summarizeReviewGovernance } from "../../src/solutions/riski/riski-dashboard.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildReviewChecklist, validateReviewCompletion, buildActionFollowUp, summarizeReviewGovernance } from "../../src/solutions/riski/riski-governance.js";
+import { buildReviewChecklist, validateReviewCompletion, buildActionFollowUp } from "../../src/solutions/riski/riski-governance.js";
 
 test("review checklist covers each risk, each action and residual assessment for developed AMDEC", () => {
   const checklist = buildReviewChecklist({
