@@ -1,3 +1,6 @@
+import { validateReviewCompletion } from "./riski-governance.js";
+import { calculateNextReviewDate } from "./riski-review.js";
+
 const STORAGE_KEY = "qualexa.qriski.local.v1";
 
 /** Lit les dossiers Q-RISKI locaux et initialise un registre vide si nécessaire. */
@@ -26,6 +29,16 @@ function audit(analysis, type, details = {}) {
   analysis.history = Array.isArray(analysis.history) ? analysis.history : [];
   analysis.history.unshift({ id: makeId("evt"), type, createdAt: new Date().toISOString(), details });
   analysis.updated_at = new Date().toISOString();
+}
+
+/** Normalise les champs du formulaire risque vers le schéma persistant local. */
+function normalizeRiskInput(value = {}) {
+  return { ...value, process_step: value.process_step ?? value.processStep, function_or_element: value.function_or_element ?? value.functionOrElement, existing_prevention: value.existing_prevention ?? value.existingPrevention, existing_detection: value.existing_detection ?? value.existingDetection, severity_rationale: value.severity_rationale ?? value.severityRationale, occurrence_rationale: value.occurrence_rationale ?? value.occurrenceRationale, detectability_rationale: value.detectability_rationale ?? value.detectabilityRationale };
+}
+
+/** Normalise les champs d’action vers les noms utilisés par le suivi et les rapports. */
+function normalizeActionInput(value = {}) {
+  return { ...value, responsible_name: value.responsible_name ?? value.responsibleName, due_date: value.due_date ?? value.dueDate, completion_evidence: value.completion_evidence ?? value.completionEvidence, effectiveness_result: value.effectiveness_result ?? value.effectivenessResult };
 }
 
 /** Calcule le NPR à partir des cotations S, O et D validées sur une échelle de 1 à 5. */
@@ -80,9 +93,15 @@ export function createLocalRiskiApi() {
     async createReview(id, review) {
       const items = readStore(), item = items.find(entry => entry.id === id);
       if (!item) throw Object.assign(new Error("QRI_ANALYSIS_NOT_FOUND"), { status: 404 });
-      if (!review.conclusion?.trim() || !Array.isArray(review.confirmedItemIds)) throw Object.assign(new Error("QRI_REVIEW_INVALID"), { status: 400 });
+      const intervalDays = Number(review.intervalDays);
+      if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > 3650) throw Object.assign(new Error("QRI_REVIEW_INTERVAL_INVALID"), { status: 400 });
+      const validation = validateReviewCompletion(item, review, new Date());
+      if (!validation.valid) throw Object.assign(new Error(validation.errors[0] || "QRI_REVIEW_INVALID"), { status: 400 });
+      const nextReviewAt = calculateNextReviewDate(review.reviewedAt, intervalDays);
       item.reviews ||= [];
-      item.reviews.unshift({ id: makeId("review"), reviewed_at: review.reviewedAt, reviewer_name: "Utilisateur local", conclusion: review.conclusion, confirmed_item_ids: review.confirmedItemIds, created_at: new Date().toISOString() });
+      item.next_review_at = nextReviewAt;
+      item.review_interval_days = intervalDays;
+      item.reviews.unshift({ id: makeId("review"), reviewed_at: review.reviewedAt, reviewer_name: "Utilisateur local", conclusion: review.conclusion, confirmed_item_ids: review.confirmedItemIds, interval_days: intervalDays, next_review_at: nextReviewAt, created_at: new Date().toISOString() });
       audit(item, "Réexamen enregistré");
       writeStore(items);
       return item.reviews[0];
@@ -117,35 +136,50 @@ export function createLocalRiskiApi() {
       if (!item) throw Object.assign(new Error("QRI_ANALYSIS_NOT_FOUND"), { status: 404 });
       const scores = ["severity", "occurrence", "detectability"];
       if (scores.some(key => !Number.isInteger(Number(risk[key])) || Number(risk[key]) < 1 || Number(risk[key]) > 5)) throw Object.assign(new Error("QRI_INVALID_SCORE"), { status: 400 });
-      const record = { ...risk, id: makeId("risk"), severity: Number(risk.severity), occurrence: Number(risk.occurrence), detectability: Number(risk.detectability), initial_npr: npr(risk), actions: [] };
+      const normalized = normalizeRiskInput(risk);
+      const record = { ...normalized, id: makeId("risk"), severity: Number(risk.severity), occurrence: Number(risk.occurrence), detectability: Number(risk.detectability), initial_npr: npr(risk), actions: [] };
       item.risks ||= []; item.risks.push(record); audit(item, "Risque ajouté"); writeStore(items); return record;
     },
     /** Met à jour un risque existant dans un dossier local. */
     async updateRisk(id, riskId, risk) {
       const items = readStore(), item = items.find(entry => entry.id === id), record = item?.risks?.find(entry => entry.id === riskId);
       if (!record) throw Object.assign(new Error("QRI_RISK_NOT_FOUND"), { status: 404 });
-      Object.assign(record, risk); audit(item, "Risque modifié"); writeStore(items); return record;
+      Object.assign(record, normalizeRiskInput(risk));
+      if (["severity", "occurrence", "detectability"].some(key => risk[key] !== undefined)) {
+        for (const key of ["severity", "occurrence", "detectability"]) if (risk[key] !== undefined) {
+          if (!Number.isInteger(Number(risk[key])) || Number(risk[key]) < 1 || Number(risk[key]) > 5) throw Object.assign(new Error("QRI_INVALID_SCORE"), { status: 400 });
+          record[key] = Number(risk[key]);
+        }
+        record.initial_npr = npr(record);
+      }
+      audit(item, "Risque modifié"); writeStore(items); return record;
     },
     /** Ajoute une mesure de maîtrise à un risque local. */
     async addAction(id, riskId, action) {
       const items = readStore(), item = items.find(entry => entry.id === id), risk = item?.risks?.find(entry => entry.id === riskId);
       if (!risk) throw Object.assign(new Error("QRI_RISK_NOT_FOUND"), { status: 404 });
-      risk.actions ||= []; const record = { ...action, id: makeId("action"), status: action.status || "to_define" };
+      risk.actions ||= []; const record = { ...normalizeActionInput(action), id: makeId("action"), status: action.status || "to_define" };
       risk.actions.push(record); audit(item, "Action de maîtrise ajoutée"); writeStore(items); return record;
     },
     /** Met à jour le statut, les preuves et les résultats d'efficacité d'une action locale. */
     async updateAction(id, riskId, actionId, action) {
       const items = readStore(), item = items.find(entry => entry.id === id), record = item?.risks?.find(entry => entry.id === riskId)?.actions?.find(entry => entry.id === actionId);
       if (!record) throw Object.assign(new Error("QRI_ACTION_NOT_FOUND"), { status: 404 });
-      Object.assign(record, action); audit(item, "Action de maîtrise actualisée"); writeStore(items); return record;
+      Object.assign(record, normalizeActionInput(action)); audit(item, "Action de maîtrise actualisée"); writeStore(items); return record;
     },
     /** Enregistre une cotation résiduelle après réalisation ou vérification d'au moins une action. */
     async assessResidual(id, riskId, assessment) {
       const items = readStore(), item = items.find(entry => entry.id === id), risk = item?.risks?.find(entry => entry.id === riskId);
       if (!risk) throw Object.assign(new Error("QRI_RISK_NOT_FOUND"), { status: 404 });
       if (!(risk.actions || []).some(action => ["completed", "verified"].includes(action.status))) throw new Error("QRI_RESIDUAL_REQUIRES_IMPLEMENTED_CONTROL");
-      risk.residual = { ...assessment, residual_npr: npr(assessment), assessed_at: new Date().toISOString() };
-      audit(item, "Risque résiduel réévalué"); writeStore(items); return risk.residual;
+      for (const key of ["severity", "occurrence", "detectability"]) if (!Number.isInteger(Number(assessment[key])) || Number(assessment[key]) < 1 || Number(assessment[key]) > 5) throw Object.assign(new Error("QRI_INVALID_SCORE"), { status: 400 });
+      const residual = { ...assessment, severity: Number(assessment.severity), occurrence: Number(assessment.occurrence), detectability: Number(assessment.detectability), residual_npr: npr(assessment), assessed_at: new Date().toISOString() };
+      risk.residual = residual;
+      risk.residual_severity = residual.severity;
+      risk.residual_occurrence = residual.occurrence;
+      risk.residual_detectability = residual.detectability;
+      risk.residual_npr = residual.residual_npr;
+      audit(item, "Risque résiduel réévalué"); writeStore(items); return residual;
     },
     /** Applique une transition de statut locale en conservant le commentaire de décision. */
     async transition(id, transition) {
