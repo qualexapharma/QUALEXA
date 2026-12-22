@@ -27,6 +27,7 @@ test("les anciennes opérations reçoivent une étape de workflow cohérente au 
   assert.match(core, /"En attente de vérification structure":"structure_verification"/);
   assert.match(core, /"En attente de vérification AQ":"qa_verification"/);
   assert.match(core, /"Opération vérifiée AQ":"completed"/);
+  assert.match(core, /if\(e\.status==="Vérifié" && e\.verified_by_qa_at\)e\.status="Opération vérifiée AQ"/);
   assert.match(permissions, /entry\.workflow_stage!=="structure_verification"/);
 });
 
