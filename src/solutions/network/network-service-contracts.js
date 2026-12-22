@@ -94,6 +94,36 @@ export function createNetworkDirectoryAdapter(directoryService, directoryName = 
   });
 }
 
+/**
+ * Actions de participation aux groupes et événements ; chaque décision d'accès
+ * et chaque transition d'inscription restent contrôlées et persistées côté serveur.
+ */
+export function createNetworkCommunityAdapter(service, resourceName = "groups") {
+  const invoke = (method, id) => {
+    const resourceId = String(id ?? "").trim();
+    if (!resourceId) throw new Error("NETWORK_COMMUNITY_ID_REQUIRED");
+    return requireMethod(service, method, resourceName)({ id: resourceId });
+  };
+  return Object.freeze({
+    join(groupId) {
+      if (resourceName !== "groups") throw new Error("NETWORK_COMMUNITY_ACTION_INVALID");
+      return invoke("join", groupId);
+    },
+    leave(groupId) {
+      if (resourceName !== "groups") throw new Error("NETWORK_COMMUNITY_ACTION_INVALID");
+      return invoke("leave", groupId);
+    },
+    register(eventId) {
+      if (resourceName !== "events") throw new Error("NETWORK_COMMUNITY_ACTION_INVALID");
+      return invoke("register", eventId);
+    },
+    unregister(eventId) {
+      if (resourceName !== "events") throw new Error("NETWORK_COMMUNITY_ACTION_INVALID");
+      return invoke("unregister", eventId);
+    }
+  });
+}
+
 
 /**
  * Contrat des missions professionnelles NETWORK.
