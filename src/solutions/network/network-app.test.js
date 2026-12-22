@@ -156,6 +156,30 @@ test("NETWORK directory adapter fails closed when company service is absent", ()
   assert.throws(() => directory.list({}), { message: "NETWORK_SERVICE_UNAVAILABLE:companies.list" });
 });
 
+test("NETWORK groups and events use isolated persistent directory services", async () => {
+  const calls = [];
+  const groups = createNetworkDirectoryAdapter({
+    list: payload => { calls.push(["groups", payload]); return { items: [{ id: "group-1", name: "Qualité pharmaceutique" }] }; },
+    getById: ({ id }) => ({ id, name: "Qualité pharmaceutique" })
+  }, "groups");
+  const events = createNetworkDirectoryAdapter({
+    list: payload => { calls.push(["events", payload]); return { items: [{ id: "event-1", title: "Congrès qualité" }] }; },
+    getById: ({ id }) => ({ id, title: "Congrès qualité" })
+  }, "events");
+  assert.equal((await groups.list({ query: "qualité" })).items[0].id, "group-1");
+  assert.equal((await events.list({ country: "DZ" })).items[0].id, "event-1");
+  assert.equal((await groups.getById("group-1")).name, "Qualité pharmaceutique");
+  assert.equal((await events.getById("event-1")).title, "Congrès qualité");
+  assert.equal(calls[0][0], "groups");
+  assert.equal(calls[1][0], "events");
+  assert.throws(() => createNetworkDirectoryAdapter(null, "groups").list({}), {
+    message: "NETWORK_SERVICE_UNAVAILABLE:groups.list"
+  });
+  assert.throws(() => createNetworkDirectoryAdapter(null, "events").list({}), {
+    message: "NETWORK_SERVICE_UNAVAILABLE:events.list"
+  });
+});
+
 test("NETWORK company directory detail requires a non-empty identifier", () => {
   const directory = createNetworkDirectoryAdapter({
     list: () => ({ items: [] }),
