@@ -5,6 +5,7 @@ const iso = value => value instanceof Date ? value.toISOString() : new Date(valu
 /** Prépare un retour pour correction sans muter l'enregistrement source. */
 export function prepareOperationRejection(entry, user, permissions, { reason = "", now = () => new Date().toISOString() } = {}) {
   if (!canRejectOperation(entry, user, permissions)) return { ok: false, code: "NOT_AUTHORIZED" };
+  if (!String(reason || "").trim()) return { ok: false, code: "REASON_REQUIRED" };
   const at = iso(now());
   return {
     ok: true,
