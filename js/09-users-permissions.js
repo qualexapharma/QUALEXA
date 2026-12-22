@@ -141,7 +141,9 @@ function migrateEntryStructureIds(){
   }
 
 
-  // Affiche ou masque les rôles détaillés du compte sans encombrer la liste des utilisateurs.\n  function toggleUserRoles(button){const details=button.nextElementSibling;if(!details)return;const opening=details.classList.contains("hidden");details.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));button.firstChild.textContent=opening?"Masquer les rôles ":"Voir les rôles ";}\n  function renderUsers(){if(!canManageUsers())return;const usersTable=$("usersTable");if(!usersTable)return;updateDangerZoneAvailability();updateDangerControls();
+  // Affiche ou masque les rôles détaillés du compte sans encombrer la liste des utilisateurs.
+  function toggleUserRoles(button){const details=button.nextElementSibling;if(!details)return;const opening=details.classList.contains("hidden");details.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));button.firstChild.textContent=opening?"Masquer les rôles ":"Voir les rôles ";}
+  function renderUsers(){if(!canManageUsers())return;const usersTable=$("usersTable");if(!usersTable)return;updateDangerZoneAvailability();updateDangerControls();
   const companyFilter=$("usersCompanyFilter"),structureFilter=$("usersStructureFilter");
   if(companyFilter&&isAdmin()){const old=companyFilter.value;companyFilter.innerHTML='<option value="">Toutes les entreprises</option>'+db.companies.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");if([...companyFilter.options].some(o=>o.value===old))companyFilter.value=old;}
   if(structureFilter&&isAdmin()){const old=structureFilter.value,co=companyFilter?.value||"";const structures=(db.structures||[]).filter(s=>!co||s.company_id===co);structureFilter.innerHTML='<option value="">Toutes les structures</option>'+structures.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");if([...structureFilter.options].some(o=>o.value===old))structureFilter.value=old;}
