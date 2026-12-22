@@ -9,6 +9,10 @@ const core = await readFile(new URL("../../js/01-core.js", import.meta.url), "ut
 const permissions = await readFile(new URL("../../js/09-users-permissions.js", import.meta.url), "utf8");
 
 
+
+test("la récupération après une base locale illisible réinitialise toutes les collections métier", () => {
+  assert.match(core, /catch \{ db=\{[\s\S]*?structures:\[\],registers:\[\],operation_events:\[\],reagents:\[\],spare_parts:\[\]/);
+});
 test("les anciennes opérations reçoivent une étape de workflow cohérente au chargement", () => {
   assert.match(core, /"En attente de vérification structure":"structure_verification"/);
   assert.match(core, /"En attente de vérification AQ":"qa_verification"/);
