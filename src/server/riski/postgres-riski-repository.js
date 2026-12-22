@@ -214,7 +214,28 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
-// Enregistre une cotation résiduelle justifiée après mise en œuvre d'au moins une mesure.
+// Liste les réexamens enregistrés pour un dossier appartenant à l'entreprise de l'acteur.
+    async listReviews({analysisId}={}) {
+      const who=requireActor(await getAuthenticatedActor({}));
+      const result=await pool.query(
+        "SELECT r.id,r.analysis_id,r.reviewed_at,r.conclusion,r.confirmed_item_ids,r.checklist_snapshot, COALESCE(u.full_name,'Utilisateur non disponible') AS reviewer_name FROM public.qri_reviews r JOIN public.qri_analyses a ON a.id=r.analysis_id LEFT JOIN public.users u ON u.id=r.reviewer_user_id WHERE r.analysis_id=$1 AND a.company_id=$2 ORDER BY r.reviewed_at DESC,r.id DESC",
+        [analysisId,who.companyId]
+      );
+      return result.rows;
+    },
+    // Enregistre un réexamen validé et son instantané de liste de contrôle dans une transaction.
+    async createReview({analysisId,reviewedAt,conclusion,confirmedItemIds,checklistSnapshot}={}) {
+      const who=requireActor(await getAuthenticatedActor({}));
+      return transaction(pool,async client=>{
+        const analysis=await findAnalysis(client,analysisId,who.companyId,true);
+        if(!analysis)throw new Error("QRI_ANALYSIS_NOT_FOUND");
+        if(analysis.status==="archived")throw new Error("QRI_ARCHIVED_ANALYSIS_NOT_REVIEWABLE");
+        const result=await client.query("INSERT INTO public.qri_reviews(analysis_id,reviewer_user_id,reviewed_at,conclusion,confirmed_item_ids,checklist_snapshot) VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb) RETURNING *",[analysisId,who.userId,reviewedAt,clean(conclusion),JSON.stringify(confirmedItemIds||[]),JSON.stringify(checklistSnapshot||[])]);
+        await audit(client,analysisId,who.userId,"REVIEW_RECORDED","review",result.rows[0].id,result.rows[0],conclusion);
+        return result.rows[0];
+      });
+    },
+    // Enregistre une cotation résiduelle justifiée après mise en œuvre d'au moins une mesure.
     async assessResidual({analysisId,riskId,input}) {
       for(const field of ["severity","occurrence","detectability"]){const value=Number(input[field]);if(!Number.isInteger(value)||value<1||value>5)throw new RangeError("QRI_RESIDUAL_"+field.toUpperCase()+"_MUST_BE_1_TO_5");}
       for(const field of ["severityRationale","occurrenceRationale","detectabilityRationale"]){if(!clean(input[field]))throw new Error("QRI_RESIDUAL_SCORE_RATIONALE_REQUIRED");}
