@@ -76,7 +76,7 @@ export const Q_RISKI_VERSION = "1.16";
   const matrixMarkup=matrix.rows.map(row=>`<div class="qri-matrix-row"><b class="qri-matrix-axis">${row[0].severity}</b>${row.map(cell=>`<div class="qri-matrix-cell" data-count="${Math.min(cell.count,5)}"><strong>${cell.count}</strong><small>${cell.risks.map(r=>`NPR ${r.initialNpr}`).join(" · ")||"—"}</small></div>`).join("")}</div>`).join("");
   detail.hidden=false;
   detail.innerHTML=`<div class="qri-detail-head"><div><span class="qri-eyebrow">${esc(a.analysis_number)} · ${esc(label(a.status))}</span><h2>${esc(a.title)}</h2><p>${esc(a.objective||"")}</p>${a.workflow_comment?`<p class="qri-workflow-comment"><b>Dernier commentaire :</b> ${esc(a.workflow_comment)}</p>`:""}</div><div class="qri-detail-actions"><button type="button" class="qri-button qri-button-light" data-qri-export-pdf>Exporter PDF</button><button type="button" class="qri-button qri-button-light" data-qri-history>Historique</button>${a.status==="draft"?'<button type="button" class="qri-button qri-button-light" data-qri-edit>Modifier</button><button type="button" class="qri-button qri-button-primary" data-qri-transition="in_review">Soumettre à revue</button>':""}${a.status==="in_review"&&canApprove?'<button type="button" class="qri-button qri-button-primary" data-qri-transition="approved">Approuver</button><button type="button" class="qri-button qri-button-light" data-qri-transition="draft">Retourner en correction</button>':""}${a.status==="approved"&&canClose?'<button type="button" class="qri-button qri-button-primary" data-qri-transition="closed">Clôturer</button>':""}<button type="button" class="qri-button qri-button-light" data-qri-archive>Archiver</button><button type="button" class="qri-button qri-button-light" data-qri-detail-close>Fermer</button></div></div>
-  <section class="qri-review-checklist"><div class="qri-section-heading"><h3>Liste de contrôle du réexamen</h3><small>Outil de préparation — non enregistré</small></div><ul>${buildReviewChecklist(a).map(item=>'<li>'+esc(item.label)+'</li>').join("")}</ul></section>
+  <section class="qri-review-checklist"><div class="qri-section-heading"><h3>Liste de contrôle du réexamen</h3><small>Confirmation requise pour enregistrer</small></div><form data-qri-review-form><label>Date du réexamen<input type="date" name="reviewedAt" value="\${new Date().toISOString().slice(0,10)}" required></label><fieldset><legend>Points vérifiés</legend><div class="qri-review-items">\${buildReviewChecklist(a).map(item=>'<label><input type="checkbox" name="confirmedItemIds" value="'+esc(item.id)+'" required> '+esc(item.label)+'</label>').join("")}</div></fieldset><label>Conclusion du réexamen<textarea name="conclusion" rows="3" required placeholder="Conclusion et décision…"></textarea></label><p class="qri-form-error" data-qri-review-error role="alert"></p><button type="submit" class="qri-button qri-button-primary">Enregistrer le réexamen</button></form><div data-qri-review-history><p>Chargement des réexamens enregistrés…</p></div></section>
   <div class="qri-detail-meta"><span><b>Méthode</b>${a.method==="amdec_developpee"?"AMDEC développée":"AMDEC simple"}</span><span><b>Processus</b>${esc(a.process_name||"—")}</span><span><b>Périmètre</b>${esc(a.scope||"—")}</span></div><section class="qri-matrix-panel"><div class="qri-section-heading"><h3>Cartographie des risques · Gravité × Occurrence</h3><small>La détectabilité reste intégrée au NPR</small></div><div class="qri-matrix"><div class="qri-matrix-row"><b class="qri-matrix-axis">S / O</b>${matrix.severityScale.map(v=>`<b class="qri-matrix-head">${v}</b>`).join("")}</div>${matrixMarkup}</div><div class="qri-matrix-legend">Chaque case indique le nombre de risques et leur NPR initial. Cette cartographie ne définit aucun seuil d’acceptabilité.</div></section>
   <div class="qri-section-heading"><h3>Évaluation des risques</h3>${a.status==="draft"?'<button type="button" class="qri-button qri-button-primary" data-qri-add-risk>+ Ajouter un risque</button>':""}</div>
   <div class="qri-table-wrap"><table class="qri-table qri-risk-table"><thead><tr><th>Étape / élément</th><th>Mode de défaillance</th><th>Causes</th><th>Effets</th><th>S</th><th>O</th><th>D</th><th>NPR initial</th><th>Actions</th><th>S résiduel</th><th>O résiduel</th><th>D résiduel</th><th>NPR résiduel</th></tr></thead><tbody>${risks.map(r=>`<tr><td>${esc(r.process_step||r.function_or_element||"—")}</td><td>${esc(r.failure_mode)}</td><td>${esc((r.causes||[]).join("; "))}</td><td>${esc((r.effects||[]).join("; "))}</td><td>${r.severity}</td><td>${r.occurrence}</td><td>${r.detectability}</td><td><b>${r.initial_npr}</b></td><td><span>${(r.actions||[]).length} action(s)</span>${a.status==="draft"?`<button class="qri-link" type="button" data-qri-add-action="${esc(r.id)}">+ Ajouter</button>`:""}${(r.actions||[]).map(action=>`<div class="qri-action-line">${esc(action.description)} · ${esc(action.status)}${a.status==="draft"?` <button class="qri-link" type="button" data-qri-update-action="${esc(r.id)}" data-action-id="${esc(action.id)}">Modifier</button>`:""}</div>`).join("")}</td><td>${r.residual_severity??"—"}</td><td>${r.residual_occurrence??"—"}</td><td>${r.residual_detectability??"—"}</td><td>${r.residual_npr??"—"}${a.method==="amdec_developpee"&&a.status==="draft"?`<button class="qri-link" type="button" data-qri-residual="${esc(r.id)}">Réévaluer</button>`:""}</td></tr>`).join("")||'<tr><td colspan="13">Aucun risque enregistré.</td></tr>'}</tbody></table></div>
@@ -85,6 +85,8 @@ export const Q_RISKI_VERSION = "1.16";
   detail.querySelector("[data-qri-detail-close]").onclick=()=>{detail.hidden=true;};
   detail.querySelector("[data-qri-export-pdf]")?.addEventListener("click",()=>{try{openAnalysisPdf(a);setStatus("Rapport prêt : choisis « Enregistrer au format PDF » dans la fenêtre d’impression.","success");}catch(error){setStatus("Export PDF impossible : "+error.message,"warning");}});
   detail.querySelector("[data-qri-history]")?.addEventListener("click",()=>loadHistory(a.id));
+  detail.querySelector("[data-qri-review-form]")?.addEventListener("submit",event=>saveReview(event,a));
+  loadReviews(a.id);
   detail.querySelectorAll("[data-qri-transition]").forEach(button=>button.addEventListener("click",()=>runWorkflowTransition(a,button.dataset.qriTransition,canApprove,canClose)));
   detail.querySelector("[data-qri-edit]")?.addEventListener("click",()=>{if(a.status==="draft")openEdit(a);});
   detail.querySelector("[data-qri-archive]")?.addEventListener("click",async()=>{const reason=window.prompt("Motif obligatoire de l’archivage :");if(!reason?.trim())return;try{await api.remove(a.id,reason.trim());detail.hidden=true;await load();setStatus("Analyse archivée avec justification.","success");}catch(error){setStatus("Archivage impossible : "+error.message,"warning");}});
@@ -93,7 +95,28 @@ export const Q_RISKI_VERSION = "1.16";
   detail.querySelectorAll("[data-qri-update-action]").forEach(button=>button.addEventListener("click",()=>renderActionUpdateForm(a,button.dataset.qriUpdateAction,button.dataset.actionId)));
   detail.querySelectorAll("[data-qri-residual]").forEach(button=>button.addEventListener("click",()=>renderResidualForm(a,button.dataset.qriResidual)));
  }
-// Charge et affiche l'historique d'audit paginé du dossier sans exposer les instantanés bruts.
+// Charge les réexamens persistés et affiche leur date, leur auteur et leur conclusion.
+  async function loadReviews(analysisId){
+   const host=detail.querySelector("[data-qri-review-history]");
+   if(!host)return;
+   try{
+    const reviews=await api.listReviews(analysisId);
+    host.innerHTML='<h4>Réexamens enregistrés ('+reviews.length+')</h4>'+(reviews.length?reviews.map(review=>'<article class="qri-history-event"><header><strong>'+esc(new Date(review.reviewed_at).toLocaleDateString("fr-FR"))+'</strong><span>'+esc(review.reviewer_name||"Utilisateur")+'</span></header><p>'+esc(review.conclusion)+'</p><small>'+((review.confirmed_item_ids||[]).length)+' point(s) confirmé(s)</small></article>').join(""):'<p>Aucun réexamen enregistré.</p>');
+   }catch(error){host.innerHTML='<p class="qri-status-line warning">Historique des réexamens indisponible : '+esc(error.message)+'</p>';}
+  }
+  // Valide et enregistre les confirmations du réexamen puis actualise la fiche et son historique.
+  async function saveReview(event,analysis){
+   event.preventDefault();
+   const form=event.currentTarget,error=form.querySelector("[data-qri-review-error]");
+   const confirmedItemIds=Array.from(form.querySelectorAll('input[name="confirmedItemIds"]:checked')).map(input=>input.value);
+   const data={reviewedAt:form.elements.reviewedAt.value,conclusion:form.elements.conclusion.value,confirmedItemIds};
+   try{
+    await api.createReview(analysis.id,data);
+    setStatus("Réexamen enregistré et ajouté à la traçabilité.","success");
+    renderDetail(await api.get(analysis.id));
+   }catch(err){error.textContent=err.status===400?"Réexamen incomplet : vérifie tous les points et la conclusion.":err.message;}
+  }
+  // Charge et affiche l'historique d'audit paginé du dossier sans exposer les instantanés bruts.
   async function loadHistory(analysisId,{before=null,append=false}={}){
   const host=detail.querySelector("[data-qri-history-host]");
   if(!host)return;
