@@ -260,7 +260,20 @@
   }
   function showModuleHub(){hideWorkspaceViews();$("loginView").classList.add("hidden");document.body.classList.remove("qx-login-open");$("moduleView").classList.remove("hidden");$("moduleUserName").textContent=currentUser?.full_name||currentUser?.username||"Utilisateur";}
   function showApp(){hideWorkspaceViews();$("appView").classList.remove("hidden");}
-  function enterElogbook(){if(!currentUser){showLogin("Connecte-toi pour accéder aux modules.");return;}setUserHeader();refreshAll();page("dashboard");showApp();}
+  // Ouvre Q-LOGBOOK même si un composant secondaire échoue pendant son rafraîchissement.
+  // L'erreur est journalisée et signalée sans bloquer l'accès à l'espace principal.
+  function enterElogbook(){
+    if(!currentUser){showLogin("Connecte-toi pour accéder aux modules.");return;}
+    showApp();
+    try{
+      setUserHeader();
+      page("dashboard");
+      refreshAll();
+    }catch(error){
+      console.error("Initialisation partielle de Q-LOGBOOK :",error);
+      toast("Q-LOGBOOK est ouvert, mais certains éléments n'ont pas pu être actualisés. Recharge la page si nécessaire.");
+    }
+  }
   // Pont explicite vers le portail modulaire : le runtime historique est chargé dynamiquement.
   window.enterElogbook = enterElogbook;
   function page(name){ if(isCollaborator()&&(name==="equipment"||name==="audit")){toast("Cet onglet n’est pas accessible au niveau Collaborateur.");return;} if(name==="settings"&&!canManageUsers()){toast(`Diagnostic accès — mode: ${currentMode||"inconnu"} ; rôle: ${currentUser?.role||"absent"} ; admin reconnu: ${isAdmin()} ; modérateur reconnu: ${isModerator()}.`);return;} if(name==="export"&&!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const collapseSidebar=!!document.activeElement?.closest?.(".sidebar");const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name&&(!b.dataset.registerNav||b.dataset.registerNav===window.activeBusinessRegisterTab)));const activeRegister=name==="entries"?(db.registers||[]).find(r=>r.id===window.activeBusinessRegisterTab):null;$("pageTitle").textContent=name==="entries"?(activeRegister?.name||"Registre principal"):({dashboard:"Vue générale",equipment:"Équipements",audit:"Audit trail",products:"Produits",export:"Exports & rapports",settings:"Paramètres Q-Logbook"})[name];if(collapseSidebar){const sidebar=document.querySelector(".sidebar");if(sidebar){sidebar.classList.add("is-collapsed");sidebar.onpointerenter=()=>sidebar.classList.remove("is-collapsed");}} }
