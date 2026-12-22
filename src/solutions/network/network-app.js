@@ -22,6 +22,7 @@ const NAVIGATION = Object.freeze([
     { id: "laboratories", label: "Laboratoires", icon: "⚗" }
   ] },
   { group: "Opportunités", items: [
+    { id: "opportunity-center", label: "Centre de pilotage", icon: "◎" },
     { id: "marketplace", label: "Marketplace", icon: "▤" },
     { id: "missions", label: "Missions", icon: "↗" },
     { id: "jobs", label: "Recrutement", icon: "▣" }
@@ -38,6 +39,7 @@ const NAVIGATION = Object.freeze([
 ]);
 
 const PAGE_DETAILS = Object.freeze({
+  "opportunity-center": ["Centre de pilotage", "Vue consolidée des demandes, missions et offres d’emploi."],
   companies: ["Entreprises", "Annuaire professionnel des organisations pharmaceutiques, industrielles et de services."],
   experts: ["Experts", "Espace intégré QUALEXA EXPERT NETWORK : compétences, expériences, disponibilités et prestations."],
   suppliers: ["Fournisseurs", "Annuaire et catalogues de matières premières, articles de conditionnement, équipements et services."],
@@ -114,6 +116,19 @@ export function getNetworkDashboardServiceState(response) {
       ? total
       : null
   };
+}
+
+/** Résume les statuts des seuls enregistrements reçus, sans extrapoler le total serveur. */
+export function summarizeNetworkOpportunityRecords(items = []) {
+  const records = Array.isArray(items) ? items : [];
+  return records.reduce((summary, item) => {
+    const status = String(item?.status ?? "").trim().toLowerCase();
+    summary.total += 1;
+    if (!status) summary.unknown += 1;
+    else if (isNetworkRecordClosed(status)) summary.closed += 1;
+    else summary.open += 1;
+    return summary;
+  }, { total: 0, open: 0, closed: 0, unknown: 0 });
 }
 
 /** Convertit les valeurs métier simples ou structurées en texte lisible sans exposer [object Object]. */
@@ -1453,6 +1468,115 @@ export function mountNetwork(container) {
     }
   }
 
+  /** Consolide les opportunités des trois API existantes sans créer de stockage ni de contrat supplémentaire. */
+  async function renderOpportunityCenter() {
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", "QUALEXA NETWORK · PILOTAGE"),
+      element("h2", "", "Centre de pilotage des opportunités"),
+      element("p", "", "Suivre les demandes Marketplace, les missions et les offres d’emploi depuis leurs services métier respectifs.")
+    );
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input");
+    query.type = "search";
+    query.placeholder = "Rechercher dans les opportunités";
+    query.setAttribute("aria-label", "Rechercher dans les opportunités");
+    const submit = element("button", "qxn-search-submit", "Actualiser");
+    submit.type = "submit";
+    form.append(query, submit);
+    const status = element("p", "qxn-search-status", "Chargement des services métier…");
+    status.setAttribute("role", "status");
+    const summary = element("div", "qxn-opportunity-summary");
+    const sections = element("div", "qxn-opportunity-sections");
+    content.replaceChildren(heading, form, status, summary, sections);
+
+    const sources = [
+      { id: "marketplace", title: "Demandes de consultation & devis", noun: "demande", service: quoteService, adapter: quoteRequests, open: "Consulter la demande →", key: "marketplaceRequestId" },
+      { id: "missions", title: "Missions professionnelles", noun: "mission", service: missionService, adapter: missions, open: "Consulter la mission →", key: "missionId" },
+      { id: "jobs", title: "Offres d’emploi", noun: "offre", service: jobService, adapter: jobs, open: "Consulter l’offre →", key: "jobId" }
+    ];
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      status.textContent = "Actualisation des opportunités…";
+      summary.replaceChildren();
+      sections.replaceChildren();
+      const results = await Promise.all(sources.map(async source => {
+        if (!source.service || typeof source.service.list !== "function") {
+          return { source, unavailable: true, items: [] };
+        }
+        try {
+          const response = await source.adapter.list({ query: query.value.trim() }, { page: 1, pageSize: 50 });
+          return { source, unavailable: false, items: Array.isArray(response?.items) ? response.items : [], total: response?.total ?? response?.totalCount ?? response?.count ?? null };
+        } catch (error) {
+          console.error("[NETWORK] Centre de pilotage : lecture impossible pour " + source.id + ".", error);
+          return { source, unavailable: true, items: [] };
+        }
+      }));
+      let available = 0;
+      let recordCount = 0;
+      for (const result of results) {
+        const { source, items } = result;
+        const section = element("section", "qxn-opportunity-section");
+        const sectionHead = element("div", "qxn-opportunity-section-head");
+        sectionHead.append(element("h3", "", source.title));
+        const state = element("span", "qxn-service-state", result.unavailable ? "Service indisponible ou non raccordé" : "Service connecté");
+        state.dataset.state = result.unavailable ? "unavailable" : "connected";
+        sectionHead.append(state);
+        section.append(sectionHead);
+        if (result.unavailable) {
+          section.append(element("p", "qxn-empty", "Les données de cet espace ne sont pas accessibles actuellement."));
+        } else {
+          available += 1;
+          recordCount += items.length;
+          const counts = summarizeNetworkOpportunityRecords(items);
+          const metrics = element("div", "qxn-opportunity-metrics");
+          metrics.append(
+            element("span", "", items.length + " affiché(s)"),
+            element("span", "", counts.open + " actif(s)"),
+            element("span", "", counts.closed + " clôturé(s)"),
+            element("span", "", counts.unknown + " sans statut")
+          );
+          section.append(metrics);
+          if (result.total !== null && Number.isFinite(Number(result.total))) {
+            section.append(element("p", "qxn-opportunity-total", "Total communiqué par le service : " + Number(result.total)));
+          } else {
+            section.append(element("p", "qxn-opportunity-total", "Indicateurs calculés sur les " + items.length + " enregistrement(s) retourné(s), sans extrapolation."));
+          }
+          if (!items.length) section.append(element("p", "qxn-empty", "Aucun résultat retourné par ce service."));
+          for (const item of items) {
+            const card = element("article", "qxn-directory-card qxn-opportunity-card");
+            card.append(
+              element("h4", "", item.title || item.name || source.noun + " sans titre"),
+              element("span", "", [item.category, item.country || item.location, item.status].filter(Boolean).join(" · ") || source.title),
+              element("p", "", formatNetworkDirectoryValue(item.summary || item.description))
+            );
+            if (item.id) {
+              const open = element("button", "qxn-company-open", source.open);
+              open.type = "button";
+              open.dataset[source.key] = String(item.id);
+              card.append(open);
+            }
+            section.append(card);
+          }
+          const go = element("button", "qxn-card-link", "Ouvrir l’espace complet →");
+          go.type = "button";
+          go.dataset.page = source.id;
+          section.append(go);
+        }
+        sections.append(section);
+      }
+      summary.append(
+        element("article", "qxn-opportunity-kpi", available + " / 3 espaces disponibles"),
+        element("article", "qxn-opportunity-kpi", recordCount + " enregistrement(s) retourné(s)")
+      );
+      status.textContent = "Pilotage actualisé. Les indicateurs portent uniquement sur les résultats reçus des services métier.";
+      submit.disabled = false;
+    });
+    form.requestSubmit?.();
+  }
+
   function renderModulePage(id) {
     const details = PAGE_DETAILS[id];
     if (!details) return renderDashboard();
@@ -1628,6 +1752,7 @@ export function mountNetwork(container) {
     pageTitle.textContent = title;
     renderNavigation();
     if (page === "companies") renderCompaniesDirectory();
+    else if (page === "opportunity-center") renderOpportunityCenter();
     else if (page === "marketplace") renderMarketplaceDirectory();
     else if (page === "missions") renderMissionsDirectory();
     else if (page === "jobs") renderJobsDirectory();
