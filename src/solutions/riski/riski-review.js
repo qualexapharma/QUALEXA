@@ -19,7 +19,9 @@ export function getReviewState(analysis,referenceDate=new Date()) {
   if(!analysis?.next_review_at)return {state:"not_scheduled",dueAt:null};
   const due=new Date(analysis.next_review_at),reference=new Date(referenceDate);
   if(Number.isNaN(due.getTime())||Number.isNaN(reference.getTime()))throw new RangeError("QRI_REVIEW_DATE_INVALID");
-  const daysRemaining=Math.ceil((due.getTime()-reference.getTime())/86400000);
+  const dueDay=Date.UTC(due.getUTCFullYear(),due.getUTCMonth(),due.getUTCDate());
+  const referenceDay=Date.UTC(reference.getUTCFullYear(),reference.getUTCMonth(),reference.getUTCDate());
+  const daysRemaining=Math.round((dueDay-referenceDay)/86400000);
   return {state:daysRemaining<0?"overdue":daysRemaining===0?"due_today":"scheduled",dueAt:due.toISOString(),daysRemaining};
 }
 
