@@ -1,9 +1,9 @@
 import { calculateNpr } from "./amdec-simple.js";
-  // text: explique le rôle de cette fonction et les données qu'elle traite.
+// Nettoie une valeur textuelle destinée au modèle AMDEC développée.
 const text = value => String(value ?? "").trim();
-  // list: explique le rôle de cette fonction et les données qu'elle traite.
+// Normalise une liste de causes ou d'effets saisie sous forme de tableau ou de lignes de texte.
 const list = value => Array.isArray(value) ? value.map(text).filter(Boolean) : [];
-  // createDevelopedRisk: explique le rôle de cette fonction et les données qu'elle traite.
+// Valide et construit un risque AMDEC développé avec justifications des cotations initiales.
 export function createDevelopedRisk(input = {}) {
   const base = {
     processStep: text(input.processStep), functionOrElement: text(input.functionOrElement),
@@ -14,14 +14,13 @@ export function createDevelopedRisk(input = {}) {
     detectabilityRationale: text(input.detectabilityRationale)
   };
   if (!base.failureMode) throw new Error("QRI_FAILURE_MODE_REQUIRED");
-  // field: explique le rôle de cette fonction et les données qu'elle traite.
   for (const field of ["severity","occurrence","detectability"]) {
     if (!Number.isInteger(base[field]) || base[field] < 1 || base[field] > 5) throw new RangeError(`QRI_${field.toUpperCase()}_MUST_BE_1_TO_5`);
   }
   if (!base.severityRationale || !base.occurrenceRationale || !base.detectabilityRationale) throw new Error("QRI_INITIAL_SCORE_RATIONALE_REQUIRED");
   return { ...base, initialNpr: calculateNpr(base), actions: [], residual: null };
 }
-  // addControlAction: explique le rôle de cette fonction et les données qu'elle traite.
+// Ajoute une mesure de maîtrise validée au risque développé.
 export function addControlAction(risk, input = {}) {
   if (!risk || !Array.isArray(risk.actions)) throw new TypeError("QRI_RISK_REQUIRED");
   const description = text(input.description);
@@ -36,15 +35,13 @@ export function addControlAction(risk, input = {}) {
   risk.actions.push(action);
   return action;
 }
-  // assessResidualRisk: explique le rôle de cette fonction et les données qu'elle traite.
+// Valide les actions réalisées, les justifications et les cotations du risque résiduel.
 export function assessResidualRisk(risk, input = {}) {
   if (!risk || !Array.isArray(risk.actions)) throw new TypeError("QRI_RISK_REQUIRED");
-  // if: explique le rôle de cette fonction et les données qu'elle traite.
   if (!risk.actions.some(action => action.status === "completed" || action.status === "verified")) {
     throw new Error("QRI_RESIDUAL_REQUIRES_IMPLEMENTED_CONTROL");
   }
   const severity = Number(input.severity), occurrence = Number(input.occurrence), detectability = Number(input.detectability);
-  // for: explique le rôle de cette fonction et les données qu'elle traite.
   for (const [field,value] of Object.entries({severity,occurrence,detectability})) {
     if (!Number.isInteger(value) || value < 1 || value > 5) throw new RangeError(`QRI_RESIDUAL_${field.toUpperCase()}_MUST_BE_1_TO_5`);
   }
