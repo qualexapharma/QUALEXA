@@ -10,7 +10,7 @@
     system_entered_at:"Date d'enregistrement système",operation_start_at:"Début de l'opération",operation_end_at:"Fin de l'opération",
     operation_duration_minutes:"Durée (minutes)",equipment_name:"Équipement",equipment_code:"Code équipement",
     equipment_status_before:"Statut équipement avant opération",final_status:"Statut final",initial_status:"Statut initial",
-    product:"Produit",batch:"Numéro de lot",previous_product:"Produit précédent",previous_batch:"Lot précédent",
+    product:"Désignation",designation:"Désignation",local_concerned:"Local concerné",batch:"Numéro de lot",previous_product:"Produit précédent",previous_batch:"Lot précédent",
     previous_product_override_reason:"Justification du changement de produit précédent",description:"Description",
     observation:"Observation",clean_valid_until:"Fin de validité du nettoyage",cleaning_validity_days:"Validité (jours)",
     qa_comment:"Commentaire AQ",verification_comment:"Commentaire vérification",realization_comment:"Commentaire réalisation",
