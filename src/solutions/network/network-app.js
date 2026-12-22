@@ -56,6 +56,29 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
 
+/** Résout la destination métier d'un résultat de recherche sans dépendre du DOM. */
+export function getNetworkSearchResultTarget(item = {}) {
+  const resultType = String(item.type || item.category || "").trim().toLowerCase();
+  const targets = {
+    company: ["companyId", "Consulter l'entreprise →"],
+    companies: ["companyId", "Consulter l'entreprise →"],
+    entreprise: ["companyId", "Consulter l'entreprise →"],
+    entreprises: ["companyId", "Consulter l'entreprise →"],
+    expert: ["expertId", "Consulter le profil →"],
+    experts: ["expertId", "Consulter le profil →"],
+    supplier: ["supplierId", "Consulter le fournisseur →"],
+    suppliers: ["supplierId", "Consulter le fournisseur →"],
+    laboratory: ["laboratoryId", "Consulter le laboratoire →"],
+    laboratories: ["laboratoryId", "Consulter le laboratoire →"],
+    mission: ["missionId", "Consulter la mission →"],
+    missions: ["missionId", "Consulter la mission →"],
+    job: ["jobId", "Consulter l'offre →"],
+    jobs: ["jobId", "Consulter l'offre →"]
+  };
+  const target = targets[resultType];
+  return item.id && target ? { dataKey: target[0], label: target[1], id: String(item.id) } : null;
+}
+
 /** Construit un élément HTML sans injecter de contenu utilisateur comme balisage. */
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -307,29 +330,12 @@ export function mountNetwork(container) {
             element("span", "", item.category || item.type || "Réseau professionnel"),
             element("p", "", item.description || "")
           );
-          // Le type du résultat détermine la fiche métier à ouvrir; aucun objet global "company" n'existe ici.
-          const resultType = String(item.type || item.category || "").trim().toLowerCase();
-          const detailTargets = {
-            company: ["companyId", "Consulter l'entreprise →"],
-            companies: ["companyId", "Consulter l'entreprise →"],
-            entreprise: ["companyId", "Consulter l'entreprise →"],
-            entreprises: ["companyId", "Consulter l'entreprise →"],
-            expert: ["expertId", "Consulter le profil →"],
-            experts: ["expertId", "Consulter le profil →"],
-            supplier: ["supplierId", "Consulter le fournisseur →"],
-            suppliers: ["supplierId", "Consulter le fournisseur →"],
-            laboratory: ["laboratoryId", "Consulter le laboratoire →"],
-            laboratories: ["laboratoryId", "Consulter le laboratoire →"],
-            mission: ["missionId", "Consulter la mission →"],
-            missions: ["missionId", "Consulter la mission →"],
-            job: ["jobId", "Consulter l'offre →"],
-            jobs: ["jobId", "Consulter l'offre →"]
-          };
-          const target = detailTargets[resultType];
-          if (item.id && target) {
-            const detailButton = element("button", "qxn-company-open", target[1]);
+          // Le résolveur associe chaque type métier à son gestionnaire de fiche.
+          const target = getNetworkSearchResultTarget(item);
+          if (target) {
+            const detailButton = element("button", "qxn-company-open", target.label);
             detailButton.type = "button";
-            detailButton.dataset[target[0]] = item.id;
+            detailButton.dataset[target.dataKey] = target.id;
             card.append(detailButton);
           }
           results.append(card);
