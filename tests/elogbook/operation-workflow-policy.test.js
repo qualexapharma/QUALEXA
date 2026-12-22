@@ -50,7 +50,13 @@ test("le refus dépend de l'étape courante", () => {
   assert.equal(canRejectOperation(entry, { ...collaborator, id: "u2" }, permissions), false);
   assert.equal(canRejectOperation({ ...entry, status: S.STRUCTURE_PENDING, workflow_stage: W.STRUCTURE_VERIFICATION,
     realization_signed_at: "2026-01-01T10:00:00Z", realization_signed_by_id: "u1" }, verifier, permissions), true);
-  assert.equal(canRejectOperation({ ...entry, status: S.QA_PENDING, workflow_stage: W.QA_VERIFICATION }, qa, permissions), true);
+  const qaPending = { ...entry, status: S.QA_PENDING, workflow_stage: W.QA_VERIFICATION,
+    realization_signed_at: "2026-01-01T09:00:00Z", realization_signed_by_id: "u1",
+    verified_at: "2026-01-01T10:00:00Z", verified_by_id: "v1" };
+  assert.equal(canRejectOperation(qaPending, qa, permissions), true);
+  assert.equal(canRejectOperation({ ...qaPending, verified_at: null }, qa, permissions), false);
+  assert.equal(canRejectOperation({ ...qaPending, verified_by_id: null }, qa, permissions), false);
+  assert.equal(canRejectOperation({ ...qaPending, realization_signed_by_id: null }, qa, permissions), false);
   assert.equal(canRejectOperation({ ...entry, workflow_stage: W.STRUCTURE_VERIFICATION }, verifier, permissions), false);
   assert.equal(canRejectOperation({ ...entry, workflow_stage: W.COMPLETED }, qa, permissions), false);
 });
@@ -63,6 +69,9 @@ test("seul le déclarant initial peut corriger une opération retournée", () =>
 test("annulation avant signature par le déclarant, après signature par l'AQ uniquement", () => {
   assert.equal(canCancelOperation(entry, collaborator, permissions), true);
   assert.equal(canCancelOperation(entry, { ...collaborator, id: "u2" }, permissions), false);
+  const qaDraft = { ...entry, declared_by_id: "qa1" };
+  assert.equal(canCancelOperation(qaDraft, qa, permissions), true);
+  assert.equal(canCancelOperation(qaDraft, { ...qa, id: "qa2" }, permissions), false);
   assert.equal(canCancelOperation(entry, verifier, permissions), false);
   assert.equal(canCancelOperation(entry, qa, permissions), false);
   const signed = { ...entry, realization_signed_at: "2026-01-01T10:00:00Z" };
