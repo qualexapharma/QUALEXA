@@ -15,6 +15,7 @@ test("NETWORK expose la version fonctionnelle 2.7.0", () => {
 test("NETWORK directory value formatter handles structured values", () => {
   assert.equal(formatNetworkDirectoryValue(["GMP", { name: "ISO 17025" }, { title: "Microbiologie" }]), "GMP · ISO 17025 · Microbiologie");
   assert.equal(formatNetworkDirectoryValue({ description: "Analyses physico-chimiques" }), "Analyses physico-chimiques");
+  assert.equal(formatNetworkDirectoryValue([{ label: "GMP" }, { reference: "ISO 17025" }, { description: "Microbiologie" }]), "GMP · ISO 17025 · Microbiologie");
   assert.equal(formatNetworkDirectoryValue({ unknown: "ignored" }), "");
   assert.equal(formatNetworkDirectoryValue(null), "");
 });
