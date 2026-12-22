@@ -16,7 +16,7 @@ export const Q_RISKI_VERSION = "1.19";
  const name=esc(user?.full_name||user?.name||user?.username||"Utilisateur QUALEXA");
  root.innerHTML=`
  <div class="qri-shell">
-  <header class="qri-header"><div class="qri-brand"><span class="qri-mark">RK</span><span><strong>QUALEXA Q-RISKI</strong><small>QUALITY RISK MANAGEMENT</small></span></div><div class="qri-header-actions"><span class="qri-user">${name}</span><button class="qri-button qri-button-light" type="button" data-qri-back>← Retour aux Q-APP</button></div></header>
+  <header class="qri-header"><div class="qri-brand"><span class="qri-mark">RK</span><span><strong>QUALEXA Q-RISKI</strong><small>QUALITY RISK MANAGEMENT · LOCAL DEV</small></span></div><div class="qri-header-actions"><span class="qri-user">${name}</span><button class="qri-button qri-button-light" type="button" data-qri-back>← Retour aux Q-APP</button></div></header>
   <main class="qri-main">
    <section class="qri-hero"><div><span class="qri-eyebrow">GESTION DES RISQUES QUALITÉ</span><h1>Analyser. Évaluer. Maîtriser.</h1><p>Création et suivi des analyses AMDEC simples et développées, avec justification des cotations et réévaluation du risque résiduel.</p></div><div class="qri-hero-version"><span>VERSION</span><strong>1.19</strong><small>AMDEC simple & développée</small></div></section>
    <section class="qri-section qri-dashboard"><div class="qri-section-heading"><div><span class="qri-eyebrow">ESPACE DE TRAVAIL</span><h2>Mes analyses de risques</h2></div><button class="qri-button qri-button-primary" type="button" data-qri-new>+ Nouvelle analyse</button></div>
@@ -56,7 +56,7 @@ export const Q_RISKI_VERSION = "1.19";
 // Recharge les analyses depuis l'API sécurisée sans utiliser de stockage navigateur.
   async function load(){
   setStatus("Chargement depuis le service sécurisé…");
-  try{analyses=await api.list(filters());if(!Array.isArray(analyses))analyses=analyses?.items||[];renderRows();renderDashboard();setStatus(analyses.length+" analyse(s) chargée(s) depuis QUALEXA CORE / Neon.","success");}
+  try{analyses=await api.list(filters());if(!Array.isArray(analyses))analyses=analyses?.items||[];renderRows();renderDashboard();setStatus(analyses.length+" analyse(s) chargée(s) depuis le registre local de développement.","success");}
   catch(error){analyses=[];renderRows();renderDashboard();setStatus(error.status===503?"Le service de données Q-RISKI n'est pas encore raccordé au serveur authentifié. Aucune donnée n'est enregistrée dans le navigateur.":error.status===401?"Session expirée : reconnecte-toi pour accéder aux analyses.":error.status===403?"Accès refusé par les habilitations CORE.":"Impossible de charger les analyses : "+error.message,"warning");}
  }
 // Prépare et ouvre le formulaire de création d'une analyse.
