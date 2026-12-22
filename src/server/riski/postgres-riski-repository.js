@@ -53,6 +53,29 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
       return result.rows;
     },
 // Charge un dossier et ses risques/actions après contrôle de son entreprise propriétaire.
+    /**
+     * Lit l'historique d'audit d'un dossier appartenant à l'entreprise de l'acteur.
+     * La pagination par identifiant garantit un parcours stable sans charger tout l'historique.
+     */
+    async listHistory({analysisId,limit=50,beforeId=null}={}) {
+      const who=requireActor(await getAuthenticatedActor({}));
+      const pageLimit=Math.min(100,Math.max(1,Number(limit)||50));
+      const values=[analysisId,who.companyId,pageLimit];
+      const cursor=beforeId===null||beforeId===""?"" : " AND e.id < $4";
+      if(cursor) values.push(Number(beforeId));
+      const result=await pool.query(
+        `SELECT e.id,e.event_type,e.entity_type,e.entity_id,e.reason,e.created_at,
+                COALESCE(u.full_name,'Utilisateur non disponible') AS actor_name,
+                e.before_data,e.after_data
+         FROM public.qri_audit_events e
+         JOIN public.qri_analyses a ON a.id=e.analysis_id
+         LEFT JOIN public.users u ON u.id=e.actor_user_id
+         WHERE e.analysis_id=$1 AND a.company_id=$2${cursor}
+         ORDER BY e.id DESC LIMIT $3`,
+        values
+      );
+      return result.rows;
+    },
     async get({analysisId}) {
       const who=requireActor(await getAuthenticatedActor({}));
       const analysis=await pool.query(ANALYSIS_SELECT+" WHERE a.id=$1 AND a.company_id=$2",[analysisId,who.companyId]);
