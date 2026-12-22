@@ -1268,3 +1268,80 @@ body.qx-overview-open{overflow:hidden}
   #appView .advanced-search-title{align-items:flex-start;flex-direction:column}
   #appView .register-display-controls{width:100%;justify-content:space-between}
 }
+
+
+/* Q-LOGBOOK — seconde passe de finition visuelle : profondeur, hiérarchie et confort de lecture. */
+#appView{
+  --qx-surface-raised:rgba(255,255,255,.055);
+  --qx-border-soft:rgba(125,190,210,.16);
+}
+#appView .main{isolation:isolate}
+#appView .topbar{
+  position:relative;
+  border-bottom:1px solid var(--qx-border-soft);
+  background:linear-gradient(180deg,rgba(12,34,52,.16),transparent);
+}
+#appView .topbar:after{
+  content:"";position:absolute;left:0;bottom:-1px;width:clamp(90px,18%,230px);height:2px;
+  background:linear-gradient(90deg,var(--qx-accent),transparent);opacity:.8
+}
+#appView .welcome{gap:20px}
+#appView .welcome h1{letter-spacing:-.035em}
+#appView .welcome p:not(.eyebrow){max-width:720px;line-height:1.65}
+#appView .live-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(54,205,164,.22);box-shadow:0 0 22px rgba(54,205,164,.07)}
+#appView .live-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:#39c99b;box-shadow:0 0 0 4px rgba(57,201,155,.12)}
+#appView .stat-card,#appView .panel{
+  position:relative;overflow:hidden;
+  box-shadow:0 10px 30px rgba(0,12,24,.08);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease
+}
+#appView .stat-card:before{
+  content:"";position:absolute;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,var(--qx-accent),transparent 75%);opacity:.75
+}
+#appView .stat-card:hover{transform:translateY(-2px);border-color:var(--qx-border-strong);box-shadow:0 15px 34px rgba(0,12,24,.13)}
+#appView .stat-card strong{letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+#appView .panel-head,#appView .section-head{gap:14px}
+#appView .panel-head h3,#appView .section-head h3{letter-spacing:-.02em}
+#appView .panel-head p,#appView .section-head p{line-height:1.55}
+#appView .nav-btn{position:relative;transition:background .18s ease,color .18s ease,transform .18s ease}
+#appView .nav-btn:hover{transform:translateX(2px)}
+#appView .nav-btn.active{box-shadow:inset 2px 0 0 var(--qx-accent),0 5px 16px rgba(0,0,0,.12)}
+#appView .primary,#appView .secondary,#appView .action-btn{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+#appView .primary:hover,#appView .secondary:hover,#appView .action-btn:hover{transform:translateY(-1px);filter:brightness(1.045)}
+#appView input,#appView select,#appView textarea{transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
+#appView .filters{align-items:end;gap:10px}
+#appView .filters>label{min-width:0}
+#appView .advanced-search-panel{box-shadow:0 8px 24px rgba(0,12,24,.055)}
+#appView .register-table{border-spacing:0}
+#appView .register-table thead th{letter-spacing:.075em;text-wrap:balance}
+#appView .register-table tbody tr{transition:background .14s ease}
+#appView .register-table tbody tr:hover{box-shadow:inset 3px 0 0 var(--qx-accent)}
+#appView .register-table td{padding-top:11px;padding-bottom:11px}
+#appView .register-table td[data-column="operation_code"]{font-variant-numeric:tabular-nums;letter-spacing:.015em}
+#appView .badge{border:1px solid rgba(120,160,180,.14);letter-spacing:.01em}
+#appView .table-wrap{
+  border:1px solid var(--qx-border-soft);border-radius:12px;
+  scrollbar-width:thin;scrollbar-color:var(--qx-accent) transparent
+}
+#appView .table-wrap::-webkit-scrollbar{height:9px;width:9px}
+#appView .table-wrap::-webkit-scrollbar-thumb{background:var(--qx-accent);border:2px solid transparent;background-clip:padding-box;border-radius:20px}
+#appView dialog{border:1px solid var(--qx-border-soft);box-shadow:0 28px 90px rgba(0,8,20,.38)}
+#appView .dialog-form label{min-width:0}
+#appView .detail-section{background:var(--qx-surface-raised)}
+#appView .detail-item{border:1px solid var(--qx-border-soft)}
+#appView .toast{backdrop-filter:blur(14px);border:1px solid rgba(130,190,210,.2)}
+#appView :where(button,a,input,select,textarea):focus-visible{outline-offset:3px}
+#appView .empty{padding:48px 20px;line-height:1.7}
+#appView .sidebar{box-shadow:10px 0 34px rgba(0,10,24,.12)}
+#appView .brand{border-bottom:1px solid rgba(150,195,215,.1);margin-bottom:20px}
+#appView .sidebar-bottom{padding-top:15px;border-top:1px solid rgba(150,195,215,.1)}
+#appView .register-display-controls{gap:8px}
+@media(prefers-reduced-motion:reduce){
+  #appView *,#appView *:before,#appView *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(max-width:760px){
+  #appView .stat-card:hover,#appView .nav-btn:hover{transform:none}
+  #appView .register-table td{padding:10px}
+  #appView .table-wrap{border-radius:9px}
+}
