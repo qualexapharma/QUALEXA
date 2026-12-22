@@ -12,7 +12,7 @@ function statusFor(error){
  if(code.includes("FORBIDDEN")||code.includes("GLOBAL_ADMIN")||code.includes("ACTOR_MISMATCH"))return 403;
  if(code.includes("NOT_FOUND"))return 404;
  if(code.includes("INVALID")||code.includes("REQUIRED")||code.includes("MISMATCH")||code.includes("NOT_ACTIVE")||code.includes("HAS_ACTIVE")||code.includes("NOT_ASSIGNABLE")||error instanceof SyntaxError)return 400;
- if(code.includes("UNAVAILABLE")||code.includes("INCOMPLETE"))return 503;
+ if(code.includes("UNAVAILABLE")||code.includes("INCOMPLETE")||code.includes("PROVISIONING_NOT_CONFIGURED"))return 503;
  return 500;
 }
 const page=url=>({page:Number(url.searchParams.get("page")||1),pageSize:Number(url.searchParams.get("pageSize")||25)});
