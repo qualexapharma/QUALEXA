@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS public.qri_analyses (
   revision INTEGER NOT NULL DEFAULT 0 CHECK (revision >= 0),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT qri_analysis_number_company_unique UNIQUE(company_id, analysis_number)
+  CONSTRAINT qri_analysis_number_company_unique UNIQUE(company_id, analysis_number),
+  CONSTRAINT qri_analysis_company_structure_fkey FOREIGN KEY(company_id,structure_id) REFERENCES public.structures(company_id,id)
 );
 CREATE INDEX IF NOT EXISTS idx_qri_analyses_company_updated
   ON public.qri_analyses(company_id, updated_at DESC);
