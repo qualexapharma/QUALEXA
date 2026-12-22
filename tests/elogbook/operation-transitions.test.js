@@ -14,6 +14,18 @@ test("le refus prépare une nouvelle version sans muter l'entrée source",()=>{
  assert.equal(result.entry.workflow_stage,"correction");assert.equal(source.status,"Brouillon");
 });
 
+
+test("les retours successifs restent tous traçables après correction et nouvelle soumission",()=>{
+ const initial={...base,status:"Brouillon",workflow_stage:"realization",realization_signed_at:null};
+ const first=prepareOperationRejection(initial,user,permission,{reason:"Première anomalie",now:fixedNow});
+ const corrected=prepareOperationCorrection(first.entry,user,{description:"Version corrigée",performed_at:"2026-12-19T08:00:00Z"},{now:fixedNow});
+ const second=prepareOperationRejection(corrected.entry,user,permission,{reason:"Deuxième anomalie",now:fixedNow});
+ assert.equal(second.ok,true);
+ assert.equal(second.entry.rejection_history.length,2);
+ assert.equal(second.entry.rejection_history[0].reason,"Première anomalie");
+ assert.equal(second.entry.rejection_history[1].reason,"Deuxième anomalie");
+ assert.equal(second.entry.correction_history.length,1);
+});
 test("le retour pour correction exige un motif explicite",()=>{
  const source={...base,status:"Brouillon",workflow_stage:"realization",realization_signed_at:null};
  const result=prepareOperationRejection(source,user,permission,{now:fixedNow});
