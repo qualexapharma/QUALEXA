@@ -11,7 +11,7 @@
     form.querySelector('input[name="company_id"][type="hidden"]')?.remove();
     form.reset();
     fillOptions();
-    $("productDialogTitle").textContent=existing?"Modifier un produit":"Identifier un produit";
+    $("productDialogTitle").textContent=existing?"Modifier un produit":"Ajouter un produit";
     if(existing){
       const hiddenId=document.createElement("input");
       hiddenId.type="hidden";hiddenId.name="id";hiddenId.value=existing.id;form.appendChild(hiddenId);
