@@ -194,7 +194,7 @@ export function renderRelationSpaceDemo(container, graph = createRelationSpaceDe
   const context = canvas.getContext("2d");
   if (!context) {
     tooltip.textContent = "Canvas indisponible dans ce navigateur.";
-    return { destroy() {} };
+    return { nodeCount: graph.nodes.length, linkCount: graph.links.length, destroy() {} };
   }
   const view = { scale: 0.48, x: 0, y: 0, dragging: false, pointerX: 0, pointerY: 0 };
   let width = 0;
