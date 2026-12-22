@@ -83,7 +83,7 @@ export const Q_RISKI_VERSION = "1.19";
   <section class="qri-history-panel" data-qri-history-host hidden aria-live="polite"></section><div data-qri-risk-form-host></div>`;
   detail.scrollIntoView({behavior:"smooth",block:"start"});
   detail.querySelector("[data-qri-detail-close]").onclick=()=>{detail.hidden=true;};
-  detail.querySelector("[data-qri-export-pdf]")?.addEventListener("click",async()=>{try{const reviews=await api.listReviews(a.id);openAnalysisPdf({...a,reviews});setStatus("Rapport prêt : choisis « Enregistrer au format PDF » dans la fenêtre d’impression.","success");}catch(error){setStatus("Export PDF impossible : "+error.message,"warning");}});
+  detail.querySelector("[data-qri-export-pdf]")?.addEventListener("click",async()=>{let reviews=[];try{reviews=await api.listReviews(a.id);}catch(error){setStatus("Historique des réexamens indisponible : rapport exporté sans cette section.","warning");}try{openAnalysisPdf({...a,reviews});if(reviews.length||!detail.querySelector("[data-qri-review-history]")?.textContent.includes("indisponible"))setStatus("Rapport prêt : choisis « Enregistrer au format PDF » dans la fenêtre d’impression.","success");}catch(error){setStatus("Export PDF impossible : "+error.message,"warning");}});
   detail.querySelector("[data-qri-history]")?.addEventListener("click",()=>loadHistory(a.id));
   detail.querySelector("[data-qri-review-form]")?.addEventListener("submit",event=>saveReview(event,a));
   loadReviews(a.id);
