@@ -991,3 +991,17 @@ body.qx-overview-open{overflow:hidden}
   #landingView .product-grid .product-card,
   #landingView .product-grid .product-card>*{transition:none!important}
 }
+
+
+/* QUALEXA — mise en avant de Q-LOGBOOK et Q-DEVI dans la grille des solutions. */
+@media(min-width:901px){
+  #landingView .product-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #landingView .product-grid .product-card:nth-child(1),
+  #landingView .product-grid .product-card:nth-child(2){grid-column:span 3}
+  #landingView .product-grid .product-card:nth-child(n+3){grid-column:span 2}
+  #landingView .product-grid .product-card:nth-child(-n+2){min-height:250px;padding:30px}
+}
+@media(min-width:601px) and (max-width:900px){
+  #landingView .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #landingView .product-grid .product-card{grid-column:span 1}
+}
