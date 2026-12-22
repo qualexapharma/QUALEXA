@@ -9,7 +9,7 @@
  */
 
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
-import { createNetworkRelationSpaceAdapter, renderRelationSpaceMap } from "./network-relation-space.js";
+import { createNetworkRelationSpaceAdapter, renderRelationSpaceMap, renderRelationSpaceDemo } from "./network-relation-space.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkJobAdapter, createNetworkRequestAdapter, createNetworkCommunityAdapter } from "./network-service-contracts.js";
 
 export const NETWORK_VERSION = "2.7.0";
@@ -1748,6 +1748,9 @@ export function mountNetwork(container) {
     intro.append(element("span", "qxn-eyebrow", "CARTOGRAPHIE PROFESSIONNELLE PERSONNELLE"), element("h2", "", "Mon espace de relations"), element("p", "", "Sélectionnez jusqu’à dix profils QUALEXA à retrouver dans votre cartographie. Cette sélection est privée et ne constitue ni un abonnement, ni une demande d’amitié, ni une relation réciproque."));
     const toolbar = element("div", "qxn-relation-toolbar");
     const counter = element("strong", "qxn-relation-counter", "— / 10 profils");
+    // Le mode de démonstration reste isolé du service métier et n’écrit aucune donnée.
+    const demoButton = element("button", "qxn-search-submit", "Visualiser 1 000 profils de test");
+    demoButton.type = "button";
     const status = element("p", "qxn-relation-status", "Chargement de votre espace…");
     const map = element("div", "qxn-relation-map-frame");
     const management = element("section", "qxn-relation-management");
@@ -1756,7 +1759,17 @@ export function mountNetwork(container) {
     const input = element("input", "qxn-search-input"); input.type = "search"; input.placeholder = "Rechercher un profil QUALEXA…"; input.setAttribute("aria-label", "Rechercher un profil professionnel"); input.minLength = 2;
     const submit = element("button", "qxn-search-submit", "Rechercher"); submit.type = "submit"; form.append(input, submit);
     const searchResults = element("div", "qxn-relation-search-results"); const selected = element("div", "qxn-relation-selected");
-    toolbar.append(counter); management.append(heading, form, searchResults, element("h3", "", "Profils dans mon espace"), selected); content.replaceChildren(intro, toolbar, status, map, management);
+    toolbar.append(counter, demoButton); management.append(heading, form, searchResults, element("h3", "", "Profils dans mon espace"), selected); content.replaceChildren(intro, toolbar, status, map, management);
+    // Bascule temporairement vers un graphe synthétique en mémoire, puis revient à la vue métier réelle.
+    demoButton.addEventListener("click", () => {
+      if (demoButton.dataset.active === "true") { renderRelationSpace(); return; }
+      demoButton.dataset.active = "true";
+      demoButton.textContent = "Retour à mon espace réel";
+      management.hidden = true;
+      counter.textContent = "1 000 profils de test";
+      status.textContent = "MODE DÉMONSTRATION — 1 000 profils fictifs et relations aléatoires. Données temporaires en mémoire, aucune écriture métier.";
+      renderRelationSpaceDemo(map);
+    });
     let profiles = [];
     const renderSelected = () => {
       counter.textContent = profiles.length + " / 10 profils"; selected.replaceChildren();
@@ -1769,7 +1782,7 @@ export function mountNetwork(container) {
         row.append(identity, remove); selected.append(row);
       }
     };
-    if (!relationSpaceService) { counter.textContent = "Service non raccordé"; status.textContent = "Le service persistant de l’espace de relations n’est pas encore raccordé. Aucune relation fictive ou sauvegarde locale n’est utilisée."; map.replaceChildren(element("div", "qxn-empty", "La cartographie apparaîtra ici dès que le service métier sera disponible.")); form.hidden = true; selected.append(element("p", "qxn-empty", "Gestion indisponible tant que le service persistant n’est pas raccordé.")); return; }
+    if (!relationSpaceService) { counter.textContent = "Service non raccordé"; status.textContent = "Le service persistant de l’espace de relations n’est pas encore raccordé. Vous pouvez lancer une simulation visuelle isolée."; map.replaceChildren(element("div", "qxn-empty", "Lancez la simulation pour examiner une cartographie de 1 000 profils fictifs.")); form.hidden = true; selected.append(element("p", "qxn-empty", "Gestion réelle indisponible tant que le service persistant n’est pas raccordé.")); return; }
     try { profiles = await relationSpace.list(); renderSelected(); renderRelationSpaceMap(map, profiles, { name: displayName }, id => renderExpertProfile(id)); status.textContent = "Votre cartographie personnelle est chargée."; }
     catch (error) { counter.textContent = "Espace indisponible"; status.textContent = "Impossible de charger votre espace. Vérifiez la disponibilité du service."; map.replaceChildren(element("div", "qxn-empty", "Aucune donnée n’a été chargée.")); console.error("[NETWORK] Lecture de l’espace de relations impossible.", error); return; }
     form.addEventListener("submit", async event => {
