@@ -4,7 +4,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, getNetworkCommunityActionState, formatNetworkDirectoryValue } from "./network-app.js";
+import { mountNetwork, NETWORK_VERSION, getNetworkSearchResultTarget, getNetworkCommunityActionState, formatNetworkDirectoryValue, isNetworkRecordClosed } from "./network-app.js";
 import { createNetworkCoreAdapter } from "./network-core-adapter.js";
 import { createNetworkSearchAdapter, createNetworkContextAdapter, createNetworkPreferencesAdapter, createNetworkDirectoryAdapter, createNetworkMissionAdapter, createNetworkRequestAdapter, createNetworkJobAdapter, createNetworkProfileAdapter, createNetworkMessagingAdapter, createNetworkCommunityAdapter } from "./network-service-contracts.js";
 
@@ -28,6 +28,15 @@ test("NETWORK community profiles derive the correct membership and registration 
   assert.deepEqual(getNetworkCommunityActionState("events", { participationStatus: "attending" }), {
     actionName: "unregister", label: "Annuler mon inscription"
   });
+});
+
+test("NETWORK bloque les candidatures et réponses pour tous les statuts terminaux connus", () => {
+  for (const status of ["closed", "CLOSED", "cancelled", "completed", "filled", "  Filled  "]) {
+    assert.equal(isNetworkRecordClosed(status), true, status);
+  }
+  for (const status of ["open", "published", "active", "", null, undefined]) {
+    assert.equal(isNetworkRecordClosed(status), false, String(status));
+  }
 });
 
 test("NETWORK directory value formatter handles structured values", () => {
