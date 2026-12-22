@@ -40,3 +40,38 @@ export function filterRiskAnalyses(analyses = [], filters = {}) {
       &&(to===null||(updated!==null&&updated<=to));
   });
 }
+
+/**
+ * Résume l'état des réexamens périodiques et des actions de maîtrise du portefeuille chargé.
+ * Les dossiers sans échéance restent identifiés comme non planifiés, sans créer de date implicite.
+ */
+export function summarizeReviewGovernance(analyses = [], referenceDate = new Date()) {
+  const list = Array.isArray(analyses) ? analyses : [];
+  const day = date => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  const reference = new Date(referenceDate);
+  if (Number.isNaN(reference.getTime())) throw new RangeError("QRI_REVIEW_DATE_INVALID");
+  const counts = { overdue: 0, dueToday: 0, scheduled: 0, notScheduled: 0, notApplicable: 0 };
+  let openActions = 0;
+  let ineffectiveActions = 0;
+  for (const analysis of list) {
+    if (["closed", "archived"].includes(analysis?.status)) {
+      counts.notApplicable++;
+    } else if (!analysis?.next_review_at) {
+      counts.notScheduled++;
+    } else {
+      const due = new Date(analysis.next_review_at);
+      if (Number.isNaN(due.getTime())) throw new RangeError("QRI_REVIEW_DATE_INVALID");
+      const remaining = Math.round((day(due) - day(reference)) / 86400000);
+      if (remaining < 0) counts.overdue++;
+      else if (remaining === 0) counts.dueToday++;
+      else counts.scheduled++;
+    }
+    for (const risk of Array.isArray(analysis?.risks) ? analysis.risks : []) {
+      for (const action of Array.isArray(risk?.actions) ? risk.actions : []) {
+        if (["to_define", "planned", "in_progress"].includes(action.status)) openActions++;
+        if (action.status === "ineffective") ineffectiveActions++;
+      }
+    }
+  }
+  return Object.freeze({ ...counts, openActions, ineffectiveActions });
+}
