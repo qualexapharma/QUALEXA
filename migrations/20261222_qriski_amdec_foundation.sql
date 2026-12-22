@@ -111,5 +111,5 @@ CREATE TABLE IF NOT EXISTS public.qri_audit_events (
 CREATE INDEX IF NOT EXISTS idx_qri_audit_analysis_date
   ON public.qri_audit_events(analysis_id, created_at DESC);
 
-REVOKE ALL ON public.qri_analyses, public.qri_risk_items,
+REVOKE ALL ON public.qri_analyses, public.qri_analysis_counters, public.qri_risk_items,
   public.qri_control_actions, public.qri_audit_events FROM PUBLIC;
