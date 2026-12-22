@@ -1772,6 +1772,7 @@ export function mountNetwork(container) {
       counter.dataset.demo = "true";
       status.textContent = "MODE DÉMONSTRATION — 1 000 profils fictifs et relations aléatoires. Données temporaires en mémoire, aucune écriture métier.";
       relationSpaceDemoHandle = renderRelationSpaceDemo(map);
+      status.textContent = relationSpaceDemoHandle.nodeCount.toLocaleString("fr-FR") + " profils de test · " + relationSpaceDemoHandle.linkCount.toLocaleString("fr-FR") + " relations aléatoires · simulation non persistée.";
     });
     let profiles = [];
     const renderSelected = () => {
