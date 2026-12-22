@@ -3,39 +3,38 @@
  * All reads/writes are scoped to the authenticated actor's company.
  */
 const clean = value => String(value ?? "").trim();
-  // uuid: explique le rôle de cette fonction et les données qu'elle traite.
+// Génère un identifiant UUID pour les enregistrements Q-RISKI.
 const uuid = () => globalThis.crypto.randomUUID();
-  // requireActor: explique le rôle de cette fonction et les données qu'elle traite.
+// Vérifie que l'acteur est authentifié, actif et rattaché à une entreprise.
 function requireActor(actor) {
   if (!actor?.userId || !actor?.companyId || actor.active === false) throw new Error("QRI_AUTHENTICATED_COMPANY_ACTOR_REQUIRED");
   return { userId:String(actor.userId), companyId:String(actor.companyId) };
 }
-  // assertPool: explique le rôle de cette fonction et les données qu'elle traite.
+// Vérifie que le pool PostgreSQL expose les méthodes query et connect requises.
 function assertPool(pool) {
   if (!pool || typeof pool.query !== "function" || typeof pool.connect !== "function") throw new TypeError("QRI_PG_POOL_REQUIRED");
 }
-  // function: explique le rôle de cette fonction et les données qu'elle traite.
+// Exécute une opération PostgreSQL dans une transaction avec commit, rollback et libération du client.
 async function transaction(pool, work) {
   const client = await pool.connect();
   try { await client.query("BEGIN"); const result = await work(client); await client.query("COMMIT"); return result; }
-  // catch: explique le rôle de cette fonction et les données qu'elle traite.
   catch (error) { try { await client.query("ROLLBACK"); } catch {} throw error; }
   finally { client.release(); }
 }
 const ANALYSIS_SELECT = `SELECT a.*, u.full_name AS owner_name
  FROM public.qri_analyses a JOIN public.users u ON u.id=a.owner_user_id`;
-  // createPostgresRiskiRepository: explique le rôle de cette fonction et les données qu'elle traite.
+// Construit le repository Q-RISKI avec isolation par entreprise et journalisation d'audit.
 export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
   assertPool(pool);
   if (typeof getAuthenticatedActor !== "function") throw new TypeError("QRI_AUTH_SESSION_RESOLVER_REQUIRED");
-  // function: explique le rôle de cette fonction et les données qu'elle traite.
+// Résout et valide l'acteur CORE pour une opération transactionnelle.
   async function actor(client) { return requireActor(await getAuthenticatedActor({client})); }
-  // function: explique le rôle de cette fonction et les données qu'elle traite.
+// Recherche un dossier dans l'entreprise de l'acteur et peut verrouiller sa ligne pour modification.
   async function findAnalysis(client, id, companyId, lock=false) {
     const result = await client.query("SELECT * FROM public.qri_analyses WHERE id=$1 AND company_id=$2"+(lock?" FOR UPDATE":""),[id,companyId]);
     return result.rows[0] || null;
   }
-  // function: explique le rôle de cette fonction et les données qu'elle traite.
+// Enregistre un événement métier dans le journal d'audit Q-RISKI.
   async function audit(client, analysisId, actorId, eventType, entityType, entityId, afterData=null, reason="") {
     await client.query(
       "INSERT INTO public.qri_audit_events(analysis_id,actor_user_id,event_type,entity_type,entity_id,reason,after_data) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)",
@@ -43,30 +42,26 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
     );
   }
   return Object.freeze({
-  // list: explique le rôle de cette fonction et les données qu'elle traite.
+// Normalise une liste de causes ou d'effets saisie sous forme de tableau ou de lignes de texte.
     async list({filters={}}={}) {
       const who=requireActor(await getAuthenticatedActor({}));
       const values=[who.companyId], clauses=["a.company_id=$1"];
-  // if: explique le rôle de cette fonction et les données qu'elle traite.
       if (filters.status) { values.push(filters.status); clauses.push("a.status=$"+values.length); }
-  // if: explique le rôle de cette fonction et les données qu'elle traite.
       if (filters.method) { values.push(filters.method); clauses.push("a.method=$"+values.length); }
-  // if: explique le rôle de cette fonction et les données qu'elle traite.
       if (filters.query) { values.push("%"+clean(filters.query)+"%"); clauses.push("(a.title ILIKE $"+values.length+" OR a.analysis_number ILIKE $"+values.length+")"); }
       const result=await pool.query(ANALYSIS_SELECT+" WHERE "+clauses.join(" AND ")+" ORDER BY a.updated_at DESC LIMIT 200",values);
       return result.rows;
     },
-  // get: explique le rôle de cette fonction et les données qu'elle traite.
+// Charge un dossier et ses risques/actions après contrôle de son entreprise propriétaire.
     async get({analysisId}) {
       const who=requireActor(await getAuthenticatedActor({}));
       const analysis=await pool.query(ANALYSIS_SELECT+" WHERE a.id=$1 AND a.company_id=$2",[analysisId,who.companyId]);
       if(!analysis.rows[0]) throw new Error("QRI_ANALYSIS_NOT_FOUND");
       const risks=await pool.query("SELECT * FROM public.qri_risk_items WHERE analysis_id=$1 ORDER BY sort_order,created_at",[analysisId]);
-  // actions: explique le rôle de cette fonction et les données qu'elle traite.
       const actions=risks.rows.length?await pool.query("SELECT * FROM public.qri_control_actions WHERE risk_item_id=ANY($1::uuid[]) ORDER BY created_at",[risks.rows.map(row=>row.id)]):{rows:[]};
       return {...analysis.rows[0],risks:risks.rows.map(risk=>({...risk,actions:actions.rows.filter(action=>action.risk_item_id===risk.id)}))};
     },
-  // create: explique le rôle de cette fonction et les données qu'elle traite.
+// Crée un dossier, attribue sa référence annuelle et journalise sa création.
     async create({input}) {
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
@@ -86,14 +81,13 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
-  // update: explique le rôle de cette fonction et les données qu'elle traite.
+// Modifie les métadonnées d'un dossier brouillon et bloque les changements de méthode incompatibles.
     async update({analysisId,input}) {
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
         const before=await findAnalysis(client,analysisId,who.companyId,true);
         if(!before) throw new Error("QRI_ANALYSIS_NOT_FOUND");
         if(before.status!=="draft") throw new Error("QRI_ONLY_DRAFT_ANALYSIS_EDITABLE");
-  // count: explique le rôle de cette fonction et les données qu'elle traite.
         if(before.method!==input.method){const count=await client.query("SELECT COUNT(*)::int AS total FROM public.qri_risk_items WHERE analysis_id=$1",[analysisId]);if(count.rows[0].total>0)throw new Error("QRI_METHOD_LOCKED_AFTER_RISK_CREATION");}
         const result=await client.query(
           `UPDATE public.qri_analyses SET title=$3,objective=$4,scope=$5,process_name=$6,department=$7,method=$8,structure_id=$9,team=$10::jsonb,reference_documents=$11::jsonb,updated_at=NOW()
@@ -104,7 +98,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
-  // transitionStatus: explique le rôle de cette fonction et les données qu'elle traite.
+// Applique une transition de statut sous verrou transactionnel et journalise le changement.
     async transitionStatus({analysisId,nextStatus,comment=""}) {
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
@@ -113,7 +107,6 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         const allowed={draft:["in_review"],in_review:["approved","draft"],approved:["closed"],closed:[],archived:[]};
         if(!allowed[before.status]?.includes(nextStatus))throw new Error("QRI_WORKFLOW_TRANSITION_NOT_ALLOWED");
         let result;
-  // if: explique le rôle de cette fonction et les données qu'elle traite.
         if(nextStatus==="in_review"){
           const count=await client.query("SELECT COUNT(*)::int AS total FROM public.qri_risk_items WHERE analysis_id=$1",[analysisId]);
           if(count.rows[0].total<1)throw new Error("QRI_WORKFLOW_REQUIRES_AT_LEAST_ONE_RISK");
@@ -132,7 +125,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
-  // archive: explique le rôle de cette fonction et les données qu'elle traite.
+// Archive un dossier avec justification et traçabilité.
     async archive({analysisId,reason}) {
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
@@ -144,7 +137,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
-  // addRisk: explique le rôle de cette fonction et les données qu'elle traite.
+// Ajoute un risque AMDEC validé à un dossier brouillon.
     async addRisk({analysisId,input}) {
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
@@ -162,7 +155,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
-  // addAction: explique le rôle de cette fonction et les données qu'elle traite.
+// Ajoute une mesure de maîtrise à un risque d'un dossier brouillon.
     async addAction({analysisId,riskId,input}) {
       if(!clean(input.description))throw new Error("QRI_ACTION_DESCRIPTION_REQUIRED");
       const who=requireActor(await getAuthenticatedActor({}));
@@ -178,7 +171,7 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
-  // updateAction: explique le rôle de cette fonction et les données qu'elle traite.
+// Met à jour le statut, les preuves et l'efficacité d'une mesure de maîtrise.
     async updateAction({analysisId,riskId,actionId,input}) {
       if(["completed","verified"].includes(input.status)&&!clean(input.completionEvidence))throw new Error("QRI_ACTION_COMPLETION_EVIDENCE_REQUIRED");
       if(input.status==="verified"&&!clean(input.effectivenessResult))throw new Error("QRI_ACTION_EFFECTIVENESS_RESULT_REQUIRED");
@@ -198,11 +191,9 @@ export function createPostgresRiskiRepository({pool,getAuthenticatedActor}={}) {
         return result.rows[0];
       });
     },
-  // assessResidual: explique le rôle de cette fonction et les données qu'elle traite.
+// Enregistre une cotation résiduelle justifiée après mise en œuvre d'au moins une mesure.
     async assessResidual({analysisId,riskId,input}) {
-  // field: explique le rôle de cette fonction et les données qu'elle traite.
       for(const field of ["severity","occurrence","detectability"]){const value=Number(input[field]);if(!Number.isInteger(value)||value<1||value>5)throw new RangeError("QRI_RESIDUAL_"+field.toUpperCase()+"_MUST_BE_1_TO_5");}
-  // field: explique le rôle de cette fonction et les données qu'elle traite.
       for(const field of ["severityRationale","occurrenceRationale","detectabilityRationale"]){if(!clean(input[field]))throw new Error("QRI_RESIDUAL_SCORE_RATIONALE_REQUIRED");}
       const who=requireActor(await getAuthenticatedActor({}));
       return transaction(pool,async client=>{
