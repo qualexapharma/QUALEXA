@@ -91,7 +91,7 @@ export function mountQRiski(root,{user=null}={}){
   form.querySelector("[data-qri-risk-cancel]").onclick=()=>host.replaceChildren();
   form.addEventListener("submit",async event=>{
    event.preventDefault();const data=Object.fromEntries(new FormData(form));
-   const input={...data,severity:Number(data.severity),occurrence:Number(data.occurrence),detectability:Number(data.detectability),causes:String(data.causes||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean),effects:String(data.effects||"").split("\\n").map(x=>x.trim()).filter(Boolean)};
+   const input={...data,severity:Number(data.severity),occurrence:Number(data.occurrence),detectability:Number(data.detectability),causes:String(data.causes||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean),effects:String(data.effects||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean)};
    try{await api.addRisk(a.id,input);const refreshed=await api.get(a.id);renderDetail(refreshed);setStatus("Risque enregistré.","success");}
    catch(error){form.querySelector("[data-qri-risk-error]").textContent=error.status===503?"API Q-RISKI non raccordée : le risque n'a pas été enregistré.":error.message;}
   });
