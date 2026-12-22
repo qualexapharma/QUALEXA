@@ -13,7 +13,7 @@ const permissions = await readFile(new URL("../../js/09-users-permissions.js", i
 
 
 test("la restauration d'archive ne confirme pas un import dont la sauvegarde locale a échoué", () => {
-  assert.match(exports, /if\(!saveDB\(\)\)throw new Error\("La persistance de l’archive restaurée a échoué/);
+  assert.match(exports, /if\(!saveDB\(\)\)\{db=previousDatabase;throw new Error\("La persistance de l’archive restaurée a échoué/);
 });
 test("une base locale illisible est sauvegardée avant réinitialisation et les écritures sont bloquées si la copie échoue", () => {
   assert.match(core, /recoveryBackupKey="elogbook_local_gmp_corrupt_backup_"/);
