@@ -11,12 +11,12 @@ export function validateRiskCriteria(criteria) {
   for(const band of sorted){
     const min=Number(band.min),max=Number(band.max);
     if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max<min||max>125)errors.push("QRI_CRITERIA_RANGE_INVALID");
-    if(min<=previousMax)errors.push("QRI_CRITERIA_RANGES_OVERLAP");
+    if(previousMax>0&&min!==previousMax+1)errors.push(min<=previousMax?"QRI_CRITERIA_RANGES_OVERLAP":"QRI_CRITERIA_RANGES_NOT_CONTIGUOUS");
     if(!String(band.label||"").trim())errors.push("QRI_CRITERIA_LABEL_REQUIRED");
     previousMax=max;
   }
-  if(sorted.length&&sorted[0].min!==1)errors.push("QRI_CRITERIA_RANGE_MUST_START_AT_ONE");
-  if(sorted.length&&sorted[sorted.length-1].max!==125)errors.push("QRI_CRITERIA_RANGE_MUST_END_AT_125");
+  if(sorted.length&&Number(sorted[0].min)!==1)errors.push("QRI_CRITERIA_RANGE_MUST_START_AT_ONE");
+  if(sorted.length&&Number(sorted[sorted.length-1].max)!==125)errors.push("QRI_CRITERIA_RANGE_MUST_END_AT_125");
   return {valid:errors.length===0,errors:[...new Set(errors)]};
 }
 
