@@ -200,15 +200,15 @@ function renderModuleWorkspace() {
   grid.classList.add("qx-module-grid");
   for (const [id, code, name, description, icon] of modules) {
     const card = document.createElement("article");
-    card.className = "module-card" + (["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? " module-card-active" : " module-card-disabled");
+    card.className = "module-card" + (["elogbook", "devi", "core-admin", "network", "qa-academy", "riski"].includes(id) ? " module-card-active" : " module-card-disabled");
     const codeEl = document.createElement("div"); codeEl.className = "module-card-code"; codeEl.textContent = code;
     const iconEl = document.createElement("div"); iconEl.className = "module-card-icon"; iconEl.textContent = icon;
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
-    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Accéder à QUALEXA Q-LOGBOOK →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Accéder à QUALEXA Q-DEVI →" : id === "network" ? "Accéder à QUALEXA Q-NETWORK →" : id === "qa-academy" ? "Accéder à QUALEXA Q-ACADEMIE →" : "Découvrir le module →";
+    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy", "riski"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Accéder à QUALEXA Q-LOGBOOK →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Accéder à QUALEXA Q-DEVI →" : id === "network" ? "Accéder à QUALEXA Q-NETWORK →" : id === "qa-academy" ? "Accéder à QUALEXA Q-ACADEMIE →" : id === "riski" ? "Ouvrir QUALEXA Q-RISKI →" : "Découvrir le module →";
     button.setAttribute("aria-label", button.textContent.replace(" →", ""));
     card.dataset.moduleId = id;
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "V2.6.0 · Profils & messagerie" : id === "qa-academy" ? "V1.24.0 · 22 parcours de formation" : "En cours de création";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "V2.6.0 · Profils & messagerie" : id === "qa-academy" ? "V1.24.0 · 22 parcours de formation" : id === "riski" ? "V1.01 · Fondation technique" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -283,6 +283,68 @@ function renderModuleWorkspace() {
           grid.classList.remove("hidden");
         }, { once: true });
         workspace.append(panel, back);
+      }
+      return;
+    }
+    if (id === "riski") {
+      const user = window.QUALEXA_CORE_CONTEXT?.()?.user;
+      if (!window.QUALEXA_MODULE_ACCESS?.hasAccess(user, "riski")) {
+        const message = document.createElement("p");
+        message.className = "local-mode-banner";
+        message.setAttribute("role", "alert");
+        message.textContent = "Accès refusé : ton compte ne dispose pas de l’habilitation d’accès à QUALEXA Q-RISKI. Demande à l’administrateur global de l’attribuer.";
+        detail.replaceChildren(message);
+        grid.classList.add("hidden");
+        detail.classList.remove("hidden");
+        return;
+      }
+      grid.classList.add("hidden");
+      detail.classList.add("hidden");
+      let workspace = hub.querySelector("#riskiWorkspace");
+      if (!workspace) {
+        workspace = document.createElement("section");
+        workspace.id = "riskiWorkspace";
+        hub.append(workspace);
+      }
+      workspace.replaceChildren();
+      workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+      try {
+        const styleId = "qualexa-riski-style";
+        if (!document.getElementById(styleId)) {
+          const stylesheet = document.createElement("link");
+          stylesheet.id = styleId;
+          stylesheet.rel = "stylesheet";
+          stylesheet.href = "./src/solutions/riski/riski.css?v=1.01";
+          document.head.append(stylesheet);
+        }
+        const { mountQRiski } = await import("./solutions/riski/riski-app.js?v=1.01");
+        mountQRiski(workspace, { user });
+        workspace.addEventListener("riski:back", () => {
+          workspace.replaceChildren();
+          grid.classList.remove("hidden");
+        }, { once: true });
+      } catch (error) {
+        console.error("[QUALEXA Q-RISKI] Échec du chargement du module.", error);
+        workspace.replaceChildren();
+        const panel = document.createElement("div");
+        panel.className = "local-mode-banner";
+        panel.setAttribute("role", "alert");
+        panel.textContent = "QUALEXA Q-RISKI n’a pas pu être chargé. Les autres modules restent disponibles.";
+        const diagnostic = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Afficher le détail technique";
+        const diagnosticText = document.createElement("pre");
+        diagnosticText.textContent = [error?.name || "Erreur", error?.message || String(error)].join(": ");
+        diagnostic.append(summary, diagnosticText);
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "secondary";
+        back.textContent = "← Retour aux solutions";
+        back.addEventListener("click", () => {
+          workspace.replaceChildren();
+          grid.classList.remove("hidden");
+        }, { once: true });
+        workspace.append(panel, diagnostic, back);
       }
       return;
     }
