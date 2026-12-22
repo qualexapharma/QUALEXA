@@ -66,6 +66,8 @@ test("les anciennes archives restent importables avec des collections facultativ
     companies: [{ id: "c1" }]
   });
   assert.deepEqual(restored.structures, []);
+  assert.deepEqual(restored.reagents, []);
+  assert.deepEqual(restored.spare_parts, []);
   assert.deepEqual(restored.registers, []);
   assert.deepEqual(restored.operation_events, []);
   assert.deepEqual(restored.reference_counters, {});
