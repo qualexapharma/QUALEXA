@@ -1,5 +1,52 @@
 /* Opérations : équipements, saisie, signatures, vérifications et annulations. */
 
+  // Ouvre la fiche produit intégrée au registre principal, avec le même périmètre entreprise que les équipements.
+  function openProductDialog(id=null){
+    const existing=id?db.products.find(product=>product.id===id):null;
+    if(id&&!existing){toast("Produit introuvable.");return;}
+    if(!(isAdmin()||isModerator())){toast("Ajout et modification réservés au modérateur entreprise ou à l’administrateur.");return;}
+    if(existing&&isModerator()&&existing.company_id!==currentUser.company_id){toast("Produit hors du périmètre de votre entreprise.");return;}
+    const form=$("productForm");
+    form.querySelector('input[name="id"]')?.remove();
+    form.querySelector('input[name="company_id"][type="hidden"]')?.remove();
+    form.reset();
+    fillOptions();
+    $("productDialogTitle").textContent=existing?"Modifier un produit":"Identifier un produit";
+    if(existing){
+      const hiddenId=document.createElement("input");
+      hiddenId.type="hidden";hiddenId.name="id";hiddenId.value=existing.id;form.appendChild(hiddenId);
+      $("productCompanySelect").value=existing.company_id;
+      for(const name of ["code","commercial_name","dci","pharmaceutical_form"])form.elements[name].value=existing[name]||"";
+    }else{
+      $("productCompanySelect").value=isAdmin()?($("productCompanySelect").value||db.companies[0]?.id||""):currentUser.company_id;
+    }
+    $("productCompanySelect").disabled=!isAdmin();
+    $("productCompanyField").classList.toggle("hidden",!isAdmin());
+    if(!isAdmin()){
+      const hiddenCompany=document.createElement("input");
+      hiddenCompany.type="hidden";hiddenCompany.name="company_id";hiddenCompany.value=existing?.company_id||currentUser.company_id;form.appendChild(hiddenCompany);
+    }
+    $("productDialog").showModal();
+  }
+  // Valide et enregistre une fiche produit sans modifier les équipements ni les déclarations historiques.
+  function saveProduct(event){
+    event.preventDefault();
+    const form=event.target,data=Object.fromEntries(new FormData(form).entries());
+    const existing=data.id?db.products.find(product=>product.id===data.id):null;
+    for(const key of ["code","commercial_name","dci","pharmaceutical_form"])data[key]=String(data[key]||"").trim();
+    data.company_id=existing?.company_id||(isAdmin()?data.company_id:currentUser?.company_id);
+    if(!(isAdmin()||isModerator())){toast("Droit de gestion des produits insuffisant.");return;}
+    if(isModerator()&&data.company_id!==currentUser.company_id){toast("Le modérateur est limité à son entreprise.");return;}
+    if(!data.code||!data.commercial_name||!data.dci||!data.pharmaceutical_form||!data.company_id){toast("Renseigne le code produit, le nom commercial, la DCI et la forme pharmaceutique.");return;}
+    if(existing&&existing.code!==data.code){toast("Le code produit est immuable après création.");return;}
+    if(!db.companies.some(company=>company.id===data.company_id)){toast("Entreprise inconnue.");return;}
+    if(db.products.some(product=>product.id!==existing?.id&&product.company_id===data.company_id&&String(product.code||"").trim().toLocaleLowerCase("fr")===data.code.toLocaleLowerCase("fr"))){toast("Ce code produit existe déjà dans cette entreprise.");return;}
+    const now=new Date().toISOString(),record={...existing,...data,id:existing?.id||localId(),created_at:existing?.created_at||now,updated_at:now,active:true};
+    if(existing){const before={...existing};Object.assign(existing,record);audit("UPDATE","products",record.id,"Modification du produit "+record.code,before,record);}
+    else{db.products.push(record);audit("CREATE","products",record.id,"Identification du produit "+record.code,null,record);}
+    saveDB();$("productDialog").close();form.reset();refreshAll();toast(existing?"Produit mis à jour.":"Produit identifié et enregistré.");
+  }
+  // Ouvre le formulaire équipement existant sans modifier son fonctionnement.
   function openEquipmentDialog(id=null){
     const existing=id?db.equipment.find(x=>x.id===id):null;
     if(id&&!existing){toast("Équipement introuvable. Actualise la liste puis réessaie.");return;}
@@ -115,7 +162,7 @@
   function refreshPreviousProductPreview(){const eqId=$("entryEquipment")?.value,when=$("entryPerformedAt")?.value,prev=eqId&&when?previousProductFor(eqId,new Date(when)):null;const field=$("previousProductField");if(!field)return;field.classList.toggle("hidden",$("entryType").value!=="Nettoyage équipement");$("previousProductPreview").textContent=prev?`${prev.product||"Produit non renseigné"} – Lot : ${prev.batch||"Non renseigné"}`:"Aucune opération précédente avec produit/lot identifié.";field.dataset.previousId=prev?.id||"";}
   function togglePreviousProductOverride(){const on=$("changePreviousProduct").checked;$("previousProductOverrideFields").classList.toggle("hidden",!on);$("previousProductOverrideReason").required=on;$("previousProductOverrideName").required=on;}
   function toggleOperationCompletionFields(){const done=$("entryOperationCompleted")?.checked!==false;$("entryDurationField")?.classList.toggle("hidden",!done);$("entryEndAtField")?.classList.toggle("hidden",!done);$("entryDurationValue").required=false;$("entryOperationEndAt").required=done;if(!done){$("entryDurationValue").value="";$("entryDuration").value="";$("entryOperationEndAt").value="";$("entryOperationEndAt").readOnly=false;}else{updateOperationEndFromDuration();}}
-  function openEntryDialog(){if(!isCollaborator()&&!isQA()){toast("Seuls les collaborateurs et les utilisateurs AQ habilités peuvent déclarer une opération.");return;}const allowed=visibleEquipment();if(!allowed.length){toast("Aucun équipement n'est encore référencé dans votre structure.");return;}$("entryForm").reset();const nowLocal=toLocalInputValue(new Date());$("entryForm").elements.performed_at.value=nowLocal;$("entryForm").elements.operation_end_at.value="";$("entryOperationEndAt").readOnly=false;$("entryDurationValue").value="";$("entryDurationUnit").value="minutes";$("entryDuration").value="";$("entryOperationCompleted").checked=true;toggleOperationCompletionFields();$("changePreviousProduct").checked=false;$("previousProductOverrideFields").classList.add("hidden");togglePreviousProductOverride();fillOptions();syncEntryDepartment();syncMeasuredValueField();syncCleaningType();toggleLateEntryFields();refreshPreviousProductPreview();$("entryDialog").showModal();}
+  function openEntryDialog(){if(!isCollaborator()&&!isQA()){toast("Seuls les collaborateurs et les utilisateurs AQ habilités peuvent déclarer une opération.");return;}const allowed=visibleEquipment();if(!allowed.length){toast("Aucun équipement n'est encore référencé dans votre structure.");return;}if(!visibleProducts().length){toast("Aucun produit n’est identifié. Fais enregistrer le produit dans la rubrique Produits avant de déclarer l’opération.");return;}$("entryForm").reset();const nowLocal=toLocalInputValue(new Date());$("entryForm").elements.performed_at.value=nowLocal;$("entryForm").elements.operation_end_at.value="";$("entryOperationEndAt").readOnly=false;$("entryDurationValue").value="";$("entryDurationUnit").value="minutes";$("entryDuration").value="";$("entryOperationCompleted").checked=true;toggleOperationCompletionFields();$("changePreviousProduct").checked=false;$("previousProductOverrideFields").classList.add("hidden");togglePreviousProductOverride();fillOptions();syncEntryDepartment();syncMeasuredValueField();syncCleaningType();toggleLateEntryFields();refreshPreviousProductPreview();$("entryDialog").showModal();}
   function syncEntryDepartment(){const id=$("entryEquipment").value,eq=db.equipment.find(x=>x.id===id);if($("entryDepartment"))$("entryDepartment").value=eq?.department||currentUser?.department||"";renderEntryOperationTypes(eq?.department||currentUser?.department,$("entryType")?.value||"");syncMeasuredValueField();}
   function syncMeasuredValueField(){const eq=db.equipment.find(x=>x.id===$("entryEquipment").value);const field=$("measuredValueField");if(field)field.classList.toggle("hidden",eq?.equipment_type!=="measurement");}
   function validateEntryInput(input,equipment,options={}){
@@ -133,7 +180,7 @@
     if(equipment.equipment_type==="process"&&blockedTypes.includes(input.type)){const cfg=db.settings.company_structure?.[equipment.company_id+"::"+equipment.department]||{};if(getCleaningState(equipment).expired&&(cfg.cleaning_limit_action||"alert")==="block")return "Nettoyage majeur requis pour "+equipment.code+" : opération bloquée selon la règle de la structure.";}
     return "";
   }
-  async function saveEntry(e){e.preventDefault();if(!isCollaborator()&&!isQA()){toast("Déclaration réservée aux collaborateurs et à l’Assurance qualité.");return;}const form=e.target,d=Object.fromEntries(new FormData(form).entries()),eq=db.equipment.find(x=>x.id===d.equipment_id);if(!eq||!canSeeEquipment(eq)){toast("Équipement hors de votre périmètre d’habilitation.");return;}if(isQA()){const activeQAs=db.users.filter(user=>user.role==="quality_assurance"&&user.active!==false&&user.company_id===eq.company_id&&(!Array.isArray(user.authorized_structure_ids)||user.authorized_structure_ids.includes(eq.structure_id)));if(activeQAs.length<2){toast("Déclaration AQ impossible : deux comptes AQ actifs et habilités sur cette structure sont nécessaires pour garantir une vérification indépendante.");return;}}
+  async function saveEntry(e){e.preventDefault();if(!isCollaborator()&&!isQA()){toast("Déclaration réservée aux collaborateurs et à l’Assurance qualité.");return;}const form=e.target,d=Object.fromEntries(new FormData(form).entries()),eq=db.equipment.find(x=>x.id===d.equipment_id),product=db.products.find(x=>x.id===d.product_id);if(!eq||!canSeeEquipment(eq)){toast("Équipement hors de votre périmètre d’habilitation.");return;}if(!product||product.active===false||product.company_id!==eq.company_id){toast("Sélectionne un produit identifié et appartenant à la même entreprise que l’équipement.");return;}d.product=product.commercial_name;d.product_code=product.code;d.product_dci=product.dci;d.product_pharmaceutical_form=product.pharmaceutical_form;if(isQA()){const activeQAs=db.users.filter(user=>user.role==="quality_assurance"&&user.active!==false&&user.company_id===eq.company_id&&(!Array.isArray(user.authorized_structure_ids)||user.authorized_structure_ids.includes(eq.structure_id)));if(activeQAs.length<2){toast("Déclaration AQ impossible : deux comptes AQ actifs et habilités sur cette structure sont nécessaires pour garantir une vérification indépendante.");return;}}
     const isCleaningControlledOperation=["Pesée","Fabrication","Conditionnement","Utilisation équipement","Utilisation instrument CQ"].includes(d.type);
     if(isCleaningControlledOperation&&eq.equipment_type==="process"){
       const cfg=db.settings.company_structure?.[eq.company_id+"::"+eq.department]||{};
