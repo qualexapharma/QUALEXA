@@ -15,7 +15,7 @@ export function prepareOperationRejection(entry, user, permissions, { reason = "
     ok: true,
     entry: {
       ...entry,
-      rejection_history: [...(entry.rejection_history || []), rejection],
+      rejection_history: [...(Array.isArray(entry.rejection_history) ? entry.rejection_history : []), rejection],
       rejected_at: at,
       rejected_by: user.full_name,
       rejected_by_id: user.id,
@@ -57,7 +57,7 @@ export function prepareOperationCorrection(entry, user, input, { now = () => new
     ok: true,
     entry: {
       ...entry,
-      correction_history: [...(entry.correction_history || []), {
+      correction_history: [...(Array.isArray(entry.correction_history) ? entry.correction_history : []), {
         at, by: user.full_name, reason: String(input.reason || entry.rejection_reason || ""), previous
       }],
       description,
