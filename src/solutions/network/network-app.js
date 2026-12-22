@@ -148,6 +148,12 @@ export function mountNetwork(container) {
   const quoteService = window.QUALEXA_NETWORK_SERVICES?.quotes ?? null;
   const quoteRequests = createNetworkRequestAdapter(quoteService, "quotes");
 
+  // Groupes et événements utilisent le contrat d'annuaire persistant commun, sans données locales.
+  const groupService = window.QUALEXA_NETWORK_SERVICES?.groups ?? null;
+  const groups = createNetworkDirectoryAdapter(groupService, "groups");
+  const eventService = window.QUALEXA_NETWORK_SERVICES?.events ?? null;
+  const events = createNetworkDirectoryAdapter(eventService, "events");
+
 
 
   const shell = element("div", "qx-network");
@@ -1354,6 +1360,124 @@ export function mountNetwork(container) {
     content.replaceChildren(section, notice);
   }
 
+  /** Affiche les groupes ou événements à partir du service métier raccordé, sans contenu simulé. */
+  async function renderCommunityDirectory(page, service, directory) {
+    const isEvent = page === "events";
+    const title = isEvent ? "Événements professionnels" : "Groupes & communautés";
+    const noun = isEvent ? "événement" : "groupe";
+    const heading = element("div", "qxn-section-intro");
+    heading.append(
+      element("span", "qxn-eyebrow", isEvent ? "QUALEXA NETWORK · EVENTS" : "QUALEXA NETWORK · COMMUNITIES"),
+      element("h2", "", title),
+      element("p", "", isEvent
+        ? "Consulter les congrès, séminaires, webinaires et rencontres professionnelles."
+        : "Découvrir les communautés professionnelles et leurs thématiques d'échange.")
+    );
+    const form = element("form", "qxn-directory-filters");
+    const query = element("input", "qxn-search-input");
+    query.type = "search";
+    query.placeholder = isEvent ? "Nom, thème ou organisateur" : "Nom ou thématique du groupe";
+    query.setAttribute("aria-label", isEvent ? "Rechercher un événement" : "Rechercher un groupe");
+    const country = element("input", "qxn-search-input");
+    country.placeholder = "Pays";
+    country.setAttribute("aria-label", "Filtrer par pays");
+    const submit = element("button", "qxn-search-submit", "Rechercher");
+    submit.type = "submit";
+    form.append(query, country, submit);
+    const status = element("p", "qxn-search-status");
+    status.setAttribute("role", "status");
+    const results = element("div", "qxn-directory-results");
+    results.setAttribute("aria-live", "polite");
+    if (!service) {
+      status.textContent = `Le service persistant des ${isEvent ? "événements" : "groupes"} n'est pas raccordé. Aucun contenu fictif n'est affiché.`;
+      for (const control of [query, country, submit]) control.disabled = true;
+    }
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!service) return;
+      submit.disabled = true;
+      status.textContent = `Chargement des ${isEvent ? "événements" : "groupes"}…`;
+      results.replaceChildren();
+      try {
+        const response = await directory.list(
+          { query: query.value.trim(), country: country.value.trim() },
+          { page: 1, pageSize: 20 }
+        );
+        const items = Array.isArray(response?.items) ? response.items : [];
+        status.textContent = items.length ? `${items.length} ${noun}(s) retourné(s).` : `Aucun ${noun} ne correspond aux critères.`;
+        for (const item of items) {
+          const card = element("article", "qxn-directory-card");
+          const name = item.name || item.title || (isEvent ? "Événement professionnel" : "Groupe professionnel");
+          const metadata = isEvent
+            ? [item.startDate || item.date, item.format || item.location, item.country].filter(Boolean)
+            : [item.category || item.topic, item.country, item.visibility].filter(Boolean);
+          card.append(
+            element("h3", "", name),
+            element("span", "", metadata.join(" · ") || (isEvent ? "Événement professionnel" : "Communauté professionnelle")),
+            element("p", "", formatNetworkDirectoryValue(item.description || item.summary))
+          );
+          if (item.id) {
+            const open = element("button", "qxn-company-open", isEvent ? "Consulter l'événement →" : "Consulter le groupe →");
+            open.type = "button";
+            open.dataset.networkResourceId = String(item.id);
+            open.dataset.networkResourceType = page;
+            card.append(open);
+          }
+          results.append(card);
+        }
+      } catch (error) {
+        status.textContent = `Impossible de charger les ${isEvent ? "événements" : "groupes"}. Vérifie le service métier.`;
+        console.error("[NETWORK] Lecture de l'annuaire communautaire impossible.", error);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    content.replaceChildren(heading, form, status, results);
+    if (service) form.requestSubmit?.();
+  }
+
+  /** Affiche une fiche de groupe ou d'événement en utilisant uniquement les données renvoyées par l'API. */
+  async function renderCommunityProfile(page, resourceId) {
+    const isEvent = page === "events";
+    const directory = isEvent ? events : groups;
+    const panel = element("section", "qxn-company-profile");
+    const back = element("button", "qxn-company-back", isEvent ? "← Retour aux événements" : "← Retour aux groupes");
+    back.type = "button";
+    back.addEventListener("click", () => navigate(page));
+    const status = element("p", "qxn-search-status", "Chargement de la fiche…");
+    panel.append(back, status);
+    content.replaceChildren(panel);
+    try {
+      const item = await directory.getById(resourceId);
+      if (!item || typeof item !== "object") {
+        status.textContent = "Aucune fiche n'a été retournée par le service métier.";
+        return;
+      }
+      const title = element("h2", "", item.name || item.title || (isEvent ? "Événement professionnel" : "Groupe professionnel"));
+      const subtitle = element("p", "qxn-company-subtitle", [
+        item.category || item.topic || item.type,
+        item.startDate || item.date,
+        item.location,
+        item.country
+      ].filter(Boolean).join(" · "));
+      const details = element("div", "qxn-company-profile-grid");
+      const sections = isEvent
+        ? [["Présentation", item.description || item.summary], ["Date et horaires", [item.startDate || item.date, item.endDate, item.time].filter(Boolean)], ["Lieu ou format", [item.location, item.format].filter(Boolean)], ["Organisateur", item.organizer], ["Programme", item.program], ["Modalités d'inscription", item.registrationDetails]]
+        : [["Présentation", item.description || item.summary], ["Thématiques", item.topics || item.category], ["Règles et visibilité", [item.visibility, item.joinPolicy].filter(Boolean)], ["Responsable", item.organizer || item.owner], ["Ressources partagées", item.resources]];
+      for (const [label, value] of sections) {
+        const card = element("article", "qxn-company-detail-card");
+        card.append(element("h3", "", label));
+        card.append(element("p", "", formatNetworkDirectoryValue(value) || "Information non renseignée."));
+        details.append(card);
+      }
+      panel.replaceChildren(back, title, subtitle, details);
+      content.replaceChildren(panel);
+    } catch (error) {
+      status.textContent = "Impossible de charger cette fiche. Vérifie le service et les autorisations.";
+      console.error("[NETWORK] Lecture de la fiche communautaire impossible.", error);
+    }
+  }
+
   function navigate(page) {
     activePage = page;
     const title = page === "dashboard" ? "Tableau de bord" : page === "notifications" ? "Notifications" : (PAGE_DETAILS[page]?.[0] || "QUALEXA NETWORK");
@@ -1366,6 +1490,8 @@ export function mountNetwork(container) {
     else if (page === "experts") renderExpertsDirectory();
     else if (page === "suppliers") renderSuppliersDirectory();
     else if (page === "laboratories") renderLaboratoriesDirectory();
+    else if (page === "groups") renderCommunityDirectory("groups", groupService, groups);
+    else if (page === "events") renderCommunityDirectory("events", eventService, events);
     else if (page === "dashboard") renderDashboard();
     else if (page === "notifications") renderNotifications();
     else if (page === "search") renderSearch();
@@ -1396,6 +1522,11 @@ export function mountNetwork(container) {
     }
     const marketplaceRequestButton = event.target.closest("[data-marketplace-request-id]");
     if (marketplaceRequestButton) { renderMarketplaceRequestProfile(marketplaceRequestButton.dataset.marketplaceRequestId); return; }
+    const communityResourceButton = event.target.closest("[data-network-resource-id]");
+    if (communityResourceButton) {
+      renderCommunityProfile(communityResourceButton.dataset.networkResourceType, communityResourceButton.dataset.networkResourceId);
+      return;
+    }
     const jobButton = event.target.closest("[data-job-id]");
     if (jobButton) { renderJobProfile(jobButton.dataset.jobId); return; }
     const missionButton = event.target.closest("[data-mission-id]");
