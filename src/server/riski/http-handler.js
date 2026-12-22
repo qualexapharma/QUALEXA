@@ -2,6 +2,7 @@ import { normalizeAnalysisInput } from "../../solutions/riski/riski-analysis.js"
 import { createSimpleRisk } from "../../solutions/riski/amdec-simple.js";
 import { createDevelopedRisk } from "../../solutions/riski/amdec-developed.js";
 import { transitionAnalysisStatus } from "../../solutions/riski/riski-workflow.js";
+import { normalizeAuditEvent, summarizeAuditChanges, normalizeHistoryPage } from "../../solutions/riski/riski-history.js";
 // Construit une réponse HTTP JSON sans cache avec le statut et les en-têtes adaptés.
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 // Convertit les erreurs métier Q-RISKI en codes HTTP explicites.
@@ -32,6 +33,13 @@ export function createRiskiHttpHandler({repository,getContext,verifyCsrf}={}){
    if(path==="/api/riski/analyses"&&method==="POST"){
     const body=await request.json(),input=normalizeAnalysisInput(body);
     return json({data:await repository.create({input})},201);
+   }
+   let match=path.match(/^\\/api\\/riski\\/analyses\\/([^/]+)\\/history$/);
+   if(match&&method==="GET"){
+    const page=normalizeHistoryPage({limit:url.searchParams.get("limit")||50,beforeId:url.searchParams.get("before")||null});
+    const events=await repository.listHistory({analysisId:decodeURIComponent(match[1]),...page});
+    const items=events.map(event=>({...normalizeAuditEvent(event),changes:summarizeAuditChanges(event)}));
+    return json({data:{items,nextBeforeId:items.length===page.limit?items[items.length-1].id:null}});
    }
    let match=path.match(/^\/api\/riski\/analyses\/([^/]+)\/status$/);
    if(match&&method==="PATCH"){
