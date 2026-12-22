@@ -79,6 +79,23 @@ export function getNetworkSearchResultTarget(item = {}) {
   return item.id && target ? { dataKey: target[0], label: target[1], id: String(item.id) } : null;
 }
 
+/** Détermine l'action de participation à proposer à partir du statut métier renvoyé par le serveur. */
+export function getNetworkCommunityActionState(page, item = {}) {
+  const isEvent = page === "events";
+  const status = isEvent
+    ? String(item.registrationStatus || item.participationStatus || "").toLowerCase()
+    : String(item.membershipStatus || item.participationStatus || "").toLowerCase();
+  const active = isEvent
+    ? ["registered", "confirmed", "attending"].includes(status)
+    : ["member", "joined", "active"].includes(status);
+  return {
+    actionName: isEvent ? (active ? "unregister" : "register") : (active ? "leave" : "join"),
+    label: isEvent
+      ? (active ? "Annuler mon inscription" : "S'inscrire à l'événement")
+      : (active ? "Quitter le groupe" : "Rejoindre le groupe")
+  };
+}
+
 /** Convertit les valeurs métier simples ou structurées en texte lisible sans exposer [object Object]. */
 export function formatNetworkDirectoryValue(value) {
   if (value == null || value === "") return "";
@@ -848,36 +865,9 @@ export function mountNetwork(container) {
         card.append(element("p", "", displayValue || "Information non renseignée."));
         details.append(card);
       }
-      // Les actions ne sont activées que si le service expose explicitement la méthode persistante correspondante.
-      const participation = element("div", "qxn-mission-actions");
-      const isActive = isEvent
-        ? ["registered", "confirmed", "attending"].includes(String(item.registrationStatus || item.participationStatus || "").toLowerCase())
-        : ["member", "joined", "active"].includes(String(item.membershipStatus || item.participationStatus || "").toLowerCase());
-      const actionName = isEvent ? (isActive ? "unregister" : "register") : (isActive ? "leave" : "join");
-      const actionService = isEvent ? eventService : groupService;
-      const actionAdapter = isEvent ? eventParticipation : groupParticipation;
-      const actionLabel = isEvent
-        ? (isActive ? "Annuler mon inscription" : "S'inscrire à l'événement")
-        : (isActive ? "Quitter le groupe" : "Rejoindre le groupe");
-      const action = element("button", "qxn-search-submit", actionLabel);
-      action.type = "button";
-      action.disabled = typeof actionService?.[actionName] !== "function";
-      const actionStatus = element("p", "qxn-search-status");
-      actionStatus.setAttribute("role", "status");
-      if (action.disabled) {
-        actionStatus.textContent = isEvent
-          ? "Les inscriptions ne sont pas disponibles : le service d'événements ne propose pas encore cette opération."
-          : "Les adhésions ne sont pas disponibles : le service des groupes ne propose pas encore cette opération.";
-      }
-      action.addEventListener("click", async () => {
-        if (action.disabled) return;
-        action.disabled = true;
-        actionStatus.textContent = isEvent ? "Traitement de l'inscription…" : "Traitement de l'adhésion…";
-        try {
-          await actionAdapter[actionName](resourceId);
-          actionStatus.textContent = "Le service métier a confirmé l'opération.";
-          await renderCommunityProfile(page, resourceId);
-        } catch (error) {
+      panel.replaceChildren(back, title, subtitle, details);
+      content.replaceChildren(panel);
+    } catch (error) {
           actionStatus.textContent = "L'opération n'a pas été confirmée. Vérifie les conditions, les autorisations et le service.";
           console.error("[NETWORK] Action de participation impossible.", error);
           action.disabled = false;
@@ -1508,7 +1498,38 @@ export function mountNetwork(container) {
         card.append(element("p", "", formatNetworkDirectoryValue(value) || "Information non renseignée."));
         details.append(card);
       }
-      panel.replaceChildren(back, title, subtitle, details);
+      // L'action dépend du statut renvoyé par le service et n'est activée que si l'API expose la méthode persistante.
+      const participationState = getNetworkCommunityActionState(page, item);
+      const actionName = participationState.actionName;
+      const actionService = isEvent ? eventService : groupService;
+      const actionAdapter = isEvent ? eventParticipation : groupParticipation;
+      const action = element("button", "qxn-search-submit", participationState.label);
+      action.type = "button";
+      action.disabled = typeof actionService?.[actionName] !== "function";
+      const actionStatus = element("p", "qxn-search-status");
+      actionStatus.setAttribute("role", "status");
+      if (action.disabled) {
+        actionStatus.textContent = isEvent
+          ? "Les inscriptions ne sont pas disponibles : le service d'événements ne propose pas encore cette opération."
+          : "Les adhésions ne sont pas disponibles : le service des groupes ne propose pas encore cette opération.";
+      }
+      action.addEventListener("click", async () => {
+        if (action.disabled) return;
+        action.disabled = true;
+        actionStatus.textContent = isEvent ? "Traitement de l'inscription…" : "Traitement de l'adhésion…";
+        try {
+          await actionAdapter[actionName](resourceId);
+          actionStatus.textContent = "Le service métier a confirmé l'opération.";
+          await renderCommunityProfile(page, resourceId);
+        } catch (error) {
+          actionStatus.textContent = "L'opération n'a pas été confirmée. Vérifie les conditions, les autorisations et le service.";
+          console.error("[NETWORK] Action de participation impossible.", error);
+          action.disabled = false;
+        }
+      });
+      const participation = element("div", "qxn-mission-actions");
+      participation.append(action, actionStatus);
+      panel.replaceChildren(back, title, subtitle, details, participation);
       content.replaceChildren(panel);
     } catch (error) {
       status.textContent = "Impossible de charger cette fiche. Vérifie le service et les autorisations.";
