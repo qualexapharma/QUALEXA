@@ -1183,3 +1183,12 @@ body.qx-overview-open{overflow:hidden}
 .qx-login-footer .qx-version-badge strong{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(25,160,151,.28);border-radius:999px;background:rgba(37,190,177,.1);color:#087e78;font:800 9px/1 Manrope,sans-serif;letter-spacing:1px}
 .qx-login-footer .qx-version-badge small{font-size:8px;line-height:1.5;letter-spacing:.15px;color:#71888e}
 @media(max-width:520px){.qx-login-footer .qx-version-badge{align-items:flex-start;text-align:left}.qx-login-footer .qx-version-badge small{overflow-wrap:anywhere}}
+
+
+/* Présentation compacte des rôles dans la liste des comptes, avec détails à la demande. */
+.user-role-cell{min-width:112px;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.user-roles-toggle{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid rgba(38,153,153,.35);border-radius:7px;background:rgba(36,173,164,.09);color:var(--teal,#168d88);font-size:11px;font-weight:800;white-space:nowrap}
+.user-roles-toggle:hover{background:rgba(36,173,164,.16)}
+.user-roles-toggle:focus-visible{outline:2px solid var(--teal,#168d88);outline-offset:2px}
+.user-roles-details{display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:260px}
+.user-role-chip{display:block;padding:5px 8px;border:1px solid var(--line,#dce5eb);border-radius:6px;background:var(--surface,#fff);color:var(--text,#263746);font-size:10px;line-height:1.4;white-space:normal}
