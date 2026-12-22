@@ -70,6 +70,7 @@
     if(!id)return null;const database=await openAttachmentDatabase();
     return new Promise((resolve,reject)=>{const request=database.transaction("attachments","readonly").objectStore("attachments").get(id);request.onsuccess=()=>resolve(request.result?.blob||null);request.onerror=()=>reject(request.error||new Error("Lecture IndexedDB impossible."));});
   }
+  // Charge les données locales et complète les étapes de workflow manquantes des anciennes opérations.
   function loadDB(){
     try { let raw=localStorage.getItem(LOCAL_KEY)||localStorage.getItem("elogbook_local_gmp_v2");if(!raw)raw=localStorage.getItem("elogbook_local_gmp_v1");const saved=JSON.parse(raw||"null"); if(saved&&typeof saved==="object") db={users:Array.isArray(saved.users)?saved.users:[],equipment:saved.equipment||[],entries:saved.entries||[],audit_events:saved.audit_events||[],operation_counters:saved.operation_counters||{},reference_counters:saved.reference_counters||{},db_revision:Number(saved.db_revision)||0,settings:{cleaning_validity_days:7,company_structure:{},...(saved.settings||{})},companies:Array.isArray(saved.companies)&&saved.companies.length?saved.companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:Array.isArray(saved.structures)?saved.structures:[],registers:Array.isArray(saved.registers)?saved.registers:[],operation_events:Array.isArray(saved.operation_events)?saved.operation_events:[],reagents:Array.isArray(saved.reagents)?saved.reagents:[],spare_parts:Array.isArray(saved.spare_parts)?saved.spare_parts:[]}; else db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[]}; }
     catch { db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}]}; }
@@ -85,6 +86,18 @@
       if(!e.realizer_name) e.realizer_name=e.created_by_name||"Non renseigné";
       if(e.status==="Vérifié" && !e.verified_by_qa_at) e.status="En attente de vérification AQ"; if(e.status==="En attente de vérification")e.status="En attente de vérification structure"; if(e.status==="Vérifié AQ")e.status="Opération vérifiée AQ";
       if(e.cancelled_at && e.status!=="Annulé") e.status="Annulé";
+      if(!e.workflow_stage){
+        const legacyStages={
+          "Brouillon":"realization",
+          "Retourné pour correction":"correction",
+          "En attente de vérification structure":"structure_verification",
+          "En attente de vérification AQ":"qa_verification",
+          "Opération vérifiée AQ":"completed",
+          "Annulé":"cancelled",
+          "Supprimé":"deleted"
+        };
+        if(legacyStages[e.status])e.workflow_stage=legacyStages[e.status];
+      }
       if(!e.operation_start_at)e.operation_start_at=e.performed_at||e.created_at||new Date().toISOString();
       if(!e.declaration_at)e.declaration_at=e.operation_start_at;
     });
