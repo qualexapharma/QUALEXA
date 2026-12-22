@@ -22,8 +22,8 @@ export function createSimpleRisk(input = {}) {
   if (!validation.valid) throw Object.assign(new Error("QRI_SIMPLE_RISK_INVALID"), { errors: validation.errors });
   return {
     failureMode: String(input.failureMode).trim(),
-    causes: String(input.causes ?? "").split("\\n").map(x=>x.trim()).filter(Boolean),
-    effects: String(input.effects ?? "").split("\\n").map(x=>x.trim()).filter(Boolean),
+    causes: list(input.causes),
+    effects: list(input.effects),
     severity: score(input.severity,"severity"), occurrence: score(input.occurrence,"occurrence"),
     detectability: score(input.detectability,"detectability"),
     severityRationale: String(input.severityRationale ?? "").trim(),
