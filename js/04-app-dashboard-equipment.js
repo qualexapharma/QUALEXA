@@ -227,7 +227,7 @@
       if(e.operation_completed===false&&!finishDeclaration&&e.status!=="Annulé"&&currentUser.role==="collaborator"&&canSeeEntry(e))actions.push(`<button class="action-btn primary" data-finish-operation="${e.id}">Déclarer la fin de l’opération</button>`);
       if(canSignRealization(e))actions.push(`<button class="action-btn" data-realize="${e.id}">Signer réalisation</button>`);
       if(canVerifyStructure(e))actions.push(`<button class="action-btn primary" data-verify="${e.id}">Vérifier</button>`);
-      if(e.status==="En attente de vérification AQ"&&e.workflow_stage==="qa_verification"&&e.verified_at&&!e.verified_by_qa_at&&!e.verification_exempt&&isQA()&&e.verified_by_id!==currentUser.id&&e.realization_signed_by_id!==currentUser.id)actions.push(`<button class="action-btn" data-verifyqa="${e.id}">Vérification AQ</button>`);
+      if(typeof canVerifyQA==="function"&&canVerifyQA(e))actions.push(`<button class="action-btn" data-verifyqa="${e.id}">Vérification AQ</button>`);
       if(((isQA()&&sameCompany(e)&&e.status==="En attente de vérification AQ"&&e.workflow_stage==="qa_verification")||(currentUser.role==="structure_verifier"&&sameCompany(e)&&currentUser.department===e.department&&e.status==="En attente de vérification structure"&&e.workflow_stage==="structure_verification")))actions.push(`<button class="action-btn danger-btn" data-reject="${e.id}">Refuser / retourner</button>`);
       if(e.status==="Retourné pour correction"&&e.declared_by_id===currentUser.id)actions.push(`<button class="action-btn" data-correct="${e.id}">Corriger</button>`);
       if(canCancelEntry(e))actions.push(`<button class="action-btn danger-btn" data-cancel="${e.id}">Annuler</button>`);
