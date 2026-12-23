@@ -428,7 +428,7 @@
   }
   function exportEntryDetailPdf(id){
     const e=db.entries.find(x=>x.id===id);if(!e||!canSeeEntry(e))return;
-    // Prépare une copie dédiée au PDF et retire uniquement les rubriques demandées, sans modifier la fenêtre de détail à l'écran.
+    // Prépare une copie dédiée au PDF : le contenu de la fenêtre de détail reste intact.
     const detailContainer=document.createElement("div");
     detailContainer.innerHTML=$("detailContent")?.innerHTML||"";
     const hiddenPdfFields=new Set(["Entreprise","Structure","Catégorie équipement","Valeur mesurée","Justification changement produit précédent","Vérification requise","Enregistrement tardif","Saisie système","Justification saisie tardive","Référence document","Déclarant","Durée de l’opération","Durée calculée"]);
@@ -436,28 +436,49 @@
       const label=item.querySelector("span")?.textContent?.trim()||"";
       if(hiddenPdfFields.has(label))item.remove();
     });
-    // Évite de conserver un cadre de section vide après le retrait des champs.
+    // Supprime les sections devenues vides et les commandes interactives qui n'ont pas leur place sur papier.
     detailContainer.querySelectorAll(".detail-section").forEach(section=>{
       const grid=section.querySelector(".detail-grid");
       if(grid&&!grid.children.length)section.remove();
     });
+    detailContainer.querySelectorAll("button").forEach(button=>button.closest(".detail-item")?.remove());
     const detail=detailContainer.innerHTML,w=window.open("","_blank");
     if(!w){toast("Autorise les fenêtres contextuelles pour imprimer ou enregistrer en PDF.");return;}
+    // Présentation volontairement monochrome, sans aplats ni décorations, dans la continuité de l'export du registre.
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Déclaration ${esc(e.operation_code||"")}</title><style id="a4PageStyle">
-      @page{size:A4 portrait;margin:15mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#203446;margin:0}.print-options{display:flex;gap:10px;align-items:center;padding:12px;margin:0 0 15px;background:#eef4f7;border:1px solid #dce5eb;border-radius:7px}.print-options strong{margin-right:auto;color:#15394e}.print-options button{border:0;border-radius:5px;padding:9px 14px;background:#24556c;color:#fff;font-weight:700;cursor:pointer}.print-options button:hover{background:#15394e}
-      header{border-bottom:3px solid #24556c;padding-bottom:10px;margin-bottom:15px}header h1{font-size:19px;color:#15394e;margin:0 0 5px}header p{font-size:9px;color:#617585;margin:0}
-      /* Autorise le découpage des sections longues entre les pages pour ne perdre aucun champ à l'impression. */
-      .detail-section{display:block;border:1px solid #dce5eb;border-radius:7px;padding:10px;margin:0 0 10px;break-inside:auto;page-break-inside:auto}
-      .detail-section h4{font-size:12px;color:#1c6175;margin:0 0 8px;break-after:avoid;page-break-after:avoid}
-      .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-      .detail-item{display:block;background:#f5f8fa;border:1px solid #e2e9ee;border-radius:5px;padding:7px;min-width:0;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
+      @page{size:A4 portrait;margin:12mm}
+      *{box-sizing:border-box}
+      html,body{background:#fff!important;color:#111!important}
+      body{font:10pt Arial,Helvetica,sans-serif;margin:0;line-height:1.4}
+      .print-options{display:flex;gap:8px;align-items:center;margin:0 0 14px;padding:9px 0;border-bottom:1px solid #888}
+      .print-options strong{margin-right:auto;font-size:10pt}
+      .print-options button{border:1px solid #555;border-radius:3px;padding:7px 11px;background:#fff;color:#111;font-weight:600;cursor:pointer}
+      header{border-bottom:2px solid #222;padding:0 0 9px;margin:0 0 12px}
+      header h1{font-size:16pt;letter-spacing:.2px;margin:0 0 4px;color:#111}
+      header p{font-size:8.5pt;color:#333;margin:0;line-height:1.5}
+      .detail-section{display:block;border:1px solid #aaa;border-radius:0;padding:8px 9px;margin:0 0 9px;break-inside:auto;page-break-inside:auto}
+      .detail-section h4{font-size:10pt;color:#111;margin:0 0 7px;padding:0 0 4px;border-bottom:1px solid #bbb;break-after:avoid;page-break-after:avoid}
+      .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+      .detail-item{display:block;background:#fff!important;border:0;border-bottom:1px solid #ddd;border-radius:0;padding:3px 2px 5px;min-width:0;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
       .detail-item span,.detail-item b,.detail-item p{visibility:visible!important;display:block!important}
+      .detail-item span{font-size:7.5pt;color:#444!important;font-weight:600;margin:0 0 2px}
+      .detail-item b,.detail-item p{font-size:9pt;line-height:1.4;color:#111!important;white-space:pre-wrap;margin:0;font-weight:400}
       .detail-wide{grid-column:1/-1}
-      .detail-item span{display:block;color:#647887;font-size:8px;margin-bottom:3px}.detail-item b,.detail-item p{font-size:10px;line-height:1.4;white-space:pre-wrap;margin:0}
-      .detail-wide{grid-column:1/-1}.signature-list{display:grid;gap:7px}.signature-line{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;border:1px solid #dce5eb;padding:7px;border-radius:5px;break-inside:avoid}
-      .signature-line span{display:block;font-size:8px;color:#647887}.signature-line b{font-size:9px}.detail-item button{display:none}
-      .footer{margin-top:15px;border-top:1px solid #dce5eb;padding-top:7px;font-size:8px;color:#647887}
-      @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-    </style></head><body><div class="print-options"><strong>Format d’impression : A4</strong><button type="button" onclick="printA4('portrait')">A4 Portrait</button><button type="button" onclick="printA4('landscape')">A4 Paysage</button></div><header><h1>QUALEXA · Q-Logbook GMP</h1><p>Preuve imprimée de déclaration · ${esc(e.operation_code||"—")} · Entreprise : ${esc(companyName(e.company_id))} · Structure : ${esc(e.department||"—")}<br>Édité le ${esc(fmt(new Date()))} · Édité par ${esc(currentUser?.full_name||"—")}</p></header><main class="detail-content">${detail}</main><div class="footer">Copie imprimée des informations enregistrées dans QUALEXA Q-LOGBOOK GMP. Cette impression constitue une représentation des données affichées à la date d’édition ; elle ne remplace pas l’enregistrement électronique, les signatures ni l’audit trail.</div><script>function printA4(orientation){const pageStyle=document.getElementById("a4PageStyle");if(pageStyle)pageStyle.textContent="@page{size:A4 "+(orientation==="landscape"?"landscape":"portrait")+";margin:15mm}";document.title=document.title+" – A4 "+(orientation==="landscape"?"paysage":"portrait");setTimeout(()=>window.print(),100);}</script></body></html>`);
+      .signature-list{display:grid;gap:6px}
+      .signature-line{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;border:1px solid #bbb;border-radius:0;padding:7px;break-inside:avoid;page-break-inside:avoid}
+      .signature-line span{display:block;font-size:7.5pt;color:#444!important}
+      .signature-line b{font-size:8.5pt;color:#111!important}
+      .footer{margin-top:12px;border-top:1px solid #888;padding-top:6px;font-size:7.5pt;color:#333;line-height:1.4}
+      @media print{
+        .print-options{display:none!important}
+        body{print-color-adjust:economy;-webkit-print-color-adjust:economy}
+        .detail-section,.signature-line{break-inside:auto;page-break-inside:auto}
+        .detail-item{break-inside:avoid;page-break-inside:avoid}
+        a{color:#111;text-decoration:none}
+      }
+      @media screen{
+        body{max-width:210mm;margin:18px auto;padding:12mm;box-shadow:0 1px 8px #bbb}
+      }
+    </style></head><body><div class="print-options"><strong>Impression A4</strong><button type="button" onclick="printA4('portrait')">Portrait</button><button type="button" onclick="printA4('landscape')">Paysage</button></div><header><h1>QUALEXA · Q-Logbook GMP</h1><p>Fiche détaillée de l’opération · Référence : ${esc(e.operation_code||"—")}<br>Entreprise : ${esc(companyName(e.company_id))} · Structure : ${esc(e.department||"—")}<br>Édité le ${esc(fmt(new Date()))} · Édité par ${esc(currentUser?.full_name||"—")}</p></header><main class="detail-content">${detail}</main><div class="footer">Copie imprimée des informations enregistrées dans QUALEXA Q-LOGBOOK GMP. Cette impression représente les données disponibles à la date d’édition ; elle ne remplace pas l’enregistrement électronique, les signatures ni l’audit trail.</div><script>function printA4(orientation){const pageStyle=document.getElementById("a4PageStyle");if(pageStyle)pageStyle.textContent="@page{size:A4 "+(orientation==="landscape"?"landscape":"portrait")+";margin:12mm}";document.title="Déclaration ${esc(e.operation_code||"")} – A4 "+(orientation==="landscape"?"paysage":"portrait");setTimeout(()=>window.print(),100);}</script></body></html>`);
     w.document.close();audit("EXPORT_PDF_DETAIL","entries",e.id,"Impression / export PDF du détail de "+(e.operation_code||e.id)+".");
   }
