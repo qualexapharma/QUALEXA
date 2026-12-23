@@ -259,7 +259,6 @@
   const dialog=document.getElementById("entryDialog");
   if(!dialog)return;
   const tabs=[...dialog.querySelectorAll("[data-entry-target]")];
-  const content=dialog.querySelector(".entry-dialog-content");
   const sections=tabs.map(tab=>document.getElementById(tab.dataset.entryTarget)).filter(Boolean);
   const activate=(sectionId,scroll=true)=>{
     tabs.forEach(tab=>{
@@ -276,7 +275,7 @@
     const observer=new IntersectionObserver(entries=>{
       const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
       if(visible)activate(visible.target.id,false);
-    },{root:content,rootMargin:"-8% 0px -68% 0px",threshold:[0,.15,.35,.6]});
+    },{root:dialog,rootMargin:"-18% 0px -62% 0px",threshold:[0,.15,.35,.6]});
     sections.forEach(section=>observer.observe(section));
   }
   dialog.addEventListener("close",()=>activate("entrySectionOperation",false));
