@@ -57,7 +57,10 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
   function canSeeSite(record) {
     const assignedSite = String(user()?.site_id || "").trim();
     if (isAdmin() || !assignedSite) return true;
-    const recordSite = String(record?.site_id || record?.equipment?.site_id || "").trim();
+    const linked = record?.equipment || (record?.equipment_id
+      ? db().equipment.find(item => item.id === record.equipment_id)
+      : db().equipment.find(item => item.company_id === record?.company_id && item.code === record?.equipment_code));
+    const recordSite = String(record?.site_id || linked?.site_id || "").trim();
     return !!recordSite && recordSite === assignedSite;
   }
 
