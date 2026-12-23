@@ -1851,3 +1851,25 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 @media(max-width:1100px){#landingView .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){#landingView .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#landingView .product-grid .product-card,#landingView .product-grid .product-featured{padding:17px 15px 15px}}
 @media(max-width:520px){#landingView .product-grid{grid-template-columns:1fr;gap:11px}#landingView .product-grid .product-card{padding:18px}}
+
+
+/* QUALEXA — réduction supplémentaire du gabarit des cartes solutions */
+#landingView .product-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}
+#landingView .product-grid .product-card,
+#landingView .product-grid .product-featured{padding:15px 14px 14px;border-radius:11px}
+#landingView .product-grid .product-symbol{width:38px;height:38px;min-height:38px;margin:13px 0 11px;border-radius:11px;font-size:14px}
+#landingView .product-grid .product-icon{font-size:21px;margin:13px 0 10px}
+#landingView .product-grid .product-card h3{font-size:14px;line-height:1.25;margin-bottom:6px}
+#landingView .product-grid .product-card p{font-size:10px;line-height:1.5}
+#landingView .product-grid .product-card ul{font-size:9px;line-height:1.5;padding:7px 0 0;margin:0 0 9px}
+#landingView .product-grid .product-card li{margin:2px 0;padding-left:13px}
+#landingView .product-grid .product-card li:before{width:5px;height:5px}
+#landingView .product-grid .product-top{min-height:20px}
+#landingView .product-grid .product-code{font-size:10px}
+#landingView .product-grid .status-live,#landingView .product-grid .status-soon{font-size:7px;padding:5px 7px}
+#landingView .product-grid .product-card .product-link{min-height:32px;margin-top:8px;padding:7px 9px;font-size:9px}
+#landingView .product-grid .product-card .card-foot{padding-top:8px;font-size:7px}
+@media(max-width:1150px){#landingView .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){#landingView .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){#landingView .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
+@media(max-width:430px){#landingView .product-grid{grid-template-columns:1fr}}
