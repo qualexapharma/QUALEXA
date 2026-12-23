@@ -1345,3 +1345,8 @@ body.qx-overview-open{overflow:hidden}
   #appView .register-table td{padding:10px}
   #appView .table-wrap{border-radius:9px}
 }
+
+/* Aligne le select de tri sur la ligne des autres filtres, malgré son libellé supérieur. */
+#appView #entriesPage>.filters{align-items:end}
+#appView #entriesPage>.filters>label{box-sizing:border-box;min-height:61px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+#appView #entriesPage>.filters>label select,#appView #entriesPage>.filters>select{height:44px;min-height:44px;align-self:end}
