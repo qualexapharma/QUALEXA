@@ -743,7 +743,10 @@ export async function startQualexa() {
     renderModuleWorkspace();
     await loadLegacyRuntime();
     // Le tableau CORE V2.3 remplace l'écran d'administration local historique.
-    setupCoreAdminWorkspace();
+    // En mode de développement actuel, conserver l’administration CORE historique connectée
+    // au compte administrateur local : elle permet de gérer les comptes et organisations
+    // via les fonctions existantes. Le tableau CORE V2.3 dépend d’une API serveur
+    // non raccordée dans ce déploiement et désactivait donc toutes les commandes de gestion.
     // Q-LOGBOOK conserve son authentification historique locale en développement.
     // Ne pas le bloquer sur un contexte CORE distinct : enterElogbook() affiche
     // lui-même l'écran de connexion et applique les contrôles de rôle du module.
