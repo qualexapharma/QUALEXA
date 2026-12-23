@@ -1654,3 +1654,22 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
  #entryDialog .entry-form-section .span-2{grid-column:auto}
  #entryDialog .entry-workflow-notice{line-height:1.45}
 }
+
+
+/* Q-LOGBOOK — harmonise les boutons de validation des formulaires avec « + Nouvelle opération ». */
+#appView #entryDialog .entry-dialog-actions button[type="submit"],
+#appView #productDialog .dialog-actions button[type="submit"],
+#appView #equipmentDialog .dialog-actions button[type="submit"]{
+  background:linear-gradient(105deg,#168f8b,#2776a8);
+  border:1px solid rgba(112,244,226,.34);
+  color:#f2ffff;
+  box-shadow:0 8px 22px rgba(19,150,144,.2);
+  transition:transform .18s,filter .18s,box-shadow .18s;
+}
+#appView #entryDialog .entry-dialog-actions button[type="submit"]:hover,
+#appView #productDialog .dialog-actions button[type="submit"]:hover,
+#appView #equipmentDialog .dialog-actions button[type="submit"]:hover{
+  filter:brightness(1.12);
+  transform:translateY(-1px);
+  box-shadow:0 12px 28px rgba(19,150,144,.28);
+}
