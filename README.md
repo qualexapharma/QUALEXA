@@ -24,6 +24,44 @@ Plateforme modulaire de solutions dédiées à la qualité pharmaceutique.
 - QUALEXA Q-ACADEMIE
 - QUALEXA Q-CLEAN
 
+
+## Positionnement produit — un écosystème d’applications indépendantes et interconnectées
+
+**QUALEXA est un écosystème numérique dédié à l’industrie pharmaceutique : des applications spécialisées, indépendantes dans leur usage, mais conçues pour fonctionner ensemble.**
+
+### Une liberté de composition pour chaque établissement
+
+- **Application individuelle :** chaque solution peut être choisie et utilisée séparément, selon le besoin de l’établissement.
+- **Combinaison de solutions :** deux ou plusieurs applications peuvent être associées pour couvrir un processus ou un domaine métier.
+- **Écosystème complet :** les applications peuvent progressivement être réunies pour couvrir un périmètre plus large de l’entreprise pharmaceutique.
+
+L’utilisation de plusieurs applications n’est donc pas une condition préalable à l’utilisation d’une solution QUALEXA. Le client choisit les applications dont il a besoin et peut enrichir son environnement au fil du temps.
+
+### Deux grandes familles de solutions
+
+- **QUALEXA eQMS :** applications spécialisées dans le management de la qualité, par exemple Q-LOGBOOK, Q-DEVI, Q-CAPA, Q-RISKI et Q-DOCS. Utilisées seules ou combinées, elles contribuent à couvrir les processus du système de management de la qualité.
+- **QUALEXA PHARMA OPERATIONS :** applications destinées aux activités quotidiennes de l’entreprise pharmaceutique, notamment la production, le laboratoire, le nettoyage, la maintenance et la gestion des stocks.
+
+QUALEXA CORE, QUALEXA AI et QUALEXA SPACE constituent des capacités transversales destinées à soutenir l’identité et les habilitations, les services partagés, l’intelligence et l’accès/pilotage de l’écosystème. QUALEXA ACADEMIE et QUALEXA NETWORK complètent cet environnement avec leurs domaines propres.
+
+### Le principe d’interconnexion
+
+Les applications conservent leur identité, leur interface et leur périmètre fonctionnel. Elles sont toutefois conçues pour partager, lorsque cela est pertinent et autorisé, les identités, les référentiels et les informations nécessaires à la continuité des processus.
+
+**Exemple de continuité qualité :** une anomalie issue d’une opération suivie dans Q-LOGBOOK peut être reliée à une déviation dans Q-DEVI ; l’investigation peut conduire à une action dans Q-CAPA, à une évaluation dans Q-RISKI et, si nécessaire, à une mise à jour documentaire dans Q-DOCS ou à un besoin de formation dans Q-ACADEMIE.
+
+Ces échanges doivent reposer sur des interfaces définies, des droits d’accès cohérents et une traçabilité adaptée. Ce scénario décrit le principe d’architecture cible ; il ne signifie pas que tous ces raccordements sont déjà implémentés ou validés.
+
+### Doctrine directrice
+
+1. Chaque application doit pouvoir apporter une valeur autonome.
+2. Les applications doivent pouvoir être combinées sans duplication inutile des données.
+3. Les échanges doivent être sécurisés, contrôlés et traçables.
+4. L’ajout d’une application doit enrichir l’environnement existant sans créer une nouvelle île informatique.
+5. Les fonctionnalités réellement disponibles, en développement ou planifiées doivent être distinguées clairement.
+
+**Positionnement synthétique : QUALEXA — des solutions indépendantes, un écosystème unifié pour l’industrie pharmaceutique.**
+
 ## Architecture cible
 - src/core/ : services transversaux, identité, habilitations, audit et signatures.
 - src/portal/ : portail central, catalogue et navigation.
