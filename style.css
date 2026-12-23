@@ -1458,91 +1458,88 @@ body.qx-overview-open{overflow:hidden}
 #appView .sidebar .nav-btn{min-height:45px}
 #appView .sidebar .nav-btn.active{box-shadow:inset 3px 0 var(--qx-accent),0 8px 22px rgba(0,0,0,.14)}
 
-/* Les boîtes de dialogue natives deviennent des fenêtres flottantes avec 70 % de transparence. */
-#appView dialog{
-  color:var(--qx-text);
-  background:rgba(9,29,44,.30);
-  border:1px solid rgba(135,220,220,.30);
+/* Les dialogues Q-Logbook sont des enfants directs de body : les cibler globalement,
+   car ils ne se trouvent pas dans #appView lorsque showModal() les affiche. */
+body:has(#appView) dialog:not(.core-account-dialog){
+  color:var(--qx-text,#e7f4f6);
+  background:rgba(9,29,44,.30)!important;
+  border:1px solid rgba(135,220,220,.38);
   border-radius:19px;
-  box-shadow:0 28px 100px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.12);
+  box-shadow:0 28px 100px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.14);
   backdrop-filter:blur(22px) saturate(145%);
   -webkit-backdrop-filter:blur(22px) saturate(145%);
   overflow:auto;
 }
-#appView dialog::backdrop{
+body:has(#appView) dialog:not(.core-account-dialog)::backdrop{
   background:rgba(3,12,22,.30);
-  backdrop-filter:blur(5px);
-  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);
 }
-#appView dialog .detail-dialog-inner,
-#appView dialog .dialog-form,
-#appView dialog>form,
-#appView dialog>.dialog-inner{
-  background:transparent;color:inherit;
+body:has(#appView) dialog:not(.core-account-dialog) .dialog-form,
+body:has(#appView) dialog:not(.core-account-dialog)>form,
+body:has(#appView) dialog:not(.core-account-dialog) .detail-dialog-inner{
+  background:transparent!important;color:inherit;
 }
-#appView dialog .dialog-head{
-  background:rgba(10,31,47,.22);
-  border-color:rgba(135,220,220,.18);
+body:has(#appView) dialog:not(.core-account-dialog) .dialog-head{
+  background:rgba(10,31,47,.22)!important;
+  border-bottom:1px solid rgba(135,220,220,.20);
 }
-#appView dialog .detail-section,
-#appView dialog .detail-item,
-#appView dialog .notice{
+body:has(#appView) dialog:not(.core-account-dialog) .detail-section,
+body:has(#appView) dialog:not(.core-account-dialog) .detail-item,
+body:has(#appView) dialog:not(.core-account-dialog) .notice{
   background:rgba(16,48,67,.34);
   border-color:rgba(135,220,220,.20);
-  color:var(--qx-text);
+  color:inherit;
 }
-#appView dialog input,#appView dialog select,#appView dialog textarea{
-  background:rgba(5,22,35,.42);
-  border-color:rgba(135,220,220,.25);
-  color:var(--qx-text);
+body:has(#appView) dialog:not(.core-account-dialog) input,
+body:has(#appView) dialog:not(.core-account-dialog) select,
+body:has(#appView) dialog:not(.core-account-dialog) textarea{
+  background:rgba(5,22,35,.52);
+  border-color:rgba(135,220,220,.30);
+  color:inherit;
 }
-#appView dialog input::placeholder,#appView dialog textarea::placeholder{color:rgba(190,215,222,.62)}
-#appView dialog .icon-btn{
-  background:rgba(95,151,166,.22);color:var(--qx-text);
-  border:1px solid rgba(135,220,220,.2);
+body:has(#appView) dialog:not(.core-account-dialog) input::placeholder,
+body:has(#appView) dialog:not(.core-account-dialog) textarea::placeholder{color:rgba(190,215,222,.72)}
+body:has(#appView) dialog:not(.core-account-dialog) .icon-btn{
+  background:rgba(95,151,166,.24);color:inherit;
+  border:1px solid rgba(135,220,220,.25);
 }
-#appView dialog .dialog-actions{
-  background:rgba(8,27,42,.20);
-}
-#appView[data-theme="light"] dialog{
-  background:rgba(237,248,250,.30);
-  border-color:rgba(33,125,139,.28);
+body:has(#appView) dialog:not(.core-account-dialog) .dialog-actions{background:rgba(8,27,42,.20)}
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog){
+  color:#183247;background:rgba(237,248,250,.30)!important;
+  border-color:rgba(33,125,139,.30);
   box-shadow:0 28px 90px rgba(20,60,75,.20),inset 0 1px rgba(255,255,255,.45);
 }
-#appView[data-theme="light"] dialog::backdrop{background:rgba(23,48,62,.28)}
-#appView[data-theme="light"] dialog .detail-section,
-#appView[data-theme="light"] dialog .detail-item,
-#appView[data-theme="light"] dialog .notice{background:rgba(255,255,255,.38);color:#183247}
-#appView[data-theme="light"] dialog input,
-#appView[data-theme="light"] dialog select,
-#appView[data-theme="light"] dialog textarea{background:rgba(255,255,255,.42);color:#183247}
-#appView[data-theme="light"] dialog .dialog-head,
-#appView[data-theme="light"] dialog .dialog-actions{background:rgba(255,255,255,.22)}
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog)::backdrop{background:rgba(23,48,62,.25)}
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog) .detail-section,
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog) .detail-item,
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog) .notice{background:rgba(255,255,255,.38);color:#183247}
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog) input,
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog) select,
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog) textarea{background:rgba(255,255,255,.52);color:#183247}
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog) .dialog-head,
+body:has(#appView[data-theme="light"]) dialog:not(.core-account-dialog) .dialog-actions{background:rgba(255,255,255,.22)!important}
 
-/* Harmonise les fenêtres flottantes personnalisées avec le même effet verre. */
-#appView .qx-overview-modal{background:rgba(4,16,27,.30);backdrop-filter:blur(9px)}
-#appView .qx-overview-dialog{
+/* Fenêtre de présentation personnalisée, elle aussi située hors de #appView. */
+.qx-overview-modal{background:rgba(4,16,27,.30);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.qx-overview-dialog{
   background:rgba(13,39,56,.30);color:#e7f4f6;
-  border-color:rgba(135,220,220,.30);
+  border:1px solid rgba(135,220,220,.30);
   box-shadow:0 28px 100px rgba(0,0,0,.38);
   backdrop-filter:blur(22px) saturate(145%);
   -webkit-backdrop-filter:blur(22px) saturate(145%);
 }
-#appView .qx-overview-dialog h2,#appView .qx-overview-dialog h3{color:#e7f4f6}
-#appView .qx-overview-lead,#appView .qx-overview-note{color:#a9c4ce}
-#appView .qx-overview-close{background:rgba(9,29,44,.38);color:#e7f4f6;border-color:rgba(135,220,220,.25)}
-#appView[data-theme="light"] .qx-overview-dialog{
-  background:rgba(237,248,250,.32);color:#183247;
-}
-#appView[data-theme="light"] .qx-overview-dialog h2,
-#appView[data-theme="light"] .qx-overview-dialog h3{color:#183247}
-#appView[data-theme="light"] .qx-overview-lead,
-#appView[data-theme="light"] .qx-overview-note{color:#526d7c}
+.qx-overview-dialog h2,.qx-overview-dialog h3{color:#e7f4f6}
+.qx-overview-lead,.qx-overview-note{color:#a9c4ce}
+.qx-overview-close{background:rgba(9,29,44,.38);color:#e7f4f6;border-color:rgba(135,220,220,.25)}
+body:has(#appView[data-theme="light"]) .qx-overview-dialog{background:rgba(237,248,250,.32);color:#183247}
+body:has(#appView[data-theme="light"]) .qx-overview-dialog h2,
+body:has(#appView[data-theme="light"]) .qx-overview-dialog h3{color:#183247}
+body:has(#appView[data-theme="light"]) .qx-overview-lead,
+body:has(#appView[data-theme="light"]) .qx-overview-note{color:#526d7c}
 @media(max-width:650px){
-  #appView dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);border-radius:15px}
-  #appView .qx-overview-modal{padding:10px}
-  #appView .qx-overview-dialog{padding:22px 17px}
+  body:has(#appView) dialog:not(.core-account-dialog){max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);border-radius:15px}
+  .qx-overview-modal{padding:10px}
+  .qx-overview-dialog{padding:22px 17px}
 }
-@media(prefers-reduced-motion:reduce){
-  #appView .page{animation:none}
-}
+@media(prefers-reduced-motion:reduce){#appView .page{animation:none}}
