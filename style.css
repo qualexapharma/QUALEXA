@@ -1873,3 +1873,25 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 @media(max-width:900px){#landingView .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){#landingView .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
 @media(max-width:430px){#landingView .product-grid{grid-template-columns:1fr}}
+
+
+/* QUALEXA — vitrine des applications dans le hero (remplace l’emblème graphique) */
+.hero-art-showcase{height:auto;min-height:430px;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:24px 8px 18px}
+.hero-art-showcase:before{width:470px;height:470px}
+.qx-showcase-core{position:relative;z-index:2;align-self:center;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;width:126px;height:76px;border:1px solid rgba(77,211,201,.35);border-radius:16px;background:linear-gradient(145deg,rgba(22,75,82,.94),rgba(8,34,44,.96));box-shadow:0 0 34px rgba(48,199,190,.14),inset 0 0 22px rgba(65,211,201,.07)}
+.qx-showcase-core b{font:800 17px Manrope,sans-serif;letter-spacing:2px;color:#e7fbf8}
+.qx-showcase-core small{font:700 7px Manrope,sans-serif;letter-spacing:1.7px;color:#70d9d0}
+.qx-core-pulse{position:absolute;inset:-7px;border:1px solid rgba(73,209,199,.18);border-radius:20px;animation:qxCorePulse 3.5s ease-in-out infinite}
+.qx-app-showcase{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;width:100%;max-width:490px;margin:0 auto}
+.qx-app-showcase:before{content:"";position:absolute;z-index:0;left:50%;top:-19px;height:19px;border-left:1px solid rgba(74,205,196,.35)}
+.qx-app-tile{position:relative;z-index:1;display:flex;align-items:center;gap:11px;min-width:0;padding:13px 12px;border:1px solid rgba(147,202,207,.17);border-radius:12px;background:linear-gradient(145deg,rgba(19,53,65,.94),rgba(8,29,39,.96));box-shadow:0 10px 28px rgba(0,0,0,.13);transition:transform .22s ease,border-color .22s ease,background .22s ease}
+.qx-app-tile:hover{transform:translateY(-3px);border-color:rgba(75,215,204,.52);background:linear-gradient(145deg,rgba(24,72,80,.98),rgba(9,34,43,.98))}
+.qx-app-code{flex:0 0 37px;display:grid;place-items:center;width:37px;height:37px;border:1px solid rgba(75,211,201,.25);border-radius:10px;background:rgba(42,160,153,.13);color:#73e1d7;font:800 11px Manrope,sans-serif;letter-spacing:.3px}
+.qx-app-tile b,.qx-app-tile small{display:block;min-width:0}
+.qx-app-tile b{color:#e2f0f1;font:800 10px Manrope,sans-serif;letter-spacing:.65px;white-space:nowrap}
+.qx-app-tile small{margin-top:4px;color:#91adb4;font-size:9px;line-height:1.35}
+.qx-showcase-caption{margin:0;text-align:center;color:#6f9aa1;font:700 8px Manrope,sans-serif;letter-spacing:1.25px}
+@keyframes qxCorePulse{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.8;transform:scale(1.045)}}
+@media(max-width:850px){.hero-art-showcase{grid-row:1;min-height:0;height:auto;padding:12px 0 20px;gap:14px}.qx-app-showcase{max-width:500px}}
+@media(max-width:560px){.hero-art-showcase{padding:8px 0 17px}.qx-app-showcase{gap:8px}.qx-app-tile{padding:10px 8px;gap:8px;border-radius:10px}.qx-app-code{flex-basis:31px;width:31px;height:31px;font-size:9px}.qx-app-tile b{font-size:9px;letter-spacing:.25px}.qx-app-tile small{font-size:8px}.qx-showcase-caption{font-size:7px;letter-spacing:.8px}}
+@media(prefers-reduced-motion:reduce){.qx-core-pulse{animation:none}.qx-app-tile{transition:none}}
