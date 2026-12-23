@@ -98,7 +98,7 @@
       form.appendChild(hiddenId);
       if(companySelect)companySelect.value=existing.company_id||"";
       populateEquipmentStructureOptions(existing.company_id,existing.department);
-      for(const name of ["code","name","department","equipment_type","location","manufacturer","serial","status"]){
+      for(const name of ["code","name","department","site_id","equipment_type","location","manufacturer","serial","status"]){
         const control=field(name);
         if(control)control.value=existing[name]??"";
       }
@@ -109,7 +109,7 @@
       if(companySelect)companySelect.value=companyId||"";
       populateEquipmentStructureOptions(companyId,currentUser?.department||"");
       const department=field("department");
-      if(department)department.value=currentUser?.department||department.value;
+      if(department)department.value=currentUser?.department||department.value;const site=field("site_id");if(site)site.value=currentUser?.site_id||"";
       if(quickName&&field("name"))field("name").value=quickName;
       const trackingField=field("cleaning_tracking_started_at");
       if(trackingField)trackingField.value=toLocalInputValue(new Date());
