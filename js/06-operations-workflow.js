@@ -433,9 +433,13 @@
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Déclaration ${esc(e.operation_code||"")}</title><style>
       @page{size:A4 portrait;margin:15mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#203446;margin:0}
       header{border-bottom:3px solid #24556c;padding-bottom:10px;margin-bottom:15px}header h1{font-size:19px;color:#15394e;margin:0 0 5px}header p{font-size:9px;color:#617585;margin:0}
-      .detail-section{border:1px solid #dce5eb;border-radius:7px;padding:10px;margin:0 0 10px;break-inside:avoid}
-      .detail-section h4{font-size:12px;color:#1c6175;margin:0 0 8px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-      .detail-item{background:#f5f8fa;border-radius:5px;padding:7px;min-width:0;overflow-wrap:anywhere}
+      /* Autorise le découpage des sections longues entre les pages pour ne perdre aucun champ à l'impression. */
+      .detail-section{display:block;border:1px solid #dce5eb;border-radius:7px;padding:10px;margin:0 0 10px;break-inside:auto;page-break-inside:auto}
+      .detail-section h4{font-size:12px;color:#1c6175;margin:0 0 8px;break-after:avoid;page-break-after:avoid}
+      .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .detail-item{display:block;background:#f5f8fa;border:1px solid #e2e9ee;border-radius:5px;padding:7px;min-width:0;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
+      .detail-item span,.detail-item b,.detail-item p{visibility:visible!important;display:block!important}
+      .detail-wide{grid-column:1/-1}
       .detail-item span{display:block;color:#647887;font-size:8px;margin-bottom:3px}.detail-item b,.detail-item p{font-size:10px;line-height:1.4;white-space:pre-wrap;margin:0}
       .detail-wide{grid-column:1/-1}.signature-list{display:grid;gap:7px}.signature-line{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;border:1px solid #dce5eb;padding:7px;border-radius:5px;break-inside:avoid}
       .signature-line span{display:block;font-size:8px;color:#647887}.signature-line b{font-size:9px}.detail-item button{display:none}
