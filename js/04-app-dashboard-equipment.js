@@ -265,7 +265,7 @@
       {key:"start_date",label:"Date début"},{key:"start_time",label:"Heure début"},
       {key:"end_date",label:"Date fin"},{key:"end_time",label:"Heure fin"},{key:"duration",label:"Durée"},
       {key:"equipment_name",label:"Nom de l’équipement"},{key:"equipment_code",label:"Codification équipement"},
-      {key:"department",label:"Structure"},{key:"type",label:"Type de registre"},{key:"cleaning_subtype",label:"Nature du nettoyage"},
+      {key:"department",label:"Structure"},{key:"site_id",label:"Site"},{key:"type",label:"Type de registre"},{key:"cleaning_subtype",label:"Nature du nettoyage"},
       {key:"previous_product",label:"Produit précédent"},{key:"previous_batch",label:"N° lot produit précédent"},{key:"designation",label:"Désignation"},{key:"batch",label:"N° de lot"},{key:"realizer_name",label:"Réalisateur"},
       {key:"status",label:"Statut",render:r=>badge(r.status)},{key:"cancellation_reason",label:"Motif annulation"},{key:"actions",label:"Actions",render:r=>r.actions}
     ];
