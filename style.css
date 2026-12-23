@@ -1745,3 +1745,92 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 @media(prefers-reduced-motion:reduce){
  .landing *, .landing *:before, .landing *:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* QUALEXA — identité institutionnelle & expérience premium */
+:root{scroll-behavior:smooth}
+.landing{position:relative;isolation:isolate}
+.landing:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.13;background-image:radial-gradient(rgba(150,220,220,.34) .65px,transparent .65px);background-size:24px 24px;mask-image:linear-gradient(to bottom,black,transparent 72%)}
+.landing-nav{position:relative;z-index:5;backdrop-filter:blur(18px);background:rgba(5,19,27,.72)}
+.landing-tools{display:flex;align-items:center;gap:12px}
+.language-switch{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid rgba(165,205,210,.16);border-radius:8px;background:rgba(255,255,255,.035)}
+.language-switch button{padding:7px 8px;border-radius:5px;background:transparent;color:#91aeb5;font-size:9px;font-weight:800}
+.language-switch button.active{background:rgba(75,205,194,.17);color:#72e0d5}
+.theme-toggle{width:34px;height:34px;border:1px solid rgba(165,205,210,.16);border-radius:8px;background:rgba(255,255,255,.035);color:#b7d5d7}
+.hero{position:relative}
+.hero:before{content:"";position:absolute;left:0;top:66px;width:2px;height:110px;background:linear-gradient(transparent,#52d5ca,transparent);opacity:.65}
+.hero-copy{position:relative;z-index:1}
+.hero-kicker{box-shadow:inset 0 0 18px rgba(66,206,194,.035)}
+.hero h1{max-width:760px;text-wrap:balance}
+.hero-copy>p{max-width:570px}
+.hero-art{isolation:isolate}
+.hero-art:before{content:"";position:absolute;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,rgba(37,174,167,.12),transparent 66%);filter:blur(8px);z-index:-1}
+.hero-emblem{position:relative}
+.hero-emblem:before,.hero-emblem:after{content:"";position:absolute;inset:-22px;border:1px solid rgba(94,223,212,.12);border-radius:50%;transform:scaleY(.48) rotate(-25deg)}
+.hero-emblem:after{inset:-38px;transform:scaleY(.48) rotate(38deg);border-color:rgba(94,174,210,.1)}
+.trust-strip{position:relative}
+.trust-strip:before,.trust-strip:after{content:"";height:1px;flex:1;min-width:18px;background:linear-gradient(90deg,transparent,rgba(95,205,199,.25))}
+.trust-strip:after{background:linear-gradient(90deg,rgba(95,205,199,.25),transparent)}
+.section-intro{position:relative}
+.section-intro>div:first-child{position:relative}
+.section-tag{display:inline-flex;align-items:center;gap:9px}
+.section-tag:before{content:"";width:20px;height:1px;background:#4bd1c6;opacity:.75}
+.section-intro h2,.consulting-band h2,.academy-band h2{max-width:760px;text-wrap:balance}
+.section-intro h2 em,.consulting-band h2 em,.academy-band h2 em{background:linear-gradient(100deg,#63ded2,#7cb9d9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.product-card{position:relative;overflow:hidden}
+.product-card:before{content:"";position:absolute;right:-75px;top:-90px;width:190px;height:190px;border:1px solid rgba(100,218,209,.08);border-radius:50%;box-shadow:0 0 0 25px rgba(100,218,209,.018),0 0 0 50px rgba(100,218,209,.012);pointer-events:none}
+.product-card>*{position:relative;z-index:1}
+.product-card .product-symbol{font:800 19px Manrope;letter-spacing:-.8px;box-shadow:inset 0 0 22px rgba(79,216,204,.07)}
+.product-card h3{max-width:320px}
+.product-card ul{list-style:none;padding-left:0}
+.product-card li{position:relative;padding-left:17px}
+.product-card li:before{content:"";position:absolute;left:0;top:.72em;width:6px;height:6px;border-radius:50%;background:#58d5ca;margin:0}
+.product-card .status-live{background:rgba(65,202,164,.09);border-color:rgba(91,220,181,.22);color:#78ddbd}
+.product-card .status-soon{background:rgba(178,194,203,.06);border-color:rgba(178,194,203,.15);color:#a5b9c0}
+.product-card .product-link{min-height:42px;text-align:left}
+.product-card .qx-overview-trigger{background:transparent;border-color:rgba(121,169,180,.2);color:#b6cbd0}
+.product-card .qx-overview-trigger:hover{background:rgba(75,205,194,.1);border-color:rgba(85,218,207,.5);color:#8cece2}
+.qx-platforms-section{position:relative}
+.qx-platforms-grid{gap:20px}
+.qx-platform-card{position:relative;overflow:hidden;border-color:rgba(125,191,194,.17);background:linear-gradient(145deg,rgba(17,48,58,.95),rgba(8,27,37,.98));box-shadow:0 18px 55px rgba(0,0,0,.14);transition:transform .25s,border-color .25s}
+.qx-platform-card:hover{transform:translateY(-4px);border-color:rgba(88,218,207,.42)}
+.qx-platform-card h3{color:#f0f8f8}
+.qx-platform-card p,.qx-platform-card ul{color:#a9c0c5}
+.qx-platform-card .qx-platform-lead{color:#d0e4e5}
+.qx-platform-label{color:#79a2a9}
+.qx-platform-foot{border-color:rgba(151,203,207,.15)}
+.qx-platform-foot>span{color:#8aa8ae}
+.qx-platform-note{color:#829fa6}
+.consulting-band{isolation:isolate}
+.consulting-intro,.consulting-services{position:relative;z-index:1}
+.consulting-cta{box-shadow:0 12px 30px rgba(36,193,181,.12);transition:transform .2s,box-shadow .2s}
+.consulting-cta:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(36,193,181,.2)}
+.consulting-services>div{transition:padding-left .2s}
+.consulting-services>div:hover{padding-left:7px}
+.regulatory-note{position:relative;overflow:hidden}
+.regulatory-note:after{content:"QX";position:absolute;right:25px;bottom:-35px;font:800 120px Manrope;color:rgba(87,211,201,.035);letter-spacing:-10px;pointer-events:none}
+.landing-footer{gap:24px}
+.landing-footer>span{letter-spacing:.04em}
+.qx-overview-dialog{border:1px solid rgba(99,213,204,.2);box-shadow:0 35px 100px rgba(0,0,0,.48)}
+.qx-overview-visual{border:1px solid rgba(91,216,205,.2);background:radial-gradient(circle at 85% 10%,rgba(51,155,151,.23),transparent 45%),linear-gradient(135deg,#102f3a,#081c26)}
+.qx-overview-subtitle{color:#d9eded}
+.qx-feature-grid>div{border-color:rgba(142,193,198,.15);background:rgba(255,255,255,.035)}
+@media(max-width:760px){
+ .landing-nav{gap:10px}
+ .landing-tools{gap:6px}
+ .language-switch button{padding:6px}
+ .theme-toggle{width:31px;height:31px}
+ .hero:before{top:28px;height:75px}
+ .hero-art:before{width:290px;height:290px}
+ .hero-emblem:before{inset:-13px}
+ .hero-emblem:after{inset:-23px}
+ .trust-strip:before,.trust-strip:after{display:none}
+ .section-tag{font-size:9px}
+ .landing-footer>span{font-size:9px}
+}
+@media(max-width:420px){
+ .landing-brand small{font-size:7px;letter-spacing:1px}
+ .landing-brand .q-mark{width:38px;height:38px}
+ .landing-login{padding:10px 11px}
+ .landing-tools{gap:5px}
+}
