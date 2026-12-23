@@ -101,6 +101,14 @@ function migrateEntryStructureIds(){
         if (userStructure && targetStructure) return userStructure === targetStructure;
         return String(currentUser?.department || "").trim() === String(department || "").trim();
       })();
+  // Vérifie le site associé au compte, en résolvant aussi le site de l’équipement lié.
+  const canSeeSite = record => {
+    const assignedSite=String(currentUser?.site_id||"").trim();
+    if(isAdmin()||!assignedSite)return true;
+    const linked=record?.equipment||(record?.equipment_id?db.equipment.find(item=>item.id===record.equipment_id):db.equipment.find(item=>item.company_id===record?.company_id&&item.code===record?.equipment_code));
+    const recordSite=String(record?.site_id||linked?.site_id||"").trim();
+    return !!recordSite&&recordSite===assignedSite;
+  };
   const canSeeEquipment = equipment => permissionService
     ? permissionService.canSeeEquipment(equipment)
     : !!equipment && !equipment.deleted && (isAdmin() || (sameCompany(equipment) && canSeeSite(equipment) && (isModerator() || (isQA()
