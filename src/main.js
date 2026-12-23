@@ -742,7 +742,6 @@ export async function startQualexa() {
     // accessible depuis le portail même si un composant legacy échoue ensuite.
     renderModuleWorkspace();
     await loadLegacyRuntime();
-    // Le tableau CORE V2.3 remplace l'écran d'administration local historique.
     // En mode de développement actuel, conserver l’administration CORE historique connectée
     // au compte administrateur local : elle permet de gérer les comptes et organisations
     // via les fonctions existantes. Le tableau CORE V2.3 dépend d’une API serveur
