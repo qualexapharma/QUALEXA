@@ -19,8 +19,11 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
 
   function qaCanAccessStructure(structureId, department, companyId) {
     if (!isQA() || companyId !== user()?.company_id) return false;
-    const allowed = Array.isArray(user().authorized_structure_ids) ? user().authorized_structure_ids : null;
-    if (!allowed) return true;
+    // L’AQ n’hérite jamais automatiquement de toutes les structures de son entreprise.
+    // Les comptes historiques sans liste explicite sont limités à leur structure d’affectation.
+    const allowed = Array.isArray(user().authorized_structure_ids)
+      ? user().authorized_structure_ids
+      : (user().structure_id ? [user().structure_id] : []);
     const structure = (db().structures || []).find(item =>
       item.company_id === companyId && (item.id === structureId || item.name === department));
     return !!structure && allowed.includes(structure.id);
@@ -40,7 +43,7 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
   function canSeeEquipment(equipment) {
     if (!equipment || equipment.deleted) return false;
     if (isAdmin()) return true;
-    if (!sameCompany(equipment)) return false;
+    if (!sameCompany(equipment) || !canSeeSite(equipment)) return false;
     if (isModerator()) return true;
     if (isQA()) return qaCanAccessStructure(equipment.structure_id, equipment.department, equipment.company_id);
     const userStructure = String(user()?.structure_id || "").trim();
@@ -49,7 +52,16 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
     return String(user()?.department || "").trim() === String(equipment.department || "").trim();
   }
 
-  const canSeeEntry = entry => !!entry && !entry.deleted && sameCompany(entry) && canSeeDepartment(
+  // Un site affecté au compte constitue un second verrou, après l’entreprise et la structure.
+  // Les anciennes données sans site restent compatibles pour les comptes sans site affecté.
+  function canSeeSite(record) {
+    const assignedSite = String(user()?.site_id || "").trim();
+    if (isAdmin() || !assignedSite) return true;
+    const recordSite = String(record?.site_id || record?.equipment?.site_id || "").trim();
+    return !!recordSite && recordSite === assignedSite;
+  }
+
+  const canSeeEntry = entry => !!entry && !entry.deleted && sameCompany(entry) && canSeeSite(entry) && canSeeDepartment(
     entry.department || entry.equipment?.department,
     entry.company_id,
     entry.structure_id || entry.equipment?.structure_id
@@ -76,7 +88,7 @@ export function createPermissionService({ getDatabase, getCurrentUser, getMode =
 
   return {
     isAdmin, isQA, isVerifier, isModerator, isCollaborator, companyName, sameCompany,
-    canManageUsers, canManageScopedUser, qaCanAccessStructure, canSeeDepartment,
+    canManageUsers, canManageScopedUser, qaCanAccessStructure, canSeeDepartment, canSeeSite,
     canSeeEquipment, canSeeEntry, canVerifyStructure, cleaningDays, roleLabel
   };
 }
