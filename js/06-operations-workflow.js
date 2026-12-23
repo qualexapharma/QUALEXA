@@ -316,8 +316,9 @@
   // étape du workflow et séparation des signataires sont vérifiés avant toute action.
   function canVerifyQA(entry){
     const policy=window.QUALEXA_OPERATION_WORKFLOW_POLICY?.canVerifyQA;
+    if(!entry||entry.deleted||!canSeeEntry(entry))return false;
     if(typeof policy==="function")return !!policy(entry,currentUser,{canSeeEntry});
-    return !!entry&&!entry.deleted&&isQA()&&canSeeEntry(entry)&&
+    return isQA()&&
       entry.status==="En attente de vérification AQ"&&entry.workflow_stage==="qa_verification"&&
       !!entry.realization_signed_at&&!!entry.verified_at&&!!entry.verified_by_id&&
       !entry.verified_by_qa_at&&!entry.verification_exempt&&
