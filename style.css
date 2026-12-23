@@ -1620,3 +1620,34 @@ body:has(#appView[data-theme="light"]) #previousProductField input,
 body:has(#appView[data-theme="light"]) #previousProductField textarea{
   color:#123f48!important;background:rgba(221,240,237,.96)!important;
 }
+
+
+/* Q-LOGBOOK — Organisation de la fenêtre de déclaration en sections lisibles. */
+#entryDialog.entry-dialog{width:min(1120px,calc(100vw - 32px));max-width:1120px;max-height:92vh;padding:0;overflow:hidden;border:1px solid rgba(94,142,157,.32);border-radius:20px;background:rgba(247,251,252,.97);color:#173447;box-shadow:0 28px 90px rgba(7,25,39,.3)}
+#entryDialog.entry-dialog::backdrop{background:rgba(5,18,29,.48);backdrop-filter:blur(5px)}
+#entryDialog .entry-dialog-form{display:flex;flex-direction:column;max-height:92vh;min-height:0;padding:0;gap:0;background:transparent}
+#entryDialog .entry-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:22px 28px 17px;border-bottom:1px solid rgba(70,119,132,.18);background:rgba(255,255,255,.78)}
+#entryDialog .entry-dialog-header h3{margin:2px 0 4px;font-size:24px;color:#153d50}
+#entryDialog .entry-dialog-subtitle{margin:0;color:#647b87;font-size:12px}
+#entryDialog .entry-section-nav{display:flex;gap:7px;overflow-x:auto;padding:12px 24px;border-bottom:1px solid rgba(70,119,132,.16);background:rgba(231,242,243,.88)}
+#entryDialog .entry-section-nav a{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:9px 12px;border:1px solid rgba(61,119,132,.18);border-radius:10px;color:#286174;text-decoration:none;font-size:11px;font-weight:800;background:rgba(255,255,255,.68)}
+#entryDialog .entry-section-nav a:hover,#entryDialog .entry-section-nav a:focus{background:#d9eff0;border-color:#64a9aa;outline:none}
+#entryDialog .entry-section-nav a:first-child{color:#0d655e}
+#entryDialog .entry-dialog-scroll{overflow-y:auto;overscroll-behavior:contain;padding:20px 25px 24px;display:grid;gap:15px}
+#entryDialog .entry-form-section{min-width:0;padding:18px 20px;border:1px solid rgba(73,126,139,.2);border-radius:14px;background:rgba(255,255,255,.82);scroll-margin-top:12px}
+#entryDialog .entry-section-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+#entryDialog .entry-section-heading>span{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#dcefee;color:#176d68;font-size:12px;font-weight:900}
+#entryDialog .entry-section-heading h4{margin:0;color:#1b5263;font-size:15px}
+#entryDialog .entry-section-heading p{margin:3px 0 0;color:#70838c;font-size:11px}
+#entryDialog .entry-form-section .form-grid{gap:14px 16px}
+#entryDialog .entry-form-section label{color:#345362;font-size:12px;font-weight:700}
+#entryDialog .entry-form-section input:not([type=checkbox]):not([type=radio]),#entryDialog .entry-form-section select,#entryDialog .entry-form-section textarea{background:#fbfefe;border-color:#cbdde0;color:#183d4b}
+#entryDialog .entry-form-section .muted,#entryDialog .entry-section-hint{color:#71858d;font-size:10px;line-height:1.5}
+#entryDialog .entry-section-hint{margin:12px 0 0}
+#entryDialog .entry-form-section .panel{padding:15px;border-radius:11px;background:#edf6f5;border:1px solid #c8e0dc}
+#entryDialog .entry-form-section .panel>b{display:block;margin-bottom:7px;color:#176b66}
+#entryDialog .entry-form-section fieldset{min-width:0;border:1px solid #cbdde0;border-radius:10px;padding:12px}
+#entryDialog .entry-form-section fieldset legend{padding:0 6px;color:#28596a;font-weight:800}
+#entryDialog .entry-workflow-notice{margin:0}
+#entryDialog .entry-dialog-actions{position:relative;z-index:2;display:flex;justify-content:flex-end;gap:10px;padding:14px 25px;border-top:1px solid rgba(70,119,132,.2);background:rgba(255,255,255,.94);box-shadow:0 -8px 22px rgba(23,58,72,.06)}
+@media(max-width:700px){#entryDialog.entry-dialog{width:calc(100vw - 14px);max-height:96vh;border-radius:14px}#entryDialog .entry-dialog-form{max-height:96vh}#entryDialog .entry-dialog-header{padding:17px 16px 13px}#entryDialog .entry-dialog-header h3{font-size:20px}#entryDialog .entry-section-nav{padding:9px 12px}#entryDialog .entry-section-nav a{padding:8px 10px}#entryDialog .entry-section-nav a span{display:none}#entryDialog .entry-dialog-scroll{padding:13px 11px 17px;gap:11px}#entryDialog .entry-form-section{padding:14px 12px}#entryDialog .entry-dialog-actions{padding:12px;flex-wrap:wrap}#entryDialog .entry-dialog-actions button{flex:1}}
