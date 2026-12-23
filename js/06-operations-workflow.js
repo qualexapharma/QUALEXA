@@ -431,7 +431,7 @@
     // Prépare une copie dédiée au PDF et retire uniquement les rubriques demandées, sans modifier la fenêtre de détail à l'écran.
     const detailContainer=document.createElement("div");
     detailContainer.innerHTML=$("detailContent")?.innerHTML||"";
-    const hiddenPdfFields=new Set(["Entreprise","Structure","Catégorie équipement","Valeur mesurée","Justification changement produit précédent","Vérification requise","Enregistrement tardif","Saisie système","Justification saisie tardive","Référence document"]);
+    const hiddenPdfFields=new Set(["Entreprise","Structure","Catégorie équipement","Valeur mesurée","Justification changement produit précédent","Vérification requise","Enregistrement tardif","Saisie système","Justification saisie tardive","Référence document","Déclarant","Durée de l’opération","Durée calculée"]);
     detailContainer.querySelectorAll(".detail-item").forEach(item=>{
       const label=item.querySelector("span")?.textContent?.trim()||"";
       if(hiddenPdfFields.has(label))item.remove();
@@ -443,8 +443,8 @@
     });
     const detail=detailContainer.innerHTML,w=window.open("","_blank");
     if(!w){toast("Autorise les fenêtres contextuelles pour imprimer ou enregistrer en PDF.");return;}
-    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Déclaration ${esc(e.operation_code||"")}</title><style>
-      @page{size:A4 portrait;margin:15mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#203446;margin:0}
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Déclaration ${esc(e.operation_code||"")}</title><style id="a4PageStyle">
+      @page{size:A4 portrait;margin:15mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#203446;margin:0}.print-options{display:flex;gap:10px;align-items:center;padding:12px;margin:0 0 15px;background:#eef4f7;border:1px solid #dce5eb;border-radius:7px}.print-options strong{margin-right:auto;color:#15394e}.print-options button{border:0;border-radius:5px;padding:9px 14px;background:#24556c;color:#fff;font-weight:700;cursor:pointer}.print-options button:hover{background:#15394e}
       header{border-bottom:3px solid #24556c;padding-bottom:10px;margin-bottom:15px}header h1{font-size:19px;color:#15394e;margin:0 0 5px}header p{font-size:9px;color:#617585;margin:0}
       /* Autorise le découpage des sections longues entre les pages pour ne perdre aucun champ à l'impression. */
       .detail-section{display:block;border:1px solid #dce5eb;border-radius:7px;padding:10px;margin:0 0 10px;break-inside:auto;page-break-inside:auto}
@@ -458,6 +458,6 @@
       .signature-line span{display:block;font-size:8px;color:#647887}.signature-line b{font-size:9px}.detail-item button{display:none}
       .footer{margin-top:15px;border-top:1px solid #dce5eb;padding-top:7px;font-size:8px;color:#647887}
       @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-    </style></head><body><header><h1>QUALEXA · Q-Logbook GMP</h1><p>Preuve imprimée de déclaration · ${esc(e.operation_code||"—")} · Entreprise : ${esc(companyName(e.company_id))} · Structure : ${esc(e.department||"—")}<br>Édité le ${esc(fmt(new Date()))} · Édité par ${esc(currentUser?.full_name||"—")}</p></header><main class="detail-content">${detail}</main><div class="footer">Copie imprimée des informations enregistrées dans QUALEXA Q-LOGBOOK GMP. Cette impression constitue une représentation des données affichées à la date d’édition ; elle ne remplace pas l’enregistrement électronique, les signatures ni l’audit trail.</div><script>window.onload=()=>setTimeout(()=>window.print(),250);</script></body></html>`);
+    </style></head><body><div class="print-options"><strong>Format d’impression : A4</strong><button type="button" onclick="printA4('portrait')">A4 Portrait</button><button type="button" onclick="printA4('landscape')">A4 Paysage</button></div><header><h1>QUALEXA · Q-Logbook GMP</h1><p>Preuve imprimée de déclaration · ${esc(e.operation_code||"—")} · Entreprise : ${esc(companyName(e.company_id))} · Structure : ${esc(e.department||"—")}<br>Édité le ${esc(fmt(new Date()))} · Édité par ${esc(currentUser?.full_name||"—")}</p></header><main class="detail-content">${detail}</main><div class="footer">Copie imprimée des informations enregistrées dans QUALEXA Q-LOGBOOK GMP. Cette impression constitue une représentation des données affichées à la date d’édition ; elle ne remplace pas l’enregistrement électronique, les signatures ni l’audit trail.</div><script>function printA4(orientation){const pageStyle=document.getElementById("a4PageStyle");if(pageStyle)pageStyle.textContent="@page{size:A4 "+(orientation==="landscape"?"landscape":"portrait")+";margin:15mm}";document.title=document.title+" – A4 "+(orientation==="landscape"?"paysage":"portrait");setTimeout(()=>window.print(),100);}</script></body></html>`);
     w.document.close();audit("EXPORT_PDF_DETAIL","entries",e.id,"Impression / export PDF du détail de "+(e.operation_code||e.id)+".");
   }
