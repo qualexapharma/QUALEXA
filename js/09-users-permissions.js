@@ -101,14 +101,14 @@ function migrateEntryStructureIds(){
       })();
   const canSeeEquipment = equipment => permissionService
     ? permissionService.canSeeEquipment(equipment)
-    : !!equipment && !equipment.deleted && (isAdmin() || (sameCompany(equipment) && (isModerator() || (isQA()
+    : !!equipment && !equipment.deleted && (isAdmin() || (sameCompany(equipment) && canSeeSite(equipment) && (isModerator() || (isQA()
       ? qaCanAccessStructure(equipment.structure_id, equipment.department, equipment.company_id)
       : (currentUser?.structure_id && equipment.structure_id
         ? currentUser.structure_id === equipment.structure_id
         : String(currentUser?.department || "").trim() === String(equipment.department || "").trim())))));
   const canSeeEntry = entry => permissionService
     ? permissionService.canSeeEntry(entry)
-    : !!entry && !entry.deleted && sameCompany(entry) && canSeeDepartment(entry.department || entry.equipment?.department, entry.company_id, entry.structure_id || entry.equipment?.structure_id);
+    : !!entry && !entry.deleted && sameCompany(entry) && canSeeSite(entry) && canSeeDepartment(entry.department || entry.equipment?.department, entry.company_id, entry.structure_id || entry.equipment?.structure_id);
   // Pont de lecture strict : la visibilité Q-Logbook reste décidée par CORE.
   if (typeof window.QUALEXA_ELOGBOOK_DEVI_FACTORY?.createElogbookDeviBridge === "function") {
     window.QUALEXA_ELOGBOOK_DEVI = window.QUALEXA_ELOGBOOK_DEVI_FACTORY.createElogbookDeviBridge({
