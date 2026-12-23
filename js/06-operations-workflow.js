@@ -428,7 +428,20 @@
   }
   function exportEntryDetailPdf(id){
     const e=db.entries.find(x=>x.id===id);if(!e||!canSeeEntry(e))return;
-    const detail=$("detailContent")?.innerHTML||"",w=window.open("","_blank");
+    // Prépare une copie dédiée au PDF et retire uniquement les rubriques demandées, sans modifier la fenêtre de détail à l'écran.
+    const detailContainer=document.createElement("div");
+    detailContainer.innerHTML=$("detailContent")?.innerHTML||"";
+    const hiddenPdfFields=new Set(["Entreprise","Structure","Catégorie équipement","Valeur mesurée","Justification changement produit précédent","Vérification requise","Enregistrement tardif","Saisie système","Justification saisie tardive","Référence document"]);
+    detailContainer.querySelectorAll(".detail-item").forEach(item=>{
+      const label=item.querySelector("span")?.textContent?.trim()||"";
+      if(hiddenPdfFields.has(label))item.remove();
+    });
+    // Évite de conserver un cadre de section vide après le retrait des champs.
+    detailContainer.querySelectorAll(".detail-section").forEach(section=>{
+      const grid=section.querySelector(".detail-grid");
+      if(grid&&!grid.children.length)section.remove();
+    });
+    const detail=detailContainer.innerHTML,w=window.open("","_blank");
     if(!w){toast("Autorise les fenêtres contextuelles pour imprimer ou enregistrer en PDF.");return;}
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Déclaration ${esc(e.operation_code||"")}</title><style>
       @page{size:A4 portrait;margin:15mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#203446;margin:0}
