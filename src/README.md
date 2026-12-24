@@ -1,23 +1,27 @@
 # QUALEXA — architecture modulaire
 
-Cette arborescence porte la future plateforme QUALEXA et ses six solutions métier indépendantes, au même niveau : Q-Logbook, DEVI, CAPA, RISKI, QA Academy et CLEAN.
+Cette arborescence contient les fondations de l'architecture modulaire QUALEXA et les premières extractions depuis les runtimes historiques. Elle est conçue pour accueillir un catalogue évolutif d'applications indépendantes et interconnectables. Le nombre et la liste des applications ne sont pas figés.
 
 ## Couches
-- `core/` : identité interne, utilisateurs, permissions, sociétés, structures, notifications, audit, signatures et composants communs.
-- `portal/` : catalogue, navigation et vues transversales. Le catalogue des six solutions est initialisé ; il n'est pas encore branché à l'interface historique.
-- `solutions/` : code métier propre à chaque solution.
-- `integrations/` : contrats versionnés et échanges entre solutions.
+
+- `core/` : identité, comptes, permissions, organisations, structures et services transversaux.
+- `portal/` : catalogue dynamique, navigation et vues transversales.
+- `solutions/` : code métier propre à chaque application ou domaine.
+- `integrations/` : contrats versionnés et échanges entre applications.
 - `infrastructure/` : adaptateurs techniques, stockage, sauvegarde et synchronisation.
 - `public/` : ressources et styles partagés.
 - `tests/` et `docs/` : vérification, spécifications et validation.
 
 ## État de migration
-Les fondations globales et plusieurs extractions préliminaires sont présentes. Les modules ne sont pas encore raccordés à l'application historique. L'Q-Logbook historique reste actif et constitue la référence de comparaison.
 
-Les fichiers `.gitkeep` maintiennent les répertoires encore vides. Un fichier de structure ou une interface de service ne signifie pas que la fonctionnalité métier est migrée.
+Les fondations globales et plusieurs extractions préliminaires sont présentes. Les runtimes historiques restent actifs lorsqu'ils constituent encore la référence fonctionnelle. Les extractions ne sont pas automatiquement équivalentes aux comportements historiques : leur parité doit être démontrée par comparaison et tests.
+
+Les fichiers `.gitkeep` maintiennent les répertoires encore vides. Un répertoire, un contrat, un repository ou une interface de service ne signifie pas que la fonctionnalité métier est migrée ou activée.
 
 ## Règles
-- Aucun ancien fichier Q-Logbook ne sera supprimé, déplacé ou débranché avant migration, comparaison, tests et validation explicite.
-- Les solutions planifiées ne sont pas activées dans le portail.
-- Les comptes et habilitations restent sous contrôle de l'administration QUALEXA ; aucun fournisseur cloud ne doit imposer son système d'identité.
-- Neon, Vercel et le déploiement restent hors périmètre de cette phase.
+
+- Aucun ancien fichier ou runtime Q-LOGBOOK ne sera supprimé, déplacé ou débranché avant migration, comparaison, tests et validation explicite.
+- Le catalogue du portail est gouverné par le registre applicatif ; les entrées planifiées ou non raccordées ne doivent pas être présentées comme ouvrables.
+- Les comptes et habilitations restent sous le contrôle de QUALEXA CORE ; aucun fournisseur cloud ne doit imposer un système d'identité alternatif.
+- Les intégrations ne doivent pas contourner les contrats, les permissions ni la traçabilité des applications propriétaires.
+- Neon, Vercel, les migrations distantes et le déploiement restent hors périmètre de cette phase, sauf autorisation explicite.
