@@ -86,7 +86,8 @@ export function mountQInspect(root,{user=null}={}){
  function saveRecord(complete){const record=data.records.find(r=>r.id===currentRecordId);if(!record)return;root.querySelectorAll("[data-response-id]").forEach(card=>{const response=record.responses.find(x=>x.itemId===card.dataset.responseId);if(!response)return;card.querySelectorAll("[data-field]").forEach(field=>{const key=field.dataset.field;response[key]=key==="resolved"?field.value==="true":field.value.trim();});});record.status=complete?"completed":"in_progress";record.updatedAt=new Date().toISOString();record.history.push({at:record.updatedAt,event:complete?"completed":"updated",by:userName});save();openRecord(record.id);}
  root.addEventListener("click",event=>{
   const tab=event.target.closest("[data-tab]");if(tab){go(tab.dataset.tab);return;} 
-  const blankExport=event.target.closest("[data-export-blank]");if(blankExport){const record=data.records.find(r=>r.id===currentRecordId);if(record)exportChecklistPdf(record,false);return;}\n  const filledExport=event.target.closest("[data-export-filled]");if(filledExport){const record=data.records.find(r=>r.id===currentRecordId);if(record)exportChecklistPdf(record,true);return;}
+  const blankExport=event.target.closest("[data-export-blank]");if(blankExport){const record=data.records.find(r=>r.id===currentRecordId);if(record)exportChecklistPdf(record,false);return;}
+  const filledExport=event.target.closest("[data-export-filled]");if(filledExport){const record=data.records.find(r=>r.id===currentRecordId);if(record)exportChecklistPdf(record,true);return;}
   const goButton=event.target.closest("[data-go]");if(goButton){go(goButton.dataset.go);return;}
   if(event.target.closest("[data-create-model]")){openModelEditor();return;}
   if(event.target.closest("[data-close-model]")){$("[data-model-dialog]").close();return;}
