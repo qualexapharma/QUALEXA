@@ -17,7 +17,7 @@ L'utilisation d'une application ne dépend pas de l'activation des autres. Les �
 
 Les domaines ci-dessous décrivent l'organisation fonctionnelle actuelle et ne constituent pas une liste fermée :
 
-- **QUALEXA eQMS** : solutions de management de la qualité, notamment Q-LOGBOOK, Q-DEVI, Q-CAPA, Q-RISKI et les capacités documentaires associées.
+- **QUALEXA eQMS** : solutions de management de la qualité, notamment Q-LOGBOOK, Q-DEVI, Q-CAPA, Q-RISKI, Q-INSPECT et les capacités documentaires associées.
 - **QUALEXA PHARMA OPERATIONS** : solutions destinées aux activités opérationnelles pharmaceutiques, notamment production, laboratoire, nettoyage, maintenance et gestion des stocks.
 - **QUALEXA CORE** : identité centrale, comptes, organisations, structures, rôles, habilitations et services transversaux.
 - **QUALEXA AI** : capacités d'assistance et d'intelligence artificielle contrôlées.
