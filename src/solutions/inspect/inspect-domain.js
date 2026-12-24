@@ -35,8 +35,13 @@ export function validateChecklist(input) {
   const errors=[];
   if(!model.title) errors.push("Le titre du modèle est obligatoire.");
   if(!model.columns.length) errors.push("Au moins une colonne est nécessaire.");
+  // Les titres de colonnes doivent être uniques pour éviter toute ambiguïté de saisie.
+  const normalizedColumns=model.columns.map(column=>column.toLocaleLowerCase("fr"));
+  if(new Set(normalizedColumns).size!==normalizedColumns.length) errors.push("Les titres des colonnes doivent être uniques.");
   if(!model.chapters.length) errors.push("Ajoute au moins un chapitre.");
   if(model.chapters.some(chapter=>!chapter.title)) errors.push("Chaque chapitre doit avoir un titre.");
+  // Un chapitre vide ne permet pas de réaliser une vérification exploitable.
+  if(model.chapters.some(chapter=>chapter.items.length===0)) errors.push("Chaque chapitre doit contenir au moins un point de contrôle.");
   return {valid:errors.length===0,errors,model};
 }
 
