@@ -27,7 +27,8 @@ export function mountQInspect(root,{user=null}={}){
   </main><footer class="qis-footer">QUALEXA Q-INSPECT · VERSION ${Q_INSPECT_VERSION} · Prototype local</footer>
  </div>`;
  const $=selector=>root.querySelector(selector);
- let currentRecordId=null;\n let editingModelId=null;
+ let currentRecordId=null;
+ let editingModelId=null;
  const save=()=>{write(data);render();};
  function go(page){root.querySelectorAll("[data-page]").forEach(el=>el.hidden=el.dataset.page!==page);root.querySelectorAll("[data-tab]").forEach(el=>el.classList.toggle("active",el.dataset.tab===page||(page==="record"&&el.dataset.tab==="register")));if(page==="new")fillModelSelect();}
  function render(){
