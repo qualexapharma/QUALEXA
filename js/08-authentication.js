@@ -1,4 +1,31 @@
 /* Authentification locale et accès au portail QUALEXA. */
+/* Session locale de développement : persiste lors d'un rafraîchissement du même onglet. */
+const QUALEXA_LOCAL_SESSION_KEY = "qualexa_local_auth_session_v1";
+function persistLocalSession(user) {
+  try { sessionStorage.setItem(QUALEXA_LOCAL_SESSION_KEY, JSON.stringify({ userId: String(user.id), username: String(user.username || "") })); }
+  catch (error) { console.warn("[QUALEXA AUTH] Stockage de session indisponible.", error); }
+}
+function clearLocalSession() { try { sessionStorage.removeItem(QUALEXA_LOCAL_SESSION_KEY); } catch (_) {} }
+function restoreLocalSession() {
+  try {
+    const raw = sessionStorage.getItem(QUALEXA_LOCAL_SESSION_KEY);
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.userId) { clearLocalSession(); return false; }
+    currentMode = "local";
+    loadDB();
+    const user = db.users.find(item => String(item.id) === String(saved.userId) && String(item.username || "").toLowerCase() === String(saved.username || "").toLowerCase());
+    if (!user || user.active === false) { clearLocalSession(); currentUser = null; return false; }
+    currentUser = { ...user };
+    db.structures = Array.isArray(db.structures) && db.structures.length ? db.structures : db.companies.flatMap(company => DEPARTMENTS.map((name, index) => ({ id: company.id + "-" + (index + 1), company_id: company.id, name, active: true })));
+    db.registers = Array.isArray(db.registers) ? db.registers : [];
+    db.operation_events = Array.isArray(db.operation_events) ? db.operation_events : [];
+    showModuleHub();
+    console.info("[QUALEXA AUTH] Session restaurée après actualisation.");
+    return true;
+  } catch (error) { clearLocalSession(); currentUser = null; console.warn("[QUALEXA AUTH] Restauration impossible.", error); return false; }
+}
+
 async function login(e){
  e.preventDefault();
  const username=$("loginEmail").value.trim().toLowerCase(),password=$("loginPassword").value,submit=$("loginForm").querySelector('[type="submit"]');
@@ -38,16 +65,17 @@ async function login(e){
   }
   const user=result.user;
   currentUser={...user};
+  persistLocalSession(currentUser);
   db.structures=Array.isArray(db.structures)&&db.structures.length?db.structures:db.companies.flatMap(company=>DEPARTMENTS.map((name,index)=>({id:company.id+"-"+(index+1),company_id:company.id,name,active:true})));
   db.registers=Array.isArray(db.registers)?db.registers:[];
   db.operation_events=Array.isArray(db.operation_events)?db.operation_events:[];
   migrateEntryStructureIds();
   audit("LOGIN_SUCCESS","users",user.id,"Connexion réussie pour "+username,null,{username},"Connexion locale");
   saveDB();$("loginPassword").value="";showModuleHub();
- }catch(error){currentUser=null;showLogin(error.message||"Échec de l’initialisation de la session.");}
+ }catch(error){currentUser=null;clearLocalSession();showLogin(error.message||"Échec de l’initialisation de la session.");}
  finally{if(submit)submit.disabled=false;}
 }
-async function logout(){if(currentUser)audit("LOGOUT","users",currentUser.id,"Déconnexion de "+currentUser.username,null,{username:currentUser.username},"Déconnexion utilisateur");currentUser=null;showLogin("Session QUALEXA fermée.");$("loginPassword").value="";}
+async function logout(){clearLocalSession();if(currentUser)audit("LOGOUT","users",currentUser.id,"Déconnexion de "+currentUser.username,null,{username:currentUser.username},"Déconnexion utilisateur");currentUser=null;showLogin("Session QUALEXA fermée.");$("loginPassword").value="";}
 
 
 // Fenêtre d'authentification flottante QUALEXA.
@@ -81,3 +109,6 @@ async function logout(){if(currentUser)audit("LOGOUT","users",currentUser.id,"D�
   if(event.key==="Escape"&&modal&&!modal.classList.contains("hidden"))closeLogin();
  });
 })();
+
+// Restauration automatique après actualisation de la page.
+restoreLocalSession();
