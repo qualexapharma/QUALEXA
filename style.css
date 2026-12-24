@@ -1895,3 +1895,17 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 @media(max-width:850px){.hero-art-showcase{grid-row:1;min-height:0;height:auto;padding:12px 0 20px;gap:14px}.qx-app-showcase{max-width:500px}}
 @media(max-width:560px){.hero-art-showcase{padding:8px 0 17px}.qx-app-showcase{gap:8px}.qx-app-tile{padding:10px 8px;gap:8px;border-radius:10px}.qx-app-code{flex-basis:31px;width:31px;height:31px;font-size:9px}.qx-app-tile b{font-size:9px;letter-spacing:.25px}.qx-app-tile small{font-size:8px}.qx-showcase-caption{font-size:7px;letter-spacing:.8px}}
 @media(prefers-reduced-motion:reduce){.qx-core-pulse{animation:none}.qx-app-tile{transition:none}}
+
+/* QUALEXA — carrousel compact des solutions */
+#landingView .qx-solutions-carousel-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1320px;margin:24px auto 12px;color:#8eabb2;font:700 10px Manrope,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+#landingView .qx-solutions-carousel-controls>div{display:flex;gap:7px}
+#landingView .qx-solutions-carousel-controls button{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(91,204,197,.28);border-radius:50%;background:rgba(29,75,83,.45);color:#8ce4da;font-size:17px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+#landingView .qx-solutions-carousel-controls button:hover{background:rgba(46,147,139,.28);border-color:rgba(91,220,210,.7);transform:translateY(-2px)}
+#landingView .product-grid{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;max-width:1320px;margin:0 auto;padding:5px 2px 18px;scroll-snap-type:x mandatory;scroll-padding:2px;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:rgba(75,195,186,.55) rgba(255,255,255,.04)}
+#landingView .product-grid .product-card,#landingView .product-grid .product-featured{flex:0 0 clamp(225px,23vw,260px);width:clamp(225px,23vw,260px);min-width:0;min-height:0;height:auto;align-self:stretch;scroll-snap-align:start}
+#landingView .product-grid .product-card ul{flex:1}
+#landingView .product-grid::-webkit-scrollbar{height:6px}
+#landingView .product-grid::-webkit-scrollbar-track{background:rgba(255,255,255,.045);border-radius:8px}
+#landingView .product-grid::-webkit-scrollbar-thumb{background:rgba(75,195,186,.45);border-radius:8px}
+@media(max-width:650px){#landingView .product-grid{gap:10px;padding-bottom:14px}#landingView .product-grid .product-card,#landingView .product-grid .product-featured{flex-basis:min(82vw,300px);width:min(82vw,300px)}#landingView .qx-solutions-carousel-controls{margin-top:17px}}
+@media(prefers-reduced-motion:reduce){#landingView .product-grid{scroll-behavior:auto}#landingView .qx-solutions-carousel-controls button{transition:none}}
