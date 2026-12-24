@@ -1,6 +1,6 @@
-/** Contrôle d'accès aux sept solutions QUALEXA depuis les habilitations CORE. */
+/** Contrôle d'accès aux solutions QUALEXA depuis les habilitations CORE. */
 export const QUALEXA_MODULES = Object.freeze([
-  "elogbook", "devi", "capa", "riski", "clean", "qa-academy", "network"
+  "elogbook", "devi", "capa", "riski", "clean", "qa-academy", "network", "inspect"
 ]);
 
 const MODULE_ALIASES = Object.freeze({
@@ -10,7 +10,8 @@ const MODULE_ALIASES = Object.freeze({
   riski: ["riski:access", "riski"],
   clean: ["clean:access", "clean"],
   "qa-academy": ["qa-academy:access", "qa-academy"],
-  network: ["network:access", "network"]
+  network: ["network:access", "network"],
+  inspect: ["inspect:access", "inspect"]
 });
 
 export function hasModuleAccess(user, moduleId) {
