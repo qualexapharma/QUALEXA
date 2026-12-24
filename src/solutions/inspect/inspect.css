@@ -3,3 +3,26 @@
 /* Check-list Studio : recherche, actions de modèle et états archivés. */
 .qis-model-toolbar{display:flex;gap:9px;margin:0 0 12px}.qis-model-toolbar input{flex:1;min-width:180px;padding:10px 12px;border:1px solid #d6e0e7;border-radius:8px;background:#fff;color:#243f54;font-size:11px}.qis-model-toolbar select{min-width:150px;padding:10px;border:1px solid #d6e0e7;border-radius:8px;background:#fff;color:#243f54;font-size:11px}.qis-model-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.qis-model-card.is-archived{opacity:.72;background:#f8fafb}.qis-model-card button:disabled{opacity:.4;cursor:not-allowed}.qis-quiet{border-color:#eadfce;background:#fffaf2;color:#8b6633}.qis-btn:focus-visible,.qis-tabs button:focus-visible,.qis-link:focus-visible,.qis-record-link:focus-visible{outline:3px solid #5abdb0;outline-offset:2px}
 @media(max-width:760px){.qis-model-toolbar{flex-direction:column;width:100%}.qis-model-actions{justify-content:flex-start}.qis-model-actions .qis-btn{flex:1 1 auto}}
+
+/* Réalisation d'une check-list : tableau compact inspiré de la fiche papier. */
+.qis-checklist-section{padding:16px 0 0;overflow:hidden}
+.qis-checklist-section>h3{margin:0 0 10px;padding:11px 14px;background:#edf2f5;color:#294b61;font-size:13px;text-align:center}
+.qis-checklist-wrap{border-radius:8px}
+.qis-checklist-table{min-width:1040px!important;table-layout:fixed}
+.qis-checklist-table th,.qis-checklist-table td{padding:8px 9px!important;vertical-align:middle!important}
+.qis-checklist-table th{white-space:normal!important;text-align:center!important;font-size:10px}
+.qis-checklist-table th:nth-child(1){width:7%}
+.qis-checklist-table th:nth-child(2){width:29%}
+.qis-checklist-table th:nth-child(3){width:20%}
+.qis-checklist-table th:nth-child(4){width:14%}
+.qis-checklist-table th:nth-child(5){width:12%}
+.qis-checklist-table th:nth-child(6){width:9%}
+.qis-checklist-table th:nth-child(7){width:9%}
+.qis-checklist-table .qis-check-number{text-align:center;font-weight:800;color:#526b7c}
+.qis-checklist-table .qis-check-instruction{font-size:11px;line-height:1.45;color:#29465a}
+.qis-checklist-table input,.qis-checklist-table textarea,.qis-checklist-table select{box-sizing:border-box;width:100%;min-width:0;padding:7px;border:1px solid #dce5eb;border-radius:5px;background:#fff;color:#29465a;font:inherit;font-size:10px}
+.qis-checklist-table textarea{min-height:42px;resize:vertical;line-height:1.4}
+.qis-checklist-table input[type=date]{min-width:112px}
+.qis-checklist-table select{min-width:62px}
+.qis-checklist-table tbody tr:hover{background:#f8fbfc}
+@media(max-width:760px){.qis-checklist-section{padding-top:12px}.qis-checklist-table{min-width:980px!important}}
