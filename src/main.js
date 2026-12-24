@@ -195,6 +195,7 @@ function renderModuleWorkspace() {
     ["riski", "RK / 04", "QUALEXA Q-RISKI", "Gestion des risques qualité.", "RK"],
     ["qa-academy", "QA / 05", "QUALEXA Q-ACADEMIE", "Plateforme spécialisée dans la formation en assurance qualité et management de la qualité.", "QA"],
     ["clean", "CL / 06", "QUALEXA Q-CLEAN", "Validation du nettoyage et suivi des projets.", "CL"],
+    ["inspect", "QI / 08", "QUALEXA Q-INSPECT", "Création de check-lists, audits et inspections avec suivi des constats.", "QI"],
     ["network", "NW / 07", "QUALEXA Q-NETWORK", "Réseau professionnel international dédié à l’industrie pharmaceutique.", "NW"]
   ];
 
@@ -202,15 +203,15 @@ function renderModuleWorkspace() {
   grid.classList.add("qx-module-grid");
   for (const [id, code, name, description, icon] of modules) {
     const card = document.createElement("article");
-    card.className = "module-card" + (["elogbook", "devi", "core-admin", "network", "qa-academy", "riski"].includes(id) ? " module-card-active" : " module-card-disabled");
+    card.className = "module-card" + (["elogbook", "devi", "core-admin", "network", "qa-academy", "riski", "inspect"].includes(id) ? " module-card-active" : " module-card-disabled");
     const codeEl = document.createElement("div"); codeEl.className = "module-card-code"; codeEl.textContent = code;
     const iconEl = document.createElement("div"); iconEl.className = "module-card-icon"; iconEl.textContent = icon;
     const title = document.createElement("h2"); title.textContent = name;
     const desc = document.createElement("p"); desc.textContent = description;
-    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy", "riski"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Accéder à QUALEXA Q-LOGBOOK →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Accéder à QUALEXA Q-DEVI →" : id === "network" ? "Accéder à QUALEXA Q-NETWORK →" : id === "qa-academy" ? "Accéder à QUALEXA Q-ACADEMIE →" : id === "riski" ? "Ouvrir QUALEXA Q-RISKI →" : "Découvrir le module →";
+    const button = document.createElement("button"); button.type = "button"; button.className = ["elogbook", "devi", "core-admin", "network", "qa-academy", "riski"].includes(id) ? "primary" : "secondary"; button.dataset.openModule = id; button.textContent = id === "elogbook" ? "Accéder à QUALEXA Q-LOGBOOK →" : id === "core-admin" ? "Ouvrir Administration CORE →" : id === "devi" ? "Accéder à QUALEXA Q-DEVI →" : id === "network" ? "Accéder à QUALEXA Q-NETWORK →" : id === "qa-academy" ? "Accéder à QUALEXA Q-ACADEMIE →" : id === "riski" ? "Ouvrir QUALEXA Q-RISKI →" : id === "inspect" ? "Ouvrir QUALEXA Q-INSPECT →" : "Découvrir le module →";
     button.setAttribute("aria-label", button.textContent.replace(" →", ""));
     card.dataset.moduleId = id;
-    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "V2.6.0 · Profils & messagerie" : id === "qa-academy" ? "V1.24.0 · 22 parcours de formation" : id === "riski" ? "V1.19 · Réexamens persistants et rapports" : "En cours de création";
+    const status = document.createElement("span"); status.className = "module-availability"; status.textContent = id === "elogbook" ? "Disponible · QUALEXA 10.02" : id === "devi" ? "Prototype fonctionnel · Développement" : id === "core-admin" ? "Socle commun QUALEXA" : id === "network" ? "V2.6.0 · Profils & messagerie" : id === "qa-academy" ? "V1.24.0 · 22 parcours de formation" : id === "riski" ? "V1.19 · Réexamens persistants et rapports" : id === "inspect" ? "Prototype fonctionnel · Développement" : "En cours de création";
     card.append(codeEl, iconEl, title, desc, button, status);
     grid.append(card);
   }
@@ -362,6 +363,43 @@ function renderModuleWorkspace() {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }, { once: true });
         workspace.append(panel, diagnostic, back);
+      }
+      return;
+    }
+    if (id === "inspect") {
+      const user = window.QUALEXA_CORE_CONTEXT?.()?.user;
+      if (!window.QUALEXA_MODULE_ACCESS?.hasAccess(user, "inspect")) {
+        const message = document.createElement("p");
+        message.className = "local-mode-banner";
+        message.setAttribute("role", "alert");
+        message.textContent = "Accès refusé : ton compte ne dispose pas de l’habilitation Q-INSPECT. Demande à l’administrateur de l’attribuer.";
+        detail.replaceChildren(message); grid.classList.add("hidden"); detail.classList.remove("hidden"); return;
+      }
+      grid.classList.add("hidden"); detail.classList.add("hidden");
+      let workspace = document.getElementById("inspectWorkspace");
+      if (!workspace) { workspace = document.createElement("section"); workspace.id = "inspectWorkspace"; workspace.className = "qx-module-fullscreen"; document.body.append(workspace); }
+      document.getElementById("moduleView")?.classList.add("hidden");
+      workspace.replaceChildren(); workspace.scrollIntoView({behavior:"instant",block:"start"});
+      try {
+        const styleId = "qualexa-inspect-style";
+        if (!document.getElementById(styleId)) {
+          const stylesheet = document.createElement("link"); stylesheet.id = styleId; stylesheet.rel = "stylesheet";
+          stylesheet.href = "./src/solutions/inspect/inspect.css?v=0.1.0"; document.head.append(stylesheet);
+        }
+        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=0.1.0");
+        mountQInspect(workspace,{user});
+        workspace.addEventListener("inspect:back",()=>{
+          workspace.replaceChildren(); workspace.remove(); document.getElementById("moduleView")?.classList.remove("hidden");
+          grid.classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"});
+        },{once:true});
+      } catch(error) {
+        console.error("[QUALEXA Q-INSPECT] Échec du chargement du module.",error);
+        workspace.replaceChildren();
+        const message=document.createElement("p"); message.className="local-mode-banner"; message.setAttribute("role","alert");
+        message.textContent="QUALEXA Q-INSPECT n’a pas pu être chargé. Les autres solutions restent disponibles.";
+        const back=document.createElement("button"); back.type="button"; back.className="secondary"; back.textContent="← Retour aux solutions";
+        back.addEventListener("click",()=>{workspace.remove();document.getElementById("moduleView")?.classList.remove("hidden");grid.classList.remove("hidden");},{once:true});
+        workspace.append(message,back);
       }
       return;
     }
@@ -645,6 +683,7 @@ function setupCoreAppSwitcher() {
   ["network","Q-NETWORK","Réseau professionnel"],
   ["clean","Q-CLEAN","Validation du nettoyage"],
   ["riski","Q-RISKI","Gestion des risques"],
+  ["inspect","Q-INSPECT","Audits, inspections et check-lists"],
   ["capa","CAPA","Actions correctives et préventives"]
  ];
  const canOpen=id=>{
