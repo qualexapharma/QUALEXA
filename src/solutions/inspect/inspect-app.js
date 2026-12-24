@@ -1,5 +1,5 @@
 import { createRealization, validateChecklist, INSPECT_TYPES, FINDING_LEVELS } from "./inspect-domain.js";
-export const Q_INSPECT_VERSION="0.1.0";
+export const Q_INSPECT_VERSION="0.2.0";
 const STORAGE_KEY="qualexa.q-inspect.local.v1";
 const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const read=()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{"models":[],"records":[]}');}catch{return {models:[],records:[]};}};
@@ -59,7 +59,7 @@ export function mountQInspect(root,{user=null}={}){
  function modelToEditor(model){
   const form=$("[data-model-form]");form.elements.title.value=model.title;form.elements.type.value=model.type;form.elements.mode.value=model.mode;
   form.elements.columns.value=model.columns.join(" | ");
-  form.elements.chapters.value=model.chapters.map(ch=>[ch.title,...ch.items.map(item=>"- "+item.label)].join("\\n")).join("\\n");
+  form.elements.chapters.value=model.chapters.map(ch=>[ch.title,...ch.items.map(item=>"- "+item.label)].join("\n")).join("\n");
   form.elements.modelId.value=model.id;
  }
  function openModelEditor(model=null){
