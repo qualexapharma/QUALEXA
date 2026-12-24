@@ -1,5 +1,7 @@
 # Portail QUALEXA
 
-Le portail central gère le catalogue et la navigation entre solutions. Il ne contient aucune règle métier E-Logbook/DEVI/CAPA/RISKI/QA Academy/CLEAN.
+Le portail central gère le catalogue et la navigation entre les applications QUALEXA. Son catalogue est extensible et piloté par le registre applicatif du code ; ce document ne fixe ni le nombre ni la liste définitive des applications.
 
-Le catalogue initial marque E-Logbook comme version historique disponible et les cinq autres solutions comme planifiées. Un statut planifié n'est pas ouvrable. Le portail modulaire n'est pas encore branché à l'interface historique.
+Le portail ne porte pas les règles métier propres aux applications. Une entrée déclarée comme planifiée, indisponible ou non raccordée ne doit pas être présentée comme ouvrable. L'état affiché doit correspondre à l'intégration réellement disponible.
+
+Le runtime historique Q-LOGBOOK demeure utilisé comme adaptateur de compatibilité pendant la migration. La présence d'une entrée dans le registre ne prouve pas à elle seule que tous ses parcours sont intégrés, persistés côté serveur ou validés.
