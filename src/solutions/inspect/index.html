@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QUALEXA Q-INSPECT — Audits & inspections</title>
+<link rel="stylesheet" href="./inspect.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="../../../index.html"><span class="brand-mark">Q</span><span><b>QUALEXA</b><small>QUALITY IN MOTION</small></span></a><div class="product-name"><span>MODULE QUALITÉ</span><strong>Q-INSPECT</strong></div><div class="top-actions"><span class="prototype-badge">PROTOTYPE FONCTIONNEL</span><a class="back-link" href="../../../index.html">← Espace QUALEXA</a></div></header>
+<main class="workspace">
+<section class="welcome"><div><p class="eyebrow">AUDIT & INSPECTION MANAGEMENT</p><h1>Observer. Constater. <em>Maîtriser.</em></h1><p>Préparez et réalisez vos audits qualité et inspections inopinées des locaux de production, puis assurez le suivi des écarts constatés.</p></div><div class="welcome-mark">QI<span>01</span></div></section>
+<section class="stats" aria-label="Indicateurs"><article><span>DOSSIERS CRÉÉS</span><b id="statTotal">0</b></article><article><span>INSPECTIONS</span><b id="statInspections">0</b></article><article><span>AUDITS</span><b id="statAudits">0</b></article><article><span>ÉCARTS NON LEVÉS</span><b id="statOpen">0</b></article></section>
+<nav class="tabs" aria-label="Navigation Q-INSPECT"><button class="tab active" data-view="dashboard">Vue générale</button><button class="tab" data-view="new">Nouvelle réalisation</button><button class="tab" data-view="registry">Registre</button><button class="tab" data-view="templates">Modèles</button></nav>
+<section id="dashboardView" class="view active">
+<div class="section-heading"><div><p class="eyebrow">ESPACE DE TRAVAIL</p><h2>Activité récente</h2></div><button class="button primary" data-go="new">＋ Nouvelle inspection</button></div>
+<div id="recentRecords" class="record-list"></div>
+<div class="info-panel"><div class="info-icon">i</div><div><b>Modèle de référence chargé</b><p>Le modèle « Inspection inopinée — Locaux de production » reprend les rubriques et consignes du document transmis. Les colonnes restent communes à tous les chapitres, conformément à la structure Q-INSPECT.</p></div></div>
+</section>
+<section id="newView" class="view">
+<div class="section-heading"><div><p class="eyebrow">NOUVEAU DOSSIER</p><h2>Préparer une réalisation</h2></div><span class="step-label">01 / 02 — CONTEXTE</span></div>
+<form id="realizationForm">
+<div class="form-grid">
+<label>Type de réalisation<select id="recordType"><option value="INSPECTION">Inspection inopinée</option><option value="AUDIT">Audit qualité</option></select></label>
+<label>Modèle<select id="templateSelect"><option value="production-inspection">Inspection inopinée — Locaux de production</option><option value="blank">Check-list vierge (Free)</option></select></label>
+<label>Date d’inspection<input id="inspectionDate" type="date" required></label>
+<label>Locale / Local<input id="inspectionLocale" type="text" placeholder="Ex. : Salle de pesée" required></label>
+<label>Emplacement<input id="inspectionLocation" type="text" placeholder="Bâtiment, étage, zone…"></label>
+<label>Inspecteur<input id="inspector" type="text" placeholder="Nom et prénom"></label>
+</div>
+<fieldset class="status-field"><legend>État du local</legend><label><input type="radio" name="localStatus" value="En activité" checked> En activité</label><label><input type="radio" name="localStatus" value="En cours de nettoyage"> En cours de nettoyage</label><label><input type="radio" name="localStatus" value="Hors service"> Hors service</label></fieldset>
+<div class="section-heading checklist-heading"><div><p class="eyebrow">CHECK-LIST</p><h2 id="checklistTitle">Inspection des locaux de production</h2><p id="checklistHint">Renseignez le constat pour chaque consigne. En cas d'écart, documentez les actions et le responsable.</p></div><span id="itemCount" class="count-chip">— points</span></div>
+<div id="checklistEditor" class="checklist-editor"></div>
+<div class="form-actions"><button type="button" class="button secondary" data-go="dashboard">Annuler</button><button type="submit" class="button primary">Enregistrer la réalisation →</button></div>
+</form>
+</section>
+<section id="registryView" class="view">
+<div class="section-heading"><div><p class="eyebrow">HISTORIQUE</p><h2>Registre des réalisations</h2></div><button class="button primary" data-go="new">＋ Créer</button></div>
+<div class="filters"><input id="searchRecords" type="search" placeholder="Rechercher par référence, local, inspecteur…"><select id="filterType"><option value="">Tous les types</option><option value="INSPECTION">Inspections</option><option value="AUDIT">Audits</option></select></div>
+<div id="registryRecords" class="record-list"></div>
+</section>
+<section id="templatesView" class="view">
+<div class="section-heading"><div><p class="eyebrow">BIBLIOTHÈQUE</p><h2>Modèles de check-lists</h2></div><span class="count-chip">STANDARD & FREE</span></div>
+<article class="template-card"><div class="template-icon">IN</div><div><span class="template-tag">STANDARD · INSPECTION INOPINÉE</span><h3>Inspection inopinée — Locaux de production</h3><p>Modèle initial inspiré du fichier transmis : état général, matière, matériel et équipements, main-d’œuvre, méthode, nettoyage, stockage et documentation.</p><small>7 colonnes communes · 8 chapitres · Consignes issues du document source</small></div><span class="template-status">Disponible</span></article>
+<article class="template-card muted"><div class="template-icon">＋</div><div><span class="template-tag">FREE · PERSONNALISABLE</span><h3>Créer un modèle libre</h3><p>La structure Free permettra de définir les colonnes, chapitres et points de contrôle. L'éditeur de modèles sera développé dans une prochaine étape.</p><small>Fonctionnalité en préparation</small></div><span class="template-status">À développer</span></article>
+</section>
+</main>
+<dialog id="detailDialog"><div class="dialog-head"><div><p class="eyebrow">DOSSIER Q-INSPECT</p><h2 id="detailTitle">Détail</h2></div><button class="close-button" id="closeDetail" aria-label="Fermer">×</button></div><div id="detailBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./inspect.js"></script>
+</body></html>

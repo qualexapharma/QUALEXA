@@ -11,6 +11,7 @@ Le catalogue QUALEXA est volontairement évolutif : ce tableau présente les fic
 | Q-DEVI | [devi.md](./devi.md) | Prototype métier local ; persistance et autorisations serveur à raccorder |
 | Q-CAPA | [capa.md](./capa.md) | Structure de module préparée ; fonctions métier à développer/raccorder |
 | Q-CLEAN | [clean.md](./clean.md) | Structure de module préparée ; runtime historique reste référence |
+| Q-INSPECT | [inspect.md](./inspect.md) | Socle métier initial et tests ; modèles et interface à construire après réception des check-lists |
 | Q-RISKI | [riski.md](./riski.md) | AMDEC simple/développée ; mode local navigateur pendant la phase actuelle |
 | Q-ACADEMIE | [qa-academy.md](./qa-academy.md) | Catalogue pédagogique, leçons, quiz et exercices en local |
 | Q-NETWORK | [network.md](./network.md) | Application et contrats de service ; données et intégration à qualifier |
