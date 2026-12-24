@@ -17,7 +17,7 @@ export function normalizeChecklist(input = {}) {
     mode,
     type: input.type === "audit" ? "audit" : input.type === "inspection" ? "inspection" : "both",
     version: Math.max(1, Number(input.version) || 1),
-    columns: (Array.isArray(input.columns) && input.columns.length ? input.columns : ["Point de contrôle","Constat","Résultat","Commentaire"])
+    columns: (Array.isArray(input.columns) ? input.columns : ["Point de contrôle","Constat","Résultat","Commentaire"])
       .map(value => String(value || "").trim()).filter(Boolean),
     chapters: chapters.map((chapter,index)=>({
       id:String(chapter.id || `chapter-${index+1}`),
