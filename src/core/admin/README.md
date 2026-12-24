@@ -33,7 +33,7 @@ Le repository injecté doit implémenter les 13 méthodes vérifiées au démarr
 Ce contrat ne crée pas à lui seul un serveur, une base de données, une invitation, ni une session authentifiée. Aucun repository d'administration CORE persistant n'est raccordé à ce jour. Le tableau d'administration historique Q-Logbook fonctionne en mode local de développement et ne constitue pas une administration CORE centralisée exploitable en production. Le service présent refuse donc de démarrer sans repository complet et n'utilise aucun stockage local de substitution.
 
 ## Accès aux modules
-Les identifiants autorisés sont : `elogbook`, `devi`, `capa`, `riski`, `clean`, `qa-academy`, `network`. Les droits métier détaillés restent gérés par les rôles et services de chaque module ; l'accès au module n'accorde pas automatiquement un rôle métier.
+Les identifiants cités dans le registre CORE à la date de rédaction comprennent `elogbook`, `devi`, `capa`, `riski`, `clean`, `qa-academy` et `network`. Cette énumération décrit les entrées actuellement connues, pas une liste fermée : toute nouvelle application doit être ajoutée au registre et aux règles d'habilitation correspondantes. Les droits métier détaillés restent gérés par les rôles et services de chaque application ; l'accès à une application n'accorde pas automatiquement un rôle métier.
 
 ## Implémentation PostgreSQL V1.1.0
 Fichiers ajoutés :
