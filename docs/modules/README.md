@@ -27,3 +27,10 @@ De nouvelles fiches peuvent être ajoutées à mesure que de nouvelles applicati
 - Une fonctionnalité n'est dite opérationnelle que si son interface, ses services, sa persistance, ses contrôles d'accès et ses tests sont effectivement raccordés.
 - Les statuts « présent », « prototype local », « contrat préparatoire », « planifié » et « opérationnel » ne sont pas interchangeables.
 - Ne pas revendiquer de conformité ou de validation GMP/GxP/Part 11 sans processus de validation documenté et preuves appropriées.
+
+## Q-INSPECT
+
+- **État :** prototype initial intégré au portail.
+- **Périmètre :** modèles de check-lists, audits, inspections inopinées, registre et suivi des constats.
+- **Documentation :** [Q-INSPECT](inspect.md).
+- **Limite :** stockage local de développement ; aucune revendication de conformité GMP ou de validation informatique.
