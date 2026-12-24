@@ -35,3 +35,26 @@ Les écrans, droits détaillés, statuts de workflow, signatures, rapports, piè
 ## Prochaine entrée métier attendue
 
 Les exemples de check-lists d'inspection inopinée permettront de construire les premiers modèles Standard, de confirmer les colonnes, les chapitres, les réponses attendues et les règles de notation. Le mode Free sera ensuite aligné sur les mêmes règles communes.
+
+## Modèle initial : inspection inopinée des locaux de production
+
+Le modèle Standard « Inspection inopinée — Locaux de production » reprend les rubriques présentes dans le document métier transmis :
+
+1. État général.
+2. Matière.
+3. Matériel, équipement de mesure et de process.
+4. Main d’œuvre.
+5. Méthode (rubrique présente comme titre, sans consigne détaillée dans le document).
+6. Méthode / Nettoyage.
+7. Stockage.
+8. Méthode / documentation.
+
+Les colonnes communes reprises sont : N° de l'écart, Consigne, Constat, Actions, Responsable d’action, Deadline et Écart levé (Oui/Non). Les champs d'en-tête sont la date d'inspection, la locale, l'emplacement et l'état du local (en activité, en cours de nettoyage ou hors service).
+
+Le modèle est préchargé dans l'écran de réalisation. Les consignes sont reprises du document fourni, y compris les formulations et la numérotation source. La rubrique « Méthode » est conservée vide, car aucune consigne exploitable n'y figure dans le fichier.
+
+## État du prototype d'interface
+
+L'écran autonome est accessible depuis la carte Q-INSPECT de la page d'accueil, dans `src/solutions/inspect/index.html`. Il comprend une vue générale, une création de réalisation, un registre filtrable, une fiche détaillée et une bibliothèque des modèles. Les réalisations du prototype sont conservées dans le stockage local du navigateur courant.
+
+**Limite importante :** ce stockage local et la numérotation locale ne garantissent ni partage multi-utilisateur, ni unicité transactionnelle, ni piste d'audit réglementaire. Le prototype ne doit pas être utilisé comme système GMP/GxP de production. La persistance serveur, les droits, les signatures, les pièces jointes, la gestion contrôlée des versions et la validation restent à réaliser.
