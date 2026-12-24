@@ -2,7 +2,7 @@
 **Contrat technique V1.3.0 — 21 décembre 2026**
 
 ## Statut
-La couche métier `people-service.js` est présente. Le service refuse maintenant tout repository qui ne fournit pas l'intégralité des huit méthodes contractuelles. Aucun adaptateur HTTP/serveur ni repository persistant n'existe actuellement dans ce dépôt. Les services restent donc inactifs tant qu'une infrastructure serveur authentifiée n'est pas raccordée. Ne pas remplacer cette absence par localStorage ou une base simulée.
+La couche métier `people-service.js` est présente. Le service refuse maintenant tout repository qui ne fournit pas l'intégralité des huit méthodes contractuelles. Des implémentations de repository PostgreSQL et de handler HTTP sont présentes plus loin dans ce document et dans `src/server/core/people/`. Elles constituent des composants préparatoires injectables ; elles ne sont pas montées dans un serveur HTTP authentifié et ne rendent donc pas les services opérationnels à elles seules. Ne pas remplacer cette absence par localStorage ou une base simulée.
 
 ## Contrat repository
 L'adaptateur injecté dans `createCorePeopleServices` doit fournir les méthodes suivantes :
@@ -38,7 +38,7 @@ L'adaptateur injecté dans `createCorePeopleServices` doit fournir les méthodes
 - Revue sécurité de l'adaptateur et tests d'intégration sur environnement isolé.
 
 ## Limite actuelle
-Ce document définit le contrat et les exigences ; il ne crée ni base de données, ni endpoint, ni stockage de fichiers. Le dépôt ne contient actuellement aucun dossier `api/`, `server/` ou `functions/` ni adaptateur persistant identifié. Le choix de l'infrastructure serveur et du stockage doit précéder l'implémentation opérationnelle.
+Ce document définit le contrat et les exigences ; il ne crée ni base de données, ni endpoint, ni stockage de fichiers. Le dépôt contient des composants serveur et un repository PostgreSQL préparatoires, mais aucun serveur HTTP authentifié ne les monte actuellement. Le choix et le raccordement de l'infrastructure serveur, de la session CORE et du stockage restent nécessaires avant l'activation opérationnelle.
 
 ## Adaptateur PostgreSQL serveur V1.0.0
 Un repository injectable est disponible dans `src/server/core/people/postgres-people-repository.js`. Il utilise une interface compatible avec `pg.Pool`, sans imposer ni configurer un fournisseur de base de données. Le périmètre entreprise absent est stocké sous forme de chaîne vide dans la clé de profil (pour rester compatible avec une clé primaire PostgreSQL composite). Un profil doit être créé avant le dépôt d'un avatar. Le schéma se trouve dans `migrations/20261221_core_people_messaging_v1.sql`.
