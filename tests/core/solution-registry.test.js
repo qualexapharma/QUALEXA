@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SOLUTIONS, getSolutionById, getAvailableSolutions } from "../../src/portal/applications/solution-registry.js";
 
-test("le catalogue contient exactement les six solutions QUALEXA", () => {
-  assert.deepEqual(SOLUTIONS.map(item => item.id), ["elogbook", "devi", "capa", "riski", "qa-academy", "clean"]);
+test("le catalogue contient les solutions QUALEXA déclarées", () => {
+  assert.deepEqual(SOLUTIONS.map(item => item.id), ["elogbook", "devi", "capa", "riski", "qa-academy", "clean", "inspect"]);
 });
 
 test("chaque solution possède une identité et un statut explicites", () => {
@@ -21,5 +21,5 @@ test("la recherche retourne une solution ou null", () => {
 });
 
 test("le catalogue n'active pas les modules encore planifiés", () => {
-  assert.deepEqual(getAvailableSolutions().map(item => item.id), ["elogbook", "devi", "qa-academy"]);
+  assert.deepEqual(getAvailableSolutions().map(item => item.id), ["elogbook", "devi", "qa-academy", "inspect"]);
 });
