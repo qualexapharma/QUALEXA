@@ -384,9 +384,9 @@ function renderModuleWorkspace() {
         const styleId = "qualexa-inspect-style";
         if (!document.getElementById(styleId)) {
           const stylesheet = document.createElement("link"); stylesheet.id = styleId; stylesheet.rel = "stylesheet";
-          stylesheet.href = "./src/solutions/inspect/inspect.css?v=0.1.0"; document.head.append(stylesheet);
+          stylesheet.href = "./src/solutions/inspect/inspect.css?v=0.2.0"; document.head.append(stylesheet);
         }
-        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=0.1.0");
+        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=0.2.0");
         mountQInspect(workspace,{user});
         workspace.addEventListener("inspect:back",()=>{
           workspace.replaceChildren(); workspace.remove(); document.getElementById("moduleView")?.classList.remove("hidden");
