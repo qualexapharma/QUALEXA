@@ -8,7 +8,8 @@ export const SOLUTIONS = Object.freeze([
   { id: "capa", name: "QUALEXA CAPA", code: "CP", description: "Actions correctives, préventives et efficacité.", status: "planned", route: "capa" },
   { id: "riski", name: "QUALEXA RISKI", code: "RK", description: "Gestion des risques qualité.", status: "planned", route: "riski" },
   { id: "qa-academy", name: "QUALEXA ACADEMOE", code: "QA", description: "Plateforme de formation professionnelle spécialisée en assurance qualité et management de la qualité pharmaceutique.", status: "active", route: "qa-academy" },
-  { id: "clean", name: "QUALEXA CLEAN", code: "CL", description: "Gestion et calculs de validation du nettoyage.", status: "planned", route: "clean" }
+  { id: "clean", name: "QUALEXA CLEAN", code: "CL", description: "Gestion et calculs de validation du nettoyage.", status: "planned", route: "clean" },
+  { id: "inspect", name: "QUALEXA Q-INSPECT", code: "QI", description: "Création de check-lists, réalisation des audits et inspections, suivi des constats.", status: "active", route: "inspect" }
 ]);
 
 export function getSolutionById(id) {
