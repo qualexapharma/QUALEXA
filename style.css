@@ -2176,3 +2176,10 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
  #appView.sidebar-collapsed .sidebar .sidebar-bottom button{display:revert!important}
  #appView.sidebar-collapsed .main{margin-left:0;width:100%}
 }
+
+/* CORE — navigation des paramètres de gouvernance et de configuration entreprise. */
+.core-local-admin-tabs{display:flex;gap:9px;flex-wrap:wrap;margin:22px 0 24px;padding:7px;border:1px solid rgba(80,120,150,.18);border-radius:13px;background:rgba(255,255,255,.58)}
+.core-local-admin-tabs button{padding:11px 16px;border:0;border-radius:9px;background:transparent;color:#466174;font-weight:750;cursor:pointer}
+.core-local-admin-tabs button.active{background:#173e58;color:#fff;box-shadow:0 5px 16px rgba(18,49,70,.16)}
+#coreAdminView #settingsPage{max-width:none}
+#coreAdminView #settingsPage>.panel{margin-bottom:18px}
