@@ -631,9 +631,6 @@ function setupCoreAdminWorkspace() {
     }catch(error){setUnavailable(error.status===401?"Session expirée : reconnecte-toi pour accéder à l’administration CORE.":error.status===403?"Accès refusé par le serveur : le rôle global_admin est requis.":"L’API d’administration CORE n’est pas encore montée ou la base n’est pas raccordée. Aucune donnée locale n’est utilisée.");console.error("[CORE ADMIN] Dashboard load failed",error);}
   }
   main.querySelector("#coreAdminRefresh").addEventListener("click",loadDashboard);
-  root.querySelector("#coreAdminBackBtn")?.addEventListener("click",()=>{
-    root.classList.add("hidden");document.getElementById("moduleView")?.classList.remove("hidden");
-  });
   window.QUALEXA_CORE_ADMIN=Object.freeze({open(){
     if(!admin()){setUnavailable("Accès refusé : seul l’administrateur global peut ouvrir cette interface.");return false;}
     document.getElementById("landingView")?.classList.add("hidden");
