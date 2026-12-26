@@ -250,10 +250,24 @@
   async function verifyAuditIntegrity(){await auditHashQueue;if(typeof crypto==="undefined"||!crypto.subtle?.digest){toast("WebCrypto indisponible : intégrité non vérifiable dans ce navigateur.");return false;}const ordered=[...(db.audit_events||[])].sort((a,b)=>new Date(a.timestamp||a.occurred_at)-new Date(b.timestamp||b.occurred_at)||String(a.id).localeCompare(String(b.id)));let previous="GENESIS";for(const event of ordered){if(event.previous_hash!==previous){toast("ALERTE : rupture de chaîne d’audit détectée au niveau "+(event.audit_ref||event.id)+".");return false;}const expected=await sha256Text(previous+"|"+auditHashPayload(event));if(event.hash!==expected){toast("ALERTE : empreinte d’audit invalide pour "+(event.audit_ref||event.id)+".");return false;}previous=event.hash;}toast("Vérification terminée : chaîne SHA-256 cohérente pour "+ordered.length+" événement(s). Cette vérification détecte les altérations mais ne rend pas l’audit inviolable.");return true;}
   window.verifyAuditIntegrity=verifyAuditIntegrity;
   function hideWorkspaceViews(){
-    ["landingView","loginView","appView","coreAdminView","qualexaModuleRouteHost"].forEach(id=>$(id)?.classList.add("hidden"));
-    document.querySelectorAll("#deviWorkspace,#inspectWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>{node.replaceChildren();node.remove();});
+    // Certains hôtes historiques (notamment le portail intermédiaire) ne sont plus
+    // présents dans le DOM depuis la simplification de la navigation QUALEXA.
+    // Résoudre chaque élément explicitement évite tout accès à classList sur null.
+    for(const id of ["landingView","loginView","appView","coreAdminView","qualexaModuleRouteHost"]){
+      const view=$(id);
+      if(view) view.classList.add("hidden");
+    }
+    document.querySelectorAll("#deviWorkspace,#inspectWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>{
+      if(node?.parentNode){node.replaceChildren();node.remove();}
+    });
   }
-  function showLanding(){hideWorkspaceViews();$("landingView")?.classList.remove("hidden");$("loginView")?.classList.add("hidden");document.body.classList.remove("qx-login-open");}
+  function showLanding(){
+    hideWorkspaceViews();
+    const landing=$("landingView"),login=$("loginView");
+    if(landing) landing.classList.remove("hidden");
+    if(login) login.classList.add("hidden");
+    document.body?.classList.remove("qx-login-open");
+  }
   function showLogin(msg=""){
     $("landingView")?.classList.remove("hidden");
     $("appView")?.classList.add("hidden");
