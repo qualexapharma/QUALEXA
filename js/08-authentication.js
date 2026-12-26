@@ -145,5 +145,6 @@ if(!window.__QUALEXA_LOGOUT_HANDLER_READY__){
  });
 })();
 
-// Restauration automatique après actualisation de la page.
-restoreLocalSession();
+// La restauration est déclenchée par le bootstrap après le chargement de tous les scripts métier,
+// notamment des fonctions de permissions déclarées dans 09-users-permissions.js.
+window.restoreQualexaLocalSession = restoreLocalSession;
