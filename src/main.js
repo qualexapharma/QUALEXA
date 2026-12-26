@@ -763,6 +763,8 @@ export async function startQualexa() {
     // accessible depuis le portail même si un composant legacy échoue ensuite.
     renderModuleWorkspace();
     await loadLegacyRuntime();
+    // Restaurer la session seulement après le chargement complet des helpers de permissions (09-users-permissions.js).
+    window.restoreQualexaLocalSession?.();
     // Les permissions sont désormais chargées : actualiser la liste des applications
     // autorisées dans la barre globale après le runtime historique.
     document.dispatchEvent(new Event("qualexa:module-navigation-request"));
