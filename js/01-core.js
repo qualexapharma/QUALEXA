@@ -249,17 +249,26 @@
   function queueAuditHashChain(){auditHashQueue=auditHashQueue.then(()=>rebuildAuditHashChain()).catch(error=>{console.error("Audit hash chain error",error);return false;});return auditHashQueue;}
   async function verifyAuditIntegrity(){await auditHashQueue;if(typeof crypto==="undefined"||!crypto.subtle?.digest){toast("WebCrypto indisponible : intégrité non vérifiable dans ce navigateur.");return false;}const ordered=[...(db.audit_events||[])].sort((a,b)=>new Date(a.timestamp||a.occurred_at)-new Date(b.timestamp||b.occurred_at)||String(a.id).localeCompare(String(b.id)));let previous="GENESIS";for(const event of ordered){if(event.previous_hash!==previous){toast("ALERTE : rupture de chaîne d’audit détectée au niveau "+(event.audit_ref||event.id)+".");return false;}const expected=await sha256Text(previous+"|"+auditHashPayload(event));if(event.hash!==expected){toast("ALERTE : empreinte d’audit invalide pour "+(event.audit_ref||event.id)+".");return false;}previous=event.hash;}toast("Vérification terminée : chaîne SHA-256 cohérente pour "+ordered.length+" événement(s). Cette vérification détecte les altérations mais ne rend pas l’audit inviolable.");return true;}
   window.verifyAuditIntegrity=verifyAuditIntegrity;
-  function hideWorkspaceViews(){ $("landingView").classList.add("hidden");$("loginView").classList.add("hidden");$("moduleView").classList.add("hidden");$("appView").classList.add("hidden");$("coreAdminView")?.classList.add("hidden"); }
-  function showLanding(){hideWorkspaceViews();$("landingView").classList.remove("hidden");$("loginView").classList.add("hidden");document.body.classList.remove("qx-login-open");}
+  function hideWorkspaceViews(){
+    ["landingView","loginView","appView","coreAdminView","qualexaModuleRouteHost"].forEach(id=>$(id)?.classList.add("hidden"));
+    document.querySelectorAll("#deviWorkspace,#inspectWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>{node.replaceChildren();node.remove();});
+  }
+  function showLanding(){hideWorkspaceViews();$("landingView")?.classList.remove("hidden");$("loginView")?.classList.add("hidden");document.body.classList.remove("qx-login-open");}
   function showLogin(msg=""){
-    $("landingView").classList.remove("hidden");
-    $("moduleView").classList.add("hidden");$("appView").classList.add("hidden");
-    $("loginView").classList.remove("hidden");$("loginMessage").textContent=msg;
+    $("landingView")?.classList.remove("hidden");
+    $("appView")?.classList.add("hidden");
+    $("qualexaModuleRouteHost")?.classList.add("hidden");
+    $("loginView")?.classList.remove("hidden");$("loginMessage").textContent=msg;
     document.body.classList.add("qx-login-open");
     window.setTimeout(()=>$("loginEmail")?.focus(),120);
   }
-  function showModuleHub(){hideWorkspaceViews();$("loginView").classList.add("hidden");document.body.classList.remove("qx-login-open");$("moduleView").classList.remove("hidden");$("moduleUserName").textContent=currentUser?.full_name||currentUser?.username||"Utilisateur";}
-  function showApp(){hideWorkspaceViews();$("appView").classList.remove("hidden");}
+  // Le portail intermédiaire a été supprimé : après authentification, ouvrir directement Q-LOGBOOK.
+  function showModuleHub(){
+    document.body.classList.remove("qx-login-open");
+    if(typeof window.enterElogbook==="function") window.enterElogbook();
+    else showLanding();
+  }
+  function showApp(){hideWorkspaceViews();$("appView")?.classList.remove("hidden");}
   // Ouvre Q-LOGBOOK même si un composant secondaire échoue pendant son rafraîchissement.
   // L'erreur est journalisée et signalée sans bloquer l'accès à l'espace principal.
   function enterElogbook(){
