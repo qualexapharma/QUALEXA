@@ -96,7 +96,7 @@ async function logout(){
 if(!window.__QUALEXA_LOGOUT_HANDLER_READY__){
   window.__QUALEXA_LOGOUT_HANDLER_READY__=true;
   document.addEventListener("click",event=>{
-    const button=event.target.closest("#logoutBtn,#moduleLogoutBtn,#coreAdminLogoutBtn");
+    const button=event.target.closest("#logoutBtn,#moduleLogoutBtn,#coreAdminLogoutBtn,[data-qualexa-logout]");
     if(!button) return;
     event.preventDefault();
     event.stopImmediatePropagation();
