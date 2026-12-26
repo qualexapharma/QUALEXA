@@ -1383,7 +1383,7 @@ body.qx-overview-open{overflow:hidden}
 #appView .sidebar .nav-btn{display:flex;align-items:center;gap:12px;min-height:43px}
 #appView .sidebar .nav-icon{display:inline-grid;place-items:center;flex:0 0 22px;width:22px;font-size:17px}
 #appView .sidebar .nav-label{min-width:0;white-space:nowrap}
-#appView.sidebar-collapsed .sidebar{
+ #appView.sidebar-collapsed .sidebar{
   width:64px;min-width:64px;padding:20px 8px;
 }
 #appView.sidebar-collapsed .sidebar .brand{
@@ -2144,3 +2144,35 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 .qx-global-core:hover,.qx-global-core:focus-visible{background:rgba(69,145,207,.25);border-color:rgba(145,205,246,.7);transform:translateY(-1px);outline:none}
 @media(max-width:760px){.qx-global-core-wrap{padding:0 3px}.qx-global-core{gap:4px;min-height:39px;padding:5px 7px}.qx-global-core small{font-size:8px}}
 @media(max-width:430px){.qx-global-core{padding:4px 5px}.qx-global-core small{font-size:7px}}
+
+/* Correctif cohérent Q-LOGBOOK : l'état réduit est porté par #appView,
+   comme le pilote le bouton latéral. Les règles historiques .is-collapsed
+   restent inactives et ne peuvent plus contredire cette implémentation. */
+#appView.sidebar-collapsed .sidebar{width:64px;min-width:64px;padding:20px 8px}
+#appView.sidebar-collapsed .sidebar .brand{justify-content:center;padding:0 0 22px;margin-bottom:15px}
+#appView.sidebar-collapsed .sidebar .brand>div,
+#appView.sidebar-collapsed .sidebar .nav-label,
+#appView.sidebar-collapsed .sidebar .sidebar-section-label,
+#appView.sidebar-collapsed .sidebar .sidebar-bottom>span:not(.connection-dot),
+#appView.sidebar-collapsed .sidebar .sidebar-bottom button{display:none!important}
+#appView.sidebar-collapsed .sidebar nav{gap:8px}
+#appView.sidebar-collapsed .sidebar .nav-btn{justify-content:center;width:46px;height:44px;padding:0;margin:0 auto}
+#appView.sidebar-collapsed .sidebar .nav-icon{flex-basis:auto;width:auto;font-size:19px}
+#appView.sidebar-collapsed .sidebar .sidebar-register-group{min-width:0}
+#appView.sidebar-collapsed .sidebar .sidebar-register-nav{display:grid;justify-items:center}
+#appView.sidebar-collapsed .sidebar .sidebar-register-nav button,
+#appView.sidebar-collapsed .sidebar .sidebar-register-nav a{width:46px;min-width:0;overflow:hidden;text-align:center;padding:10px 0}
+#appView.sidebar-collapsed .sidebar .sidebar-register-nav button span:not(.nav-icon),
+#appView.sidebar-collapsed .sidebar .sidebar-register-nav a span:not(.nav-icon){display:none}
+#appView.sidebar-collapsed .sidebar .sidebar-bottom{justify-content:center;padding-top:12px}
+#appView.sidebar-collapsed .main{margin-left:64px;width:calc(100% - 64px)}
+#appView.sidebar-collapsed .sidebar-pin-toggle{right:-13px}
+@media(max-width:650px){
+ #appView.sidebar-collapsed .sidebar{width:100%;min-width:0;padding:12px}
+ #appView.sidebar-collapsed .sidebar .brand>div,
+ #appView.sidebar-collapsed .sidebar .nav-label,
+ #appView.sidebar-collapsed .sidebar .sidebar-section-label,
+ #appView.sidebar-collapsed .sidebar .sidebar-bottom>span:not(.connection-dot),
+ #appView.sidebar-collapsed .sidebar .sidebar-bottom button{display:revert!important}
+ #appView.sidebar-collapsed .main{margin-left:0;width:100%}
+}
