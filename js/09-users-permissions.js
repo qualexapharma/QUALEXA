@@ -39,6 +39,8 @@ function migrateEntryStructureIds(){
   audit("MIGRATE_STRUCTURE_IDS","database","v4","Migration des identifiants de structure appliquée aux équipements, opérations, registres et événements.",{schema_version:3},{schema_version:4},"Migration locale idempotente");
   return true;
 }
+// Expose la migration au runtime classique Q-LOGBOOK, qui l’appelle depuis un autre fichier.
+if (typeof window !== "undefined") window.migrateEntryStructureIds = migrateEntryStructureIds;
   function equipmentEntryMatches(entry,equipment){return !!entry&&!!equipment&&entry.company_id===equipment.company_id&&(entry.equipment_id?entry.equipment_id===equipment.id:entry.equipment_code===equipment.code);}
   function getCleaningState(equipment){
     if(!equipment)return {state:"Inconnu",daysRemaining:null,lotsRemaining:null,expired:false,baseline:null,maxDays:0,maxLots:0,latest:null};
