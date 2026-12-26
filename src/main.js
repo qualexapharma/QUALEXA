@@ -716,6 +716,9 @@ export async function startQualexa() {
     // accessible depuis le portail même si un composant legacy échoue ensuite.
     renderModuleWorkspace();
     await loadLegacyRuntime();
+    // Les permissions sont désormais chargées : actualiser la liste des applications
+    // autorisées dans la barre globale après le runtime historique.
+    document.dispatchEvent(new Event("qualexa:module-navigation-request"));
     // En mode de développement actuel, conserver l’administration CORE historique connectée
     // au compte administrateur local : elle permet de gérer les comptes et organisations
     // via les fonctions existantes. Le tableau CORE V2.3 dépend d’une API serveur
