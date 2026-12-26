@@ -105,9 +105,5 @@ export function mountQInspect(root,{user=null}={}){
  $("[data-create-form]").addEventListener("submit",event=>{event.preventDefault();const form=event.currentTarget,model=data.models.find(x=>x.id===form.elements.model.value);if(!model){$("[data-create-error]").textContent="Aucun modèle compatible. Crée d'abord une check-list.";return;}const record=createRealization({type:form.elements.type.value,model,metadata:Object.fromEntries(["date","site","location","auditor"].map(k=>[k,form.elements[k].value])),existing:data.records,now:new Date()});data.records.push(record);save();openRecord(record.id);});
  $("[data-search]").addEventListener("input",render);
  $("[data-back-register]").addEventListener("click",()=>go("register"));
- root.addEventListener("inspect:back",()=>{});
- const back=()=>{root.dispatchEvent(new CustomEvent("inspect:back",{bubbles:true}));};
- // Le bouton de retour est délégué pour rester valide après les changements de page.
- root.querySelector("[data-back]").addEventListener("click",back);
  go("overview");render();
 }
