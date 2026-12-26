@@ -297,25 +297,28 @@
 <!-- Point d'entrée modulaire. src/main.js conserve temporairement le runtime historique
      comme adaptateur de compatibilité, chargé dans l'ordre d'origine. -->
 <script>
-/* Permet de réduire ou fixer la barre latérale et mémorise le choix sur cet appareil. */
+/* Barre latérale en mode compact par défaut.
+   La flèche permet de fixer (ouvrir) ou libérer (réduire) le panneau.
+   Le choix "fixé" est mémorisé sur cet appareil. */
 (function(){
   const app=document.getElementById("appView");
   const toggle=document.getElementById("sidebarPinToggle");
   if(!app||!toggle)return;
-  const apply=collapsed=>{
+  const apply=pinned=>{
+    const collapsed=!pinned;
     app.classList.toggle("sidebar-collapsed",collapsed);
-    toggle.setAttribute("aria-pressed",String(!collapsed));
-    toggle.setAttribute("aria-label",collapsed?"Déployer la barre latérale":"Réduire la barre latérale");
-    toggle.title=collapsed?"Déployer la barre latérale":"Réduire la barre latérale";
-    toggle.querySelector("span").textContent=collapsed?"›":"‹";
+    toggle.setAttribute("aria-pressed",String(pinned));
+    toggle.setAttribute("aria-label",pinned?"Libérer la barre latérale":"Fixer la barre latérale ouverte");
+    toggle.title=pinned?"Libérer la barre latérale":"Fixer la barre latérale ouverte";
+    toggle.querySelector("span").textContent=pinned?"‹":"›";
   };
-  let collapsed=false;
-  try{collapsed=localStorage.getItem("qx-logbook-sidebar-collapsed")==="1"}catch(_){/* Le stockage peut être indisponible. */}
-  apply(collapsed);
+  let pinned=false;
+  try{pinned=localStorage.getItem("qx-logbook-sidebar-pinned")==="1"}catch(_){/* Le mode compact par défaut reste actif. */}
+  apply(pinned);
   toggle.addEventListener("click",()=>{
-    collapsed=!app.classList.contains("sidebar-collapsed");
-    apply(collapsed);
-    try{localStorage.setItem("qx-logbook-sidebar-collapsed",collapsed?"1":"0")}catch(_){/* Le mode reste actif jusqu’au rechargement. */}
+    pinned=!app.classList.contains("sidebar-collapsed");
+    apply(pinned);
+    try{localStorage.setItem("qx-logbook-sidebar-pinned",pinned?"1":"0")}catch(_){/* Le choix reste actif jusqu’au rechargement. */}
   });
 })();
 </script>
