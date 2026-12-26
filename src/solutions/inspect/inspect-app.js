@@ -11,7 +11,7 @@ export function mountQInspect(root,{user=null}={}){
  const data=read(),userName=user?.full_name||user?.name||user?.username||"Utilisateur QUALEXA";
  root.innerHTML=`
  <div class="qis-shell">
-  <header class="qis-header"><div class="qis-brand"><span class="qis-mark">QI</span><span><strong>QUALEXA Q-INSPECT</strong><small>AUDIT & INSPECTION MANAGEMENT</small></span></div><div class="qis-head-right"><span>${esc(userName)}</span><button class="qis-btn qis-light" data-back>← Retour aux solutions</button></div></header>
+  <header class="qis-header"><div class="qis-brand"><span class="qis-mark">QI</span><span><strong>QUALEXA Q-INSPECT</strong><small>AUDIT & INSPECTION MANAGEMENT</small></span></div><div class="qis-head-right"><span>${esc(userName)}</span></div></header>
   <main class="qis-main">
    <section class="qis-hero"><div><span class="qis-eyebrow">QUALITY ASSURANCE · GMP</span><h1>Observer. Évaluer. Améliorer.</h1><p>Un espace unique pour construire les check-lists, réaliser les audits et inspections, puis suivre les constats.</p></div><div class="qis-hero-count"><b data-total>0</b><span>RÉALISATIONS</span></div></section>
    <nav class="qis-tabs" aria-label="Navigation Q-INSPECT"><button class="active" data-tab="overview">Vue générale</button><button data-tab="models">Check-lists</button><button data-tab="new">Nouvelle réalisation</button><button data-tab="register">Registre</button><button data-tab="findings">Suivi des écarts</button></nav>
@@ -97,7 +97,6 @@ export function mountQInspect(root,{user=null}={}){
   const use=event.target.closest("[data-use-model]");if(use){const m=data.models.find(x=>x.id===use.dataset.useModel);if(m){$("[data-create-form]").elements.model.value=m.id;go("new");}return;}
   const open=event.target.closest("[data-open-record]");if(open){openRecord(open.dataset.openRecord);return;}
   if(event.target.closest("[data-back-register]")){go("register");return;}
-  if(event.target.closest("[data-back]")){root.dispatchEvent(new CustomEvent("inspect:back",{bubbles:true}));return;}
  });
  $("[data-model-form]").addEventListener("submit",event=>{event.preventDefault();const previous=data.models.find(m=>m.id===editingModelId)||null;const model=parseModelForm(event.currentTarget,previous),checked=validateChecklist(model);if(!checked.valid){$("[data-model-error]").textContent=checked.errors.join(" ");return;}if(previous){Object.assign(previous,checked.model);}else{data.models.push(checked.model);}$("[data-model-dialog]").close();save();go("models");});
  $("[data-model-search]").addEventListener("input",render);
