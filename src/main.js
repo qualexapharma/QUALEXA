@@ -265,7 +265,7 @@ function renderModuleWorkspace() {
       try {
         // Q-DEVI est chargé à la demande : une erreur dans ce module ne doit
         // jamais empêcher le portail, QUALEXA Q-LOGBOOK ou l'authentification de démarrer.
-        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=20261226-global-appbar-cleanup-03");
+        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=20261226-global-appbar-cleanup-04");
         mountDevi(workspace);
       } catch (error) {
         console.error("[QUALEXA Q-DEVI] Échec du chargement du module.", error);
@@ -357,7 +357,7 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link"); stylesheet.id = styleId; stylesheet.rel = "stylesheet";
           stylesheet.href = "./src/solutions/inspect/inspect.css?v=0.2.0"; document.head.append(stylesheet);
         }
-        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=20261226-global-appbar-cleanup-03");
+        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=20261226-global-appbar-cleanup-04");
         mountQInspect(workspace,{user});
       } catch(error) {
         console.error("[QUALEXA Q-INSPECT] Échec du chargement du module.",error);
@@ -651,7 +651,7 @@ function setupCoreAppSwitcher() {
   bar.classList.toggle("qx-global-appbar-empty",!allowed.length);
  };
  const updateVisibility=()=>{
-  const authenticated=Boolean(window.QUALEXA_CORE_CONTEXT?.()?.user)||Boolean(document.getElementById("appView")&&!document.getElementById("appView").classList.contains("hidden"))||Boolean(document.getElementById("moduleView")&&!document.getElementById("moduleView").classList.contains("hidden"))||Boolean(document.getElementById("coreAdminView")&&!document.getElementById("coreAdminView").classList.contains("hidden"))||Boolean(document.querySelector("#deviWorkspace:not(.hidden),#riskiWorkspace:not(.hidden),#qaAcademyWorkspace:not(.hidden),#networkWorkspace:not(.hidden)"));
+  const authenticated=Boolean(window.QUALEXA_CORE_CONTEXT?.()?.user)||Boolean(document.getElementById("appView")&&!document.getElementById("appView").classList.contains("hidden"))||Boolean(document.getElementById("moduleView")&&!document.getElementById("moduleView").classList.contains("hidden"))||Boolean(document.getElementById("coreAdminView")&&!document.getElementById("coreAdminView").classList.contains("hidden"))||Boolean(document.querySelector("#deviWorkspace:not(.hidden),#inspectWorkspace:not(.hidden),#riskiWorkspace:not(.hidden),#qaAcademyWorkspace:not(.hidden),#networkWorkspace:not(.hidden)"));
   bar.classList.toggle("is-visible",authenticated);
   if(authenticated)render();
  };
@@ -677,7 +677,7 @@ function setupCoreAppSwitcher() {
   window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:id}}));
  });
  const observer=new MutationObserver(updateVisibility);
- ["moduleView","appView","coreAdminView","deviWorkspace","riskiWorkspace","qaAcademyWorkspace","networkWorkspace"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]});});
+ ["moduleView","appView","coreAdminView","deviWorkspace","inspectWorkspace","riskiWorkspace","qaAcademyWorkspace","networkWorkspace"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]});});
  document.addEventListener("qualexa:module-navigation-request",updateVisibility);
  updateVisibility();
 }
