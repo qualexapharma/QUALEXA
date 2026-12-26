@@ -621,6 +621,7 @@ function setupCoreAppSwitcher() {
   const user=window.QUALEXA_CORE_CONTEXT?.()?.user;
   return Boolean(user&&moduleAccess?.hasAccess(user,id));
  };
+ let consultingMode=false;
  const canManageCore=()=>{
   const user=window.QUALEXA_CORE_CONTEXT?.()?.user;
   const roles=Array.isArray(user?.roles)?user.roles:[user?.role].filter(Boolean);
@@ -650,10 +651,12 @@ function setupCoreAppSwitcher() {
   const landing=document.getElementById("landingView");
   const onPublicHome=Boolean(landing&&!landing.classList.contains("hidden"));
   const inWorkspace=!onPublicHome&&(Boolean(document.getElementById("appView")&&!document.getElementById("appView").classList.contains("hidden"))||Boolean(document.getElementById("coreAdminView")&&!document.getElementById("coreAdminView").classList.contains("hidden"))||Boolean(document.getElementById("qualexaModuleRouteHost")&&!document.getElementById("qualexaModuleRouteHost").classList.contains("hidden"))||Boolean(document.querySelector("#deviWorkspace:not(.hidden),#inspectWorkspace:not(.hidden),#riskiWorkspace:not(.hidden),#qaAcademyWorkspace:not(.hidden),#networkWorkspace:not(.hidden)")));
-  bar.classList.toggle("is-visible",inWorkspace);
-  if(inWorkspace)render();
+  const keepBarForConsulting=consultingMode&&onPublicHome;
+  bar.classList.toggle("is-visible",inWorkspace||keepBarForConsulting);
+  if(inWorkspace||keepBarForConsulting)render();
  };
  const goHome=()=>{
+  consultingMode=false;
   document.getElementById("appView")?.classList.add("hidden");
   document.getElementById("coreAdminView")?.classList.add("hidden");
   document.getElementById("qualexaModuleRouteHost")?.classList.add("hidden");
@@ -683,7 +686,15 @@ function setupCoreAppSwitcher() {
   window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:"qa-academy"}}));
  });
  bar.querySelector("[data-qualexa-consulting]").addEventListener("click",()=>{
-  goHome();
+  // Ouvrir le conseil comme une vue publique sans détruire les espaces actifs ni toucher à la session.
+  consultingMode=true;
+  document.getElementById("appView")?.classList.add("hidden");
+  document.getElementById("coreAdminView")?.classList.add("hidden");
+  document.getElementById("qualexaModuleRouteHost")?.classList.add("hidden");
+  document.getElementById("loginView")?.classList.add("hidden");
+  document.getElementById("landingView")?.classList.remove("hidden");
+  document.body.classList.remove("qx-login-open");
+  updateVisibility();
   requestAnimationFrame(()=>document.getElementById("consulting")?.scrollIntoView({behavior:"smooth",block:"start"}));
  });
  document.addEventListener("click",event=>{
