@@ -622,6 +622,7 @@ function setupCoreAppSwitcher() {
   return Boolean(user&&moduleAccess?.hasAccess(user,id));
  };
  let consultingMode=false;
+ let authenticatedHomeMode=false;
  const canManageCore=()=>{
   const user=window.QUALEXA_CORE_CONTEXT?.()?.user;
   const roles=Array.isArray(user?.roles)?user.roles:[user?.role].filter(Boolean);
@@ -651,11 +652,20 @@ function setupCoreAppSwitcher() {
   const landing=document.getElementById("landingView");
   const onPublicHome=Boolean(landing&&!landing.classList.contains("hidden"));
   const inWorkspace=!onPublicHome&&(Boolean(document.getElementById("appView")&&!document.getElementById("appView").classList.contains("hidden"))||Boolean(document.getElementById("coreAdminView")&&!document.getElementById("coreAdminView").classList.contains("hidden"))||Boolean(document.getElementById("qualexaModuleRouteHost")&&!document.getElementById("qualexaModuleRouteHost").classList.contains("hidden"))||Boolean(document.querySelector("#deviWorkspace:not(.hidden),#inspectWorkspace:not(.hidden),#riskiWorkspace:not(.hidden),#qaAcademyWorkspace:not(.hidden),#networkWorkspace:not(.hidden)")));
-  const keepBarForConsulting=consultingMode&&onPublicHome;
-  bar.classList.toggle("is-visible",inWorkspace||keepBarForConsulting);
-  if(inWorkspace||keepBarForConsulting)render();
+  const login=document.getElementById("loginView");
+  const loginOpen=Boolean(login&&!login.classList.contains("hidden"));
+  const keepBarForConsulting=consultingMode&&onPublicHome&&!loginOpen;
+  const keepBarForAuthenticatedHome=authenticatedHomeMode&&onPublicHome&&!loginOpen;
+  bar.classList.toggle("is-visible",inWorkspace||keepBarForConsulting||keepBarForAuthenticatedHome);
+  if(inWorkspace||keepBarForConsulting||keepBarForAuthenticatedHome)render();
  };
+ window.addEventListener("qualexa:authenticated-home",event=>{
+  authenticatedHomeMode=Boolean(event.detail?.authenticated);
+  consultingMode=false;
+  updateVisibility();
+ });
  const goHome=()=>{
+  authenticatedHomeMode=false;
   consultingMode=false;
   document.getElementById("appView")?.classList.add("hidden");
   document.getElementById("coreAdminView")?.classList.add("hidden");
