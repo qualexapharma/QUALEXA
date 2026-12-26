@@ -2177,6 +2177,16 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
  #appView.sidebar-collapsed .main{margin-left:0;width:100%}
 }
 
+
+/* CORE — navigation unifiée des paramètres par application. */
+.core-local-admin-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;position:sticky;top:0;z-index:5;backdrop-filter:blur(14px)}
+.core-local-admin-tabs button{white-space:nowrap;flex:0 0 auto}
+#coreAdminView [data-core-admin-section]{min-width:0}
+.qx-settings-placeholder-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:18px}
+.qx-settings-placeholder-list span,.qx-settings-placeholder{padding:13px 15px;border:1px solid rgba(80,120,150,.16);border-radius:10px;background:rgba(238,245,248,.72);color:#35556a;font-size:12px;font-weight:650}
+.qx-settings-placeholder{margin:16px 0;line-height:1.9;font-weight:600}
+@media(max-width:650px){.core-local-admin-tabs{margin-left:-4px;margin-right:-4px;padding:6px}.core-local-admin-tabs button{padding:10px 12px;font-size:11px}}
+
 /* CORE — navigation des paramètres de gouvernance et de configuration entreprise. */
 .core-local-admin-tabs{display:flex;gap:9px;flex-wrap:wrap;margin:22px 0 24px;padding:7px;border:1px solid rgba(80,120,150,.18);border-radius:13px;background:rgba(255,255,255,.58)}
 .core-local-admin-tabs button{padding:11px 16px;border:0;border-radius:9px;background:transparent;color:#466174;font-weight:750;cursor:pointer}
