@@ -2045,3 +2045,59 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 #appView .sidebar .sidebar-register-nav a{font-size:12.5px;line-height:1.35}
 #appView.sidebar-collapsed .sidebar .nav-label{font-size:13.5px}
 @media(max-width:650px){#appView .sidebar .nav-btn,#appView .sidebar .nav-label{font-size:14px}}
+
+
+/* Barre globale QUALEXA — navigation commune à toutes les applications. */
+.qx-global-appbar{
+  --qx-app-count:3;
+  position:fixed;top:13px;left:50%;transform:translateX(-50%);
+  z-index:10050;display:none;align-items:center;gap:12px;
+  width:max-content;max-width:calc(100vw - 24px);
+  padding:7px 9px 7px 11px;border:1px solid rgba(173,211,221,.28);
+  border-radius:18px;background:rgba(12,37,56,.76);
+  color:#f4fbff;box-shadow:0 12px 38px rgba(8,25,40,.2),inset 0 1px rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+  transition:opacity .2s ease,transform .2s ease;
+}
+.qx-global-appbar.is-visible{display:flex}
+.qx-global-apps{display:flex;align-items:center;gap:5px;min-width:0}
+.qx-global-app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-width:clamp(55px,calc(30px + (var(--qx-app-count) * 1px)),78px);height:52px;padding:4px 7px;
+  border:1px solid transparent;border-radius:12px;background:transparent;color:#d9eaf0;cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.qx-global-app:hover,.qx-global-app:focus-visible{background:rgba(65,190,184,.16);border-color:rgba(86,208,198,.38);color:#fff;transform:translateY(-1px);outline:none}
+.qx-global-app-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;
+  background:linear-gradient(145deg,rgba(65,198,188,.25),rgba(92,151,205,.2));color:#7ce1d7;
+  font-size:10px;font-weight:900;letter-spacing:-.04em}
+.qx-global-app small{font-size:9px;font-weight:750;letter-spacing:.015em;white-space:nowrap}
+.qx-global-actions{display:flex;align-items:center;gap:4px;padding-left:9px;border-left:1px solid rgba(202,230,237,.2)}
+.qx-global-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-width:51px;height:49px;padding:4px 6px;border:1px solid transparent;border-radius:11px;
+  background:transparent;color:#e2f0f4;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.qx-global-action>span{font-size:17px;line-height:1}
+.qx-global-action small{font-size:9px;font-weight:700;white-space:nowrap}
+.qx-global-action:hover,.qx-global-action:focus-visible{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.16);outline:none}
+.qx-global-logout{color:#ffd7d4}
+.qx-global-logout:hover{background:rgba(214,91,83,.18);border-color:rgba(255,151,142,.25)}
+/* Les anciens contrôles locaux sont remplacés par la barre globale unique. */
+#moduleView>.module-hub-header,#coreAdminView>.module-hub-header{display:none}
+#appView .topbar .user-box{display:none}
+#appView:not(.hidden),#moduleView:not(.hidden),#coreAdminView:not(.hidden){padding-top:82px}
+#moduleView .module-hub-main{padding-top:clamp(24px,4vw,52px)}
+@media(max-width:760px){
+ .qx-global-appbar{top:8px;gap:5px;padding:5px 6px;border-radius:14px}
+ .qx-global-apps{gap:2px;overflow-x:auto;scrollbar-width:none}
+ .qx-global-app{min-width:48px;height:47px;padding:3px 4px}
+ .qx-global-app small{font-size:8px}
+ .qx-global-app-icon{width:22px;height:22px}
+ .qx-global-actions{gap:1px;padding-left:5px}
+ .qx-global-action{min-width:43px;height:45px;padding:3px}
+ .qx-global-action small{font-size:8px}
+}
+@media(max-width:430px){
+ .qx-global-appbar{max-width:calc(100vw - 12px);gap:3px;padding:4px}
+ .qx-global-app{min-width:42px}
+ .qx-global-app small{font-size:7px}
+ .qx-global-action{min-width:38px}
+}
+@media(prefers-reduced-motion:reduce){.qx-global-appbar,.qx-global-app,.qx-global-action{transition:none}}
