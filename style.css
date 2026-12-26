@@ -1960,7 +1960,7 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 #landingView .hero-art-showcase{border:1px solid rgba(90,180,183,.15);border-radius:28px;background:radial-gradient(ellipse at 50% 48%,rgba(27,140,131,.13),transparent 62%),linear-gradient(145deg,rgba(18,61,72,.28),rgba(6,21,29,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 28px 70px rgba(0,0,0,.17)}
 #landingView .qx-showcase-core{border-color:rgba(55,201,192,.42);box-shadow:0 0 0 12px rgba(55,201,192,.035),0 0 55px rgba(55,201,192,.15)}
 #landingView .qx-showcase-core b{color:#f5fbfb;letter-spacing:.16em}
-#landingView .qx-core-pulse{background:var(--qx-amber);box-shadow:0 0 18px rgba(240,168,58,.65)}
+#landingView .qx-core-pulse{background:#37c9c0;box-shadow:0 0 18px rgba(55,201,192,.65)}
 #landingView .qx-app-tile{border-color:rgba(113,179,183,.19);background:rgba(8,29,39,.88);box-shadow:0 12px 28px rgba(0,0,0,.2);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
 #landingView .qx-app-tile:hover{transform:translateY(-4px);border-color:rgba(55,201,192,.55);box-shadow:0 16px 34px rgba(0,0,0,.28),0 0 22px rgba(55,201,192,.08)}
 #landingView .qx-app-code{border-color:rgba(55,201,192,.24);background:rgba(27,140,131,.17);color:#62d9cf}
