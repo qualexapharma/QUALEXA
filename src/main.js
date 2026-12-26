@@ -610,7 +610,6 @@ function setupCoreAppSwitcher() {
  const items=[
   ["elogbook","Q-LOGBOOK","Registres et opérations"],
   ["devi","Q-DEVI","Déviations et investigations"],
-  ["qa-academy","Q-ACADEMIE","Formation professionnelle"],
   ["network","Q-NETWORK","Réseau professionnel"],
   ["clean","Q-CLEAN","Validation du nettoyage"],
   ["riski","Q-RISKI","Gestion des risques"],
@@ -626,7 +625,7 @@ function setupCoreAppSwitcher() {
  bar.className="qx-global-appbar";
  bar.id="qualexaGlobalAppbar";
  bar.setAttribute("aria-label","Navigation globale QUALEXA");
- bar.innerHTML='<div class="qx-global-apps" aria-label="Applications autorisées"></div><div class="qx-global-consulting-wrap"><button type="button" class="qx-global-consulting" data-qualexa-consulting title="Découvrir les services de conseil QUALEXA"><span aria-hidden="true">✧</span><small>Qualexa Conseil</small></button></div><div class="qx-global-actions"><button type="button" class="qx-global-action qx-global-home" data-qualexa-home title="Accueil QUALEXA" aria-label="Retour à l’accueil QUALEXA"><span aria-hidden="true">⌂</span><small>Accueil</small></button><button type="button" class="qx-global-action" data-open-core-account title="Mon compte" aria-label="Mon compte QUALEXA"><span aria-hidden="true">◉</span><small>Compte</small></button><button type="button" class="qx-global-action qx-global-logout" data-qualexa-logout title="Déconnexion" aria-label="Déconnexion"><span aria-hidden="true">↗</span><small>Quitter</small></button></div>';
+ bar.innerHTML='<div class="qx-global-apps" aria-label="Solutions qualité Q-APP autorisées"></div><div class="qx-global-academy-wrap"><button type="button" class="qx-global-academy" data-qualexa-academy title="Accéder au service Formation Q-Académie"><span aria-hidden="true">✦</span><small>Q-Académie</small></button></div><div class="qx-global-consulting-wrap"><button type="button" class="qx-global-consulting" data-qualexa-consulting title="Découvrir les services de conseil QUALEXA"><span aria-hidden="true">✧</span><small>Qualexa Conseil</small></button></div><div class="qx-global-actions"><button type="button" class="qx-global-action qx-global-home" data-qualexa-home title="Accueil QUALEXA" aria-label="Retour à l’accueil QUALEXA"><span aria-hidden="true">⌂</span><small>Accueil</small></button><button type="button" class="qx-global-action" data-open-core-account title="Mon compte" aria-label="Mon compte QUALEXA"><span aria-hidden="true">◉</span><small>Compte</small></button><button type="button" class="qx-global-action qx-global-logout" data-qualexa-logout title="Déconnexion" aria-label="Déconnexion"><span aria-hidden="true">↗</span><small>Quitter</small></button></div>';
  document.body.append(bar);
  const apps=bar.querySelector(".qx-global-apps");
  const render=()=>{
@@ -660,6 +659,13 @@ function setupCoreAppSwitcher() {
   updateVisibility();
  };
  bar.querySelector("[data-qualexa-home]").addEventListener("click",goHome);
+ bar.querySelector("[data-qualexa-academy]").addEventListener("click",()=>{
+  document.getElementById("appView")?.classList.add("hidden");
+  document.getElementById("coreAdminView")?.classList.add("hidden");
+  document.getElementById("qualexaModuleRouteHost")?.classList.add("hidden");
+  document.querySelectorAll("#deviWorkspace,#inspectWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>{node.replaceChildren();node.remove();});
+  window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:"qa-academy"}}));
+ });
  bar.querySelector("[data-qualexa-consulting]").addEventListener("click",()=>{
   goHome();
   requestAnimationFrame(()=>document.getElementById("consulting")?.scrollIntoView({behavior:"smooth",block:"start"}));
