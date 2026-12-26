@@ -183,9 +183,24 @@ function setupSolutionOverviewModal() {
 }
 
 function renderModuleWorkspace() {
-  const hub = document.querySelector("#moduleView .module-hub-main");
-  const grid = hub?.querySelector(".module-grid");
-  if (!hub || !grid || hub.dataset.modulePagesReady === "true") return;
+  // Hôte technique masqué : les boutons de la barre globale déclenchent les
+  // routes métier existantes sans afficher un portail intermédiaire de Q-APP.
+  let hub = document.querySelector("#qualexaModuleRouteHost .module-hub-main");
+  if (!hub) {
+    const host = document.createElement("section");
+    host.id = "qualexaModuleRouteHost";
+    host.className = "module-hub hidden";
+    host.setAttribute("aria-hidden", "true");
+    hub = document.createElement("main");
+    hub.className = "module-hub-main";
+    const routeGrid = document.createElement("div");
+    routeGrid.className = "module-grid";
+    hub.append(routeGrid);
+    host.append(hub);
+    document.body.append(host);
+  }
+  const grid = hub.querySelector(".module-grid");
+  if (!grid || hub.dataset.modulePagesReady === "true") return;
   hub.dataset.modulePagesReady = "true";
 
   const modules = [
@@ -313,13 +328,6 @@ function renderModuleWorkspace() {
         }
         const { mountQRiski } = await import("./solutions/riski/riski-app.js?v=1.22.0");
         mountQRiski(workspace, { user });
-        workspace.addEventListener("riski:back", () => {
-          workspace.replaceChildren();
-          workspace.remove();
-          document.getElementById("moduleView")?.classList.remove("hidden");
-          grid.classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }, { once: true });
       } catch (error) {
         console.error("[QUALEXA Q-RISKI] Échec du chargement du module.", error);
         workspace.replaceChildren();
@@ -403,13 +411,6 @@ function renderModuleWorkspace() {
         }
         const { mountQaAcademy } = await import("./solutions/qa-academy/qa-academy-app.js?v=20261222-1");
         mountQaAcademy(workspace, { user });
-        workspace.addEventListener("academoe:back", () => {
-          workspace.replaceChildren();
-          workspace.remove();
-          document.getElementById("moduleView")?.classList.remove("hidden");
-          grid.classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }, { once: true });
       } catch (error) {
         console.error("[QUALEXA Q-ACADEMIE] Échec du chargement du module.", {
           version: "1.24.0",
@@ -472,13 +473,6 @@ function renderModuleWorkspace() {
         // Q-NETWORK est chargé à la demande afin de ne pas alourdir le démarrage des autres solutions.
         const { mountNetwork } = await import("./solutions/network/network-app.js?v=20261222-1");
         mountNetwork(workspace);
-        workspace.addEventListener("network:back", () => {
-          workspace.replaceChildren();
-          workspace.remove();
-          document.getElementById("moduleView")?.classList.remove("hidden");
-          grid.classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }, { once: true });
       } catch (error) {
         console.error("[QUALEXA Q-NETWORK] Échec du chargement du module.", error);
         workspace.replaceChildren();
@@ -514,6 +508,8 @@ function renderModuleWorkspace() {
     detail.replaceChildren(heading, summary, listTitle, list, note);
     grid.classList.add("hidden");
     detail.classList.remove("hidden");
+    document.getElementById("qualexaModuleRouteHost")?.classList.remove("hidden");
+    document.getElementById("qualexaModuleRouteHost")?.setAttribute("aria-hidden", "false");
     detail.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 }
@@ -651,17 +647,20 @@ function setupCoreAppSwitcher() {
   bar.classList.toggle("qx-global-appbar-empty",!allowed.length);
  };
  const updateVisibility=()=>{
-  const authenticated=Boolean(window.QUALEXA_CORE_CONTEXT?.()?.user)||Boolean(document.getElementById("appView")&&!document.getElementById("appView").classList.contains("hidden"))||Boolean(document.getElementById("moduleView")&&!document.getElementById("moduleView").classList.contains("hidden"))||Boolean(document.getElementById("coreAdminView")&&!document.getElementById("coreAdminView").classList.contains("hidden"))||Boolean(document.querySelector("#deviWorkspace:not(.hidden),#inspectWorkspace:not(.hidden),#riskiWorkspace:not(.hidden),#qaAcademyWorkspace:not(.hidden),#networkWorkspace:not(.hidden)"));
-  bar.classList.toggle("is-visible",authenticated);
-  if(authenticated)render();
+  const landing=document.getElementById("landingView");
+  const onPublicHome=Boolean(landing&&!landing.classList.contains("hidden"));
+  const inWorkspace=!onPublicHome&&(Boolean(document.getElementById("appView")&&!document.getElementById("appView").classList.contains("hidden"))||Boolean(document.getElementById("coreAdminView")&&!document.getElementById("coreAdminView").classList.contains("hidden"))||Boolean(document.getElementById("qualexaModuleRouteHost")&&!document.getElementById("qualexaModuleRouteHost").classList.contains("hidden"))||Boolean(document.querySelector("#deviWorkspace:not(.hidden),#inspectWorkspace:not(.hidden),#riskiWorkspace:not(.hidden),#qaAcademyWorkspace:not(.hidden),#networkWorkspace:not(.hidden)")));
+  bar.classList.toggle("is-visible",inWorkspace);
+  if(inWorkspace)render();
  };
  const goHome=()=>{
   document.getElementById("appView")?.classList.add("hidden");
   document.getElementById("coreAdminView")?.classList.add("hidden");
+  document.getElementById("qualexaModuleRouteHost")?.classList.add("hidden");
+  document.getElementById("loginView")?.classList.add("hidden");
   document.querySelectorAll("#deviWorkspace,#inspectWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>{node.replaceChildren();node.remove();});
-  document.getElementById("moduleView")?.classList.remove("hidden");
-  document.querySelector("#moduleView .module-grid")?.classList.remove("hidden");
-  document.getElementById("moduleDetailPage")?.classList.add("hidden");
+  document.getElementById("landingView")?.classList.remove("hidden");
+  document.body.classList.remove("qx-login-open");
   window.scrollTo({top:0,behavior:"smooth"});
   updateVisibility();
  };
@@ -671,13 +670,17 @@ function setupCoreAppSwitcher() {
   if(!item||!bar.contains(item))return;
   const id=item.dataset.switchToModule;
   if(!canOpen(id)){item.disabled=true;return;}
+  document.getElementById("appView")?.classList.add("hidden");
+  document.getElementById("coreAdminView")?.classList.add("hidden");
+  document.getElementById("qualexaModuleRouteHost")?.classList.add("hidden");
+  document.querySelectorAll("#deviWorkspace,#inspectWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>{node.replaceChildren();node.remove();});
   if(id==="elogbook"&&typeof window.enterElogbook==="function"){window.enterElogbook();return;}
   const target=document.querySelector(`.module-grid [data-open-module="${CSS.escape(id)}"]`);
   if(target){target.click();return;}
   window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:id}}));
  });
  const observer=new MutationObserver(updateVisibility);
- ["moduleView","appView","coreAdminView","deviWorkspace","inspectWorkspace","riskiWorkspace","qaAcademyWorkspace","networkWorkspace"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]});});
+ ["landingView","appView","coreAdminView","qualexaModuleRouteHost","deviWorkspace","inspectWorkspace","riskiWorkspace","qaAcademyWorkspace","networkWorkspace"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]});});
  document.addEventListener("qualexa:module-navigation-request",updateVisibility);
  updateVisibility();
 }
