@@ -381,16 +381,13 @@ export function mountQaAcademy(container, { user, storage } = {}) {
       <div class="qxa-sidebar-foot">Compte QUALEXA : ${escapeHTML(user.full_name || user.name || user.username || user.id)}</div>
     </aside>
     <main class="qxa-main">
-      <header class="qxa-topbar"><div><span class="qxa-eyebrow">FORMATION EN ASSURANCE QUALITÉ ET MANAGEMENT QUALITÉ</span><h1 class="qxa-title">Espace d'apprentissage</h1></div><span class="qxa-user-chip">${admin ? "Équipe pédagogique" : "Apprenant"}</span><button type="button" class="qxa-secondary" data-portal-back>← Retour aux Q-APP</button></header>
+      <header class="qxa-topbar"><div><span class="qxa-eyebrow">FORMATION EN ASSURANCE QUALITÉ ET MANAGEMENT QUALITÉ</span><h1 class="qxa-title">Espace d'apprentissage</h1></div><span class="qxa-user-chip">${admin ? "Équipe pédagogique" : "Apprenant"}</span></header>
       <section class="qxa-content" aria-live="polite"></section>
       <footer class="qxa-footer">QUALEXA ACADEMIE · V${ACADEMIE_VERSION} · Mode développement local</footer>
     </main>`;
   container.replaceChildren(shell);
   const content = shell.querySelector(".qxa-content");
   const title = shell.querySelector(".qxa-title");
-  // Permet de quitter Q-ACADEMIE et de restaurer le portail sans recharger la page.
-  shell.querySelector("[data-portal-back]").addEventListener("click", () => container.dispatchEvent(new CustomEvent("academoe:back", { bubbles: true })));
-
   function courseProgress(course) {
     const record = store.getProgress()[course.id] || {};
     const completed = Array.isArray(record.completedLessons) ? record.completedLessons.length : 0;
