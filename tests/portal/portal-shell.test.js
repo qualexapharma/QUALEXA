@@ -18,9 +18,11 @@ test("the login screen can return to the public QUALEXA landing page", () => {
   assert.match(bindings, /\$all\("\[data-back-landing\]"\)\.forEach\(b=>b\.addEventListener\("click",showLanding\)\)/);
 });
 
-test("E-Logbook provides navigation back to the central QUALEXA workspace", () => {
-  assert.match(html, /id="returnModuleHubBtn"/);
-  assert.match(bindings, /bindElement\("returnModuleHubBtn","click",showModuleHub\)/);
+test("the obsolete post-login application portal is removed", () => {
+  assert.doesNotMatch(html, /id="moduleView"/);
+  assert.doesNotMatch(html, /Bienvenue dans ton espace/);
+  assert.doesNotMatch(html, /class="module-grid"/);
+  assert.match(bindings, /data-qualexa-home/);
 });
 
 test("the portal and E-Logbook display their current version labels", () => {
@@ -29,7 +31,9 @@ test("the portal and E-Logbook display their current version labels", () => {
   assert.doesNotMatch(html, /V9\.\d+/);
 });
 
-test("portal return navigation remains visible on mobile", () => {
-  assert.match(styles, /@media\(max-width:650px\)[\s\S]*?\.sidebar-bottom\{display:flex/);
-  assert.match(styles, /#returnModuleHubBtn,#logoutBtn\{width:auto;flex:1/);
+test("global Home navigation returns to the public landing page", () => {
+  const app = readFile(new URL("../../src/main.js", import.meta.url), "utf8");
+  assert.ok(app);
+  assert.match(bindings, /function showLanding\(\)/);
+  assert.doesNotMatch(bindings, /returnModuleHubBtn/);
 });
