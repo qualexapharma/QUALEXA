@@ -155,7 +155,7 @@ if (typeof window !== "undefined") window.migrateEntryStructureIds = migrateEntr
 
   // Affiche ou masque les rôles détaillés du compte sans encombrer la liste des utilisateurs.
   function toggleUserRoles(button){const details=button.nextElementSibling;if(!details)return;const opening=details.classList.contains("hidden");details.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));button.firstChild.textContent=opening?"Masquer les rôles ":"Voir les rôles ";}
-  function renderUsers(){if(!canManageUsers())return;const usersTable=$("usersTable");if(!usersTable)return;updateDangerZoneAvailability();updateDangerControls();
+  function renderUsers(){if(!canManageUsers())return;const structuresPanel=$("companyStructuresAdminPanel");if(structuresPanel)structuresPanel.classList.toggle("hidden",!isAdmin());const usersTable=$("usersTable");if(!usersTable)return;updateDangerZoneAvailability();updateDangerControls();
   const companyFilter=$("usersCompanyFilter"),structureFilter=$("usersStructureFilter");
   if(companyFilter&&isAdmin()){const old=companyFilter.value;companyFilter.innerHTML='<option value="">Toutes les entreprises</option>'+db.companies.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");if([...companyFilter.options].some(o=>o.value===old))companyFilter.value=old;}
   if(structureFilter&&isAdmin()){const old=structureFilter.value,co=companyFilter?.value||"";const structures=(db.structures||[]).filter(s=>!co||s.company_id===co);structureFilter.innerHTML='<option value="">Toutes les structures</option>'+structures.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");if([...structureFilter.options].some(o=>o.value===old))structureFilter.value=old;}
@@ -201,7 +201,7 @@ if (typeof window !== "undefined") window.migrateEntryStructureIds = migrateEntr
     toast("Entreprise et structures par défaut enregistrées localement.");
   }
   function renderStructures(){
-    const selector=$("structureCompany"),host=$("structuresTable");if(!selector||!host||!canManageUsers())return;
+    const selector=$("structureCompany"),host=$("structuresTable");if(!selector||!host||!isAdmin())return;
     const choices=isAdmin()?db.companies:db.companies.filter(c=>c.id===currentUser.company_id),previous=selector.value;
     selector.innerHTML=choices.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
     selector.value=isModerator()?currentUser.company_id:(choices.some(c=>c.id===previous)?previous:(choices[0]?.id||""));
@@ -211,7 +211,7 @@ if (typeof window !== "undefined") window.migrateEntryStructureIds = migrateEntr
     $all("[data-toggle-structure]").forEach(b=>b.onclick=()=>toggleStructure(b.dataset.toggleStructure));
   }
   function addStructure(){
-    if(!canManageUsers())return;
+    if(!isAdmin()){toast("La gestion des structures est réservée à l’administrateur global.");return;}
     const companyId=$("structureCompany")?.value,name=$("newStructureName")?.value.trim();
     if(!organizationService){
       if(!companyId||!name){toast("Sélectionne une entreprise et saisis le nom de la structure.");return;}
@@ -233,7 +233,7 @@ if (typeof window !== "undefined") window.migrateEntryStructureIds = migrateEntr
     toast("Structure créée pour "+companyName(companyId)+".");
   }
   function toggleStructure(id){
-    if(!canManageUsers())return;
+    if(!isAdmin()){toast("La gestion des structures est réservée à l’administrateur global.");return;}
     let structure, nextActive;
     if(!organizationService){
       structure=(db.structures||[]).find(s=>s.id===id);if(!structure)return;
