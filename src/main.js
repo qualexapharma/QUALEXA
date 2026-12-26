@@ -658,7 +658,6 @@ function setupCoreAdminWorkspace() {
   root.querySelector("#coreAdminBackBtn")?.addEventListener("click",()=>{
     root.classList.add("hidden");document.getElementById("moduleView")?.classList.remove("hidden");
   });
-  root.querySelector("#coreAdminLogoutBtn")?.addEventListener("click",()=>document.getElementById("logoutBtn")?.click());
   window.QUALEXA_CORE_ADMIN=Object.freeze({open(){
     if(!admin()){setUnavailable("Accès refusé : seul l’administrateur global peut ouvrir cette interface.");return false;}
     document.getElementById("landingView")?.classList.add("hidden");
