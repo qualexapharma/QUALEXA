@@ -17,7 +17,7 @@ export const Q_RISKI_VERSION = "1.22";
  const name=esc(user?.full_name||user?.name||user?.username||"Utilisateur QUALEXA");
  root.innerHTML=`
  <div class="qri-shell">
-  <header class="qri-header"><div class="qri-brand"><span class="qri-mark">RK</span><span><strong>QUALEXA Q-RISKI</strong><small>QUALITY RISK MANAGEMENT · LOCAL DEV</small></span></div><div class="qri-header-actions"><span class="qri-user">${name}</span><button class="qri-button qri-button-light" type="button" data-qri-back>← Retour aux Q-APP</button></div></header>
+  <header class="qri-header"><div class="qri-brand"><span class="qri-mark">RK</span><span><strong>QUALEXA Q-RISKI</strong><small>QUALITY RISK MANAGEMENT · LOCAL DEV</small></span></div><div class="qri-header-actions"><span class="qri-user">${name}</span></div></header>
   <main class="qri-main">
    <section class="qri-hero"><div><span class="qri-eyebrow">GESTION DES RISQUES QUALITÉ</span><h1>Analyser. Évaluer. Maîtriser.</h1><p>Création et suivi des analyses AMDEC simples et développées, avec justification des cotations et réévaluation du risque résiduel.</p></div><div class="qri-hero-version"><span>VERSION</span><strong>1.22</strong><small>AMDEC simple & développée</small></div></section>
    <section class="qri-section qri-dashboard"><div class="qri-section-heading"><div><span class="qri-eyebrow">ESPACE DE TRAVAIL</span><h2>Mes analyses de risques</h2></div><button class="qri-button qri-button-primary" type="button" data-qri-new>+ Nouvelle analyse</button></div>
@@ -196,7 +196,6 @@ export const Q_RISKI_VERSION = "1.22";
   inputs.forEach(input=>input.addEventListener("input",calc));form.querySelector("[data-qri-cancel]").onclick=()=>host.replaceChildren();
   form.onsubmit=async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(form));for(const key of ["severity","occurrence","detectability"])data[key]=Number(data[key]);try{await api.assessResidual(a.id,riskId,data);await refreshAnalysis(a);setStatus("Risque résiduel réévalué et enregistré.","success");}catch(error){form.querySelector(".qri-form-error").textContent=error.message==="QRI_RESIDUAL_REQUIRES_IMPLEMENTED_CONTROL"?"Au moins une mesure doit être réalisée ou vérifiée avant la réévaluation.":error.message;}};
  }
- $("[data-qri-back]").addEventListener("click",()=>root.dispatchEvent(new CustomEvent("riski:back",{bubbles:true})));
  $("[data-qri-new]").addEventListener("click",openCreate);
  root.querySelectorAll("[data-qri-close]").forEach(button=>button.addEventListener("click",closeCreate));
  $("[data-qri-refresh]").addEventListener("click",load);
