@@ -75,7 +75,34 @@ async function login(e){
  }catch(error){currentUser=null;clearLocalSession();showLogin(error.message||"Échec de l’initialisation de la session.");}
  finally{if(submit)submit.disabled=false;}
 }
-async function logout(){clearLocalSession();if(currentUser)audit("LOGOUT","users",currentUser.id,"Déconnexion de "+currentUser.username,null,{username:currentUser.username},"Déconnexion utilisateur");currentUser=null;showLogin("Session QUALEXA fermée.");$("loginPassword").value="";}
+async function logout(){
+  const userAtLogout=currentUser;
+  // Fermer immédiatement la session, même si l’écriture de l’audit échoue.
+  clearLocalSession();
+  currentUser=null;
+  try {
+    if(userAtLogout) audit("LOGOUT","users",userAtLogout.id,"Déconnexion de "+userAtLogout.username,null,{username:userAtLogout.username},"Déconnexion utilisateur");
+  } catch(error) {
+    console.error("[QUALEXA AUTH] Échec de journalisation de la déconnexion.",error);
+  } finally {
+    document.getElementById("coreAdminView")?.classList.add("hidden");
+    document.querySelectorAll("#deviWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>node.classList.add("hidden"));
+    showLogin("Session QUALEXA fermée.");
+    const password=document.getElementById("loginPassword");
+    if(password) password.value="";
+  }
+}
+// Gestion centralisée par délégation : fonctionne depuis Q-LOGBOOK, le portail et CORE.
+if(!window.__QUALEXA_LOGOUT_HANDLER_READY__){
+  window.__QUALEXA_LOGOUT_HANDLER_READY__=true;
+  document.addEventListener("click",event=>{
+    const button=event.target.closest("#logoutBtn,#moduleLogoutBtn,#coreAdminLogoutBtn");
+    if(!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    logout();
+  },true);
+}
 
 
 // Fenêtre d'authentification flottante QUALEXA.
