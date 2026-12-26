@@ -329,9 +329,25 @@ function openCoreAdmin(){
   const workspace=$("coreAdminView");
   if(!workspace)return false;
   workspace.classList.remove("hidden");
-  $("usersPage")?.classList.remove("hidden");
+  const usersPage=$("usersPage"),settingsPage=$("settingsPage");
+  usersPage?.classList.remove("hidden");
+  settingsPage?.classList.add("hidden");
+  document.querySelectorAll("[data-core-local-tab]").forEach(button=>{
+    button.classList.toggle("active",button.dataset.coreLocalTab==="usersPage");
+    if(!button.dataset.coreLocalTabBound){
+      button.dataset.coreLocalTabBound="1";
+      button.addEventListener("click",()=>{
+        const target=button.dataset.coreLocalTab;
+        $("usersPage")?.classList.toggle("hidden",target!=="usersPage");
+        $("settingsPage")?.classList.toggle("hidden",target!=="settingsPage");
+        document.querySelectorAll("[data-core-local-tab]").forEach(item=>item.classList.toggle("active",item===button));
+        if(target==="settingsPage"){refreshSettingsEditor();updateDangerZoneAvailability();updateDangerControls();}
+      });
+    }
+  });
   $("coreAdminUserName").textContent=currentUser?.full_name||currentUser?.username||"Administrateur";
   renderUsers();
+  refreshSettingsEditor();
   return true;
 }
 window.QUALEXA_CORE_ADMIN=Object.freeze({open:openCoreAdmin});
