@@ -265,15 +265,8 @@ function renderModuleWorkspace() {
       try {
         // Q-DEVI est chargé à la demande : une erreur dans ce module ne doit
         // jamais empêcher le portail, QUALEXA Q-LOGBOOK ou l'authentification de démarrer.
-        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=20261222-1");
+        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=20261226-global-appbar-cleanup-01");
         mountDevi(workspace);
-        workspace.addEventListener("devi:back", () => {
-          workspace.replaceChildren();
-          workspace.remove();
-          document.getElementById("moduleView")?.classList.remove("hidden");
-          grid.classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }, { once: true });
       } catch (error) {
         console.error("[QUALEXA Q-DEVI] Échec du chargement du module.", error);
         workspace.replaceChildren();
@@ -281,18 +274,7 @@ function renderModuleWorkspace() {
         panel.className = "local-mode-banner";
         panel.setAttribute("role", "alert");
         panel.textContent = "QUALEXA Q-DEVI n’a pas pu être chargé. Le portail et les autres modules restent disponibles. Diagnostic local : " + String(error?.message || error || "Erreur inconnue");
-        const back = document.createElement("button");
-        back.type = "button";
-        back.className = "secondary";
-        back.textContent = "← Retour aux modules";
-        back.addEventListener("click", () => {
-          workspace.replaceChildren();
-          workspace.remove();
-          document.getElementById("moduleView")?.classList.remove("hidden");
-          grid.classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }, { once: true });
-        workspace.append(panel, back);
+        workspace.append(panel);
       }
       return;
     }
@@ -386,20 +368,14 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link"); stylesheet.id = styleId; stylesheet.rel = "stylesheet";
           stylesheet.href = "./src/solutions/inspect/inspect.css?v=0.2.0"; document.head.append(stylesheet);
         }
-        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=0.2.0");
+        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=20261226-global-appbar-cleanup-01");
         mountQInspect(workspace,{user});
-        workspace.addEventListener("inspect:back",()=>{
-          workspace.replaceChildren(); workspace.remove(); document.getElementById("moduleView")?.classList.remove("hidden");
-          grid.classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"});
-        },{once:true});
       } catch(error) {
         console.error("[QUALEXA Q-INSPECT] Échec du chargement du module.",error);
         workspace.replaceChildren();
         const message=document.createElement("p"); message.className="local-mode-banner"; message.setAttribute("role","alert");
         message.textContent="QUALEXA Q-INSPECT n’a pas pu être chargé. Les autres solutions restent disponibles.";
-        const back=document.createElement("button"); back.type="button"; back.className="secondary"; back.textContent="← Retour aux solutions";
-        back.addEventListener("click",()=>{workspace.remove();document.getElementById("moduleView")?.classList.remove("hidden");grid.classList.remove("hidden");},{once:true});
-        workspace.append(message,back);
+        workspace.append(message);
       }
       return;
     }
@@ -717,7 +693,7 @@ function setupCoreAppSwitcher() {
  const goHome=()=>{
   document.getElementById("appView")?.classList.add("hidden");
   document.getElementById("coreAdminView")?.classList.add("hidden");
-  document.querySelectorAll("#deviWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>node.classList.add("hidden"));
+  document.querySelectorAll("#deviWorkspace,#inspectWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>{node.replaceChildren();node.remove();});
   document.getElementById("moduleView")?.classList.remove("hidden");
   document.querySelector("#moduleView .module-grid")?.classList.remove("hidden");
   document.getElementById("moduleDetailPage")?.classList.add("hidden");
@@ -725,7 +701,6 @@ function setupCoreAppSwitcher() {
   updateVisibility();
  };
  bar.querySelector("[data-qualexa-home]").addEventListener("click",goHome);
- bar.querySelector("[data-qualexa-logout]").addEventListener("click",()=>document.dispatchEvent(new CustomEvent("qualexa:logout-request")));
  document.addEventListener("click",event=>{
   const item=event.target.closest("[data-switch-to-module]");
   if(!item||!bar.contains(item))return;
@@ -736,11 +711,9 @@ function setupCoreAppSwitcher() {
   if(target){target.click();return;}
   window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:id}}));
  });
- document.addEventListener("click",event=>{if(event.target.closest("#modulePortalBackBtn,#appPortalBackBtn,#coreAdminBackBtn")){goHome();}});
  const observer=new MutationObserver(updateVisibility);
  ["moduleView","appView","coreAdminView","deviWorkspace","riskiWorkspace","qaAcademyWorkspace","networkWorkspace"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]});});
  document.addEventListener("qualexa:module-navigation-request",updateVisibility);
- document.addEventListener("qualexa:logout-request",()=>document.getElementById("moduleLogoutBtn")?.click());
  updateVisibility();
 }
 /** Espace personnel central CORE V2.2.0 — aucune persistance locale de substitution. */
