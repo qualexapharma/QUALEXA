@@ -24,7 +24,7 @@ export function loadClassicScript(src, { documentRef = globalThis.document } = {
   return new Promise((resolve, reject) => {
     const script = documentRef.createElement("script");
     // Invalide le cache des composants Q-LOGBOOK modifiés sans changer l’ordre historique du runtime.
-    const cacheVersions = { "js/01-core.js": "20261226-authenticated-landing-appbar-01", "js/04-app-dashboard-equipment.js": "20261226-global-appbar-cleanup-01", "js/06-operations-workflow.js": "20261223-qlogbook-new-operation-fix-04", "js/09-users-permissions.js": "20261226-permissions-syntax-refresh-02", "js/08-authentication.js": "20261226-global-appbar-logout-01" };
+    const cacheVersions = { "js/01-core.js": "20261226-authenticated-home-session-fix-02", "js/04-app-dashboard-equipment.js": "20261226-authenticated-home-session-fix-02", "js/06-operations-workflow.js": "20261223-qlogbook-new-operation-fix-04", "js/09-users-permissions.js": "20261226-permissions-syntax-refresh-02", "js/08-authentication.js": "20261226-deferred-session-restore-02" };
     const resolvedSrc = cacheVersions[src] ? `${src}?v=${cacheVersions[src]}` : src;
     script.src = new URL(resolvedSrc, documentRef.baseURI).href;
     script.async = false;
