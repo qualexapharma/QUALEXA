@@ -275,7 +275,6 @@ function renderModuleWorkspace() {
       detail.classList.add("hidden");
       let workspace = document.getElementById("deviWorkspace");
       if (!workspace) { workspace = document.createElement("section"); workspace.id = "deviWorkspace"; workspace.className = "qx-module-fullscreen"; document.body.append(workspace); }
-      document.getElementById("moduleView")?.classList.add("hidden");
       workspace.scrollIntoView({ behavior: "instant", block: "start" });
       try {
         // Q-DEVI est chargé à la demande : une erreur dans ce module ne doit
@@ -314,7 +313,6 @@ function renderModuleWorkspace() {
         workspace.className = "qx-module-fullscreen";
         document.body.append(workspace);
       }
-      document.getElementById("moduleView")?.classList.add("hidden");
       workspace.replaceChildren();
       workspace.scrollIntoView({ behavior: "instant", block: "start" });
       try {
@@ -357,7 +355,6 @@ function renderModuleWorkspace() {
       grid.classList.add("hidden"); detail.classList.add("hidden");
       let workspace = document.getElementById("inspectWorkspace");
       if (!workspace) { workspace = document.createElement("section"); workspace.id = "inspectWorkspace"; workspace.className = "qx-module-fullscreen"; document.body.append(workspace); }
-      document.getElementById("moduleView")?.classList.add("hidden");
       workspace.replaceChildren(); workspace.scrollIntoView({behavior:"instant",block:"start"});
       try {
         const styleId = "qualexa-inspect-style";
@@ -397,7 +394,6 @@ function renderModuleWorkspace() {
         workspace.className = "qx-module-fullscreen";
         document.body.append(workspace);
       }
-      document.getElementById("moduleView")?.classList.add("hidden");
       workspace.replaceChildren();
       workspace.scrollIntoView({ behavior: "smooth", block: "start" });
       try {
@@ -457,7 +453,6 @@ function renderModuleWorkspace() {
         workspace.className = "qx-module-fullscreen";
         document.body.append(workspace);
       }
-      document.getElementById("moduleView")?.classList.add("hidden");
       workspace.replaceChildren();
       workspace.scrollIntoView({ behavior: "smooth", block: "start" });
       try {
@@ -599,7 +594,6 @@ function setupCoreAdminWorkspace() {
     if(!admin()){setUnavailable("Accès refusé : seul l’administrateur global peut ouvrir cette interface.");return false;}
     document.getElementById("landingView")?.classList.add("hidden");
     document.getElementById("loginView")?.classList.add("hidden");
-    document.getElementById("moduleView")?.classList.add("hidden");
     document.getElementById("appView")?.classList.add("hidden");
     root.classList.remove("hidden");
     const user=context()?.user||{};const name=[user.firstName,user.lastName].filter(Boolean).join(" ")||user.full_name||user.username||"Administrateur";
@@ -681,6 +675,8 @@ function setupCoreAppSwitcher() {
  });
  const observer=new MutationObserver(updateVisibility);
  ["landingView","appView","coreAdminView","qualexaModuleRouteHost","deviWorkspace","inspectWorkspace","riskiWorkspace","qaAcademyWorkspace","networkWorkspace"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]});});
+ // Observe les espaces créés à la demande après le démarrage du sélecteur global.
+ observer.observe(document.body,{childList:true,subtree:true});
  document.addEventListener("qualexa:module-navigation-request",updateVisibility);
  updateVisibility();
 }
