@@ -329,19 +329,28 @@ function openCoreAdmin(){
   const workspace=$("coreAdminView");
   if(!workspace)return false;
   workspace.classList.remove("hidden");
-  const usersPage=$("usersPage"),settingsPage=$("settingsPage");
-  usersPage?.classList.remove("hidden");
-  settingsPage?.classList.add("hidden");
+  const usersPage=$("usersPage");
+  // Une seule section CORE est affichée à la fois ; les onglets applicatifs partagent ce routeur.
+  document.querySelectorAll("[data-core-admin-section]").forEach(section=>{
+    section.classList.toggle("hidden",section.id!=="usersPage");
+  });
   document.querySelectorAll("[data-core-local-tab]").forEach(button=>{
     button.classList.toggle("active",button.dataset.coreLocalTab==="usersPage");
     if(!button.dataset.coreLocalTabBound){
       button.dataset.coreLocalTabBound="1";
       button.addEventListener("click",()=>{
         const target=button.dataset.coreLocalTab;
-        $("usersPage")?.classList.toggle("hidden",target!=="usersPage");
-        $("settingsPage")?.classList.toggle("hidden",target!=="settingsPage");
+        const destination=$(target);
+        if(!destination)return;
+        document.querySelectorAll("[data-core-admin-section]").forEach(section=>{
+          section.classList.toggle("hidden",section!==destination);
+        });
         document.querySelectorAll("[data-core-local-tab]").forEach(item=>item.classList.toggle("active",item===button));
-        if(target==="settingsPage"){refreshSettingsEditor();updateDangerZoneAvailability();updateDangerControls();}
+        if(target==="settingsPage"){
+          refreshSettingsEditor();
+          updateDangerZoneAvailability();
+          updateDangerControls();
+        }
       });
     }
   });
