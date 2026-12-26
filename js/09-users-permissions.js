@@ -346,8 +346,8 @@ function openCoreAdmin(){
           section.classList.toggle("hidden",section!==destination);
         });
         document.querySelectorAll("[data-core-local-tab]").forEach(item=>item.classList.toggle("active",item===button));
-        if(target==="settingsPage"){
-          refreshSettingsEditor();
+        if(target==="settingsPage") refreshSettingsEditor();
+        if(target==="settingsPage"||target==="dangerZonePage"){
           updateDangerZoneAvailability();
           updateDangerControls();
         }
