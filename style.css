@@ -2033,3 +2033,15 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 @media(prefers-reduced-motion:reduce){
   #landingView *,#landingView *:before,#landingView *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Q-LOGBOOK — lisibilité renforcée de la navigation latérale. */
+#appView .sidebar .nav-btn{font-size:13.5px;line-height:1.35;font-weight:650;letter-spacing:.005em}
+#appView .sidebar .nav-label{font-size:13.5px;line-height:1.35}
+#appView .sidebar .sidebar-section-label{font-size:10px;letter-spacing:.15em;padding-top:16px;padding-bottom:8px}
+#appView .sidebar .brand b{font-size:16px}
+#appView .sidebar .brand small{font-size:9px}
+#appView .sidebar .sidebar-register-nav button,
+#appView .sidebar .sidebar-register-nav a{font-size:12.5px;line-height:1.35}
+#appView.sidebar-collapsed .sidebar .nav-label{font-size:13.5px}
+@media(max-width:650px){#appView .sidebar .nav-btn,#appView .sidebar .nav-label{font-size:14px}}
