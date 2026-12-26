@@ -505,6 +505,7 @@ function renderModuleWorkspace() {
     detail.classList.remove("hidden");
     document.getElementById("qualexaModuleRouteHost")?.classList.remove("hidden");
     document.getElementById("qualexaModuleRouteHost")?.setAttribute("aria-hidden", "false");
+    document.dispatchEvent(new Event("qualexa:module-navigation-request"));
     detail.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 }
@@ -676,7 +677,7 @@ function setupCoreAppSwitcher() {
  const observer=new MutationObserver(updateVisibility);
  ["landingView","appView","coreAdminView","qualexaModuleRouteHost","deviWorkspace","inspectWorkspace","riskiWorkspace","qaAcademyWorkspace","networkWorkspace"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]});});
  // Observe les espaces créés à la demande après le démarrage du sélecteur global.
- observer.observe(document.body,{childList:true,subtree:true});
+ observer.observe(document.body,{childList:true});
  document.addEventListener("qualexa:module-navigation-request",updateVisibility);
  updateVisibility();
 }
