@@ -269,6 +269,7 @@
     document.body?.classList.remove("qx-login-open");
   }
   function showLogin(msg=""){
+    window.dispatchEvent(new CustomEvent("qualexa:authenticated-home",{detail:{authenticated:false}}));
     $("landingView")?.classList.remove("hidden");
     $("appView")?.classList.add("hidden");
     $("qualexaModuleRouteHost")?.classList.add("hidden");
@@ -276,11 +277,17 @@
     document.body.classList.add("qx-login-open");
     window.setTimeout(()=>$("loginEmail")?.focus(),120);
   }
-  // Le portail intermédiaire a été supprimé : après authentification, ouvrir directement Q-LOGBOOK.
+  // Après authentification, conserver la page d’accueil et afficher le sélecteur global Q-APP.
+  // L’utilisateur choisit explicitement l’application à ouvrir depuis la barre supérieure.
   function showModuleHub(){
     document.body.classList.remove("qx-login-open");
-    if(typeof window.enterElogbook==="function") window.enterElogbook();
-    else showLanding();
+    $("loginView")?.classList.add("hidden");
+    $("landingView")?.classList.remove("hidden");
+    $("appView")?.classList.add("hidden");
+    $("coreAdminView")?.classList.add("hidden");
+    $("qualexaModuleRouteHost")?.classList.add("hidden");
+    window.dispatchEvent(new CustomEvent("qualexa:authenticated-home",{detail:{authenticated:true}}));
+    window.scrollTo({top:0,behavior:"smooth"});
   }
   function showApp(){hideWorkspaceViews();$("appView")?.classList.remove("hidden");}
   // Ouvre Q-LOGBOOK même si un composant secondaire échoue pendant son rafraîchissement.
