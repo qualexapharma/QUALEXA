@@ -690,61 +690,59 @@ function setupCoreAppSwitcher() {
   const user=window.QUALEXA_CORE_CONTEXT?.()?.user;
   return Boolean(user&&moduleAccess?.hasAccess(user,id));
  };
- const closeAll=()=>document.querySelectorAll("[data-app-switcher-menu]").forEach(menu=>{
-  menu.classList.add("hidden");
-  menu.parentElement?.querySelector("[data-toggle-app-switcher]")?.setAttribute("aria-expanded","false");
- });
- const render=menu=>{
-  const allowed=items.filter(([id])=>canOpen(id));menu.replaceChildren();
-  if(!allowed.length){const empty=document.createElement("p");empty.className="qx-app-switcher-empty";empty.textContent="Aucune application supplémentaire n’est attribuée à ce compte.";menu.append(empty);return;}
+ const bar=document.createElement("nav");
+ bar.className="qx-global-appbar";
+ bar.id="qualexaGlobalAppbar";
+ bar.setAttribute("aria-label","Navigation globale QUALEXA");
+ bar.innerHTML='<div class="qx-global-apps" aria-label="Applications autorisées"></div><div class="qx-global-actions"><button type="button" class="qx-global-action qx-global-home" data-qualexa-home title="Accueil QUALEXA" aria-label="Retour à l’accueil QUALEXA"><span aria-hidden="true">⌂</span><small>Accueil</small></button><button type="button" class="qx-global-action" data-open-core-account title="Mon compte" aria-label="Mon compte QUALEXA"><span aria-hidden="true">◉</span><small>Compte</small></button><button type="button" class="qx-global-action qx-global-logout" data-qualexa-logout title="Déconnexion" aria-label="Déconnexion"><span aria-hidden="true">↗</span><small>Quitter</small></button></div>';
+ document.body.append(bar);
+ const apps=bar.querySelector(".qx-global-apps");
+ const render=()=>{
+  const allowed=items.filter(([id])=>canOpen(id));
+  apps.replaceChildren();
   allowed.forEach(([id,label,description])=>{
-   const button=document.createElement("button");button.type="button";button.className="qx-app-switcher-item";button.dataset.switchToModule=id;button.setAttribute("role","menuitem");
-   const icon=document.createElement("span");icon.className="qx-app-mini-icon";icon.textContent=label==="CAPA"?"CA":label.replace("Q-","").slice(0,2);
-   const copy=document.createElement("span");copy.className="qx-app-switcher-copy";
-   const title=document.createElement("b");title.textContent=label;
-   const detail=document.createElement("small");detail.textContent=description;
-   copy.append(title,detail);button.append(icon,copy);menu.append(button);
+   const button=document.createElement("button");button.type="button";button.className="qx-global-app";button.dataset.switchToModule=id;button.title=description;button.setAttribute("aria-label",label);
+   const icon=document.createElement("span");icon.className="qx-global-app-icon";icon.textContent=label==="CAPA"?"CA":label.replace("Q-","").slice(0,2);
+   const text=document.createElement("small");text.textContent=label;
+   button.append(icon,text);apps.append(button);
   });
+  bar.style.setProperty("--qx-app-count",String(Math.max(1,allowed.length)));
+  bar.classList.toggle("qx-global-appbar-empty",!allowed.length);
  };
- document.querySelectorAll(".qx-app-switcher").forEach(wrapper=>{
-  const trigger=wrapper.querySelector("[data-toggle-app-switcher]"),menu=wrapper.querySelector("[data-app-switcher-menu]");
-  if(!trigger||!menu||wrapper.dataset.switcherBound==="true")return;
-  wrapper.dataset.switcherBound="true";
-  const show=()=>{render(menu);menu.classList.remove("hidden");trigger.setAttribute("aria-expanded","true");};
-  wrapper.addEventListener("pointerenter",event=>{if(event.pointerType==="mouse")show();});
-  wrapper.addEventListener("pointerleave",event=>{if(event.pointerType==="mouse"){menu.classList.add("hidden");trigger.setAttribute("aria-expanded","false");}});
-  trigger.addEventListener("focus",show);
- });
- document.addEventListener("click",event=>{
-  const toggle=event.target.closest("[data-toggle-app-switcher]");
-  if(toggle){
-   const menu=toggle.parentElement.querySelector("[data-app-switcher-menu]");
-   if(menu.classList.contains("hidden")){closeAll();render(menu);menu.classList.remove("hidden");toggle.setAttribute("aria-expanded","true");}
-   else closeAll();
-   return;
-  }
-  const item=event.target.closest("[data-switch-to-module]");
-  if(item){
-   const id=item.dataset.switchToModule;closeAll();
-   if(id==="elogbook"&&typeof window.enterElogbook==="function"){window.enterElogbook();return;}
-   const target=document.querySelector(`.module-grid [data-open-module="${CSS.escape(id)}"]`);
-   if(target){target.click();return;}
-   window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:id}}));return;
-  }
-  if(!event.target.closest("[data-app-switcher-menu]"))closeAll();
- });
- document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAll();});
- document.querySelectorAll("#modulePortalBackBtn,#appPortalBackBtn").forEach(button=>button.addEventListener("click",()=>{
+ const updateVisibility=()=>{
+  const authenticated=Boolean(window.QUALEXA_CORE_CONTEXT?.()?.user)||Boolean(document.getElementById("appView")&&!document.getElementById("appView").classList.contains("hidden"))||Boolean(document.getElementById("moduleView")&&!document.getElementById("moduleView").classList.contains("hidden"))||Boolean(document.getElementById("coreAdminView")&&!document.getElementById("coreAdminView").classList.contains("hidden"))||Boolean(document.querySelector("#deviWorkspace:not(.hidden),#riskiWorkspace:not(.hidden),#qaAcademyWorkspace:not(.hidden),#networkWorkspace:not(.hidden)"));
+  bar.classList.toggle("is-visible",authenticated);
+  if(authenticated)render();
+ };
+ const goHome=()=>{
   document.getElementById("appView")?.classList.add("hidden");
   document.getElementById("coreAdminView")?.classList.add("hidden");
+  document.querySelectorAll("#deviWorkspace,#riskiWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>node.classList.add("hidden"));
   document.getElementById("moduleView")?.classList.remove("hidden");
-  document.querySelectorAll("#deviWorkspace,#qaAcademyWorkspace,#networkWorkspace").forEach(node=>node.replaceChildren());
   document.querySelector("#moduleView .module-grid")?.classList.remove("hidden");
   document.getElementById("moduleDetailPage")?.classList.add("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
- }));
+  updateVisibility();
+ };
+ bar.querySelector("[data-qualexa-home]").addEventListener("click",goHome);
+ bar.querySelector("[data-qualexa-logout]").addEventListener("click",()=>document.dispatchEvent(new CustomEvent("qualexa:logout-request")));
+ document.addEventListener("click",event=>{
+  const item=event.target.closest("[data-switch-to-module]");
+  if(!item||!bar.contains(item))return;
+  const id=item.dataset.switchToModule;
+  if(!canOpen(id)){item.disabled=true;return;}
+  if(id==="elogbook"&&typeof window.enterElogbook==="function"){window.enterElogbook();return;}
+  const target=document.querySelector(`.module-grid [data-open-module="${CSS.escape(id)}"]`);
+  if(target){target.click();return;}
+  window.dispatchEvent(new CustomEvent("qualexa:module-navigation-request",{detail:{moduleId:id}}));
+ });
+ document.addEventListener("click",event=>{if(event.target.closest("#modulePortalBackBtn,#appPortalBackBtn,#coreAdminBackBtn")){goHome();}});
+ const observer=new MutationObserver(updateVisibility);
+ ["moduleView","appView","coreAdminView","deviWorkspace","riskiWorkspace","qaAcademyWorkspace","networkWorkspace"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]});});
+ document.addEventListener("qualexa:module-navigation-request",updateVisibility);
+ document.addEventListener("qualexa:logout-request",()=>document.getElementById("moduleLogoutBtn")?.click());
+ updateVisibility();
 }
-
 /** Espace personnel central CORE V2.2.0 — aucune persistance locale de substitution. */
 function setupCoreAccountDialog() {
  const dialog=document.getElementById("coreAccountDialog"),form=document.getElementById("coreAccountForm");
