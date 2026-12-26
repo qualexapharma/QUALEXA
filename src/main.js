@@ -621,6 +621,11 @@ function setupCoreAppSwitcher() {
   const user=window.QUALEXA_CORE_CONTEXT?.()?.user;
   return Boolean(user&&moduleAccess?.hasAccess(user,id));
  };
+ const canManageCore=()=>{
+  const user=window.QUALEXA_CORE_CONTEXT?.()?.user;
+  const roles=Array.isArray(user?.roles)?user.roles:[user?.role].filter(Boolean);
+  return roles.includes("global_admin")||roles.includes("structure_moderator");
+ };
  const bar=document.createElement("nav");
  bar.className="qx-global-appbar";
  bar.id="qualexaGlobalAppbar";
@@ -637,6 +642,7 @@ function setupCoreAppSwitcher() {
    const text=document.createElement("small");text.textContent=label;
    button.append(icon,text);apps.append(button);
   });
+  bar.querySelector(".qx-global-core-wrap").hidden=!canManageCore();
   bar.style.setProperty("--qx-app-count",String(Math.max(1,allowed.length)));
   bar.classList.toggle("qx-global-appbar-empty",!allowed.length);
  };
