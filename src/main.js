@@ -333,18 +333,7 @@ function renderModuleWorkspace() {
         const diagnosticText = document.createElement("pre");
         diagnosticText.textContent = [error?.name || "Erreur", error?.message || String(error)].join(": ");
         diagnostic.append(summary, diagnosticText);
-        const back = document.createElement("button");
-        back.type = "button";
-        back.className = "secondary";
-        back.textContent = "← Retour aux solutions";
-        back.addEventListener("click", () => {
-          workspace.replaceChildren();
-          workspace.remove();
-          document.getElementById("moduleView")?.classList.remove("hidden");
-          grid.classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }, { once: true });
-        workspace.append(panel, diagnostic, back);
+        workspace.append(panel, diagnostic);
       }
       return;
     }
@@ -442,18 +431,7 @@ function renderModuleWorkspace() {
         const diagnosticText = document.createElement("pre");
         diagnosticText.textContent = [error?.name || "Erreur", error?.message || String(error)].join(": ");
         diagnostic.append(summary, diagnosticText);
-        const back = document.createElement("button");
-        back.type = "button";
-        back.className = "secondary";
-        back.textContent = "← Retour aux solutions";
-        back.addEventListener("click", () => {
-          workspace.replaceChildren();
-          workspace.remove();
-          document.getElementById("moduleView")?.classList.remove("hidden");
-          grid.classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }, { once: true });
-        workspace.append(panel, diagnostic, back);
+        workspace.append(panel, diagnostic);
       }
       return;
     }
@@ -515,15 +493,7 @@ function renderModuleWorkspace() {
         const diagnosticText = document.createElement("pre");
         diagnosticText.textContent = [error?.name || "Erreur", error?.message || String(error)].join(": ");
         diagnostic.append(summary, diagnosticText);
-        const back = document.createElement("button");
-        back.type = "button";
-        back.className = "secondary";
-        back.textContent = "← Retour aux solutions";
-        back.addEventListener("click", () => {
-          workspace.replaceChildren();
-          grid.classList.remove("hidden");
-        }, { once: true });
-        workspace.append(panel, diagnostic, back);
+        workspace.append(panel, diagnostic);
       }
       return;
     }
@@ -540,10 +510,8 @@ function renderModuleWorkspace() {
     const list = document.createElement("ul"); list.className = "qx-detail-features";
     for (const feature of info.features) { const li = document.createElement("li"); li.textContent = feature; list.append(li); }
     const note = document.createElement("p"); note.className = "qx-detail-note"; note.textContent = "Cette solution est actuellement en cours de conception et de développement. Elle n'est pas encore disponible pour une utilisation opérationnelle.";
-    const back = document.createElement("button"); back.type = "button"; back.className = "primary"; back.textContent = "← Retour aux modules";
-    back.addEventListener("click", () => { detail.classList.add("hidden"); grid.classList.remove("hidden"); detail.replaceChildren(); });
     heading.append(tag, title, status);
-    detail.replaceChildren(heading, summary, listTitle, list, note, back);
+    detail.replaceChildren(heading, summary, listTitle, list, note);
     grid.classList.add("hidden");
     detail.classList.remove("hidden");
     detail.scrollIntoView({ behavior: "smooth", block: "start" });
