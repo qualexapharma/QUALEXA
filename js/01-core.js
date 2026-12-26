@@ -299,7 +299,32 @@
   }
   // Point d’entrée Q-LOGBOOK exposé au sélecteur global QUALEXA.
   window.enterElogbook = enterElogbook;
-  function page(name){ if(isCollaborator()&&(name==="equipment"||name==="audit")){toast("Cet onglet n’est pas accessible au niveau Collaborateur.");return;} if(name==="settings"&&!canManageUsers()){toast(`Diagnostic accès — mode: ${currentMode||"inconnu"} ; rôle: ${currentUser?.role||"absent"} ; admin reconnu: ${isAdmin()} ; modérateur reconnu: ${isModerator()}.`);return;} if(name==="export"&&!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const collapseSidebar=!!document.activeElement?.closest?.(".sidebar");const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name&&(!b.dataset.registerNav||b.dataset.registerNav===window.activeBusinessRegisterTab)));const activeRegister=name==="entries"?(db.registers||[]).find(r=>r.id===window.activeBusinessRegisterTab):null;$("pageTitle").textContent=name==="entries"?(activeRegister?.name||"Registre principal"):({dashboard:"Vue générale",equipment:"Équipements",audit:"Audit trail",products:"Produits",export:"Exports & rapports",settings:"Paramètres Q-Logbook"})[name];if(collapseSidebar){const sidebar=document.querySelector(".sidebar");if(sidebar){sidebar.classList.add("is-collapsed");sidebar.onpointerenter=()=>sidebar.classList.remove("is-collapsed");}} }
+  // Barre latérale Q-LOGBOOK : un seul état de réduction, porté par #appView.
+  function setSidebarCollapsed(collapsed,{persist=true}={}){
+    const app=$("appView"),button=$("sidebarPinToggle");
+    if(!app||!button)return;
+    const isMobile=window.matchMedia("(max-width: 650px)").matches;
+    const state=Boolean(collapsed)&&!isMobile;
+    app.classList.toggle("sidebar-collapsed",state);
+    button.setAttribute("aria-pressed",String(state));
+    button.setAttribute("aria-label",state?"Déployer la barre latérale":"Réduire la barre latérale");
+    button.title=state?"Déployer la barre latérale":"Réduire la barre latérale";
+    const icon=button.querySelector("span");if(icon)icon.textContent=state?"›":"‹";
+    if(persist){try{localStorage.setItem("qualexa_qlogbook_sidebar_collapsed",state?"1":"0");}catch(error){console.warn("[Q-LOGBOOK] Préférence de barre latérale non mémorisée.",error);}}
+  }
+  document.addEventListener("click",event=>{
+    const toggle=event.target.closest("#sidebarPinToggle");
+    if(!toggle)return;
+    event.preventDefault();
+    const app=$("appView");
+    setSidebarCollapsed(!app?.classList.contains("sidebar-collapsed"));
+  });
+  window.addEventListener("resize",()=>{
+    const app=$("appView");if(app&&window.matchMedia("(max-width: 650px)").matches)setSidebarCollapsed(false,{persist:false});
+  });
+  try{setSidebarCollapsed(localStorage.getItem("qualexa_qlogbook_sidebar_collapsed")==="1",{persist:false});}catch(error){setSidebarCollapsed(false,{persist:false});}
+
+  function page(name){ if(isCollaborator()&&(name==="equipment"||name==="audit")){toast("Cet onglet n’est pas accessible au niveau Collaborateur.");return;} if(name==="settings"&&!canManageUsers()){toast(`Diagnostic accès — mode: ${currentMode||"inconnu"} ; rôle: ${currentUser?.role||"absent"} ; admin reconnu: ${isAdmin()} ; modérateur reconnu: ${isModerator()}.`);return;} if(name==="export"&&!(isAdmin()||currentUser?.role==="structure_verifier"||isQA())){toast("Accès réservé aux rôles habilités.");return;} const target=$(name+"Page");$all(".page").forEach(p=>p.classList.add("hidden"));target.classList.remove("hidden");target.classList.remove("page-enter");void target.offsetWidth;target.classList.add("page-enter");$all(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===name&&(!b.dataset.registerNav||b.dataset.registerNav===window.activeBusinessRegisterTab)));const activeRegister=name==="entries"?(db.registers||[]).find(r=>r.id===window.activeBusinessRegisterTab):null;$("pageTitle").textContent=name==="entries"?(activeRegister?.name||"Registre principal"):({dashboard:"Vue générale",equipment:"Équipements",audit:"Audit trail",products:"Produits",export:"Exports & rapports",settings:"Paramètres Q-Logbook"})[name];}
   
   function initDraggableDialogs(){document.querySelectorAll("dialog").forEach(dialog=>{const header=dialog.querySelector(".dialog-head");if(!header||header.dataset.dragReady)return;header.dataset.dragReady="1";header.style.cursor="move";let dragging=false,dx=0,dy=0;header.addEventListener("pointerdown",event=>{if(event.target.closest("button,input,select,textarea,a"))return;const rect=dialog.getBoundingClientRect();dialog.style.position="fixed";dialog.style.margin="0";dialog.style.left=rect.left+"px";dialog.style.top=rect.top+"px";dialog.style.transform="none";dx=event.clientX-rect.left;dy=event.clientY-rect.top;dragging=true;header.setPointerCapture(event.pointerId);});header.addEventListener("pointermove",event=>{if(!dragging)return;const maxLeft=Math.max(0,window.innerWidth-dialog.offsetWidth),maxTop=Math.max(0,window.innerHeight-dialog.offsetHeight);dialog.style.left=Math.min(maxLeft,Math.max(0,event.clientX-dx))+"px";dialog.style.top=Math.min(maxTop,Math.max(0,event.clientY-dy))+"px";});const stop=()=>{dragging=false;};header.addEventListener("pointerup",stop);header.addEventListener("pointercancel",stop);});}
   function openConsultingModal(){ $("consultingModal").classList.remove("hidden");document.body.classList.add("consulting-modal-open");$("consultingMessage").textContent="";setTimeout(()=>$("consultingForm").querySelector('input[name="lastName"]').focus(),40); }
