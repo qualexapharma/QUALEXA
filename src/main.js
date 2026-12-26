@@ -265,7 +265,7 @@ function renderModuleWorkspace() {
       try {
         // Q-DEVI est chargé à la demande : une erreur dans ce module ne doit
         // jamais empêcher le portail, QUALEXA Q-LOGBOOK ou l'authentification de démarrer.
-        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=20261226-global-appbar-cleanup-02");
+        const { mountDevi } = await import("./solutions/devi/devi-app.js?v=20261226-global-appbar-cleanup-03");
         mountDevi(workspace);
       } catch (error) {
         console.error("[QUALEXA Q-DEVI] Échec du chargement du module.", error);
@@ -357,7 +357,7 @@ function renderModuleWorkspace() {
           const stylesheet = document.createElement("link"); stylesheet.id = styleId; stylesheet.rel = "stylesheet";
           stylesheet.href = "./src/solutions/inspect/inspect.css?v=0.2.0"; document.head.append(stylesheet);
         }
-        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=20261226-global-appbar-cleanup-02");
+        const { mountQInspect } = await import("./solutions/inspect/inspect-app.js?v=20261226-global-appbar-cleanup-03");
         mountQInspect(workspace,{user});
       } catch(error) {
         console.error("[QUALEXA Q-INSPECT] Échec du chargement du module.",error);
