@@ -105,6 +105,14 @@ if(!window.__QUALEXA_LOGOUT_HANDLER_READY__){
 }
 
 
+// Liaison directe du formulaire : indépendante de l'initialisation des écrans métier.
+(function bindQualexaLoginForm(){
+  const form=document.getElementById("loginForm");
+  if(!form || form.dataset.authSubmitBound==="true") return;
+  form.dataset.authSubmitBound="true";
+  form.addEventListener("submit",login);
+})();
+
 // Fenêtre d'authentification flottante QUALEXA.
 (function initQualexaLoginModal(){
  if(window.__QUALEXA_LOGIN_MODAL_READY__)return;
