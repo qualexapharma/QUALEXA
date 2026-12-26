@@ -14,12 +14,13 @@ test("the portal keeps CAPA in the solution registry and includes CAPA workflow 
   assert.match(entry, /suivi CAPA dans un espace unique/);
 });
 
-test("planned modules open a presentation page and are clearly marked in development", () => {
+test("planned modules open a presentation page without restoring an application portal", () => {
   assert.match(entry, /moduleDetailPage/);
   assert.match(entry, /En cours de création/);
   assert.match(entry, /Périmètre fonctionnel prévu/);
   assert.match(entry, /n'est pas encore disponible pour une utilisation opérationnelle/);
-  assert.match(entry, /Retour aux modules/);
+  assert.match(entry, /qualexaModuleRouteHost/);
+  assert.doesNotMatch(entry, /Retour aux modules/);
 });
 
 test("E-Logbook continues to open the existing application", () => {
