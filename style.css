@@ -2211,3 +2211,84 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 #landingView .qx-diagnostic-cta{display:inline-flex;align-items:center;justify-content:space-between;gap:22px;flex:none;padding:14px 17px;border:1px solid rgba(240,184,91,.42);border-radius:9px;background:#d9a94f;color:#30220b;font-size:11px;font-weight:850;cursor:pointer;transition:transform .2s ease,background .2s ease}
 #landingView .qx-diagnostic-cta:hover{transform:translateY(-2px);background:#efc36f}
 @media(max-width:760px){#landingView .qx-expertise-heading{align-items:flex-start;flex-direction:column;gap:7px}#landingView .qx-expertise-domain{grid-template-columns:36px minmax(0,1fr)}#landingView .qx-domain-status{grid-column:2;justify-self:start}#landingView .qx-diagnostic-card{align-items:stretch;flex-direction:column;padding:20px}#landingView .qx-diagnostic-cta{width:100%}}
+
+
+/* QUALEXA public landing — harmonisation complète du mode clair */
+#landingView[data-theme="light"] .qx-ecosystem-section{
+  color:#17313a;
+  background:
+    radial-gradient(ellipse at 16% 8%,rgba(24,184,169,.10),transparent 38%),
+    radial-gradient(ellipse at 88% 82%,rgba(45,103,178,.09),transparent 42%),
+    linear-gradient(135deg,#f5faf9 0%,#eaf3f2 52%,#f3f8f8 100%);
+}
+#landingView[data-theme="light"] .qx-ecosystem-intro h2{color:#102d35}
+#landingView[data-theme="light"] .qx-ecosystem-intro>p{color:#405a61}
+#landingView[data-theme="light"] .qx-ecosystem-intro .section-tag{color:#08766e}
+#landingView[data-theme="light"] .qx-ecosystem-pillars article{
+  background:linear-gradient(145deg,#fff,#edf5f4);
+  border-color:#cbdedb;
+  box-shadow:0 14px 38px rgba(23,59,67,.08);
+}
+#landingView[data-theme="light"] .qx-ecosystem-pillars h3{color:#17313a}
+#landingView[data-theme="light"] .qx-ecosystem-pillars p{color:#405a61}
+#landingView[data-theme="light"] .qx-ecosystem-note{
+  background:linear-gradient(100deg,#e3f2ef,#f5f9f8);
+  border-color:#c4dfd9;
+  box-shadow:0 10px 28px rgba(23,59,67,.06);
+}
+#landingView[data-theme="light"] .qx-ecosystem-note strong{color:#17434a}
+#landingView[data-theme="light"] .qx-ecosystem-note span{color:#405a61}
+
+/* Cartes des plateformes ACADEMIE et NETWORK */
+#landingView[data-theme="light"] .qx-platforms-section{background:#f7fafb}
+#landingView[data-theme="light"] .qx-platform-card{
+  background:linear-gradient(145deg,#fff,#f0f6f6);
+  border-color:#d2e0e1;
+  box-shadow:0 14px 40px rgba(17,35,61,.07);
+  color:#17313a;
+}
+#landingView[data-theme="light"] .qx-platform-card h3{color:#17313a}
+#landingView[data-theme="light"] .qx-platform-card p{color:#405a61}
+#landingView[data-theme="light"] .qx-platform-card .qx-platform-lead{color:#263f47}
+#landingView[data-theme="light"] .qx-platform-card ul{color:#405a61}
+#landingView[data-theme="light"] .qx-platform-label,
+#landingView[data-theme="light"] .qx-platform-foot>span,
+#landingView[data-theme="light"] .qx-platform-note{color:#526970}
+#landingView[data-theme="light"] .qx-platform-foot{border-color:#d3e0e1}
+
+/* Expertise qualité et diagnostic gratuit */
+#landingView[data-theme="light"] .qx-expertise-heading p{color:#526970}
+#landingView[data-theme="light"] .qx-expertise-domain{
+  background:linear-gradient(120deg,#fff,#edf6f4);
+  border-color:#c8dfda;
+  box-shadow:0 12px 32px rgba(23,59,67,.06);
+}
+#landingView[data-theme="light"] .qx-expertise-number{
+  color:#08766e;border-color:#a9d5cc;background:#e5f4f0;
+}
+#landingView[data-theme="light"] .qx-expertise-domain h3{color:#17313a}
+#landingView[data-theme="light"] .qx-expertise-domain p{color:#405a61}
+#landingView[data-theme="light"] .qx-domain-status{
+  color:#176b60;background:#e5f4ef;border-color:#b8dcd2;
+}
+#landingView[data-theme="light"] .qx-diagnostic-card{
+  background:radial-gradient(ellipse at 0 50%,rgba(27,140,131,.10),transparent 52%),linear-gradient(120deg,#edf7f4,#f8fbfa);
+  border-color:#d5dfc9;
+  box-shadow:0 14px 38px rgba(23,59,67,.08);
+}
+#landingView[data-theme="light"] .qx-diagnostic-eyebrow{color:#87601b}
+#landingView[data-theme="light"] .qx-diagnostic-copy h3{color:#17313a}
+#landingView[data-theme="light"] .qx-diagnostic-copy p{color:#405a61}
+
+/* Section formation */
+#landingView[data-theme="light"] .qx-academy-section{
+  background:linear-gradient(125deg,#f4f8fc,#eaf3f7 55%,#edf5f4);
+}
+#landingView[data-theme="light"] .qx-academy-copy h2{color:#172b43}
+#landingView[data-theme="light"] .qx-academy-copy>p{color:#405a61}
+#landingView[data-theme="light"] .qx-academy-features{color:#29445d}
+
+@media(prefers-reduced-motion:reduce){
+  #landingView .qx-diagnostic-cta,
+  #landingView .qx-ecosystem-pillars article{transition:none}
+}
