@@ -390,4 +390,30 @@
 })();
 </script>
 
+<script>
+/* QUALEXA — thème public persistant, indépendant du thème des applications. */
+(function(){
+  const root=document.getElementById("landingView");
+  const button=document.getElementById("landingThemeToggle");
+  if(!root||!button)return;
+  const KEY="qx-public-theme";
+  const apply=(theme)=>{
+    const light=theme==="light";
+    root.dataset.theme=light?"light":"dark";
+    root.style.colorScheme=light?"light":"dark";
+    button.textContent=light?"☾":"☼";
+    button.setAttribute("aria-label",light?"Activer le mode sombre":"Activer le mode clair");
+    button.setAttribute("title",light?"Activer le mode sombre":"Activer le mode clair");
+    button.setAttribute("aria-pressed",String(light));
+  };
+  let saved="dark";
+  try{saved=localStorage.getItem(KEY)||"dark";}catch(_){}
+  apply(saved==="light"?"light":"dark");
+  button.addEventListener("click",()=>{
+    const next=root.dataset.theme==="light"?"dark":"light";
+    apply(next);
+    try{localStorage.setItem(KEY,next);}catch(_){}
+  });
+})();
+</script>
 </body></html>
