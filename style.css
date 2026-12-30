@@ -2292,3 +2292,122 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
   #landingView .qx-diagnostic-cta,
   #landingView .qx-ecosystem-pillars article{transition:none}
 }
+
+
+/* QUALEXA — mode clair complet de la page publique.
+   Les applications conservent leur propre gestion de thème. */
+#landingView[data-theme="light"]{
+  color:#18323b;
+  background:
+    radial-gradient(ellipse at 78% 7%,rgba(27,140,131,.10),transparent 34%),
+    radial-gradient(ellipse at 8% 42%,rgba(39,100,165,.07),transparent 32%),
+    linear-gradient(180deg,#f7fbfb 0%,#edf4f4 58%,#f7faf9 100%);
+}
+#landingView[data-theme="light"] .landing-nav{
+  background:rgba(248,252,252,.92);
+  border-bottom:1px solid #d8e5e4;
+  box-shadow:0 8px 28px rgba(25,57,65,.05);
+}
+#landingView[data-theme="light"] .landing-brand b{color:#17343c}
+#landingView[data-theme="light"] .landing-brand small{color:#61777c}
+#landingView[data-theme="light"] .landing-nav nav a{color:#35545c}
+#landingView[data-theme="light"] .landing-nav nav a:hover{color:#087d73}
+#landingView[data-theme="light"] .theme-toggle{
+  background:#edf5f4;border-color:#cbdedb;color:#176b63;
+}
+#landingView[data-theme="light"] .hero h1{color:#142f38}
+#landingView[data-theme="light"] .hero h1 em{color:#087f76}
+#landingView[data-theme="light"] .hero-copy>p{color:#435e65}
+#landingView[data-theme="light"] .hero-kicker{color:#8b641f}
+#landingView[data-theme="light"] .cta-quiet{color:#31565c}
+#landingView[data-theme="light"] .hero-proof{color:#567078}
+#landingView[data-theme="light"] .hero-art-showcase{
+  background:radial-gradient(ellipse at 50% 48%,rgba(27,140,131,.10),transparent 62%),linear-gradient(145deg,#edf7f5,#e8f0f3);
+  border-color:#c8dcda;box-shadow:0 22px 55px rgba(25,57,65,.10);
+}
+#landingView[data-theme="light"] .qx-showcase-core{background:#fff;border-color:#9bcfc7}
+#landingView[data-theme="light"] .qx-showcase-core b{color:#17343c}
+#landingView[data-theme="light"] .qx-showcase-core small{color:#587177}
+#landingView[data-theme="light"] .qx-app-tile{
+  background:rgba(255,255,255,.96);border-color:#cbdedb;
+  box-shadow:0 9px 22px rgba(25,57,65,.08);
+}
+#landingView[data-theme="light"] .qx-app-tile b{color:#17343c}
+#landingView[data-theme="light"] .qx-app-tile small{color:#60777c}
+#landingView[data-theme="light"] .qx-showcase-caption{color:#587177}
+#landingView[data-theme="light"] .trust-strip{
+  background:#e8f1f0;border-color:#d1e1df;color:#587177;
+}
+#landingView[data-theme="light"] .trust-strip b{color:#35545c}
+#landingView[data-theme="light"] .landing-section{color:#18323b}
+#landingView[data-theme="light"] .section-intro h2{color:#17343c}
+#landingView[data-theme="light"] .section-intro h2 em{color:#087f76}
+#landingView[data-theme="light"] .section-intro p{color:#526a70}
+#landingView[data-theme="light"] .qx-solutions-carousel-controls{color:#526a70}
+#landingView[data-theme="light"] .product-grid{scrollbar-color:#9bcfc7 #e3eeee}
+#landingView[data-theme="light"] .product-card,
+#landingView[data-theme="light"] .product-featured{
+  color:#193740;background:linear-gradient(150deg,#fff,#f0f6f5);
+  border-color:#d0e0de;box-shadow:0 13px 34px rgba(25,57,65,.08);
+}
+#landingView[data-theme="light"] .product-card h3{color:#17343c}
+#landingView[data-theme="light"] .product-card p{color:#4b6268}
+#landingView[data-theme="light"] .product-card ul{color:#435b62}
+#landingView[data-theme="light"] .product-symbol{background:linear-gradient(145deg,#e1f3ef,#e7eff8);color:#08766e}
+#landingView[data-theme="light"] .product-code{color:#08766e}
+#landingView[data-theme="light"] .status-live{color:#176b60;background:#e5f4ef;border-color:#b8dcd2}
+#landingView[data-theme="light"] .status-soon{color:#805b1d;background:#fbf3e4;border-color:#ead7ad}
+#landingView[data-theme="light"] .product-link{
+  background:#e7f4f1;border-color:#b9dcd4;color:#176b60;
+}
+#landingView[data-theme="light"] .qx-overview-trigger{background:#f8fbfa;color:#31565c}
+#landingView[data-theme="light"] .card-foot{color:#60777c;border-color:#d8e5e3}
+#landingView[data-theme="light"] .consulting-band{
+  background:linear-gradient(115deg,#e9f4f2,#f5f9f8 58%,#eaf2f3);
+  border-color:#d2e1df;color:#17343c;
+}
+#landingView[data-theme="light"] .consulting-band h2{color:#17343c}
+#landingView[data-theme="light"] .consulting-band h2 em{color:#087f76}
+#landingView[data-theme="light"] .consulting-intro>p{color:#435e65}
+#landingView[data-theme="light"] .consulting-band .section-tag{color:#87601b}
+#landingView[data-theme="light"] .consulting-services>div{
+  background:rgba(255,255,255,.78);border-color:#d1e1df;
+}
+#landingView[data-theme="light"] .consulting-services strong{color:#17343c}
+#landingView[data-theme="light"] .consulting-services small{color:#526a70}
+#landingView[data-theme="light"] .consulting-caption{color:#60777c}
+#landingView[data-theme="light"] .academy-band{
+  background:linear-gradient(120deg,#edf5f8,#f7fafb);
+  border-color:#d6e3e7;color:#17343c;
+}
+#landingView[data-theme="light"] .academy-band h2{color:#17343c}
+#landingView[data-theme="light"] .academy-band p{color:#4b6268}
+#landingView[data-theme="light"] .landing-footer{
+  background:#edf4f3;border-color:#d4e1df;color:#526a70;
+}
+#landingView[data-theme="light"] .landing-footer a{color:#176b60}
+#landingView[data-theme="light"] .qx-overview-dialog{
+  background:#fff;color:#193740;border-color:#cbdedb;
+}
+#landingView[data-theme="light"] .qx-overview-dialog h2,
+#landingView[data-theme="light"] .qx-overview-dialog h3{color:#17343c}
+#landingView[data-theme="light"] .qx-overview-dialog p{color:#4b6268}
+#landingView[data-theme="light"] .consulting-modal,
+#landingView[data-theme="light"] #consultingModal .modal-content{
+  background:#fff;color:#193740;border-color:#d1e1df;
+}
+#landingView[data-theme="light"] #consultingModal label{color:#29474e}
+#landingView[data-theme="light"] #consultingModal input,
+#landingView[data-theme="light"] #consultingModal textarea,
+#landingView[data-theme="light"] #consultingModal select{
+  color:#193740;background:#f8fbfa;border-color:#cbdedb;
+}
+#landingView[data-theme="light"] #consultingModal input::placeholder,
+#landingView[data-theme="light"] #consultingModal textarea::placeholder{color:#809397}
+#landingView[data-theme="light"] .qx-diagnostic-cta{background:#d9a94f;color:#30220b}
+#landingView[data-theme="light"] :is(a,button,[tabindex]):focus-visible{
+  outline-color:#087f76;
+}
+@media(max-width:760px){
+  #landingView[data-theme="light"] .landing-nav nav a{color:#35545c}
+}
