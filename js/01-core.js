@@ -49,6 +49,97 @@
       .map(item => { const copy = {...item}; delete copy.password; delete copy.password_hash; return copy; });
     return {user, company: company ? {...company} : null, structure: structure ? {...structure} : null, users};
   };
+  // Collections du référentiel entreprise en mode local de développement.
+  // Les données restent séparées par entreprise ; aucune écriture Neon n'est simulée ici.
+  const ENTERPRISE_COLLECTIONS = Object.freeze({
+    equipment: "equipment",
+    products: "products",
+    batches: "batches",
+    materials: "raw_materials",
+    packaging: "packaging_materials",
+    other: "other_articles"
+  });
+  const enterpriseRoles = () => Array.isArray(currentUser?.roles) ? currentUser.roles : [currentUser?.role].filter(Boolean);
+  const enterpriseIsGlobalAdmin = () => enterpriseRoles().includes("global_admin");
+  const enterprisePermission = category => currentUser?.master_data_permissions?.[category] || currentUser?.enterprise_permissions?.[category] || {};
+  const enterpriseRecordInScope = record => {
+    if (enterpriseIsGlobalAdmin()) return true;
+    if (!currentUser?.company_id || record?.company_id !== currentUser.company_id) return false;
+    const assignedSite = String(currentUser.site_id || "").trim();
+    const recordSites = Array.isArray(record?.site_ids) ? record.site_ids.map(String) : [];
+    if (assignedSite && record?.site_id && String(record.site_id) !== assignedSite && !recordSites.includes(assignedSite)) return false;
+    if (assignedSite && !record?.site_id && recordSites.length && !recordSites.includes(assignedSite)) return false;
+    const assignedStructure = String(currentUser.structure_id || "").trim();
+    if (assignedStructure && record?.structure_id && String(record.structure_id) !== assignedStructure) return false;
+    return true;
+  };
+  const enterpriseCapabilities = category => {
+    const valid = Object.prototype.hasOwnProperty.call(ENTERPRISE_COLLECTIONS, category);
+    const permission = enterprisePermission(category);
+    const inCompany = enterpriseIsGlobalAdmin() || Boolean(currentUser?.company_id);
+    return {
+      read: valid && inCompany,
+      create: valid && inCompany && (enterpriseIsGlobalAdmin() || permission.create === true),
+      update: valid && inCompany && (enterpriseIsGlobalAdmin() || permission.update === true)
+    };
+  };
+  window.QUALEXA_ENTERPRISE_DATA = Object.freeze({
+    capabilities(category) { return {...enterpriseCapabilities(category)}; },
+    list(category) {
+      const rights = enterpriseCapabilities(category);
+      if (!rights.read) throw Object.assign(new Error("Accès au référentiel refusé."), {code:"FORBIDDEN"});
+      const collection = db[ENTERPRISE_COLLECTIONS[category]] || [];
+      return collection.filter(record => !record.deleted && enterpriseRecordInScope(record))
+        .map(record => JSON.parse(JSON.stringify(record)));
+    },
+    create(category, input = {}) {
+      const rights = enterpriseCapabilities(category);
+      if (!rights.create) throw Object.assign(new Error("Le droit de création n'est pas attribué."), {code:"FORBIDDEN"});
+      const companyId = enterpriseIsGlobalAdmin() ? String(input.company_id || currentUser?.company_id || "") : currentUser.company_id;
+      if (!companyId || !db.companies.some(company => company.id === companyId)) throw new Error("Entreprise de rattachement invalide.");
+      if (!enterpriseIsGlobalAdmin() && input.company_id && input.company_id !== currentUser.company_id) throw Object.assign(new Error("Entreprise hors périmètre."), {code:"FORBIDDEN"});
+      const name = String(input.name || input.label || "").trim();
+      const code = String(input.code || input.reference || input.lot_number || "").trim();
+      if (!name || !code) throw new Error("Le nom et la référence sont obligatoires.");
+      const collectionName = ENTERPRISE_COLLECTIONS[category];
+      db[collectionName] = Array.isArray(db[collectionName]) ? db[collectionName] : [];
+      if (db[collectionName].some(record => record.company_id === companyId && String(record.code || record.reference || record.lot_number || "").toLowerCase() === code.toLowerCase() && !record.deleted)) {
+        throw new Error("Cette référence existe déjà dans l'entreprise.");
+      }
+      const now = new Date().toISOString();
+      const record = {
+        ...input, id: localId(), company_id: companyId, code, name,
+        created_at: now, updated_at: now,
+        created_by: currentUser.id, updated_by: currentUser.id, deleted: false
+      };
+      delete record.password; delete record.password_hash;
+      db[collectionName].push(record);
+      if (!saveDB()) { db[collectionName].pop(); throw new Error("Enregistrement local impossible ; aucune modification conservée."); }
+      audit("CREATE_MASTER_DATA", collectionName, record.id, "Création de la référence " + code + " – " + name + ".", null, record, "Création via Enterprise Hub");
+      return JSON.parse(JSON.stringify(record));
+    },
+    update(category, id, changes = {}) {
+      const rights = enterpriseCapabilities(category);
+      if (!rights.update) throw Object.assign(new Error("Le droit de modification n'est pas attribué."), {code:"FORBIDDEN"});
+      const collectionName = ENTERPRISE_COLLECTIONS[category];
+      const record = (db[collectionName] || []).find(item => item.id === id && !item.deleted && enterpriseRecordInScope(item));
+      if (!record) throw Object.assign(new Error("Référence introuvable ou hors périmètre."), {code:"NOT_FOUND"});
+      const before = JSON.parse(JSON.stringify(record));
+      const protectedKeys = new Set(["id", "company_id", "created_at", "created_by", "deleted", "deleted_at", "deleted_by"]);
+      Object.entries(changes).forEach(([key, value]) => { if (!protectedKeys.has(key)) record[key] = value; });
+      record.updated_at = new Date().toISOString();
+      record.updated_by = currentUser.id;
+      const code = String(record.code || record.reference || record.lot_number || "").trim();
+      const name = String(record.name || record.label || "").trim();
+      if (!code || !name) { Object.assign(record, before); throw new Error("Le nom et la référence sont obligatoires."); }
+      if ((db[collectionName] || []).some(item => item.id !== id && item.company_id === record.company_id && String(item.code || item.reference || item.lot_number || "").toLowerCase() === code.toLowerCase() && !item.deleted)) {
+        Object.assign(record, before); throw new Error("Cette référence existe déjà dans l'entreprise.");
+      }
+      if (!saveDB()) { Object.assign(record, before); throw new Error("Modification locale impossible ; les données précédentes sont conservées."); }
+      audit("UPDATE_MASTER_DATA", collectionName, record.id, "Modification de la référence " + code + " – " + name + ".", before, record, "Modification via Enterprise Hub");
+      return JSON.parse(JSON.stringify(record));
+    }
+  });
   let dbWriteConflict=false,lastPersistedSnapshot=null,auditHashQueue=Promise.resolve();
   const adminSeed = { id:"local-admin", username:"admin", password:"adminadmin", full_name:"Administrateur", role:"global_admin", department:"Toutes les structures", company_id:null, active:true };
 
@@ -83,6 +174,12 @@
       db={users:[],equipment:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,settings:{cleaning_validity_days:7,company_structure:{}},companies:[{id:"company-default",name:"Entreprise par défaut"}],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[]};
       toast(recoveryBackupKey?"Données locales illisibles : une copie brute a été préservée sous "+recoveryBackupKey+". Vérifie cette copie avant de poursuivre.":"Données locales illisibles et copie de récupération impossible : toutes les écritures sont bloquées.");
     }
+    // Initialise les référentiels additionnels sans toucher aux collections historiques.
+    for (const collection of ["batches", "raw_materials", "packaging_materials", "other_articles"]) {
+      if (!Array.isArray(db[collection])) db[collection] = [];
+    }
+    if (!Array.isArray(db.equipment)) db.equipment = [];
+    if (!Array.isArray(db.products)) db.products = [];
     db.users=db.users.filter(u=>u.username!=="admin" && u.id!=="local-admin");
     db.users.unshift({...adminSeed});
     // Migrate older local records without changing their content.
