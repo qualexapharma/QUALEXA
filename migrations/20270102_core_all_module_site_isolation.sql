@@ -5,6 +5,7 @@
 
 ALTER TABLE public.audit_events ADD COLUMN IF NOT EXISTS site_id TEXT NULL;
 ALTER TABLE public.core_master_data_audit_events ADD COLUMN IF NOT EXISTS site_id TEXT NULL;
+ALTER TABLE public.core_notifications ADD COLUMN IF NOT EXISTS site_id TEXT NULL;
 
 DO $$
 BEGIN
@@ -18,12 +19,19 @@ BEGIN
       ADD CONSTRAINT core_master_data_audit_company_site_fk
       FOREIGN KEY(company_id,site_id) REFERENCES public.sites(company_id,id);
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='core_notifications_company_site_fk') THEN
+    ALTER TABLE public.core_notifications
+      ADD CONSTRAINT core_notifications_company_site_fk
+      FOREIGN KEY(company_id,site_id) REFERENCES public.sites(company_id,id);
+  END IF;
 END $$;
 
 CREATE INDEX IF NOT EXISTS idx_audit_events_company_site_time
   ON public.audit_events(company_id,site_id,occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_core_master_data_audit_company_site_time
   ON public.core_master_data_audit_events(company_id,site_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_core_notifications_company_site_user
+  ON public.core_notifications(company_id,site_id,user_id);
 
 -- Paramètres et définitions de registres : les références de site ne sont
 -- accessibles qu'aux comptes autorisés sur ce site.
@@ -185,6 +193,7 @@ CREATE POLICY core_notifications_user_scope ON public.core_notifications
   USING (
     user_id=public.app_ctx('user_id')
     AND (company_id IS NULL OR public.app_same_company(company_id))
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
   )
   WITH CHECK (
     user_id=public.app_ctx('user_id')
@@ -194,7 +203,8 @@ CREATE POLICY core_notifications_user_scope ON public.core_notifications
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.company_settings TO elogbook_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.operations TO elogbook_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.register_definitions TO elogbook_app;
-GRANT SELECT,INSERT,UPDATE,DELETE ON public.audit_events TO elogbook_app;
+GRANT SELECT,INSERT ON public.audit_events TO elogbook_app;
+REVOKE UPDATE,DELETE,TRUNCATE ON public.audit_events FROM elogbook_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_analyses TO elogbook_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_analysis_counters TO elogbook_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_risk_items TO elogbook_app;
