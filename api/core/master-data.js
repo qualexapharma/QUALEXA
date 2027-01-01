@@ -5,7 +5,7 @@ const SESSION_COOKIE="__Host-qualexa_session";
 const CSRF_COOKIE="__Host-qualexa_csrf";
 const CATEGORIES=new Set(["equipment","products","batches","materials","packaging","other"]);
 const GENERIC_CATEGORIES=new Set(["products","batches","materials","packaging","other"]);
-const STATUS_MAP=new Map([["active","active"],["Actif","active"],["Disponible","active"],["En service","active"],["inactive","inactive"],["Inactif","inactive"],["quarantined","quarantined"],["Quarantaine","quarantined"],["obsolete","obsolete"],["Obsolète","obsolete"]]);
+const STATUS_MAP=new Map([["active","active"],["Actif","active"],["Disponible","active"],["En service","active"],["inactive","inactive"],["Inactif","inactive"],["Hors service","inactive"],["quarantined","quarantined"],["Quarantaine","quarantined"],["obsolete","obsolete"],["Obsolète","obsolete"]]);
 
 function parseCookies(header="") {
   return Object.fromEntries(String(header).split(";").map(part=>{const i=part.indexOf("=");return i<0?["",""]:[part.slice(0,i).trim(),part.slice(i+1).trim()];}).filter(([key])=>key));
