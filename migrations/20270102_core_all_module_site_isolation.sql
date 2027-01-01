@@ -322,3 +322,18 @@ GRANT SELECT,INSERT,UPDATE ON public.core_private_messages TO elogbook_app;
 GRANT SELECT,INSERT,UPDATE ON public.core_people_profiles TO elogbook_app;
 GRANT SELECT,INSERT ON public.core_admin_audit_events TO elogbook_app;
 GRANT USAGE,SELECT ON SEQUENCE public.core_admin_audit_events_id_seq TO elogbook_app;
+
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='core_private_messages_sender_company_user_fk') THEN
+    ALTER TABLE public.core_private_messages
+      ADD CONSTRAINT core_private_messages_sender_company_user_fk
+      FOREIGN KEY(sender_company_id,sender_id) REFERENCES public.users(company_id,id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='core_private_messages_recipient_company_user_fk') THEN
+    ALTER TABLE public.core_private_messages
+      ADD CONSTRAINT core_private_messages_recipient_company_user_fk
+      FOREIGN KEY(recipient_company_id,recipient_id) REFERENCES public.users(company_id,id);
+  END IF;
+END $$;
