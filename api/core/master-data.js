@@ -165,7 +165,7 @@ async function listRecords(sql,category,scope) {
     SELECT id,company_id,category,structure_id,site_id,code,name,status,details,created_at,updated_at
     FROM public.core_master_data_records
     WHERE company_id=${scope.companyId} AND category=${category} AND deleted_at IS NULL
-      AND (${scope.siteId||null}::text IS NULL OR site_id IS NULL OR site_id=${scope.siteId||null})
+      AND (${scope.global||scope.moderator} OR site_id IS NULL OR site_id=ANY(${scope.allowedSiteIds}::text[]))
       AND (${scope.moderator} OR structure_id IS NULL OR structure_id=ANY(${scope.allowedStructureIds}::text[]))
     ORDER BY name,code
   `;
@@ -233,6 +233,7 @@ async function updateRecord(sql,user,scope,category,id,body) {
   if(!code||!name)throw new Error("MASTER_DATA_CODE_AND_NAME_REQUIRED");
   const refs=await assertReferenceScope(sql,scope,merged);
   if(category==="batches"&&!refs.siteId)throw new Error("MASTER_DATA_BATCH_SITE_REQUIRED");
+  if(category==="equipment"&&!refs.siteId)throw new Error("MASTER_DATA_EQUIPMENT_SITE_REQUIRED");
   const status=normalizeStatus(body.status??before.status);
   const details=detailsOf(body,before.details??before.equipment_data);
   if(category==="equipment"){
@@ -272,6 +273,83 @@ async function updateRecord(sql,user,scope,category,id,body) {
   return updated[0];
 }
 
+async function listSites(sql,scope) {
+  return sql`
+    SELECT id,company_id,name,code,active,created_at,updated_at
+    FROM public.sites WHERE company_id=${scope.companyId}
+    ORDER BY name,code
+  `;
+}
+
+async function createSite(sql,user,scope,body) {
+  if(!scope.global&&!scope.moderator)throw new Error("MASTER_DATA_SITE_ADMIN_REQUIRED");
+  const name=String(body.name||"").trim(),code=String(body.code||"").trim();
+  if(!name||!code)throw new Error("MASTER_DATA_SITE_NAME_AND_CODE_REQUIRED");
+  const rows=await sql`
+    WITH created AS (
+      INSERT INTO public.sites(id,company_id,name,code,active)
+      VALUES(${randomUUID()},${scope.companyId},${name},${code},true) RETURNING *
+    ), audited AS (
+      INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,after_data)
+      SELECT company_id,${user.id},'CREATE','sites',id,'Création d’un site dans QUALEXA CORE',to_jsonb(created) FROM created
+      RETURNING id
+    )
+    SELECT created.* FROM created CROSS JOIN audited
+  `;
+  return rows[0];
+}
+
+async function updateSite(sql,user,scope,id,body) {
+  if(!scope.global&&!scope.moderator)throw new Error("MASTER_DATA_SITE_ADMIN_REQUIRED");
+  const beforeRows=await sql`SELECT * FROM public.sites WHERE id=${id} AND company_id=${scope.companyId} LIMIT 1`;
+  const before=beforeRows[0];
+  if(!before)throw new Error("MASTER_DATA_SITE_NOT_FOUND");
+  const name=String(body.name??before.name).trim(),code=String(body.code??before.code??"").trim();
+  if(!name||!code)throw new Error("MASTER_DATA_SITE_NAME_AND_CODE_REQUIRED");
+  const active=body.active===undefined?before.active:body.active===true;
+  const rows=await sql`
+    WITH changed AS (
+      UPDATE public.sites SET name=${name},code=${code},active=${active},updated_at=NOW()
+      WHERE id=${id} AND company_id=${scope.companyId} RETURNING *
+    ), audited AS (
+      INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,before_data,after_data)
+      SELECT company_id,${user.id},'UPDATE','sites',id,'Modification d’un site dans QUALEXA CORE',${JSON.stringify(before)}::jsonb,to_jsonb(changed) FROM changed
+      RETURNING id
+    )
+    SELECT changed.* FROM changed CROSS JOIN audited
+  `;
+  if(!rows[0])throw new Error("MASTER_DATA_SITE_NOT_FOUND");
+  return rows[0];
+}
+
+async function setUserSiteAccess(sql,user,scope,targetId,siteIds) {
+  if(!scope.global&&!scope.moderator)throw new Error("MASTER_DATA_USER_ADMIN_REQUIRED");
+  if(!Array.isArray(siteIds))throw new Error("MASTER_DATA_SITE_LIST_INVALID");
+  const normalized=[...new Set(siteIds.map(value=>String(value||"").trim()).filter(Boolean))];
+  const targets=await sql`SELECT id,role FROM public.users WHERE id=${targetId} AND company_id=${scope.companyId} LIMIT 1`;
+  if(!targets[0])throw new Error("MASTER_DATA_USER_NOT_FOUND");
+  if(!scope.global&&targets[0].role==="global_admin")throw new Error("MASTER_DATA_ADMIN_PERMISSION_PROTECTED");
+  const valid=await sql`SELECT id FROM public.sites WHERE company_id=${scope.companyId} AND id=ANY(${normalized}::text[])`;
+  if(valid.length!==normalized.length)throw new Error("MASTER_DATA_SITE_COMPANY_MISMATCH");
+  const rows=await sql`
+    WITH removed AS (
+      DELETE FROM public.core_user_site_access WHERE user_id=${targetId} AND company_id=${scope.companyId}
+      RETURNING site_id
+    ), inserted AS (
+      INSERT INTO public.core_user_site_access(user_id,company_id,site_id,granted_by)
+      SELECT ${targetId},${scope.companyId},site_id,${user.id} FROM unnest(${normalized}::text[]) AS site_id
+      RETURNING site_id
+    ), audited AS (
+      INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,after_data)
+      VALUES(${scope.companyId},${user.id},'PERMISSION_UPDATE','sites',${targetId},
+        'Mise à jour des sites autorisés',jsonb_build_object('site_ids',${JSON.stringify(normalized)}::jsonb))
+      RETURNING id
+    )
+    SELECT COALESCE((SELECT json_agg(site_id ORDER BY site_id) FROM inserted),'[]'::json) AS site_ids
+  `;
+  return rows[0];
+}
+
 async function listCompanyUsers(sql,scope) {
   return sql`
     SELECT u.id,u.username,u.full_name,u.email,u.role,u.structure_id,u.department,u.site_id,u.active,
@@ -303,8 +381,17 @@ export default async function handler(req,res) {
 
     if(resource==="users"&&parts.length===4&&method==="GET"){
       if(!scope.global&&!user.roles.includes("structure_moderator"))return send(res,403,{ok:false,error:"MASTER_DATA_USER_ADMIN_REQUIRED"});
-      const users=await listCompanyUsers(sql,scope);
+      const users=await listCompanyUsers(db,scope);
       return send(res,200,{data:users});
+    }
+    const db=createScopedSql(sql,user,scope);
+    if(resource==="sites"&&parts.length===4&&method==="GET")return send(res,200,{data:await listSites(db,scope)});
+    if(resource==="sites"&&parts.length===4&&method==="POST")return send(res,201,{data:await createSite(db,user,scope,bodyOf(req))});
+    if(resource==="sites"&&parts.length===5&&method==="PUT")return send(res,200,{data:await updateSite(db,user,scope,decodeURIComponent(parts[4]),bodyOf(req))});
+    if(resource==="users"&&parts.length===6&&parts[5]==="sites"&&method==="PUT"){
+      const targetId=decodeURIComponent(parts[4]);
+      const result=await setUserSiteAccess(db,user,scope,targetId,bodyOf(req).site_ids);
+      return send(res,200,{data:result});
     }
     if(resource==="users"&&parts.length===6&&parts[5]==="permissions"&&method==="PUT"){
       if(!scope.global&&!user.roles.includes("structure_moderator"))return send(res,403,{ok:false,error:"MASTER_DATA_USER_ADMIN_REQUIRED"});
@@ -335,16 +422,16 @@ export default async function handler(req,res) {
 
     const category=resource;
     if(!CATEGORIES.has(category))return send(res,404,{ok:false,error:"MASTER_DATA_ROUTE_NOT_FOUND"});
-    if(method==="GET"&&parts.length===4)return send(res,200,{data:await listRecords(sql,category,scope)});
+    if(method==="GET"&&parts.length===4)return send(res,200,{data:await listRecords(db,category,scope)});
     if(method==="POST"&&parts.length===4){
-      if(!await canWrite(sql,user,scope,category,"create"))return send(res,403,{ok:false,error:"MASTER_DATA_CREATE_FORBIDDEN"});
-      return send(res,201,{data:await createRecord(sql,user,scope,category,bodyOf(req))});
+      if(!await canWrite(db,user,scope,category,"create"))return send(res,403,{ok:false,error:"MASTER_DATA_CREATE_FORBIDDEN"});
+      return send(res,201,{data:await createRecord(db,user,scope,category,bodyOf(req))});
     }
     if(method==="PUT"&&parts.length===5){
       const id=decodeURIComponent(parts[4]||"");
       if(!id)return send(res,400,{ok:false,error:"MASTER_DATA_RECORD_ID_REQUIRED"});
-      if(!await canWrite(sql,user,scope,category,"update"))return send(res,403,{ok:false,error:"MASTER_DATA_UPDATE_FORBIDDEN"});
-      return send(res,200,{data:await updateRecord(sql,user,scope,category,id,bodyOf(req))});
+      if(!await canWrite(db,user,scope,category,"update"))return send(res,403,{ok:false,error:"MASTER_DATA_UPDATE_FORBIDDEN"});
+      return send(res,200,{data:await updateRecord(db,user,scope,category,id,bodyOf(req))});
     }
     res.setHeader("allow","GET, POST, PUT");
     return send(res,405,{ok:false,error:"METHOD_NOT_ALLOWED"});
