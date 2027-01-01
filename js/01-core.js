@@ -112,6 +112,10 @@
   window.QUALEXA_ENTERPRISE_DATA = Object.freeze({
     capabilities(category) { return {...enterpriseCapabilities(category)}; },
     list(category) {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) {
+        if (!window.QUALEXA_ENTERPRISE_API?.list) throw new Error("Service CORE distant indisponible.");
+        return window.QUALEXA_ENTERPRISE_API.list(category, currentUser?.company_id || window.QUALEXA_ENTERPRISE_COMPANY_ID || "");
+      }
       const rights = enterpriseCapabilities(category);
       if (!rights.read) throw Object.assign(new Error("Accès au référentiel refusé."), {code:"FORBIDDEN"});
       const collection = db[ENTERPRISE_COLLECTIONS[category]] || [];
@@ -119,6 +123,10 @@
         .map(record => JSON.parse(JSON.stringify(record)));
     },
     create(category, input = {}) {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) {
+        if (!window.QUALEXA_ENTERPRISE_API?.create) throw new Error("Service CORE distant indisponible.");
+        return window.QUALEXA_ENTERPRISE_API.create(category, input, currentUser?.company_id || window.QUALEXA_ENTERPRISE_COMPANY_ID || "");
+      }
       const rights = enterpriseCapabilities(category);
       if (!rights.create) throw Object.assign(new Error("Le droit de création n'est pas attribué."), {code:"FORBIDDEN"});
       const companyId = enterpriseIsGlobalAdmin() ? String(input.company_id || currentUser?.company_id || "") : currentUser.company_id;
@@ -146,6 +154,10 @@
       return JSON.parse(JSON.stringify(record));
     },
     update(category, id, changes = {}) {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) {
+        if (!window.QUALEXA_ENTERPRISE_API?.update) throw new Error("Service CORE distant indisponible.");
+        return window.QUALEXA_ENTERPRISE_API.update(category, id, changes, currentUser?.company_id || window.QUALEXA_ENTERPRISE_COMPANY_ID || "");
+      }
       const rights = enterpriseCapabilities(category);
       if (!rights.update) throw Object.assign(new Error("Le droit de modification n'est pas attribué."), {code:"FORBIDDEN"});
       const collectionName = ENTERPRISE_COLLECTIONS[category];
@@ -168,6 +180,10 @@
       return JSON.parse(JSON.stringify(record));
     },
     listCompanyUsers() {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) {
+        if (!window.QUALEXA_ENTERPRISE_API?.listCompanyUsers) throw new Error("Service CORE distant indisponible.");
+        return window.QUALEXA_ENTERPRISE_API.listCompanyUsers(currentUser?.company_id || window.QUALEXA_ENTERPRISE_COMPANY_ID || "");
+      }
       const manager = enterpriseIsGlobalAdmin() || (enterpriseRoles().includes("structure_moderator") && Boolean(currentUser?.company_id));
       if (!manager) throw Object.assign(new Error("Gestion des utilisateurs non autorisée."), {code:"FORBIDDEN"});
       return (db.users || []).filter(user => user.deleted !== true && user.id !== "local-admin" &&
@@ -176,6 +192,10 @@
         .map(user => { const copy = JSON.parse(JSON.stringify(user)); delete copy.password; delete copy.password_hash; return copy; });
     },
     setUserPermissions(userId, permissions = {}) {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) {
+        if (!window.QUALEXA_ENTERPRISE_API?.setUserPermissions) throw new Error("Service CORE distant indisponible.");
+        return window.QUALEXA_ENTERPRISE_API.setUserPermissions(userId, permissions, currentUser?.company_id || window.QUALEXA_ENTERPRISE_COMPANY_ID || "");
+      }
       const manager = enterpriseIsGlobalAdmin() || (enterpriseRoles().includes("structure_moderator") && Boolean(currentUser?.company_id));
       if (!manager) throw Object.assign(new Error("Gestion des habilitations non autorisée."), {code:"FORBIDDEN"});
       const target = (db.users || []).find(user => user.id === userId && user.id !== "local-admin" &&
