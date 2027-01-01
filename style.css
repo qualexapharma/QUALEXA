@@ -3121,3 +3121,11 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 .qx-newsletter-privacy{margin:19px 0 0;color:#78939f;font-size:9px;line-height:1.6}
 @media(max-width:520px){.qx-newsletter-launcher{right:14px;bottom:14px;padding:11px 14px}.qx-newsletter-panel{padding:27px 22px}.qx-newsletter-dialog{border-radius:19px}}
 @media(prefers-reduced-motion:reduce){.qx-newsletter-launcher,.qx-newsletter-submit{transition:none}.qx-newsletter-launcher:hover,.qx-newsletter-submit:hover{transform:none}}
+
+
+/* QUALEXA CORE — attribution explicite des sites */
+.qx-enterprise-site-access-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.qx-enterprise-site-access-editor label{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--qx-border,rgba(120,140,160,.24));border-radius:10px;background:rgba(120,140,160,.06);font-size:.88rem}
+.qx-enterprise-site-access-editor input{accent-color:var(--qx-accent,#36a5a0)}
+.qx-enterprise-record-form h4{margin:16px 0 8px;font-size:.92rem;letter-spacing:.01em}
+@media(max-width:640px){.qx-enterprise-site-access-editor{grid-template-columns:1fr}}
