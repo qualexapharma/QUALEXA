@@ -527,24 +527,41 @@ function setupCoreAdminWorkspace() {
     <div class="core-admin-shell">
       <div class="core-admin-heading"><div><span class="section-tag">CORE / ADMINISTRATION CENTRALE · V2.3.0</span><h1>Administration QUALEXA</h1><p>Gouvernance centralisée des comptes, organisations, structures et habilitations.</p></div><span class="core-admin-mode" id="coreAdminMode">Vérification de la connexion…</span></div>
       <div class="core-admin-status" id="coreAdminStatus" role="status" aria-live="polite">Vérification du service d’administration CORE…</div>
-      <nav class="core-admin-tabs" aria-label="Sections d'administration">
-        <button type="button" class="active" data-admin-tab="overview">Vue générale</button>
-        <button type="button" data-admin-tab="accounts">Comptes</button>
-        <button type="button" data-admin-tab="organizations">Organisations</button>
-        <button type="button" data-admin-tab="structures">Structures</button>
-        <button type="button" data-admin-tab="access">Rôles & accès</button>
-        <button type="button" data-admin-tab="audit">Audit</button>
-      </nav>
+      <div class="core-admin-layout">
+       <aside class="core-admin-sidebar">
+        <div class="core-admin-sidebar-label">PILOTAGE</div>
+        <nav class="core-admin-tabs" aria-label="Sections d'administration">
+         <button type="button" class="active" data-admin-tab="overview"><span>⌂</span>Vue générale</button>
+         <div class="core-admin-sidebar-label">ORGANISATION</div>
+         <button type="button" data-admin-tab="accounts"><span>♙</span>Comptes</button>
+         <button type="button" data-admin-tab="organizations"><span>▦</span>Entreprises</button>
+         <button type="button" data-admin-tab="structures"><span>⌖</span>Sites & structures</button>
+         <div class="core-admin-sidebar-label">GOUVERNANCE</div>
+         <button type="button" data-admin-tab="access"><span>◇</span>Rôles & accès</button>
+         <button type="button" data-admin-tab="audit"><span>≋</span>Journal d'audit</button>
+        </nav>
+        <div class="core-admin-sidebar-foot"><span class="core-admin-sidebar-dot"></span><span>CORE · Référentiel central</span></div>
+       </aside>
+       <div class="core-admin-content">
+        <div class="core-admin-contextbar"><span>ESPACE D'ADMINISTRATION</span><span>Identités · Organisations · Habilitations</span></div>
+        <div class="core-admin-panels">
       <section class="core-admin-panel" data-admin-panel="overview">
         <div class="core-admin-kpis"><article><span>Comptes utilisateurs</span><strong id="coreAdminAccountCount">—</strong><small>Comptes CORE</small></article><article><span>Organisations</span><strong id="coreAdminOrgCount">—</strong><small>Référentiel central</small></article><article><span>Structures</span><strong id="coreAdminStructureCount">—</strong><small>Unités organisationnelles</small></article><article><span>Accès modules</span><strong id="coreAdminAccessCount">—</strong><small>Habilitations attribuées</small></article></div>
         <div class="core-admin-columns"><article class="core-admin-card"><h2>Gouvernance des comptes</h2><p>Créer et administrer une identité QUALEXA unique. Les comptes sont attribués par l’administrateur global ; aucune inscription autonome n’est proposée.</p><button type="button" class="primary" data-admin-tab-link="accounts" disabled>Gérer les comptes</button></article><article class="core-admin-card"><h2>Accès aux solutions</h2><p>Attribuer individuellement les modules autorisés. L’accès à un module ne confère pas automatiquement ses rôles métier.</p><button type="button" class="secondary" data-admin-tab-link="access" disabled>Gérer les habilitations</button></article></div>
+        <div class="core-admin-overview-grid">
+         <article class="core-admin-card core-admin-activity"><div class="core-admin-card-heading"><div><span class="core-admin-eyebrow">SURVEILLANCE</span><h2>Activité récente</h2></div><span class="core-admin-live-indicator">● EN ATTENTE</span></div><div class="core-admin-empty-state"><span class="core-admin-empty-icon">≋</span><strong>Journal d'activité non disponible</strong><p>Les événements apparaîtront ici lorsque le flux d'audit serveur sera raccordé.</p><button type="button" class="secondary" data-admin-tab-link="audit">Consulter le journal</button></div></article>
+         <article class="core-admin-card core-admin-security"><div class="core-admin-card-heading"><div><span class="core-admin-eyebrow">CONTRÔLE DES ACCÈS</span><h2>État de sécurité</h2></div><span class="core-admin-security-badge">À vérifier</span></div><ul class="core-admin-security-list"><li><span>Authentification</span><b>Session CORE requise</b></li><li><span>Permissions</span><b>Contrôle serveur requis</b></li><li><span>Traçabilité GMP</span><b>Journal serveur attendu</b></li></ul><p class="core-admin-note">Aucun indicateur de conformité n'est calculé tant que les contrôles et événements réels ne sont pas disponibles.</p></article>
+        </div>
       </section>
       <section class="core-admin-panel hidden" data-admin-panel="accounts"><div class="core-admin-section-head"><div><h2>Comptes QUALEXA</h2><p>Identité, coordonnées officielles, organisation et statut du compte.</p></div><button type="button" class="primary" id="coreAdminCreateAccount" disabled>+ Créer un compte</button></div><div class="core-admin-filters"><input id="coreAdminAccountSearch" type="search" placeholder="Rechercher un nom, identifiant ou e-mail" disabled><select id="coreAdminAccountStatus" disabled><option value="all">Tous les statuts</option><option value="active">Actifs</option><option value="suspended">Suspendus</option><option value="disabled">Désactivés</option></select></div><div id="coreAdminAccountsTable" class="table-wrap core-admin-table"><p class="muted">Les comptes seront affichés depuis le repository CORE sécurisé.</p></div></section>
       <section class="core-admin-panel hidden" data-admin-panel="organizations"><div class="core-admin-section-head"><div><h2>Organisations</h2><p>Référentiel des entreprises rattachées à QUALEXA.</p></div><button type="button" class="primary" id="coreAdminCreateOrg" disabled>+ Ajouter une organisation</button></div><div id="coreAdminOrganizationsTable" class="table-wrap core-admin-table"><p class="muted">Les organisations seront chargées depuis CORE.</p></div></section>
       <section class="core-admin-panel hidden" data-admin-panel="structures"><div class="core-admin-section-head"><div><h2>Structures organisationnelles</h2><p>Services, départements et unités associés à chaque organisation.</p></div><button type="button" class="primary" id="coreAdminCreateStructure" disabled>+ Ajouter une structure</button></div><div id="coreAdminStructuresTable" class="table-wrap core-admin-table"><p class="muted">Sélectionne une organisation après raccordement du service CORE.</p></div></section>
       <section class="core-admin-panel hidden" data-admin-panel="access"><div class="core-admin-section-head"><div><h2>Rôles et habilitations</h2><p>Un compte peut cumuler plusieurs rôles et accéder à plusieurs solutions.</p></div></div><div class="core-admin-access-grid"><article><h3>Solutions QUALEXA</h3><ul><li>QUALEXA Q-LOGBOOK</li><li>QUALEXA Q-DEVI</li><li>CAPA</li><li>QUALEXA Q-RISKI</li><li>QUALEXA Q-CLEAN</li><li>QUALEXA Q-ACADEMIE</li><li>QUALEXA Q-NETWORK</li></ul></article><article><h3>Principes d'attribution</h3><ul><li>Attribution explicite par l’administrateur global.</li><li>Rôles multiples autorisés.</li><li>Les permissions effectives sont vérifiées côté serveur.</li><li>Une fiche Q-NETWORK ne constitue pas un compte.</li></ul></article></div><div id="coreAdminAccessTable" class="table-wrap core-admin-table"><p class="muted">Les habilitations seront consultables depuis CORE.</p></div></section>
       <section class="core-admin-panel hidden" data-admin-panel="audit"><div class="core-admin-section-head"><div><h2>Journal d’administration</h2><p>Traçabilité des créations, modifications, changements de statut et habilitations.</p></div></div><div id="coreAdminAuditTable" class="table-wrap core-admin-table"><p class="muted">Les événements d’audit seront fournis par le repository serveur.</p></div></section>
-      <div class="core-admin-footer"><span>QUALEXA CORE · Source de vérité des identités et habilitations</span><button type="button" class="secondary" id="coreAdminRefresh" disabled>Actualiser les données</button></div>
+        </div>
+        <div class="core-admin-footer"><span>QUALEXA CORE · Source de vérité des identités et habilitations</span><button type="button" class="secondary" id="coreAdminRefresh" disabled>Actualiser les données</button></div>
+       </div>
+      </div>
     </div>`;
   const tabs=[...main.querySelectorAll("[data-admin-tab]")];
   function selectTab(name){
