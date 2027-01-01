@@ -233,24 +233,24 @@ SET search_path=public,pg_temp
 AS $$
 BEGIN
   IF NEW.site_id IS NULL AND NEW.operation_id IS NOT NULL THEN
-    SELECT o.site_id INTO NEW.site_id
-    FROM public.operations o
+    SELECT o.site_id INTO NEW.site_id FROM public.operations o
     WHERE o.company_id=NEW.company_id AND o.id=NEW.operation_id;
   END IF;
   IF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='equipment' THEN
-    SELECT e.site_id INTO NEW.site_id
-    FROM public.equipment e
+    SELECT e.site_id INTO NEW.site_id FROM public.equipment e
     WHERE e.company_id=NEW.company_id AND e.id=NEW.record_id;
-  END IF;
-  IF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='operations' THEN
-    SELECT o.site_id INTO NEW.site_id
-    FROM public.operations o
+  ELSIF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='operations' THEN
+    SELECT o.site_id INTO NEW.site_id FROM public.operations o
     WHERE o.company_id=NEW.company_id AND o.id=NEW.record_id;
-  END IF;
-  IF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='register_definitions' THEN
-    SELECT r.site_id INTO NEW.site_id
-    FROM public.register_definitions r
+  ELSIF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='register_definitions' THEN
+    SELECT r.site_id INTO NEW.site_id FROM public.register_definitions r
     WHERE r.company_id=NEW.company_id AND r.id=NEW.record_id;
+  ELSIF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='company_settings' THEN
+    SELECT s.site_id INTO NEW.site_id FROM public.company_settings s
+    WHERE s.company_id=NEW.company_id AND s.id::text=NEW.record_id;
+  ELSIF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='qri_analyses' THEN
+    SELECT a.site_id INTO NEW.site_id FROM public.qri_analyses a
+    WHERE a.company_id=NEW.company_id AND a.id::text=NEW.record_id;
   END IF;
   RETURN NEW;
 END;
