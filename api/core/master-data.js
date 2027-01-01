@@ -333,12 +333,17 @@ async function setUserSiteAccess(sql,user,scope,targetId,siteIds) {
   const valid=await sql`SELECT id FROM public.sites WHERE company_id=${scope.companyId} AND active=TRUE AND id=ANY(${normalized}::text[])`;
   if(valid.length!==normalized.length)throw new Error("MASTER_DATA_SITE_COMPANY_MISMATCH");
   const rows=await sql`
-    WITH removed AS (
-      DELETE FROM public.core_user_site_access WHERE user_id=${targetId} AND company_id=${scope.companyId}
-      RETURNING site_id
+    WITH desired AS MATERIALIZED (
+      SELECT unnest(${normalized}::text[]) AS site_id
+    ), removed AS (
+      DELETE FROM public.core_user_site_access a
+      WHERE a.user_id=${targetId} AND a.company_id=${scope.companyId}
+        AND NOT EXISTS (SELECT 1 FROM desired d WHERE d.site_id=a.site_id)
+      RETURNING a.site_id
     ), inserted AS (
       INSERT INTO public.core_user_site_access(user_id,company_id,site_id,granted_by)
-      SELECT ${targetId},${scope.companyId},site_id,${user.id} FROM unnest(${normalized}::text[]) AS site_id
+      SELECT ${targetId},${scope.companyId},d.site_id,${user.id} FROM desired d
+      ON CONFLICT(user_id,site_id) DO NOTHING
       RETURNING site_id
     ), audited AS (
       INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,after_data)
@@ -346,7 +351,7 @@ async function setUserSiteAccess(sql,user,scope,targetId,siteIds) {
         'Mise à jour des sites autorisés',jsonb_build_object('site_ids',${JSON.stringify(normalized)}::jsonb))
       RETURNING id
     )
-    SELECT COALESCE((SELECT json_agg(site_id ORDER BY site_id) FROM inserted),'[]'::json) AS site_ids
+    SELECT COALESCE((SELECT json_agg(site_id ORDER BY site_id) FROM desired),'[]'::json) AS site_ids
   `;
   return rows[0];
 }
