@@ -61,6 +61,14 @@ Les runtimes historiques et les services extraits coexistent pendant la migratio
 
 Neon, Vercel, les migrations de base de données et tout déploiement restent gelés pendant cette phase, sauf autorisation explicite. Les exécutions automatiques de workflows GitHub ne constituent pas une mise en production.
 
+### Newsletter du portail
+
+- Le formulaire public utilise les fonctions serveur Vercel `api/newsletter/subscribe.js` et `api/newsletter/unsubscribe.js` ; les adresses ne sont jamais écrites depuis le navigateur directement dans PostgreSQL.
+- La table `public.newsletter_subscribers` est créée sur la branche Neon `Local-dev`. Elle conserve l'adresse normalisée, le consentement, le statut et un condensat du jeton de désinscription.
+- La variable sensible `DATABASE_URL` est configurée dans Vercel pour l'environnement Preview associé à la branche Git `Local-dev`. Un nouveau déploiement Preview est nécessaire pour que cette configuration et les nouvelles fonctions API soient disponibles.
+- Le portail publié comme site statique GitHub Pages ne peut pas exécuter ces fonctions API ; l'inscription réelle doit passer par le déploiement Vercel raccordé.
+- L'inscription enregistre le consentement explicite. Aucun envoi de campagne ou d'e-mail de confirmation n'est activé par cette fonctionnalité.
+
 ## Version applicative
 
 La version applicative de référence est **QUALEXA 10.04** pour l'écosystème et ses applications. Les anciennes numérotations propres aux modules sont conservées dans les historiques et changelogs ; elles ne remplacent pas la version applicative de référence. Les versions de schéma, d'archives, de contrats et de composants restent indépendantes.
