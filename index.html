@@ -932,13 +932,16 @@
       button.appendChild(progress);
       let holdTimer = null;
       let holdCompleted = false;
+      let lastPointerType = "mouse";
       const cancelHold = function() {
         if (holdTimer) window.clearTimeout(holdTimer);
         holdTimer = null;
         button.classList.remove("is-holding");
       };
       button.addEventListener("pointerdown", function(event) {
-        if (event.pointerType !== "mouse" || event.button !== 0) return;
+        lastPointerType = event.pointerType || "mouse";
+        if (lastPointerType !== "mouse") return;
+        if (event.button !== 0) return;
         event.preventDefault(); event.stopPropagation(); holdCompleted = false;
         button.classList.add("is-holding");
         holdTimer = window.setTimeout(function() { holdCompleted = true; cancelHold(); source.click(); }, 680);
@@ -946,7 +949,7 @@
       ["pointerup","pointerleave","pointercancel","blur"].forEach(function(type) { button.addEventListener(type, cancelHold); });
       button.addEventListener("click", function(event) {
         event.stopPropagation();
-        if (event.detail === 0) source.click();
+        if (event.detail === 0 || lastPointerType !== "mouse") source.click();
         else if (!holdCompleted) event.preventDefault();
         holdCompleted = false;
       });
