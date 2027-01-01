@@ -81,7 +81,7 @@ async function resolveSession(sql,req) {
   const rows=await sql`
     SELECT u.id,u.username,u.full_name,u.role,u.company_id,u.structure_id,u.department,u.site_id,u.active
     FROM public.user_sessions us JOIN public.users u ON u.id=us.user_id
-    WHERE us.token_hash=${hash} AND us.revoked_at IS NULL AND us.expires_at>NOW() 
+    WHERE us.token_hash=${hash} AND us.revoked_at IS NULL AND us.expires_at>NOW() AND u.active=TRUE
     LIMIT 1
   `;
   if(!rows[0])return null;
@@ -377,6 +377,7 @@ export default async function handler(req,res) {
     const resource=parts[3]||"";
     const companyId=url.searchParams.get("companyId");
     const scope=await resolveScope(sql,user,companyId);
+    const db=createScopedSql(sql,user,scope);
     if(!["GET","HEAD","OPTIONS"].includes(method)&&!verifyCsrf(req,cookies))return send(res,403,{ok:false,error:"CSRF_VALIDATION_FAILED"});
 
     if(resource==="users"&&parts.length===4&&method==="GET"){
@@ -384,7 +385,6 @@ export default async function handler(req,res) {
       const users=await listCompanyUsers(db,scope);
       return send(res,200,{data:users});
     }
-    const db=createScopedSql(sql,user,scope);
     if(resource==="sites"&&parts.length===4&&method==="GET")return send(res,200,{data:await listSites(db,scope)});
     if(resource==="sites"&&parts.length===4&&method==="POST")return send(res,201,{data:await createSite(db,user,scope,bodyOf(req))});
     if(resource==="sites"&&parts.length===5&&method==="PUT")return send(res,200,{data:await updateSite(db,user,scope,decodeURIComponent(parts[4]),bodyOf(req))});
@@ -396,15 +396,15 @@ export default async function handler(req,res) {
     if(resource==="users"&&parts.length===6&&parts[5]==="permissions"&&method==="PUT"){
       if(!scope.global&&!user.roles.includes("structure_moderator"))return send(res,403,{ok:false,error:"MASTER_DATA_USER_ADMIN_REQUIRED"});
       const targetId=decodeURIComponent(parts[4]);
-      const targets=await sql`SELECT id,role,company_id FROM public.users WHERE id=${targetId} AND company_id=${scope.companyId} LIMIT 1`;
+      const targets=await db`SELECT id,role,company_id FROM public.users WHERE id=${targetId} AND company_id=${scope.companyId} LIMIT 1`;
       if(!targets[0])return send(res,404,{ok:false,error:"MASTER_DATA_USER_NOT_FOUND"});
-      const targetRoles=await sql`SELECT role_code FROM public.core_user_roles WHERE user_id=${targetId}`;
+      const targetRoles=await db`SELECT role_code FROM public.core_user_roles WHERE user_id=${targetId}`;
       const roles=[targets[0].role,...targetRoles.map(row=>row.role_code)];
       if(!scope.global&&roles.some(role=>["global_admin","structure_moderator"].includes(role)))return send(res,403,{ok:false,error:"MASTER_DATA_ADMIN_PERMISSION_PROTECTED"});
       const body=bodyOf(req),category=String(body.category||"");
       if(!CATEGORIES.has(category))return send(res,400,{ok:false,error:"MASTER_DATA_CATEGORY_INVALID"});
       const canCreate=body.create===true,canUpdate=body.update===true;
-      const rows=await sql`
+      const rows=await db`
         WITH permission AS (
           INSERT INTO public.core_master_data_permissions(user_id,company_id,category,can_create,can_update,updated_by,updated_at)
           VALUES (${targetId},${scope.companyId},${category},${canCreate},${canUpdate},${user.id},NOW())
