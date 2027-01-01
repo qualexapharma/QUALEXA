@@ -472,6 +472,7 @@
   // L'erreur est journalisée et signalée sans bloquer l'accès à l'espace principal.
   function enterElogbook(){
     if(!currentUser){showLogin("Connecte-toi pour accéder aux modules.");return;}
+    if(currentMode==="server"){toast("Q-LOGBOOK n’est pas encore raccordé à la session Neon. Son espace local est bloqué pour protéger les données de l’entreprise.");return;}
     showApp();
     try{
       setUserHeader();
