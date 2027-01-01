@@ -716,7 +716,7 @@ function setupCoreAppSwitcher() {
  const canManageEnterpriseUsers=()=>{
   const user=window.QUALEXA_CORE_CONTEXT?.()?.user||{};
   const roles=Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean);
-  return roles.includes("global_admin")||roles.includes("company_admin")||roles.includes("structure_moderator");
+  return roles.includes("global_admin")||roles.includes("structure_moderator");
  };
  const renderEnterpriseCategory=(key)=>{
   if(key==="users"&&!canManageEnterpriseUsers())key="overview";
@@ -772,7 +772,10 @@ function setupCoreAppSwitcher() {
  const openEnterprisePermissionsDialog=user=>{
   const api=window.QUALEXA_ENTERPRISE_DATA;
   const roles=Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean);
-  if(roles.includes("global_admin")||roles.includes("structure_moderator")&&!((window.QUALEXA_CORE_CONTEXT?.()?.user?.roles||[]).includes("global_admin"))){window.alert("Ce compte dispose d’un rôle d’administration protégé.");return;}
+  const currentUser=window.QUALEXA_CORE_CONTEXT?.()?.user||{};
+  const currentRoles=Array.isArray(currentUser.roles)?currentUser.roles:[currentUser.role].filter(Boolean);
+  const isGlobalAdmin=currentRoles.includes("global_admin");
+  if(!isGlobalAdmin&&roles.some(role=>["global_admin","structure_moderator"].includes(role))){window.alert("Ce compte dispose d’un rôle d’administration protégé.");return;}
   const existing=user.master_data_permissions||{};
   let dialog=enterprisePanel.querySelector("#qxEnterprisePermissionsDialog");if(dialog)dialog.remove();
   dialog=document.createElement("dialog");dialog.id="qxEnterprisePermissionsDialog";dialog.className="qx-enterprise-record-dialog";
