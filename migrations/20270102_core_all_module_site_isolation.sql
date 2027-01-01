@@ -254,3 +254,71 @@ DROP TRIGGER IF EXISTS trg_audit_events_resolve_site ON public.audit_events;
 CREATE TRIGGER trg_audit_events_resolve_site
 BEFORE INSERT ON public.audit_events
 FOR EACH ROW EXECUTE FUNCTION public.audit_events_resolve_site();
+
+
+-- Gouvernance, profils et messagerie : accès dérivé de l'utilisateur authentifié.
+ALTER TABLE public.core_account_module_access ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS core_account_module_access_scope ON public.core_account_module_access;
+CREATE POLICY core_account_module_access_scope ON public.core_account_module_access
+  FOR ALL TO elogbook_app
+  USING (
+    user_id=public.app_ctx('user_id')
+    OR public.app_is_admin()
+    OR (
+      public.app_ctx('role')='structure_moderator'
+      AND EXISTS (SELECT 1 FROM public.users u WHERE u.id=core_account_module_access.user_id AND public.app_same_company(u.company_id))
+    )
+  )
+  WITH CHECK (
+    public.app_is_admin()
+    OR (
+      public.app_ctx('role')='structure_moderator'
+      AND EXISTS (SELECT 1 FROM public.users u WHERE u.id=core_account_module_access.user_id AND public.app_same_company(u.company_id))
+    )
+  );
+
+ALTER TABLE public.core_private_messages ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS core_private_messages_participant_read ON public.core_private_messages;
+CREATE POLICY core_private_messages_participant_read ON public.core_private_messages
+  FOR SELECT TO elogbook_app
+  USING (sender_id=public.app_ctx('user_id') OR recipient_id=public.app_ctx('user_id'));
+DROP POLICY IF EXISTS core_private_messages_sender_insert ON public.core_private_messages;
+CREATE POLICY core_private_messages_sender_insert ON public.core_private_messages
+  FOR INSERT TO elogbook_app
+  WITH CHECK (
+    sender_id=public.app_ctx('user_id')
+    AND (sender_company_id IS NULL OR public.app_same_company(sender_company_id))
+  );
+DROP POLICY IF EXISTS core_private_messages_recipient_update ON public.core_private_messages;
+CREATE POLICY core_private_messages_recipient_update ON public.core_private_messages
+  FOR UPDATE TO elogbook_app
+  USING (recipient_id=public.app_ctx('user_id'))
+  WITH CHECK (recipient_id=public.app_ctx('user_id'));
+
+ALTER TABLE public.core_people_profiles ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS core_people_profiles_visibility_scope ON public.core_people_profiles;
+CREATE POLICY core_people_profiles_visibility_scope ON public.core_people_profiles
+  FOR SELECT TO elogbook_app
+  USING (
+    user_id=public.app_ctx('user_id')
+    OR (public.app_same_company(company_id) AND visibility='company')
+    OR visibility='network'
+  );
+DROP POLICY IF EXISTS core_people_profiles_owner_write ON public.core_people_profiles;
+CREATE POLICY core_people_profiles_owner_write ON public.core_people_profiles
+  FOR ALL TO elogbook_app
+  USING (user_id=public.app_ctx('user_id') AND public.app_same_company(company_id))
+  WITH CHECK (user_id=public.app_ctx('user_id') AND public.app_same_company(company_id));
+
+ALTER TABLE public.core_admin_audit_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS core_admin_audit_events_admin_scope ON public.core_admin_audit_events;
+CREATE POLICY core_admin_audit_events_admin_scope ON public.core_admin_audit_events
+  FOR ALL TO elogbook_app
+  USING (public.app_is_admin())
+  WITH CHECK (public.app_is_admin());
+
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.core_account_module_access TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE ON public.core_private_messages TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE ON public.core_people_profiles TO elogbook_app;
+GRANT SELECT,INSERT ON public.core_admin_audit_events TO elogbook_app;
+GRANT USAGE,SELECT ON SEQUENCE public.core_admin_audit_events_id_seq TO elogbook_app;
