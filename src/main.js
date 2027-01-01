@@ -710,10 +710,13 @@ function setupCoreAppSwitcher() {
   other:{title:"Autres articles",description:"Un espace extensible pour les consommables, pièces détachées et autres références utiles aux processus de l’entreprise.",features:[["C","Consommables"],["P","Pièces détachées"],["S","Fournitures"],["＋","Types complémentaires"]],note:"Les catégories personnalisées seront encadrées par des règles de champs, de validation et de permissions."},
   extensions:{title:"Autres référentiels",description:"Ajoutez progressivement de nouvelles familles de données sans reconstruire l’architecture de la plateforme.",features:[["＋","Catégories personnalisées"],["Aa","Champs configurables"],["✓","Règles de validation"],["↔","Relations autorisées"]],note:"Les référentiels GMP fondamentaux conserveront des modèles métier contrôlés ; les extensions ne pourront pas contourner les règles de sécurité ou d’audit."}
  };
+ // L'accès au référentiel entreprise est partagé par tous les comptes rattachés.
+ // Seule la rubrique de gestion des utilisateurs est réservée aux rôles de gouvernance
+ // de l'entreprise ; structure_moderator est le rôle entreprise utilisé par le runtime.
  const canManageEnterpriseUsers=()=>{
   const user=window.QUALEXA_CORE_CONTEXT?.()?.user||{};
   const roles=Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean);
-  return roles.includes("global_admin")||roles.includes("company_admin");
+  return roles.includes("global_admin")||roles.includes("company_admin")||roles.includes("structure_moderator");
  };
  const renderEnterpriseCategory=(key)=>{
   if(key==="users"&&!canManageEnterpriseUsers())key="overview";
