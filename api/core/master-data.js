@@ -46,6 +46,28 @@ function normalizeStatus(value) {
 function objectOrEmpty(value) {
   return value&&typeof value==="object"&&!Array.isArray(value)?value:{};
 }
+
+// Chaque requête métier s'exécute sous le rôle PostgreSQL non-BYPASSRLS
+// avec le contexte utilisateur/entreprise/site attaché à la session validée.
+function createScopedSql(baseSql,user,scope) {
+  const role=user.roles.includes("global_admin")?"global_admin":
+    user.roles.includes("structure_moderator")?"structure_moderator":
+    user.roles.includes("quality_assurance")?"quality_assurance":String(user.role||"collaborator");
+  return (strings,...values)=>{
+    const query=baseSql(strings,...values);
+    return baseSql.transaction([
+      baseSql`SET LOCAL ROLE elogbook_app`,
+      baseSql`SELECT
+        set_config('app.user_id',${String(user.id)},true),
+        set_config('app.company_id',${String(scope.companyId)},true),
+        set_config('app.role',${role},true),
+        set_config('app.department',${String(user.department||"")},true),
+        set_config('app.structure_id',${String(user.structure_id||"")},true),
+        set_config('app.site_id',${String(user.site_id||"")},true)`,
+      query
+    ]).then(results=>results[2]);
+  };
+}
 function detailsOf(body,existing={}) {
   const reserved=new Set(["id","company_id","category","site_id","site_ids","structure_id","code","reference","lot_number","name","label","status","details","created_at","updated_at","created_by","updated_by","deleted_at"]);
   const extra=Object.fromEntries(Object.entries(body||{}).filter(([key])=>!reserved.has(key)));
@@ -84,8 +106,12 @@ async function resolveScope(sql,user,requestedCompanyId) {
   const structures=moderator?[]:await sql`
     SELECT structure_id FROM public.core_user_structure_access WHERE user_id=${user.id} AND company_id=${companyId}
   `;
+  const sites=moderator?[]:await sql`
+    SELECT site_id FROM public.core_user_site_access WHERE user_id=${user.id} AND company_id=${companyId}
+  `;
   const allowedStructureIds=[...new Set([user.structure_id,...structures.map(row=>row.structure_id)].filter(Boolean).map(String))];
-  return {companyId,global,moderator,allowedStructureIds,siteId:global?null:user.site_id};
+  const allowedSiteIds=[...new Set([user.site_id,...sites.map(row=>row.site_id)].filter(Boolean).map(String))];
+  return {companyId,global,moderator,allowedStructureIds,allowedSiteIds};
 }
 
 async function canWrite(sql,user,scope,category,action) {
@@ -100,7 +126,7 @@ async function canWrite(sql,user,scope,category,action) {
 async function assertReferenceScope(sql,scope,body) {
   const siteId=body.site_id?String(body.site_id):null;
   const structureId=body.structure_id?String(body.structure_id):null;
-  if(scope.siteId&&siteId&&String(scope.siteId)!==siteId)throw new Error("MASTER_DATA_SITE_SCOPE_FORBIDDEN");
+  if(siteId&&!scope.global&&!scope.moderator&&!scope.allowedSiteIds.includes(siteId))throw new Error("MASTER_DATA_SITE_SCOPE_FORBIDDEN");
   if(structureId&&!scope.global&&!scope.moderator&&!scope.allowedStructureIds.includes(structureId))throw new Error("MASTER_DATA_STRUCTURE_SCOPE_FORBIDDEN");
   if(siteId){
     const rows=await sql`SELECT id FROM public.sites WHERE id=${siteId} AND company_id=${scope.companyId} AND active=TRUE LIMIT 1`;
@@ -130,7 +156,7 @@ async function listRecords(sql,category,scope) {
         clean_last_major_at,clean_valid_until,equipment_data,created_at,updated_at
       FROM public.equipment
       WHERE company_id=${scope.companyId}
-        AND (${scope.siteId||null}::text IS NULL OR site_id IS NULL OR site_id=${scope.siteId||null})
+        AND (${scope.global||scope.moderator} OR site_id IS NULL OR site_id=ANY(${scope.allowedSiteIds}::text[]))
         AND (${scope.moderator} OR structure_id IS NULL OR structure_id=ANY(${scope.allowedStructureIds}::text[]))
       ORDER BY name,code
     `;
@@ -152,6 +178,7 @@ async function createRecord(sql,user,scope,category,body) {
   if(!code||!name)throw new Error("MASTER_DATA_CODE_AND_NAME_REQUIRED");
   const refs=await assertReferenceScope(sql,scope,body);
   if(category==="batches"&&!refs.siteId)throw new Error("MASTER_DATA_BATCH_SITE_REQUIRED");
+  if(category==="equipment"&&!refs.siteId)throw new Error("MASTER_DATA_EQUIPMENT_SITE_REQUIRED");
   const status=normalizeStatus(body.status);
   const details=detailsOf(body);
   if(category==="equipment"){
@@ -192,7 +219,7 @@ async function createRecord(sql,user,scope,category,body) {
 async function updateRecord(sql,user,scope,category,id,body) {
   const rows=category==="equipment"
     ? await sql`SELECT * FROM public.equipment WHERE id=${id} AND company_id=${scope.companyId}
-        AND (${scope.siteId||null}::text IS NULL OR site_id IS NULL OR site_id=${scope.siteId||null})
+        AND (${scope.global||scope.moderator} OR site_id IS NULL OR site_id=ANY(${scope.allowedSiteIds}::text[]))
         AND (${scope.moderator} OR structure_id IS NULL OR structure_id=ANY(${scope.allowedStructureIds}::text[])) LIMIT 1`
     : await sql`SELECT * FROM public.core_master_data_records WHERE id=${id} AND company_id=${scope.companyId}
         AND category=${category} AND deleted_at IS NULL
@@ -248,6 +275,7 @@ async function updateRecord(sql,user,scope,category,id,body) {
 async function listCompanyUsers(sql,scope) {
   return sql`
     SELECT u.id,u.username,u.full_name,u.email,u.role,u.structure_id,u.department,u.site_id,u.active,
+      COALESCE((SELECT json_agg(a.site_id ORDER BY a.site_id) FROM public.core_user_site_access a WHERE a.user_id=u.id AND a.company_id=${scope.companyId}),'[]'::json) AS site_ids,
       COALESCE((SELECT json_agg(role_code ORDER BY role_code) FROM (
         SELECT u.role AS role_code UNION SELECT r.role_code FROM public.core_user_roles r WHERE r.user_id=u.id
       ) assigned),'[]'::json) AS roles,
