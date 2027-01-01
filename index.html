@@ -716,18 +716,6 @@
       card.style.removeProperty('--qx-card-tilt-y');
     });
   });
-  const scrollToCard = direction => {
-    const active = cards.findIndex(card => card.classList.contains('qx-shelf-active'));
-    const next = Math.max(0,Math.min(cards.length-1,(active<0?0:active)+direction));
-    cards[next].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
-  };
-  const controls = document.querySelectorAll('#landingView .qx-solutions-carousel-controls button');
-  if (controls[0]) controls[0].addEventListener('click', event => {
-    event.preventDefault(); scrollToCard(-1);
-  });
-  if (controls[1]) controls[1].addEventListener('click', event => {
-    event.preventDefault(); scrollToCard(1);
-  });
   activate(cards[0]);
 })();
 </script>
