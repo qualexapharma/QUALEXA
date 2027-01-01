@@ -71,7 +71,11 @@ async function resolveSession(sql,req) {
 
 async function resolveScope(sql,user,requestedCompanyId) {
   const global= user.roles.includes("global_admin");
-  const companyId=global?String(requestedCompanyId||""):String(user.company_id||"");
+  let companyId=global?String(requestedCompanyId||user.company_id||""):String(user.company_id||"");
+  if(global&&!companyId){
+    const first=await sql`SELECT id FROM public.companies WHERE active=TRUE ORDER BY name LIMIT 1`;
+    companyId=String(first[0]?.id||"");
+  }
   if(!companyId)throw new Error("MASTER_DATA_COMPANY_CONTEXT_REQUIRED");
   if(!global&&companyId!==String(user.company_id))throw new Error("MASTER_DATA_COMPANY_SCOPE_FORBIDDEN");
   const companies=await sql`SELECT id FROM public.companies WHERE id=${companyId} AND active=TRUE LIMIT 1`;
