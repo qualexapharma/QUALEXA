@@ -195,6 +195,85 @@
 }
 </style>
 
+
+<style>
+/* QUALEXA — Module motion shelf inspired by cinematic 3D film galleries.
+   Les cartes et leurs contenus restent inchangés ; seule la présentation évolue. */
+#landingView #solutions .product-grid{
+  display:flex;align-items:stretch;gap:clamp(16px,2.2vw,28px);
+  max-width:none;margin:28px calc((min(100vw, 1440px) - min(100vw - 48px, 1240px))/ -2) 0;
+  padding:34px max(24px,calc((100vw - 1240px)/2)) 48px;
+  overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:calc((100vw - min(100vw - 48px,1240px))/2);
+  perspective:1400px;overscroll-behavior-x:contain;scrollbar-width:thin;
+  scrollbar-color:rgba(57,190,177,.55) transparent;
+}
+#landingView #solutions .product-card{
+  position:relative;isolation:isolate;flex:0 0 clamp(300px,31vw,390px);
+  min-height:510px;scroll-snap-align:center;transform-origin:center center;
+  transform:translateZ(-55px) rotateY(5deg) scale(.965);
+  opacity:.78;filter:saturate(.82);
+  transition:transform .72s cubic-bezier(.2,.8,.2,1),opacity .55s ease,filter .55s ease,
+    box-shadow .55s ease,border-color .55s ease;
+  will-change:transform;overflow:hidden;
+}
+#landingView #solutions .product-card:before{
+  content:"";position:absolute;inset:0 0 auto;height:2px;z-index:2;
+  background:linear-gradient(90deg,transparent,#42c8b8,rgba(93,157,231,.8),transparent);
+  opacity:.25;transition:opacity .5s ease;
+}
+#landingView #solutions .product-card:after{
+  content:"";position:absolute;inset:-40% -70%;z-index:-1;pointer-events:none;
+  background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.12) 50%,transparent 58%);
+  transform:translateX(-55%) rotate(8deg);transition:transform 1s cubic-bezier(.2,.8,.2,1);
+}
+#landingView #solutions .product-card.qx-shelf-active{
+  transform:translateZ(65px) rotateY(0) scale(1.025);opacity:1;filter:none;
+  border-color:rgba(63,194,181,.48);
+  box-shadow:0 34px 85px rgba(4,22,39,.19),0 0 0 1px rgba(63,194,181,.08),0 0 45px rgba(47,181,171,.09);
+}
+#landingView #solutions .product-card.qx-shelf-active:before{opacity:1}
+#landingView #solutions .product-card.qx-shelf-active:after{transform:translateX(55%) rotate(8deg)}
+#landingView #solutions .product-card .product-symbol{
+  transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s ease;
+}
+#landingView #solutions .product-card.qx-shelf-active .product-symbol{
+  transform:translateY(-4px) scale(1.06);box-shadow:0 14px 32px rgba(49,112,166,.18);
+}
+#landingView #solutions .qx-solutions-carousel-controls{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  max-width:1240px;margin:26px auto 0;padding:0 2px;
+}
+#landingView #solutions .qx-solutions-carousel-controls>span{
+  color:#748397;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+}
+#landingView .qx-solutions-carousel-controls button{
+  width:42px;height:42px;border-radius:50%;border:1px solid rgba(112,143,168,.3);
+  background:rgba(255,255,255,.78);color:#18364b;font-size:19px;
+  transition:transform .25s ease,background .25s ease,border-color .25s ease;
+}
+#landingView .qx-solutions-carousel-controls button:hover{
+  transform:translateY(-3px);background:#e9f8f5;border-color:#42bdae;
+}
+@media(max-width:760px){
+  #landingView #solutions .product-grid{
+    gap:14px;margin:18px -18px 0;padding:24px 18px 34px;
+    scroll-padding-inline:18px;perspective:900px;
+  }
+  #landingView #solutions .product-card{
+    flex-basis:min(84vw,360px);min-height:500px;
+    transform:translateZ(-15px) rotateY(2deg) scale(.97);
+  }
+  #landingView #solutions .product-card.qx-shelf-active{transform:translateZ(22px) scale(1)}
+  #landingView #solutions .qx-solutions-carousel-controls{margin-top:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  #landingView #solutions .product-card,
+  #landingView #solutions .product-card:before,
+  #landingView #solutions .product-card:after,
+  #landingView #solutions .product-card .product-symbol{transition:none!important}
+  #landingView #solutions .product-card{transform:none!important;filter:none!important;opacity:1!important}
+}
+</style>
 </head>
 <body>
   <section id="landingView" class="landing">
@@ -599,4 +678,57 @@
 })();
 </script>
 
+
+<script>
+/* QUALEXA — pilotage du carrousel 3D des modules */
+(() => {
+  const root = document.querySelector('#landingView #solutions .product-grid');
+  if (!root) return;
+  const cards = [...root.querySelectorAll('.product-card')];
+  if (!cards.length) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const activate = card => {
+    cards.forEach(item => item.classList.toggle('qx-shelf-active', item === card));
+  };
+  if (reduced) { activate(cards[0]); return; }
+  const observer = new IntersectionObserver(entries => {
+    const visible = entries.filter(entry => entry.isIntersecting)
+      .sort((a,b) => b.intersectionRatio-a.intersectionRatio);
+    if (visible[0]) activate(visible[0].target);
+  }, {root,threshold:[.35,.5,.65,.8]});
+  cards.forEach((card,index) => {
+    card.dataset.shelfIndex = index;
+    observer.observe(card);
+    card.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') return;
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX-rect.left)/rect.width-.5;
+      const y = (event.clientY-rect.top)/rect.height-.5;
+      if (card.classList.contains('qx-shelf-active')) {
+        card.style.setProperty('--qx-card-tilt-x',(-y*2.4)+'deg');
+        card.style.setProperty('--qx-card-tilt-y',(x*3.2)+'deg');
+        card.style.transform = 'translateZ(65px) rotateX(var(--qx-card-tilt-x)) rotateY(var(--qx-card-tilt-y)) scale(1.025)';
+      }
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.removeProperty('transform');
+      card.style.removeProperty('--qx-card-tilt-x');
+      card.style.removeProperty('--qx-card-tilt-y');
+    });
+  });
+  const scrollToCard = direction => {
+    const active = cards.findIndex(card => card.classList.contains('qx-shelf-active'));
+    const next = Math.max(0,Math.min(cards.length-1,(active<0?0:active)+direction));
+    cards[next].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+  };
+  const controls = document.querySelectorAll('#landingView .qx-solutions-carousel-controls button');
+  if (controls[0]) controls[0].addEventListener('click', event => {
+    event.preventDefault(); scrollToCard(-1);
+  });
+  if (controls[1]) controls[1].addEventListener('click', event => {
+    event.preventDefault(); scrollToCard(1);
+  });
+  activate(cards[0]);
+})();
+</script>
 </body></html>
