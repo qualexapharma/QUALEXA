@@ -12,7 +12,10 @@ window.QUALEXA_CSRF_TOKEN=readQualexaCsrfCookie;
 function hydrateServerUser(user){
  currentMode="server";
  window.QUALEXA_SERVER_AUTHENTICATED=true;
- loadDB();
+ // Ne jamais réutiliser les données locales d'un autre compte dans une session serveur.
+ db={users:[],equipment:[],products:[],entries:[],audit_events:[],operation_counters:{},reference_counters:{},db_revision:0,
+  settings:{company_structure:{}},companies:[],structures:[],registers:[],operation_events:[],reagents:[],spare_parts:[],
+  batches:[],raw_materials:[],packaging_materials:[],other_articles:[]};
  currentUser={...user,active:true,roles:Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean)};
  if(currentUser.company_id){
   const company=db.companies.find(item=>String(item.id)===String(currentUser.company_id));
