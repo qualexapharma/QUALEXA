@@ -731,7 +731,7 @@ function setupCoreAppSwitcher() {
    users.forEach(user=>{
     const row=document.createElement("tr");
     const values=[user.fullName||[user.firstName,user.lastName].filter(Boolean).join(" ")||"—",user.email||user.username||"—",user.structureName||"—",(user.roles||[]).join(", ")||"—",(user.moduleAccess||[]).join(", ")||"—",user.status==="active"?"Actif":"Désactivé"];
-    values.forEach((value,index)=>{const cell=document.createElement("td");cell.textContent=String(value);if(index===0)cell.setAttribute("data-label","Collaborateur");row.append(cell);});
+    values.forEach((value,index)=>{const cell=document.createElement("td");cell.textContent=String(value);cell.setAttribute("data-label",["Collaborateur","Identifiant","Structure","Rôles","Applications","Statut"][index]);row.append(cell);});
     body.append(row);
    });
    table.append(head,body);grid.append(table);
