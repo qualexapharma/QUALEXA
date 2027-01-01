@@ -108,12 +108,12 @@ CREATE POLICY equipment_scope ON public.equipment
   USING (
     public.app_same_company(company_id)
     AND public.app_same_department(department)
-    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND public.app_can_access_site(company_id,site_id)
   )
   WITH CHECK (
     public.app_same_company(company_id)
     AND public.app_same_department(department)
-    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND public.app_can_access_site(company_id,site_id)
   );
 
 DROP POLICY IF EXISTS core_master_data_records_scope ON public.core_master_data_records;
@@ -159,3 +159,11 @@ CREATE POLICY user_read_scope ON public.users
 GRANT SELECT,INSERT,UPDATE ON public.sites TO elogbook_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.core_user_site_access TO elogbook_app;
 GRANT EXECUTE ON FUNCTION public.app_can_access_site(TEXT,TEXT) TO elogbook_app;
+
+-- Le journal CORE accepte désormais les événements de création, modification
+-- et attribution des accès aux sites.
+ALTER TABLE public.core_master_data_audit_events
+  DROP CONSTRAINT IF EXISTS core_master_data_audit_events_category_check;
+ALTER TABLE public.core_master_data_audit_events
+  ADD CONSTRAINT core_master_data_audit_events_category_check
+  CHECK (category IN ('equipment','products','batches','materials','packaging','other','sites'));
