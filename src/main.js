@@ -763,6 +763,7 @@ function setupCoreAppSwitcher() {
   enterprisePanel.querySelector("[data-enterprise-detail-note]").textContent=model.note;
   const grid=enterprisePanel.querySelector("[data-enterprise-feature-grid]");
   grid.replaceChildren();
+  if(key==="sites"){renderEnterpriseSites(grid);return;}
   if(["equipment","products","batches","materials","packaging","other"].includes(key)){
    renderEnterpriseRecords(key,grid);
    return;
@@ -780,19 +781,20 @@ function setupCoreAppSwitcher() {
   const api=window.QUALEXA_ENTERPRISE_DATA;
   const loading=document.createElement("p");loading.className="qx-enterprise-users-state";loading.textContent="Chargement des collaborateurs…";grid.append(loading);
   try{
-   const users=await (api?.listCompanyUsers?.()||[]);
+   const [users,sites]=await Promise.all([api?.listCompanyUsers?.()||[],api?.listSites?.()||[]]);
    grid.replaceChildren();
    const summary=document.createElement("p");summary.className="qx-enterprise-users-summary";summary.textContent=users.length+" compte(s) dans le périmètre autorisé";grid.append(summary);
    if(!users.length){const empty=document.createElement("p");empty.className="qx-enterprise-users-state";empty.textContent="Aucun collaborateur trouvé dans votre périmètre.";grid.append(empty);return;}
    const table=document.createElement("table");table.className="qx-enterprise-users-table";
    const head=document.createElement("thead"),headRow=document.createElement("tr");
-   ["Collaborateur","Identifiant","Structure","Rôles","Statut","Habilitations"].forEach(label=>{const th=document.createElement("th");th.scope="col";th.textContent=label;headRow.append(th);});
+   ["Collaborateur","Identifiant","Structure","Rôles","Statut","Sites autorisés","Habilitations"].forEach(label=>{const th=document.createElement("th");th.scope="col";th.textContent=label;headRow.append(th);});
    head.append(headRow);const body=document.createElement("tbody");
    users.forEach(user=>{
     const row=document.createElement("tr");
     const roles=Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean);
-    const values=[user.fullName||user.full_name||[user.firstName,user.lastName].filter(Boolean).join(" ")||"—",user.email||user.professional_email||user.username||"—",user.structureName||user.department||"—",roles.join(", ")||"—",user.active===false?"Désactivé":"Actif"];
-    values.forEach((value,index)=>{const cell=document.createElement("td");cell.textContent=String(value);cell.setAttribute("data-label",["Collaborateur","Identifiant","Structure","Rôles","Statut"][index]);row.append(cell);});
+    const assignedSites=[...new Set([...(Array.isArray(user.site_ids)?user.site_ids:[]),user.site_id].filter(Boolean))];
+    const values=[user.fullName||user.full_name||[user.firstName,user.lastName].filter(Boolean).join(" ")||"—",user.email||user.professional_email||user.username||"—",user.structureName||user.department||"—",roles.join(", ")||"—",user.active===false?"Désactivé":"Actif",assignedSites.length+" site(s)"];
+    values.forEach((value,index)=>{const cell=document.createElement("td");cell.textContent=String(value);cell.setAttribute("data-label",["Collaborateur","Identifiant","Structure","Rôles","Statut","Sites autorisés"][index]);row.append(cell);});
     const actions=document.createElement("td");actions.setAttribute("data-label","Habilitations");
     const manage=document.createElement("button");manage.type="button";manage.className="qx-enterprise-edit-button";manage.textContent="Gérer les droits";manage.addEventListener("click",()=>openEnterprisePermissionsDialog(user));actions.append(manage);row.append(actions);
     body.append(row);
@@ -805,8 +807,10 @@ function setupCoreAppSwitcher() {
    grid.append(state);
   }
  };
- const openEnterprisePermissionsDialog=user=>{
+ const openEnterprisePermissionsDialog=async user=>{
   const api=window.QUALEXA_ENTERPRISE_DATA;
+  let availableSites=[];
+  try{availableSites=await api.listSites();}catch(error){window.alert(error.message||"Impossible de charger les sites autorisés.");return;}
   const roles=Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean);
   const currentUser=window.QUALEXA_CORE_CONTEXT?.()?.user||{};
   const currentRoles=Array.isArray(currentUser.roles)?currentUser.roles:[currentUser.role].filter(Boolean);
@@ -821,13 +825,20 @@ function setupCoreAppSwitcher() {
    return '<div class="qx-enterprise-permission-row"><strong>'+model.title+'</strong><label><input type="checkbox" name="'+key+'_create" '+(rights.create===true?"checked":"")+'> Création</label><label><input type="checkbox" name="'+key+'_update" '+(rights.update===true?"checked":"")+'> Modification</label></div>';
   }).join("");
   const name=user.full_name||user.fullName||user.username||"Collaborateur";
-  dialog.innerHTML='<form method="dialog" class="qx-enterprise-record-form"><div class="qx-enterprise-record-form-head"><div><small>QUALEXA CORE / HABILITATIONS</small><h3>Droits du collaborateur</h3><p>'+String(name).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</p></div><button type="button" data-permission-close aria-label="Fermer">×</button></div><div class="qx-enterprise-permission-editor">'+rows+'</div><p class="qx-enterprise-form-hint">La consultation des données de l’entreprise est accordée selon le périmètre du compte. Cochez uniquement les actions supplémentaires autorisées.</p><div class="qx-enterprise-record-form-actions"><button type="button" class="qx-enterprise-cancel-button" data-permission-close>Annuler</button><button type="submit" class="qx-enterprise-save-button">Enregistrer les habilitations</button></div></form>';
+  const currentSites=new Set([...(Array.isArray(user.site_ids)?user.site_ids:[]),user.site_id].filter(Boolean));
+  const siteRows=availableSites.length?availableSites.map(site=>'<label><input type="checkbox" name="site_access" value="'+String(site.id).replace(/"/g,"&quot;")+'" '+(currentSites.has(site.id)?"checked":"")+'> '+String(site.name||site.code||site.id).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</label>').join(""):'<p class="qx-enterprise-form-hint">Aucun site actif enregistré pour cette entreprise.</p>';
+  dialog.innerHTML='<form method="dialog" class="qx-enterprise-record-form"><div class="qx-enterprise-record-form-head"><div><small>QUALEXA CORE / HABILITATIONS</small><h3>Droits du collaborateur</h3><p>'+String(name).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</p></div><button type="button" data-permission-close aria-label="Fermer">×</button></div><h4>Sites autorisés</h4><div class="qx-enterprise-permission-editor qx-enterprise-site-access-editor">'+siteRows+'</div><h4>Actions par référentiel</h4><div class="qx-enterprise-permission-editor">'+rows+'</div><p class="qx-enterprise-form-hint">Un utilisateur sans site attribué ne voit aucun équipement ni lot propre à un site. Les produits et matières au niveau entreprise restent consultables selon ses droits.</p><div class="qx-enterprise-record-form-actions"><button type="button" class="qx-enterprise-cancel-button" data-permission-close>Annuler</button><button type="submit" class="qx-enterprise-save-button">Enregistrer les accès</button></div></form>';
   enterprisePanel.append(dialog);
   dialog.querySelectorAll("[data-permission-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   dialog.querySelector("form").addEventListener("submit",async event=>{
    event.preventDefault();const form=new FormData(event.currentTarget),permissions={};
    categories.forEach(([key])=>{permissions[key]={create:form.has(key+"_create"),update:form.has(key+"_update")};});
-   try{await api.setUserPermissions(user.id,permissions);dialog.close();dialog.remove();renderEnterpriseCategory("users");}
+   try{
+    const siteIds=[...form.querySelectorAll('input[name="site_access"]:checked')].map(input=>input.value);
+    await api.setUserSiteAccess(user.id,siteIds);
+    await api.setUserPermissions(user.id,permissions);
+    dialog.close();dialog.remove();renderEnterpriseCategory("users");
+   }
    catch(error){window.alert(error.message||"Impossible d’enregistrer les habilitations.");}
   });
   dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
@@ -851,8 +862,9 @@ function setupCoreAppSwitcher() {
   const count=document.createElement("span");count.className="qx-enterprise-record-count";count.textContent="Chargement des références…";toolbar.append(count);
   if(rights.create){const add=document.createElement("button");add.type="button";add.className="qx-enterprise-add-button";add.textContent="+ Ajouter une référence";add.addEventListener("click",()=>openEnterpriseRecordDialog(category,null));toolbar.append(add);}
   host.append(toolbar);
-  let records=[];
-  try{records=await api.list(category);}catch(error){count.textContent=error.message||"Lecture impossible.";count.classList.add("is-error");return;}
+  let records=[],sites=[];
+  try{[records,sites]=await Promise.all([api.list(category),api.listSites()]);}catch(error){count.textContent=error.message||"Lecture impossible.";count.classList.add("is-error");return;}
+  const siteNames=new Map(sites.map(site=>[String(site.id),site.name||site.code||site.id]));
   count.textContent=records.length+" référence(s)";
   if(!records.length){const empty=document.createElement("div");empty.className="qx-enterprise-record-empty";empty.innerHTML='<span aria-hidden="true">◇</span><strong>Aucune référence enregistrée</strong><p>Ce référentiel ne contient pas encore de donnée pour votre périmètre.</p>';host.append(empty);return;}
   const wrap=document.createElement("div");wrap.className="qx-enterprise-record-table-wrap";
@@ -862,7 +874,8 @@ function setupCoreAppSwitcher() {
   const body=document.createElement("tbody");
   records.forEach(record=>{
    const row=document.createElement("tr");
-   const values=[record.code||record.reference||record.lot_number||"—",record.name||record.label||"—",record.department||record.site_name||record.site_id||"—",record.status||"Actif"];
+   const siteLabel=record.site_id?(siteNames.get(String(record.site_id))||record.site_id):"Entreprise";
+   const values=[record.code||record.reference||record.lot_number||"—",record.name||record.label||"—",[record.department,siteLabel].filter(Boolean).join(" · "),record.status||"Actif"];
    values.forEach((value,index)=>{const cell=document.createElement("td");cell.textContent=String(value);cell.setAttribute("data-label",["Référence","Désignation","Structure / site","Statut"][index]);row.append(cell);});
    const actions=document.createElement("td");actions.setAttribute("data-label","Actions");
    if(rights.update){const edit=document.createElement("button");edit.type="button";edit.className="qx-enterprise-edit-button";edit.textContent="Modifier";edit.addEventListener("click",()=>openEnterpriseRecordDialog(category,record));actions.append(edit);}
@@ -872,16 +885,23 @@ function setupCoreAppSwitcher() {
   table.append(head,body);wrap.append(table);host.append(wrap);
   if(!rights.create&&!rights.update){const note=document.createElement("p");note.className="qx-enterprise-permission-note";note.textContent="Consultation uniquement : aucun droit de création ou de modification n’est attribué à votre compte pour cette catégorie.";host.append(note);}
  };
- const openEnterpriseRecordDialog=(category,record=null)=>{
+ const openEnterpriseRecordDialog=async(category,record=null)=>{
   const api=window.QUALEXA_ENTERPRISE_DATA,rights=api?.capabilities(category)||{};
   if(record?!rights.update:!rights.create){window.alert("Cette action n’est pas autorisée par vos habilitations.");return;}
   const model=enterpriseRecordLabels[category];if(!model)return;
+  let availableSites=[];
+  try{availableSites=await api.listSites();}catch(error){window.alert(error.message||"Impossible de charger les sites.");return;}
   let dialog=enterprisePanel.querySelector("#qxEnterpriseRecordDialog");
   if(dialog)dialog.remove();
   dialog=document.createElement("dialog");dialog.id="qxEnterpriseRecordDialog";dialog.className="qx-enterprise-record-dialog";
   const fields=[["code",category==="batches"?"N° de lot":"Référence",true],["name","Désignation",true],["description","Description",false],["status","Statut",false],...model.extra];
   const fieldMarkup=fields.map(([name,label,required])=>{
    const value=record?.[name]??(name==="status"?"Actif":name==="department"?(window.QUALEXA_CORE_CONTEXT?.()?.user?.department||""):"");
+   if(name==="site_id"){
+    const mustSelect=category==="equipment"||category==="batches";
+    const options=availableSites.map(site=>'<option value="'+String(site.id).replace(/"/g,"&quot;")+'" '+(String(value)===String(site.id)?"selected":"")+'>'+String(site.name||site.code||site.id).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("");
+    return '<label class="qx-enterprise-form-field"><span>'+label+(mustSelect?" *":"")+'</span><select name="site_id" '+(mustSelect?"required":"")+'><option value="">'+(mustSelect?"Sélectionner un site":"Tous les sites de l’entreprise")+'</option>'+options+'</select></label>';
+   }
    if(name==="status")return '<label class="qx-enterprise-form-field"><span>'+label+'</span><select name="status"><option '+(value==="Actif"?"selected":"")+'>Actif</option><option '+(value==="Disponible"?"selected":"")+'>Disponible</option><option '+(value==="En service"?"selected":"")+'>En service</option><option '+(value==="Hors service"?"selected":"")+'>Hors service</option><option '+(value==="Inactif"?"selected":"")+'>Inactif</option></select></label>';
    return '<label class="qx-enterprise-form-field"><span>'+label+(required?" *":"")+'</span><input name="'+name+'" value="'+String(value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'" '+(required?"required":"")+'></label>';
   }).join("");
