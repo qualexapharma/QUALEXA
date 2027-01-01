@@ -12,7 +12,7 @@ export default async function handler(req,res) {
   if(!token||!process.env.DATABASE_URL)return res.status(401).json({ok:false,error:"AUTHENTICATION_REQUIRED"});
   const hash=createHash("sha256").update(token).digest("hex"),sql=neon(process.env.DATABASE_URL);
   const rows=await sql`
-    SELECT u.id,u.username,u.full_name,u.role,
+    SELECT u.id,u.username,u.full_name,u.email,u.role,
       COALESCE(u.company_id,(SELECT id FROM public.companies WHERE active=TRUE ORDER BY name LIMIT 1)) AS company_id,
       c.name AS company_name,u.structure_id,s.name AS structure_name,u.department,u.site_id
     FROM public.user_sessions us JOIN public.users u ON u.id=us.user_id
