@@ -983,7 +983,7 @@
     detail.setAttribute("aria-label", "Détails de " + model.name);
   }
 
-  function addCard(model) {
+  function addCard(model, index) {
     const button = el("button", "qx-app-card");
     button.type = "button";
     button.style.setProperty("--app-color", model.color || "#31b9ad");
@@ -992,7 +992,6 @@
     const top = el("span", "qx-app-card-top");
     top.append(el("span", "qx-app-mark", model.code || model.name.replace("Q-","").slice(0,2)), el("span", "qx-app-status", model.category || "Nouvelle application"));
     button.append(top, el("span", "qx-app-name", model.name), el("span", "qx-app-tagline", model.tagline || model.description || "Nouvelle application de l'écosystème QUALEXA."));
-    const index = models.length;
     button.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") select(index); });
     button.addEventListener("focus", () => select(index));
     button.addEventListener("click", () => select(index));
@@ -1000,7 +999,7 @@
     appButtons.push(button);
   }
 
-  models.forEach(model => addCard(model));
+  models.forEach((model, index) => addCard(model, index));
   gallery.addEventListener("keydown", event => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
@@ -1039,7 +1038,7 @@
       source:null
     };
     models.push(model);
-    addCard(model);
+    addCard(model, models.length - 1);
     metricCount.textContent = String(models.length).padStart(2,"0");
     gallery.setAttribute("aria-label", "Écosystème de " + models.length + " applications QUALEXA");
     select(models.length - 1);
