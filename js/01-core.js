@@ -191,6 +191,22 @@
         !(Array.isArray(user.roles) ? user.roles : [user.role]).includes("global_admin"))
         .map(user => { const copy = JSON.parse(JSON.stringify(user)); delete copy.password; delete copy.password_hash; return copy; });
     },
+    listSites() {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) return window.QUALEXA_ENTERPRISE_API.listSites(currentUser?.company_id || window.QUALEXA_ENTERPRISE_COMPANY_ID || "");
+      return (db.sites || []).filter(site=>site.company_id===currentUser?.company_id&&site.active!==false).map(site=>JSON.parse(JSON.stringify(site)));
+    },
+    createSite(input={}) {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) return window.QUALEXA_ENTERPRISE_API.createSite(input,currentUser?.company_id||window.QUALEXA_ENTERPRISE_COMPANY_ID||"");
+      throw new Error("La gestion des sites nécessite le service CORE serveur.");
+    },
+    updateSite(id,changes={}) {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) return window.QUALEXA_ENTERPRISE_API.updateSite(id,changes,currentUser?.company_id||window.QUALEXA_ENTERPRISE_COMPANY_ID||"");
+      throw new Error("La gestion des sites nécessite le service CORE serveur.");
+    },
+    setUserSiteAccess(userId,siteIds=[]) {
+      if (window.QUALEXA_SERVER_AUTHENTICATED) return window.QUALEXA_ENTERPRISE_API.setUserSiteAccess(userId,siteIds,currentUser?.company_id||window.QUALEXA_ENTERPRISE_COMPANY_ID||"");
+      throw new Error("La gestion des accès multi-sites nécessite le service CORE serveur.");
+    },
     setUserPermissions(userId, permissions = {}) {
       if (window.QUALEXA_SERVER_AUTHENTICATED) {
         if (!window.QUALEXA_ENTERPRISE_API?.setUserPermissions) throw new Error("Service CORE distant indisponible.");
