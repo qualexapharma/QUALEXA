@@ -1,5 +1,5 @@
 -- QUALEXA CORE — protection des tentatives d'authentification serveur.
--- Les sessions restent stockées dans user_sessions ; aucun mot de passe en clair.
+-- Les sessions restent stockées dans user_sessions. Aucun mot de passe en clair.
 CREATE TABLE IF NOT EXISTS public.core_auth_login_attempts (
   key_hash CHAR(64) PRIMARY KEY,
   failed_attempts INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts >= 0),
