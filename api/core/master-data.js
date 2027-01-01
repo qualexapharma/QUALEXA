@@ -243,9 +243,11 @@ async function updateRecord(sql,user,scope,category,id,body) {
 async function listCompanyUsers(sql,scope) {
   return sql`
     SELECT u.id,u.username,u.full_name,u.email,u.role,u.structure_id,u.department,u.site_id,u.active,
-      COALESCE((SELECT json_agg(r.role_code ORDER BY r.role_code) FROM public.core_user_roles r WHERE r.user_id=u.id),'[]'::json) AS additional_roles,
-      COALESCE((SELECT json_agg(json_build_object('category',p.category,'create',p.can_create,'update',p.can_update) ORDER BY p.category)
-        FROM public.core_master_data_permissions p WHERE p.user_id=u.id),'[]'::json) AS master_data_permissions
+      COALESCE((SELECT json_agg(role_code ORDER BY role_code) FROM (
+        SELECT u.role AS role_code UNION SELECT r.role_code FROM public.core_user_roles r WHERE r.user_id=u.id
+      ) assigned),'[]'::json) AS roles,
+      COALESCE((SELECT json_object_agg(p.category,json_build_object('create',p.can_create,'update',p.can_update))
+        FROM public.core_master_data_permissions p WHERE p.user_id=u.id),'{}'::json) AS master_data_permissions
     FROM public.users u WHERE u.company_id=${scope.companyId} AND u.active=TRUE
     ORDER BY u.full_name,u.username
   `;
