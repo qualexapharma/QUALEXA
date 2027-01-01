@@ -167,15 +167,41 @@ if (typeof window !== "undefined") window.migrateEntryStructureIds = migrateEntr
     if(!isAdmin()){toast("Suppression réservée à l’administrateur global.");return;}
     const user=(db.users||[]).find(item=>item.id===id);
     if(!user||user.deleted===true||user.deleted_at||hasRole(user,"global_admin")||user.id===currentUser?.id){toast("Ce compte ne peut pas être supprimé.");return;}
-    const confirmation=prompt("Suppression du compte "+(user.username||user.full_name)+".\n\nSaisis exactement l’identifiant de connexion pour confirmer :");
-    if(confirmation===null)return;
-    if(String(confirmation).trim()!==String(user.username||"")){toast("Confirmation incorrecte. Aucune modification effectuée.");return;}
-    const reason=String(prompt("Motif obligatoire de la suppression :")||"").trim();
-    if(!reason){toast("Le motif est obligatoire. Aucune modification effectuée.");return;}
-    const now=new Date().toISOString(),before={id:user.id,username:user.username,active:user.active,roles:user.roles||[user.role]};
-    user.deleted=true;user.deleted_at=now;user.deleted_by=currentUser.id;user.deletion_reason=reason;user.active=false;user.login_failed_attempts=0;user.login_locked_until=null;
-    audit("DELETE_USER","users",user.id,"Suppression logique du compte "+user.username+".",before,{deleted:true,deleted_at:now,deleted_by:currentUser.id,deletion_reason:reason,active:false},"Suppression réservée à l’administrateur global. Les références historiques sont conservées.");
-    saveDB();refreshAll();toast("Compte supprimé. Les historiques et les traces d’audit sont conservés.");
+    // Confirmation renforcée : motif obligatoire puis maintien continu du bouton HOLD.
+    let dialog=document.getElementById("qxHoldDeleteDialog");
+    if(!dialog){
+      dialog=document.createElement("dialog");dialog.id="qxHoldDeleteDialog";dialog.className="qx-hold-delete-dialog";
+      dialog.innerHTML='<form method="dialog" class="qx-hold-delete-card"><button type="submit" class="qx-hold-delete-close" aria-label="Fermer">×</button><span class="qx-hold-delete-kicker">ACTION IRRÉVERSIBLE</span><h2>Supprimer ce compte ?</h2><p class="qx-hold-delete-user"></p><label for="qxHoldDeleteReason">Motif de suppression <span>*</span></label><textarea id="qxHoldDeleteReason" rows="3" required maxlength="500" placeholder="Indiquez la raison de cette suppression…"></textarea><p class="qx-hold-delete-help">Maintenez le bouton pendant 2 secondes sans relâcher pour confirmer.</p><button type="button" class="qx-hold-delete-button" disabled><span class="qx-hold-delete-progress"></span><span class="qx-hold-delete-label">MAINTENIR POUR CONFIRMER</span></button><small class="qx-hold-delete-cancel-note">Relâchez à tout moment pour annuler la confirmation.</small></form>';
+      document.body.append(dialog);
+    }
+    const form=dialog.querySelector("form"),name=dialog.querySelector(".qx-hold-delete-user"),reasonField=dialog.querySelector("#qxHoldDeleteReason"),hold=dialog.querySelector(".qx-hold-delete-button"),progress=dialog.querySelector(".qx-hold-delete-progress"),label=dialog.querySelector(".qx-hold-delete-label");
+    name.textContent=(user.full_name||user.username)+" · "+user.username;
+    reasonField.value="";hold.disabled=true;hold.style.setProperty("--hold-progress","0%");
+    let startedAt=0,timer=null,completed=false,pointerId=null;
+    const reset=()=>{startedAt=0;pointerId=null;if(timer)clearInterval(timer);timer=null;hold.classList.remove("is-holding");hold.style.setProperty("--hold-progress","0%");label.textContent="MAINTENIR POUR CONFIRMER";};
+    const close=()=>{reset();if(dialog.open)dialog.close();};
+    const commit=()=>{
+      if(completed)return;completed=true;reset();dialog.close();
+      const now=new Date().toISOString(),before={id:user.id,username:user.username,active:user.active,roles:user.roles||[user.role]};
+      user.deleted=true;user.deleted_at=now;user.deleted_by=currentUser.id;user.deletion_reason=reasonField.value.trim();user.active=false;user.login_failed_attempts=0;user.login_locked_until=null;
+      audit("DELETE_USER","users",user.id,"Suppression logique du compte "+user.username+".",before,{deleted:true,deleted_at:now,deleted_by:currentUser.id,deletion_reason:user.deletion_reason,active:false},"Suppression réservée à l’administrateur global. Les références historiques sont conservées.");
+      saveDB();refreshAll();toast("Compte supprimé. Les historiques et les traces d’audit sont conservés.");
+    };
+    const begin=event=>{
+      if(hold.disabled||completed)return;
+      if(event?.button!==undefined&&event.button!==0)return;
+      event?.preventDefault();reset();startedAt=Date.now();pointerId=event?.pointerId??null;hold.classList.add("is-holding");label.textContent="MAINTENEZ…";
+      timer=setInterval(()=>{const ratio=Math.min(1,(Date.now()-startedAt)/2000);hold.style.setProperty("--hold-progress",(ratio*100)+"%");if(ratio>=1)commit();},25);
+    };
+    const end=()=>{if(startedAt&&!completed){reset();label.textContent="RELÂCHÉ — RÉESSAYEZ";}};
+    reasonField.oninput=()=>{hold.disabled=!reasonField.value.trim();if(!reasonField.value.trim())reset();};
+    hold.onpointerdown=begin;hold.onpointerup=end;hold.onpointerleave=end;hold.onpointercancel=end;
+    hold.onkeydown=event=>{if(event.key===" "||event.key==="Enter"){event.preventDefault();if(!startedAt)begin(event);}};
+    hold.onkeyup=event=>{if(event.key===" "||event.key==="Enter"){event.preventDefault();end();}};
+    hold.onclick=event=>event.preventDefault();
+    dialog.onclose=()=>reset();
+    dialog.oncancel=()=>reset();
+    dialog.showModal();reasonField.focus();
   }
   function unlockUser(id){if(!canManageUsers())return;const user=db.users.find(x=>x.id===id);if(!user||!canManageScopedUser(user))return;const old={login_failed_attempts:user.login_failed_attempts||0,login_locked_until:user.login_locked_until||null};user.login_failed_attempts=0;user.login_locked_until=null;audit("UNLOCK_USER","users",id,"Verrouillage temporaire levé pour "+user.username,old,{login_failed_attempts:0,login_locked_until:null},"Déblocage par administrateur/modérateur");saveDB();refreshAll();toast("Verrouillage temporaire levé.");}
   async function addCompany(){
