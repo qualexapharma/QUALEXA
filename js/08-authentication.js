@@ -11,6 +11,7 @@ function readQualexaCsrfCookie(){
 window.QUALEXA_CSRF_TOKEN=readQualexaCsrfCookie;
 function hydrateServerUser(user){
  currentMode="server";
+ window.QUALEXA_SERVER_AUTHENTICATED=true;
  loadDB();
  currentUser={...user,active:true,roles:Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean)};
  if(currentUser.company_id){
@@ -89,7 +90,7 @@ async function login(e){
    showModuleHub();
    return;
   }
-  currentMode="local";loadDB();
+  currentMode="local";window.QUALEXA_SERVER_AUTHENTICATED=false;loadDB();
   const now=new Date();
   const authenticate=window.QUALEXA_AUTHENTICATION?.authenticateLocalUser;
   let result;
@@ -143,6 +144,7 @@ async function logout(){
   // Fermer immédiatement la session locale ou serveur.
   clearLocalSession();
   currentUser=null;
+  window.QUALEXA_SERVER_AUTHENTICATED=false;
   try {
     if(userAtLogout) audit("LOGOUT","users",userAtLogout.id,"Déconnexion de "+userAtLogout.username,null,{username:userAtLogout.username},"Déconnexion utilisateur");
   } catch(error) {
