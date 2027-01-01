@@ -246,7 +246,7 @@ async function listCompanyUsers(sql,scope) {
       COALESCE((SELECT json_agg(r.role_code ORDER BY r.role_code) FROM public.core_user_roles r WHERE r.user_id=u.id),'[]'::json) AS additional_roles,
       COALESCE((SELECT json_agg(json_build_object('category',p.category,'create',p.can_create,'update',p.can_update) ORDER BY p.category)
         FROM public.core_master_data_permissions p WHERE p.user_id=u.id),'[]'::json) AS master_data_permissions
-    FROM public.users u WHERE u.company_id=${scope.companyId} AND u.active=TRUE AND u.id<>${""}
+    FROM public.users u WHERE u.company_id=${scope.companyId} AND u.active=TRUE
     ORDER BY u.full_name,u.username
   `;
 }
