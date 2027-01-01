@@ -342,3 +342,26 @@ BEGIN
       FOREIGN KEY(recipient_company_id,recipient_id) REFERENCES public.users(company_id,id);
   END IF;
 END $$;
+
+
+CREATE OR REPLACE FUNCTION public.core_master_data_audit_resolve_site()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,pg_temp
+AS $$
+BEGIN
+  IF NEW.site_id IS NULL AND NEW.category='equipment' THEN
+    SELECT e.site_id INTO NEW.site_id FROM public.equipment e
+    WHERE e.company_id=NEW.company_id AND e.id=NEW.record_id;
+  ELSIF NEW.site_id IS NULL AND NEW.category IN ('products','batches','materials','packaging','other') THEN
+    SELECT r.site_id INTO NEW.site_id FROM public.core_master_data_records r
+    WHERE r.company_id=NEW.company_id AND r.id=NEW.record_id AND r.category=NEW.category;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_core_master_data_audit_resolve_site ON public.core_master_data_audit_events;
+CREATE TRIGGER trg_core_master_data_audit_resolve_site
+BEFORE INSERT ON public.core_master_data_audit_events
+FOR EACH ROW EXECUTE FUNCTION public.core_master_data_audit_resolve_site();
