@@ -739,105 +739,169 @@
 
 
 <script>
-/* QUALEXA DIGITAL APP GALLERY — 7 applications.
-   Les 5 fiches métier existantes restent la source des contenus et des actions.
-   Q-CHECK et Q-ACADEMIE sont présentées sans inventer de lien d'accès. */
-(function initQualexaAppGallery() {
+/* ==========================================================================
+   QUALEXA DIGITAL UNIVERSE — galerie évolutive
+   Ajouter une application : appeler QUALEXA.registerApp({...}) après le chargement.
+   Les liens d'accès restent ceux des fiches métier existantes : aucun lien fictif.
+   ========================================================================== */
+(function initQualexaDigitalUniverse() {
   const section = document.getElementById("solutions");
   const sourceGrid = section && section.querySelector(".product-grid");
   if (!section || !sourceGrid || sourceGrid.dataset.qxGalleryInitialized === "true") return;
 
   const sourceCards = Array.from(sourceGrid.querySelectorAll(".product-card"));
-  const extras = [
-    {
-      code: "CK", name: "Q-CHECK", title: "QUALEXA Q-CHECK",
-      description: "Structurez les inspections et les contrôles qualité à l'aide de check-lists claires, homogènes et traçables.",
-      features: ["Check-lists opérationnelles", "Contrôles et constats", "Suivi des réponses et validations"],
-      status: "ÉCOSYSTÈME QUALEXA"
+  const catalog = {
+    "Q-LOGBOOK": {
+      category: "Documentation GMP",
+      tagline: "La traçabilité opérationnelle, au quotidien.",
+      description: "Centralisez les enregistrements de terrain et les activités réalisées dans les zones et équipements de production. Q-LOGBOOK vise à renforcer la fiabilité des données, la traçabilité des opérations et la disponibilité des preuves lors des revues qualité et des audits.",
+      features: ["Enregistrements électroniques", "Traçabilité des opérations", "Contrôles et check-lists", "Historique et preuves documentaires"],
+      value: "Une documentation opérationnelle plus homogène, plus accessible et plus facile à exploiter.",
+      audience: "Production · Maintenance · Assurance qualité",
+      color: "#31b9ad"
     },
-    {
-      code: "QA", name: "Q-ACADEMIE", title: "QUALEXA Q-ACADEMIE",
-      description: "Un espace de formation dédié aux pratiques qualité et aux exigences de l'industrie pharmaceutique.",
-      features: ["Modules et parcours de formation", "Procédures et leçons", "Apprentissage structuré"],
-      status: "PLATEFORME DE FORMATION"
+    "Q-DEVI": {
+      category: "Déviations & CAPA",
+      tagline: "Du signalement à l'amélioration durable.",
+      description: "Structurez le traitement des déviations, depuis leur déclaration jusqu'à la clôture. La plateforme accompagne l'analyse, la définition des actions et le suivi des échéances afin de rendre le processus plus lisible et mieux maîtrisé.",
+      features: ["Enregistrement et qualification", "Investigation et analyse des causes", "Plans CAPA et responsables", "Suivi des délais et clôture"],
+      value: "Une meilleure visibilité sur l'encours, les retards et l'efficacité du processus déviation.",
+      audience: "Assurance qualité · Opérations · Responsables CAPA",
+      color: "#e0a65d"
+    },
+    "Q-RISKI": {
+      category: "Gestion des risques",
+      tagline: "Évaluer, hiérarchiser et maîtriser les risques.",
+      description: "Organisez les évaluations de risques qualité selon une démarche structurée. Q-RISKI facilite la formalisation des scénarios, l'évaluation des niveaux de risque et le suivi des mesures de maîtrise.",
+      features: ["Identification des risques", "Évaluation et hiérarchisation", "Mesures de maîtrise", "Réévaluation et suivi"],
+      value: "Des décisions mieux documentées et une lecture plus claire des risques résiduels.",
+      audience: "Assurance qualité · Méthodes · Responsables de processus",
+      color: "#7f9be8"
+    },
+    "Q-CLEAN": {
+      category: "Maîtrise du nettoyage",
+      tagline: "Structurer les activités liées au nettoyage.",
+      description: "Un espace dédié à l'organisation et au suivi des activités de nettoyage dans l'environnement pharmaceutique. Il permet de présenter les informations utiles et de structurer les éléments de maîtrise associés au processus.",
+      features: ["Organisation des activités", "Suivi des contrôles", "Documentation associée", "Visibilité sur les statuts"],
+      value: "Une approche plus structurée et cohérente de la maîtrise du nettoyage.",
+      audience: "Production · Assurance qualité · Validation",
+      color: "#59b98d"
+    },
+    "Q-CHECK": {
+      category: "Inspections & contrôles",
+      tagline: "Des contrôles clairs, cohérents et traçables.",
+      description: "Préparez et réalisez les inspections à l'aide de check-lists structurées. Q-CHECK met l'accent sur la simplicité d'utilisation, la cohérence des critères et la conservation des constats et réponses.",
+      features: ["Check-lists opérationnelles", "Critères et points de contrôle", "Constats et réponses", "Export PDF des supports"],
+      value: "Des inspections plus homogènes et des résultats plus faciles à documenter.",
+      audience: "Assurance qualité · Auditeurs · Responsables de service",
+      color: "#6da9d9"
+    },
+    "Q-ACADEMIE": {
+      category: "Formation & compétences",
+      tagline: "Faire progresser les pratiques qualité.",
+      description: "Un espace de formation consacré aux exigences et aux pratiques de l'industrie pharmaceutique. Les parcours, modules, procédures et leçons sont organisés pour accompagner l'apprentissage et la montée en compétence.",
+      features: ["Modules et parcours de formation", "Procédures et leçons", "Contenus pédagogiques structurés", "Apprentissage continu"],
+      value: "Un accès organisé aux connaissances et aux bonnes pratiques qualité.",
+      audience: "Collaborateurs · Formateurs · Responsables qualité",
+      color: "#a78be2"
+    },
+    "Q-NETWORK": {
+      category: "Communauté professionnelle",
+      tagline: "Connecter les expertises de l'industrie pharmaceutique.",
+      description: "Un espace de connexion et de partage destiné aux professionnels de l'industrie pharmaceutique. Q-NETWORK a vocation à faciliter les échanges, la circulation des connaissances et les interactions au sein de l'écosystème QUALEXA.",
+      features: ["Espace communautaire", "Échanges entre professionnels", "Partage de connaissances", "Connexion à l'écosystème QUALEXA"],
+      value: "Créer des passerelles entre les professionnels, les expertises et les pratiques.",
+      audience: "Professionnels pharma · Experts · Partenaires",
+      color: "#55b9c5"
     }
-  ];
+  };
 
   const models = sourceCards.map((card, index) => {
     const title = (card.querySelector("h3")?.textContent || "").trim();
-    const code = title.match(/Q-[A-Z]+/i)?.[0]?.replace("Q-", "") || "APP";
+    const name = title.replace(/^QUALEXA\s*/i, "").toUpperCase();
+    const extra = catalog[name] || {};
+    const originalFeatures = Array.from(card.querySelectorAll("li")).map(item => item.textContent.trim()).filter(Boolean);
     return {
-      name: title.replace(/^QUALEXA\s*/i, ""),
-      title,
-      code: (card.querySelector(".product-symbol")?.textContent || code.slice(0,2)).trim(),
-      description: (card.querySelector("p")?.textContent || "").trim(),
-      features: Array.from(card.querySelectorAll("li")).map(item => item.textContent.trim()),
-      status: (card.querySelector(".status-live, .status-soon")?.textContent || "SOLUTION QUALEXA").replace("●", "").trim(),
-      source: card,
-      color: ["#123b55","#14534f","#24496c","#315a58","#304c70"][index % 5]
+      id: name, name, title: title || ("QUALEXA " + name),
+      code: (card.querySelector(".product-symbol")?.textContent || name.replace("Q-","").slice(0,2)).trim().slice(0,3),
+      category: extra.category || "Solution qualité",
+      tagline: extra.tagline || (card.querySelector("p")?.textContent || "").trim(),
+      description: extra.description || (card.querySelector("p")?.textContent || "").trim(),
+      features: extra.features || originalFeatures,
+      value: extra.value || "Une solution de l'écosystème numérique QUALEXA.",
+      audience: extra.audience || "Industrie pharmaceutique",
+      status: (card.querySelector(".status-live, .status-soon")?.textContent || "SOLUTION QUALEXA").replace("●","").trim(),
+      source: card, color: extra.color || ["#31b9ad","#e0a65d","#7f9be8","#59b98d","#6da9d9"][index % 5]
     };
   });
 
-  extras.forEach((item, index) => models.push({
-    ...item, source: null, color: index ? "#245b68" : "#31536b"
-  }));
+  ["Q-CHECK","Q-ACADEMIE","Q-NETWORK"].forEach(id => {
+    if (models.some(model => model.id === id)) return;
+    const item = catalog[id];
+    models.push({
+      id, name:id, title:"QUALEXA " + id, code:id.replace("Q-","").slice(0,2),
+      ...item, status:"ÉCOSYSTÈME QUALEXA", source:null
+    });
+  });
 
   const style = document.createElement("style");
   style.textContent = [
-    ".qx-gallery{--qx-ink:#eaf3f8;--qx-muted:#a9bdcc;position:relative;isolation:isolate;width:100%;max-width:1240px;margin:28px auto 0;padding:clamp(18px,2.8vw,34px);box-sizing:border-box;border:1px solid rgba(130,160,180,.22);border-radius:24px;background:linear-gradient(145deg,rgba(12,35,52,.96),rgba(8,25,39,.96));box-shadow:0 26px 70px rgba(3,16,27,.18);color:var(--qx-ink);overflow:hidden}",
-    ".qx-gallery:after{content:'' ;position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(101,211,207,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(101,211,207,.13) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(to bottom,black,transparent 82%);animation:qx-gallery-grid-drift 24s linear infinite}",
-    ".qx-gallery{background-size:180% 180%;animation:qx-gallery-ambient 16s ease-in-out infinite;box-shadow:0 26px 70px rgba(3,16,27,.2),inset 0 1px 0 rgba(255,255,255,.045)}",
-    ".qx-gallery-kicker:before{content:'◈';display:inline-block;margin-right:9px;color:#70e2d5;text-shadow:0 0 12px rgba(85,222,207,.8);animation:qx-gallery-signal 2.8s ease-in-out infinite}",
-    ".qx-app-card{opacity:0;animation:qx-app-arrive .72s cubic-bezier(.2,.75,.25,1) both;transform-origin:50% 65%;will-change:transform,box-shadow}",
-    ".qx-app-card:nth-child(1){animation-delay:.05s}.qx-app-card:nth-child(2){animation-delay:.11s}.qx-app-card:nth-child(3){animation-delay:.17s}.qx-app-card:nth-child(4){animation-delay:.23s}.qx-app-card:nth-child(5){animation-delay:.29s}.qx-app-card:nth-child(6){animation-delay:.35s}.qx-app-card:nth-child(7){animation-delay:.41s}",
-    ".qx-app-mark{position:relative;transition:transform .35s ease,box-shadow .35s ease;border-color:rgba(126,221,214,.28)}.qx-app-mark:after{content:'' ;position:absolute;inset:-5px;border:1px solid rgba(89,214,202,.0);border-radius:16px;transition:inset .35s ease,border-color .35s ease}",
-    ".qx-app-card:hover .qx-app-mark,.qx-app-card.is-active .qx-app-mark{transform:translateY(-3px) rotate(-4deg) scale(1.06);box-shadow:0 0 0 5px rgba(69,202,190,.08),0 0 25px rgba(69,202,190,.2)}.qx-app-card:hover .qx-app-mark:after,.qx-app-card.is-active .qx-app-mark:after{inset:-7px;border-color:rgba(89,214,202,.32)}",
-    ".qx-app-card.is-active{animation:qx-app-active-pulse 3.4s ease-in-out infinite;border-color:rgba(92,220,204,.72)}",
-    ".qx-app-card.is-active:before{box-shadow:0 0 16px rgba(80,220,203,.7)}",
-    ".qx-gallery-detail{position:relative;overflow:hidden;animation:qx-detail-arrive .48s cubic-bezier(.2,.75,.25,1) both}",
-    ".qx-gallery-detail:before{content:'' ;position:absolute;top:0;left:-45%;width:32%;height:1px;background:linear-gradient(90deg,transparent,#6ce2d4,transparent);box-shadow:0 0 18px #4bd0c1;animation:qx-detail-scan 6s ease-in-out infinite;pointer-events:none}",
-    ".qx-gallery-detail h3{text-shadow:0 0 24px rgba(78,208,195,.12)}",
-    ".qx-gallery-actions button{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 18px rgba(0,0,0,.12)}",
-    ".qx-gallery-actions button:hover{box-shadow:0 8px 24px rgba(39,190,177,.16),inset 0 1px 0 rgba(255,255,255,.1)}",
-    "@keyframes qx-gallery-ambient{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}",
-    "@keyframes qx-gallery-grid-drift{to{background-position:38px 38px}}",
-    "@keyframes qx-gallery-signal{0%,100%{opacity:.65;transform:scale(.92)}50%{opacity:1;transform:scale(1.12);text-shadow:0 0 18px rgba(85,222,207,1)}}",
-    "@keyframes qx-app-arrive{from{opacity:0;transform:translateY(22px) rotateX(9deg) scale(.96);filter:blur(4px)}to{opacity:1;transform:translateY(0) rotateX(0) scale(1);filter:blur(0)}}",
-    "@keyframes qx-app-active-pulse{0%,100%{box-shadow:0 18px 36px rgba(0,0,0,.25),0 0 18px rgba(56,190,177,.07),inset 0 1px 0 rgba(255,255,255,.08)}50%{box-shadow:0 20px 40px rgba(0,0,0,.28),0 0 30px rgba(56,190,177,.17),inset 0 1px 0 rgba(255,255,255,.1)}}",
-    "@keyframes qx-detail-arrive{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}",
-    "@keyframes qx-detail-scan{0%,18%{left:-45%;opacity:0}35%{opacity:1}72%,100%{left:115%;opacity:0}}",
-    "@media(hover:hover) and (pointer:fine){.qx-app-card:hover{transform:translateY(-9px) perspective(700px) rotateX(2deg) scale(1.035)}}",
-    "@media(prefers-reduced-motion:reduce){.qx-gallery,.qx-gallery:after,.qx-gallery-kicker:before,.qx-app-card,.qx-app-card.is-active,.qx-gallery-detail,.qx-gallery-detail:before{animation:none!important;transition:none!important;filter:none!important;opacity:1!important}.qx-app-card{transform:none!important}}",
-    ".qx-gallery:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(52,190,177,.13),transparent 55%),linear-gradient(120deg,rgba(255,255,255,.025),transparent 48%)}",
-    ".qx-gallery-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 20px}",
-    ".qx-gallery-kicker{font-size:10px;font-weight:850;letter-spacing:.17em;color:#61d1c4;text-transform:uppercase}",
-    ".qx-gallery-count{font-size:11px;color:#9eb4c3;letter-spacing:.08em}",
-    ".qx-gallery-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}",
-    ".qx-app-card{--app-color:#174b5c;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:158px;padding:16px 13px 14px;border:1px solid rgba(150,183,198,.19);border-radius:17px;background:linear-gradient(150deg,rgba(31,61,79,.88),rgba(14,38,54,.94));color:#edf6fa;text-align:left;cursor:pointer;overflow:hidden;transform:translateY(0) scale(1);transition:transform .34s cubic-bezier(.2,.75,.25,1),border-color .3s ease,box-shadow .3s ease,background .3s ease;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}",
-    ".qx-app-card:before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--app-color);opacity:.9}",
-    ".qx-app-card:after{content:'';position:absolute;width:110px;height:110px;right:-48px;top:-54px;border-radius:50%;background:var(--app-color);opacity:.15;filter:blur(20px);transition:opacity .3s ease,transform .3s ease}",
-    ".qx-app-card:hover,.qx-app-card.is-active{transform:translateY(-7px) scale(1.025);border-color:rgba(77,210,194,.65);background:linear-gradient(150deg,rgba(35,77,91,.98),rgba(14,43,58,.98));box-shadow:0 18px 36px rgba(0,0,0,.25),0 0 25px rgba(56,190,177,.09),inset 0 1px 0 rgba(255,255,255,.08)}",
-    ".qx-app-card:hover:after,.qx-app-card.is-active:after{opacity:.32;transform:scale(1.3)}",
-    ".qx-app-card:focus-visible{outline:3px solid #50d0c1;outline-offset:3px}",
-    ".qx-app-mark{position:relative;z-index:1;display:grid;place-items:center;width:42px;height:42px;margin-bottom:17px;border:1px solid rgba(255,255,255,.17);border-radius:13px;background:linear-gradient(145deg,var(--app-color),rgba(7,24,37,.9));box-shadow:0 7px 18px rgba(0,0,0,.18);font:850 12px Manrope,sans-serif;letter-spacing:.04em;color:#f5fbfd}",
-    ".qx-app-name{position:relative;z-index:1;font:800 12px/1.2 Manrope,sans-serif;letter-spacing:-.015em;white-space:normal;overflow-wrap:anywhere}",
-    ".qx-app-type{position:relative;z-index:1;margin-top:6px;color:#9db5c3;font-size:9px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase}",
-    ".qx-gallery-detail{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;margin-top:20px;padding:23px 24px;border:1px solid rgba(133,171,190,.18);border-radius:17px;background:linear-gradient(110deg,rgba(22,57,72,.72),rgba(14,39,55,.8))}",
-    ".qx-gallery-detail-main{min-width:0}.qx-gallery-detail-label{display:block;margin-bottom:8px;color:#60d0c2;font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}",
-    ".qx-gallery-detail h3{margin:0 0 8px;color:#f3f8fb;font:800 clamp(20px,2.3vw,27px)/1.2 Manrope,sans-serif;letter-spacing:-.035em}",
-    ".qx-gallery-detail p{max-width:760px;margin:0;color:#b5c8d3;font-size:13px;line-height:1.7}",
-    ".qx-gallery-features{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 0;padding:0;list-style:none}",
-    ".qx-gallery-features li{padding:6px 9px;border:1px solid rgba(148,185,199,.2);border-radius:999px;background:rgba(255,255,255,.035);color:#bfd0d9;font-size:10px;line-height:1.3}",
-    ".qx-gallery-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;min-width:170px}",
-    ".qx-gallery-actions button{position:relative;overflow:hidden;min-height:40px;padding:10px 14px;border:1px solid rgba(112,180,188,.38);border-radius:10px;background:rgba(44,117,121,.18);color:#e9f8f6;font:750 10px Manrope,sans-serif;letter-spacing:.025em;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}",
-    ".qx-gallery-actions button:hover{transform:translateY(-2px);border-color:#56d0c1;background:rgba(44,150,145,.26)}",
-    ".qx-gallery-actions button:focus-visible{outline:3px solid #50d0c1;outline-offset:3px}",
-    ".qx-gallery-actions .qx-hold-progress{position:absolute;inset:0 auto 0 0;width:0;background:rgba(71,211,194,.32);pointer-events:none}",
-    ".qx-gallery-actions button.is-holding .qx-hold-progress{width:100%;transition:width .68s linear}",
-    ".qx-gallery-actions button.is-holding{border-color:#58d4c4}",
-    "@media(max-width:1050px){.qx-gallery-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.qx-app-card{min-height:142px}}",
-    "@media(max-width:650px){.qx-gallery{padding:16px;border-radius:18px}.qx-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.qx-app-card{min-height:132px;padding:13px 12px}.qx-app-mark{width:38px;height:38px;margin-bottom:13px}.qx-gallery-detail{grid-template-columns:1fr;padding:18px;gap:16px}.qx-gallery-actions{justify-content:flex-start;min-width:0}}",
-    "@media(prefers-reduced-motion:reduce){.qx-app-card,.qx-gallery-actions button{transition:none!important}.qx-app-card:hover,.qx-app-card.is-active{transform:none}}"
+    ".qx-gallery{--qx-cyan:#5ad7ca;--qx-text:#edf6fa;--qx-muted:#a9bfcc;position:relative;isolation:isolate;width:100%;max-width:1320px;margin:30px auto 0;padding:clamp(18px,3vw,38px);box-sizing:border-box;border:1px solid rgba(127,174,192,.22);border-radius:28px;background:radial-gradient(ellipse at 50% -15%,rgba(49,185,173,.19),transparent 48%),linear-gradient(145deg,#0c2638 0%,#081b2b 58%,#0b2233 100%);box-shadow:0 34px 90px rgba(2,16,29,.28),inset 0 1px 0 rgba(255,255,255,.07);color:var(--qx-text);overflow:hidden}",
+    ".qx-gallery:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.17;background-image:linear-gradient(rgba(107,197,202,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(107,197,202,.12) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 86%);animation:qx-universe-grid 32s linear infinite}",
+    ".qx-gallery:after{content:'';position:absolute;z-index:-1;pointer-events:none;width:520px;height:520px;top:-360px;left:50%;transform:translateX(-50%);border:1px solid rgba(90,215,202,.12);border-radius:50%;box-shadow:0 0 0 42px rgba(90,215,202,.025),0 0 0 86px rgba(90,215,202,.02),0 0 90px rgba(49,185,173,.09)}",
+    ".qx-universe-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px;margin-bottom:26px}",
+    ".qx-universe-eyebrow{display:flex;align-items:center;gap:10px;color:#6de0d3;font-size:10px;font-weight:850;letter-spacing:.2em;text-transform:uppercase}",
+    ".qx-universe-eyebrow:before{content:'';width:25px;height:2px;background:#54d2c4;box-shadow:0 0 12px #54d2c4}",
+    ".qx-universe-title{margin:12px 0 8px;color:#f4fafc;font:800 clamp(24px,3.3vw,39px)/1.1 Manrope,sans-serif;letter-spacing:-.05em}",
+    ".qx-universe-subtitle{max-width:720px;margin:0;color:#a9bfcc;font-size:13px;line-height:1.8}",
+    ".qx-universe-metrics{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}",
+    ".qx-metric{min-width:90px;padding:11px 13px;border:1px solid rgba(134,184,196,.19);border-radius:13px;background:rgba(255,255,255,.035);text-align:center}",
+    ".qx-metric strong{display:block;color:#f1fbfc;font:800 21px Manrope}.qx-metric span{display:block;margin-top:3px;color:#94afbd;font-size:8px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}",
+    ".qx-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}",
+    ".qx-app-card{--app-color:#31b9ad;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:174px;padding:17px;border:1px solid rgba(145,184,197,.18);border-radius:18px;background:linear-gradient(145deg,rgba(30,63,81,.78),rgba(13,37,54,.88));color:#edf6fa;text-align:left;cursor:pointer;overflow:hidden;opacity:0;animation:qx-universe-arrive .72s cubic-bezier(.2,.75,.25,1) both;transition:transform .35s cubic-bezier(.2,.75,.25,1),border-color .3s ease,box-shadow .3s ease,background .3s ease}",
+    ".qx-app-card:nth-child(1){animation-delay:.04s}.qx-app-card:nth-child(2){animation-delay:.09s}.qx-app-card:nth-child(3){animation-delay:.14s}.qx-app-card:nth-child(4){animation-delay:.19s}.qx-app-card:nth-child(5){animation-delay:.24s}.qx-app-card:nth-child(6){animation-delay:.29s}.qx-app-card:nth-child(7){animation-delay:.34s}",
+    ".qx-app-card:before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--app-color);box-shadow:0 0 16px var(--app-color);opacity:.9}",
+    ".qx-app-card:after{content:'';position:absolute;width:140px;height:140px;right:-75px;top:-85px;border-radius:50%;background:var(--app-color);opacity:.12;filter:blur(22px);transition:transform .4s ease,opacity .4s ease}",
+    ".qx-app-card:hover,.qx-app-card.is-active{transform:translateY(-6px) scale(1.018);border-color:color-mix(in srgb,var(--app-color) 65%,white 5%);background:linear-gradient(145deg,rgba(35,77,94,.98),rgba(14,43,59,.98));box-shadow:0 20px 45px rgba(0,0,0,.24),0 0 28px color-mix(in srgb,var(--app-color) 18%,transparent),inset 0 1px 0 rgba(255,255,255,.08)}",
+    ".qx-app-card:hover:after,.qx-app-card.is-active:after{opacity:.28;transform:scale(1.45)}.qx-app-card.is-active{outline:1px solid color-mix(in srgb,var(--app-color) 40%,transparent)}",
+    ".qx-app-card:focus-visible{outline:3px solid #65dfd2;outline-offset:3px}",
+    ".qx-app-card-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}",
+    ".qx-app-mark{display:grid;place-items:center;width:43px;height:43px;border:1px solid color-mix(in srgb,var(--app-color) 42%,transparent);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--app-color) 36%,#123244),#0b2638);box-shadow:0 8px 22px rgba(0,0,0,.2);color:#f5ffff;font:850 12px Manrope;letter-spacing:.04em;transition:transform .35s ease,box-shadow .35s ease}",
+    ".qx-app-card.is-active .qx-app-mark{transform:rotate(-5deg) translateY(-2px);box-shadow:0 0 0 5px color-mix(in srgb,var(--app-color) 12%,transparent),0 0 28px color-mix(in srgb,var(--app-color) 35%,transparent)}",
+    ".qx-app-status{color:#9bb5c2;font-size:8px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;text-align:right}",
+    ".qx-app-name{position:relative;z-index:1;margin-top:18px;color:#f4fafc;font:800 15px Manrope;letter-spacing:-.025em}",
+    ".qx-app-tagline{position:relative;z-index:1;margin-top:6px;color:#a9bfcc;font-size:11px;line-height:1.55}",
+    ".qx-gallery-detail{position:relative;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(240px,.8fr);gap:24px;margin-top:16px;padding:clamp(20px,3vw,30px);border:1px solid rgba(113,190,190,.25);border-radius:20px;background:linear-gradient(115deg,rgba(20,62,77,.78),rgba(12,39,56,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.045);overflow:hidden;animation:qx-detail-enter .45s ease both}",
+    ".qx-gallery-detail:before{content:'';position:absolute;top:0;left:-40%;width:30%;height:1px;background:linear-gradient(90deg,transparent,#6ce2d4,transparent);box-shadow:0 0 18px #4bd0c1;animation:qx-detail-sweep 7s ease-in-out infinite}",
+    ".qx-detail-label{display:inline-flex;align-items:center;gap:8px;color:#67dacc;font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}",
+    ".qx-detail-label:before{content:'';width:6px;height:6px;border-radius:50%;background:#66dfd0;box-shadow:0 0 10px #66dfd0}",
+    ".qx-gallery-detail h3{margin:11px 0 5px;color:#f5fafc;font:800 clamp(23px,3vw,32px)/1.15 Manrope;letter-spacing:-.045em}",
+    ".qx-detail-tagline{margin:0 0 13px!important;color:#d0e5e9!important;font-size:14px!important;font-weight:700}",
+    ".qx-gallery-detail p{max-width:780px;margin:0;color:#b5c9d3;font-size:12px;line-height:1.8}",
+    ".qx-detail-value{margin-top:15px!important;padding-left:13px;border-left:2px solid #53cdbf;color:#d3e8e8!important}",
+    ".qx-detail-side{display:flex;flex-direction:column;justify-content:center;gap:15px;padding-left:22px;border-left:1px solid rgba(145,190,198,.16)}",
+    ".qx-detail-side h4{margin:0 0 9px;color:#79dcd1;font-size:9px;letter-spacing:.15em;text-transform:uppercase}",
+    ".qx-gallery-features{display:grid;gap:8px;margin:0;padding:0;list-style:none}",
+    ".qx-gallery-features li{display:flex;align-items:flex-start;gap:8px;color:#d0dfe5;font-size:10px;line-height:1.5}",
+    ".qx-gallery-features li:before{content:'↗';color:#67dacc;font-weight:900}",
+    ".qx-detail-audience{margin-top:12px!important;color:#91aebb!important;font-size:10px!important}",
+    ".qx-gallery-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}",
+    ".qx-gallery-actions button{min-height:39px;padding:10px 15px;border:1px solid rgba(104,205,195,.38);border-radius:10px;background:rgba(53,150,143,.18);color:#e9f8f6;font:750 10px Manrope;cursor:pointer;transition:transform .2s ease,background .2s ease,border-color .2s ease}",
+    ".qx-gallery-actions button:hover{transform:translateY(-2px);border-color:#65dacc;background:rgba(53,150,143,.3)}",
+    ".qx-gallery-actions button:focus-visible{outline:3px solid #65dfd2;outline-offset:3px}",
+    ".qx-gallery-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:17px;padding-top:14px;border-top:1px solid rgba(135,180,190,.14);color:#87a4b2;font-size:9px;letter-spacing:.06em}",
+    ".qx-gallery-foot strong{color:#cce4e7}",
+    "@keyframes qx-universe-grid{to{background-position:42px 42px}}",
+    "@keyframes qx-universe-arrive{from{opacity:0;transform:translateY(22px) rotateX(8deg);filter:blur(4px)}to{opacity:1;transform:translateY(0) rotateX(0);filter:blur(0)}}",
+    "@keyframes qx-detail-enter{from{opacity:.4;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}",
+    "@keyframes qx-detail-sweep{0%,20%{left:-40%;opacity:0}35%{opacity:1}75%,100%{left:115%;opacity:0}}",
+    "@media(hover:hover) and (pointer:fine){.qx-app-card:hover{transform:translateY(-8px) perspective(800px) rotateX(2deg) scale(1.025)}}",
+    "@media(max-width:980px){.qx-gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.qx-universe-head{grid-template-columns:1fr}.qx-universe-metrics{justify-content:flex-start}}",
+    "@media(max-width:650px){.qx-gallery{padding:16px;border-radius:19px}.qx-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.qx-app-card{min-height:155px;padding:13px}.qx-app-name{font-size:13px}.qx-gallery-detail{grid-template-columns:1fr;gap:18px;padding:18px}.qx-detail-side{padding:17px 0 0;border-left:0;border-top:1px solid rgba(145,190,198,.16)}.qx-universe-metrics{gap:7px}.qx-metric{min-width:75px;padding:9px}.qx-metric strong{font-size:18px}}",
+    "@media(prefers-reduced-motion:reduce){.qx-gallery:before,.qx-app-card,.qx-gallery-detail,.qx-gallery-detail:before{animation:none!important;transition:none!important;filter:none!important;opacity:1!important}.qx-app-card,.qx-app-card:hover,.qx-app-card.is-active{transform:none!important}}",
+    "/* Compatibilité avec les anciens styles de cartes de la section */",
+    "#landingView #solutions .product-grid{display:none!important}",
+    "#landingView #solutions .qx-solutions-carousel-controls{display:none!important}"
   ].join("\n");
   document.head.appendChild(style);
 
@@ -850,14 +914,29 @@
 
   const gallery = el("div", "qx-gallery");
   gallery.setAttribute("role", "region");
-  gallery.setAttribute("aria-label", "Galerie des sept applications QUALEXA");
-  const head = el("div", "qx-gallery-head");
-  head.append(el("span", "qx-gallery-kicker", "QUALEXA DIGITAL APP GALLERY"), el("span", "qx-gallery-count", "07 APPLICATIONS"));
+  gallery.setAttribute("aria-label", "Écosystème des applications QUALEXA");
+  const head = el("header", "qx-universe-head");
+  const intro = el("div", "");
+  intro.append(
+    el("div", "qx-universe-eyebrow", "THE QUALEXA DIGITAL UNIVERSE"),
+    el("h3", "qx-universe-title", "Un écosystème. Sept expertises. Une vision."),
+    el("p", "qx-universe-subtitle", "Explorez les applications conçues pour accompagner les processus qualité de l'industrie pharmaceutique. Chaque solution répond à un besoin métier et s'inscrit dans une expérience numérique cohérente.")
+  );
+  const metrics = el("div", "qx-universe-metrics");
+  const metricApps = el("div", "qx-metric");
+  const metricCount = el("strong", "", String(models.length).padStart(2,"0"));
+  metricApps.append(metricCount, el("span", "", "Applications"));
+  const metricEcosystem = el("div", "qx-metric");
+  metricEcosystem.append(el("strong", "", "01"), el("span", "", "Écosystème"));
+  metrics.append(metricApps, metricEcosystem);
+  head.append(intro, metrics);
   const appGrid = el("div", "qx-gallery-grid");
   const detail = el("section", "qx-gallery-detail");
   detail.setAttribute("aria-live", "polite");
   detail.setAttribute("aria-atomic", "true");
-  gallery.append(head, appGrid, detail);
+  const foot = el("div", "qx-gallery-foot");
+  foot.append(el("span", "", "ARCHITECTURE MODULAIRE · ÉVOLUTIVE"), el("span", "", "Conçu pour grandir avec les besoins qualité"));
+  gallery.append(head, appGrid, detail, foot);
 
   let activeIndex = 0;
   const appButtons = [];
@@ -867,43 +946,18 @@
     if (!model.source) return actions;
     const sourceButtons = Array.from(model.source.querySelectorAll("button.product-link, a.product-link"));
     sourceButtons.forEach(source => {
-      const button = el("button", "", source.textContent.replace("↗", "").trim());
+      const button = el("button", "", source.textContent.replace("↗","").trim());
       button.type = "button";
-      button.appendChild(el("span", "qx-hold-progress"));
-      let timer = null;
-      let pointerType = "mouse";
-      let completed = false;
-      const cancel = () => {
-        if (timer) window.clearTimeout(timer);
-        timer = null;
-        button.classList.remove("is-holding");
-      };
-      button.addEventListener("pointerdown", event => {
-        pointerType = event.pointerType || "mouse";
-        if (pointerType !== "mouse" || event.button !== 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        completed = false;
-        button.classList.add("is-holding");
-        timer = window.setTimeout(() => {
-          completed = true;
-          cancel();
-          source.click();
-        }, 680);
-      });
-      ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(type => button.addEventListener(type, cancel));
       button.addEventListener("click", event => {
         event.stopPropagation();
-        if (event.detail === 0 || pointerType !== "mouse") source.click();
-        else if (!completed) event.preventDefault();
-        completed = false;
+        source.click();
       });
       actions.appendChild(button);
     });
     return actions;
   }
 
-  function select(index) {
+  function select(index, announce = true) {
     activeIndex = (index + models.length) % models.length;
     const model = models[activeIndex];
     appButtons.forEach((button, i) => {
@@ -911,52 +965,86 @@
       button.classList.toggle("is-active", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    const main = el("div", "qx-gallery-detail-main");
+    const main = el("div", "qx-detail-main");
     main.append(
-      el("span", "qx-gallery-detail-label", model.status),
+      el("span", "qx-detail-label", model.category),
       el("h3", "", model.title),
-      el("p", "", model.description)
+      el("p", "qx-detail-tagline", model.tagline),
+      el("p", "", model.description),
+      el("p", "qx-detail-value", model.value)
     );
+    main.appendChild(renderActions(model));
+    const side = el("aside", "qx-detail-side");
+    side.appendChild(el("h4", "", "Périmètre fonctionnel"));
     const features = el("ul", "qx-gallery-features");
     model.features.forEach(feature => features.appendChild(el("li", "", feature)));
-    main.appendChild(features);
-    detail.replaceChildren(main, renderActions(model));
+    side.append(features, el("p", "qx-detail-audience", "UTILISATEURS · " + model.audience));
+    detail.replaceChildren(main, side);
+    detail.setAttribute("aria-label", "Détails de " + model.name);
   }
 
-  models.forEach((model, index) => {
+  function addCard(model) {
     const button = el("button", "qx-app-card");
     button.type = "button";
-    button.style.setProperty("--app-color", model.color || "#174b5c");
+    button.style.setProperty("--app-color", model.color || "#31b9ad");
     button.setAttribute("aria-pressed", "false");
-    button.append(
-      el("span", "qx-app-mark", model.code),
-      el("span", "qx-app-name", model.name),
-      el("span", "qx-app-type", model.status)
-    );
-    button.addEventListener("pointerenter", event => {
-      if (event.pointerType === "mouse") select(index);
-    });
+    button.setAttribute("aria-label", "Découvrir " + model.name);
+    const top = el("span", "qx-app-card-top");
+    top.append(el("span", "qx-app-mark", model.code || model.name.replace("Q-","").slice(0,2)), el("span", "qx-app-status", model.category || "Nouvelle application"));
+    button.append(top, el("span", "qx-app-name", model.name), el("span", "qx-app-tagline", model.tagline || model.description || "Nouvelle application de l'écosystème QUALEXA."));
+    const index = models.length;
+    button.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") select(index); });
     button.addEventListener("focus", () => select(index));
     button.addEventListener("click", () => select(index));
     appGrid.appendChild(button);
     appButtons.push(button);
-  });
+  }
 
+  models.forEach(model => addCard(model));
   gallery.addEventListener("keydown", event => {
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      const next = (activeIndex + (event.key === "ArrowRight" ? 1 : -1) + models.length) % models.length;
-      select(next);
-      appButtons[next].focus();
-    }
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const next = (activeIndex + (event.key === "ArrowRight" ? 1 : -1) + models.length) % models.length;
+    select(next);
+    appButtons[next].focus();
   });
 
   sourceGrid.before(gallery);
-  sourceGrid.style.display = "none";
   sourceGrid.dataset.qxGalleryInitialized = "true";
-  const oldControls = section.querySelector(".qx-solutions-carousel-controls");
-  if (oldControls) oldControls.style.display = "none";
   select(0);
+
+  /* API publique : permet d'ajouter une application sans réécrire la galerie. */
+  window.QUALEXA = window.QUALEXA || {};
+  window.QUALEXA.registerApp = function registerApp(app) {
+    if (!app || typeof app.name !== "string" || !app.name.trim()) {
+      console.warn("QUALEXA.registerApp: le champ name est obligatoire.");
+      return false;
+    }
+    const id = app.name.trim().toUpperCase();
+    if (models.some(model => model.id === id)) {
+      console.warn("QUALEXA.registerApp: cette application existe déjà :", id);
+      return false;
+    }
+    const model = {
+      id, name:id, title:app.title || ("QUALEXA " + id),
+      code:app.code || id.replace(/^Q-/,"").slice(0,3),
+      category:app.category || "Nouvelle application",
+      tagline:app.tagline || app.description || "Une nouvelle expertise rejoint l'écosystème QUALEXA.",
+      description:app.description || "Description à compléter.",
+      features:Array.isArray(app.features) ? app.features : [],
+      value:app.value || "Une nouvelle brique de l'écosystème numérique QUALEXA.",
+      audience:app.audience || "Industrie pharmaceutique",
+      status:app.status || "NOUVELLE APPLICATION",
+      color:app.color || "#55b9c5",
+      source:null
+    };
+    models.push(model);
+    addCard(model);
+    metricCount.textContent = String(models.length).padStart(2,"0");
+    gallery.setAttribute("aria-label", "Écosystème de " + models.length + " applications QUALEXA");
+    select(models.length - 1);
+    return true;
+  };
 })();
 </script>
 </body></html>
