@@ -62,7 +62,7 @@ export default async function handler(req, res) {
   }
 
   const rows = await sql`
-    SELECT u.id,u.username,u.password_hash,u.full_name,u.role,
+    SELECT u.id,u.username,u.password_hash,u.full_name,u.email,u.role,
       COALESCE(u.company_id,(SELECT id FROM public.companies WHERE active=TRUE ORDER BY name LIMIT 1)) AS company_id,
       u.structure_id,u.department,u.site_id,u.active,
       c.name AS company_name,s.name AS structure_name
@@ -119,7 +119,7 @@ export default async function handler(req, res) {
   const permissionRows = await sql`SELECT category,can_create,can_update FROM public.core_master_data_permissions WHERE user_id=${account.id}`;
   const masterDataPermissions = Object.fromEntries(permissionRows.map(row=>[row.category,{create:row.can_create===true,update:row.can_update===true}]));
   const user = {
-    id: account.id, username: account.username, full_name: account.full_name,
+    id: account.id, username: account.username, full_name: account.full_name, email: account.email,
     role: account.role, roles, company_id: account.company_id, structure_id: account.structure_id,
     department: account.department, site_id: account.site_id, company_name: account.company_name,
     structure_name: account.structure_name, master_data_permissions: masterDataPermissions
