@@ -2713,3 +2713,55 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
  .qx-enterprise-feature-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.qx-enterprise-panel,.qx-global-enterprise,.qx-enterprise-category{animation:none!important;transition:none!important}}
+
+
+/* QUALEXA CORE — annuaire des utilisateurs de l'entreprise */
+.qx-enterprise-users-state,
+.qx-enterprise-users-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--qx-border, rgba(255,255,255,.12));
+  border-radius: 12px;
+  color: var(--qx-muted, inherit);
+  background: rgba(255,255,255,.035);
+}
+.qx-enterprise-users-state.is-unavailable { border-color: rgba(220,150,90,.35); }
+.qx-enterprise-users-summary { font-weight: 650; color: inherit; }
+.qx-enterprise-users-table {
+  grid-column: 1 / -1;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--qx-border, rgba(255,255,255,.12));
+  border-radius: 12px;
+  font-size: .82rem;
+}
+.qx-enterprise-users-table th,
+.qx-enterprise-users-table td {
+  padding: 12px 13px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--qx-border, rgba(255,255,255,.1));
+  overflow-wrap: anywhere;
+}
+.qx-enterprise-users-table th {
+  color: var(--qx-muted, inherit);
+  font-size: .7rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  background: rgba(255,255,255,.045);
+}
+.qx-enterprise-users-table tbody tr:last-child td { border-bottom: 0; }
+.qx-enterprise-users-table tbody tr:hover { background: rgba(255,255,255,.035); }
+@media (max-width: 760px) {
+  .qx-enterprise-users-table,
+  .qx-enterprise-users-table tbody,
+  .qx-enterprise-users-table tr,
+  .qx-enterprise-users-table td { display: block; width: 100%; }
+  .qx-enterprise-users-table thead { display: none; }
+  .qx-enterprise-users-table tr { padding: 8px 12px; border-bottom: 1px solid var(--qx-border, rgba(255,255,255,.1)); }
+  .qx-enterprise-users-table td { display: grid; grid-template-columns: 7.5rem minmax(0,1fr); gap: 10px; padding: 6px 0; border: 0; }
+  .qx-enterprise-users-table td::before { content: attr(data-label); color: var(--qx-muted, inherit); font-size: .7rem; }
+}
