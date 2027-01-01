@@ -267,7 +267,7 @@ export default async function handler(req,res) {
     const user=await resolveSession(sql,req);
     if(!user)return send(res,401,{ok:false,error:"AUTHENTICATION_REQUIRED"});
     const url=new URL(req.url,"https://qualexa.invalid");
-    const parts=url.pathname.replace(/\\/+$/,"").split("/").filter(Boolean);
+    const parts=url.pathname.replace(/\/+$/,"").split("/").filter(Boolean);
     const resource=parts[3]||"";
     const companyId=url.searchParams.get("companyId");
     const scope=await resolveScope(sql,user,companyId);
