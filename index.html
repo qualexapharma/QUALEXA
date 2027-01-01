@@ -806,4 +806,198 @@
 })();
 </script>
 
+
+<script>
+/* QUALEXA — étagère 3D interactive des solutions.
+   Les cartes métier existantes restent la source des contenus et des actions. */
+(function initSolutionsShelf() {
+  const section = document.getElementById("solutions");
+  const grid = section && section.querySelector(".product-grid");
+  if (!grid || grid.dataset.qxsInitialized === "true") return;
+
+  const cards = Array.from(grid.querySelectorAll(".product-card"));
+  if (!cards.length) return;
+
+  const colors = ["#12406b", "#7a2436", "#1d5b4a", "#8a5a12", "#46347a", "#25545f", "#5b4636"];
+  const style = document.createElement("style");
+  style.textContent = [
+    ".qxs{--h:min(440px,62vw);--d:calc(var(--h)*.66);--w:calc(var(--h)*.16);outline-offset:6px}",
+    ".qxs-stage{position:relative;height:calc(var(--h) + 80px);perspective:1800px;overflow:hidden;touch-action:pan-y;cursor:grab}",
+    ".qxs-book{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1)}",
+    ".qxs-face{position:absolute;top:calc(var(--h)/-2);height:var(--h);backface-visibility:hidden;background:var(--c);color:#fff;border-radius:3px;box-shadow:inset 10px 0 18px -12px #000a}",
+    ".qxs-spine{width:var(--w);left:calc(var(--w)/-2);transform:translateZ(calc(var(--d)/2));display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-weight:700;letter-spacing:.06em;font-size:15px}",
+    ".qxs-cover{width:var(--d);left:calc(var(--d)/-2);transform:rotateY(90deg) translateZ(calc(var(--w)/2));padding:9% 10%;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 30px 50px -25px #0008,inset 14px 0 20px -16px #000b}",
+    ".qxs-cover b{font-size:calc(var(--h)*.2);line-height:1;font-weight:300}",
+    ".qxs-cover strong{font-size:calc(var(--h)*.07);line-height:1.1}",
+    ".qxs-cover small{font-size:13px;opacity:.85}",
+    ".qxs-info{text-align:center;max-width:640px;margin:0 auto;min-height:270px}",
+    ".qxs-info h3{font-size:28px;margin:0 0 8px}",
+    ".qxs-info ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}",
+    ".qxs-info li{border:1px solid currentColor;padding:4px 10px;font-size:13px;border-radius:3px}",
+    ".qxs button{font:inherit;cursor:pointer}",
+    ".qxs-actions,.qxs-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}",
+    ".qxs-actions button,.qxs-nav button{border:1px solid currentColor;background:none;color:inherit;padding:10px 16px;border-radius:3px}",
+    ".qxs-nav button[aria-pressed=true]{background:#12406b;border-color:#12406b;color:#fff}",
+    ".qxs-nav button:focus-visible,.qxs-actions button:focus-visible{outline:3px solid #42c8b8;outline-offset:3px}",
+    "@media(max-width:600px){.qxs-info{padding:0 12px}.qxs-info h3{font-size:23px}.qxs-cover small{font-size:11px}.qxs-nav button{padding:8px 11px}}",
+    "@media(prefers-reduced-motion:reduce){.qxs-book{transition:none!important}}"
+  ].join("\n");
+  document.head.appendChild(style);
+
+  const make = function(tag, cls, value) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (value !== undefined && value !== null) node.textContent = value;
+    return node;
+  };
+  const getText = function(card, selector) {
+    const node = card.querySelector(selector);
+    return node ? node.textContent.trim() : "";
+  };
+
+  const root = make("div", "qxs");
+  const stage = make("div", "qxs-stage");
+  const nav = make("div", "qxs-nav");
+  const info = make("div", "qxs-info");
+  root.tabIndex = 0;
+  root.setAttribute("role", "region");
+  root.setAttribute("aria-label", "Étagère des solutions QUALEXA");
+  info.setAttribute("aria-live", "polite");
+  info.setAttribute("aria-atomic", "true");
+
+  let active = 0;
+  let tilt = { x: 0, y: 0 };
+  let startX = null;
+  let dragged = false;
+  let dragChanged = false;
+
+  const books = cards.map(function(card, index) {
+    const name = getText(card, "h3").replace("QUALEXA ", "");
+    const book = make("div", "qxs-book");
+    book.style.setProperty("--c", colors[index % colors.length]);
+
+    const cover = make("div", "qxs-face qxs-cover");
+    cover.append(
+      make("b", "", getText(card, ".product-symbol")),
+      make("strong", "", name),
+      make("small", "", getText(card, ".status-live, .status-soon").replace("●", "").trim())
+    );
+    book.append(make("div", "qxs-face qxs-spine", name), cover);
+    book.setAttribute("aria-hidden", "true");
+    book.addEventListener("click", function() {
+      if (!dragged) select(index);
+    });
+    stage.appendChild(book);
+
+    const tab = make("button", "", name);
+    tab.type = "button";
+    tab.setAttribute("aria-label", "Afficher " + name);
+    tab.addEventListener("click", function() { select(index); });
+    nav.appendChild(tab);
+    return book;
+  });
+
+  function layout() {
+    const rawHeight = getComputedStyle(root).getPropertyValue("--h");
+    const parsedHeight = parseFloat(rawHeight);
+    const h = Number.isFinite(parsedHeight) ? parsedHeight : Math.min(440, window.innerWidth * 0.62);
+    const probe = books[0].firstChild.offsetWidth || h * 0.16;
+
+    books.forEach(function(book, index) {
+      const relative = index - active;
+      const isActive = relative === 0;
+      const x = isActive ? 0 : Math.sign(relative) * (h * 0.42 + (Math.abs(relative) - 1) * (probe + 8));
+      book.style.zIndex = String(50 - Math.abs(relative));
+      book.style.transform = "translate3d(" + x + "px,0," + (isActive ? h * 0.18 : 0) + "px) rotateX(" +
+        (isActive ? tilt.x : 0) + "deg) rotateY(" + (isActive ? -82 + tilt.y : 0) + "deg)";
+    });
+  }
+
+  function select(index) {
+    active = (index + cards.length) % cards.length;
+    const card = cards[active];
+    const list = make("ul");
+    card.querySelectorAll("li").forEach(function(item) {
+      list.appendChild(make("li", "", item.textContent.trim()));
+    });
+
+    const actions = make("div", "qxs-actions");
+    card.querySelectorAll("button.product-link, a.product-link").forEach(function(source) {
+      const button = make("button", "", source.textContent.replace("↗", "").trim());
+      button.type = "button";
+      button.addEventListener("click", function(event) {
+        event.stopPropagation();
+        source.click();
+      });
+      actions.appendChild(button);
+    });
+
+    info.replaceChildren(
+      make("h3", "", getText(card, "h3")),
+      make("p", "", getText(card, "p")),
+      list,
+      actions
+    );
+    Array.from(nav.children).forEach(function(tab, index) {
+      tab.setAttribute("aria-pressed", String(index === active));
+    });
+    layout();
+  }
+
+  stage.addEventListener("pointerdown", function(event) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    startX = event.clientX;
+    dragged = false;
+    dragChanged = false;
+  });
+  stage.addEventListener("pointermove", function(event) {
+    const box = stage.getBoundingClientRect();
+    if (event.pointerType === "mouse") {
+      tilt = {
+        x: -((event.clientY - box.top) / box.height - 0.5) * 10,
+        y: ((event.clientX - box.left) / box.width - 0.5) * 22
+      };
+    }
+    if (startX !== null && Math.abs(event.clientX - startX) > 60) {
+      dragged = true;
+      dragChanged = true;
+      select(active + (event.clientX < startX ? 1 : -1));
+      startX = event.clientX;
+    } else {
+      layout();
+    }
+  });
+  function endDrag() {
+    startX = null;
+    if (dragChanged) {
+      window.setTimeout(function() { dragged = false; dragChanged = false; }, 80);
+    } else {
+      dragged = false;
+    }
+  }
+  ["pointerup", "pointercancel"].forEach(function(type) {
+    window.addEventListener(type, endDrag);
+  });
+  stage.addEventListener("pointerleave", function() {
+    tilt = { x: 0, y: 0 };
+    layout();
+  });
+
+  root.addEventListener("keydown", function(event) {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      select(active + (event.key === "ArrowRight" ? 1 : -1));
+    }
+  });
+  window.addEventListener("resize", layout);
+
+  root.append(nav, stage, info);
+  grid.before(root);
+  grid.style.display = "none";
+  grid.dataset.qxsInitialized = "true";
+  const controls = section.querySelector(".qx-solutions-carousel-controls");
+  if (controls) controls.style.display = "none";
+  select(0);
+})();
+</script>
 </body></html>
