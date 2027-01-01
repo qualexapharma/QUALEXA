@@ -21,7 +21,9 @@ export default async function handler(req,res) {
   `;
   if(!rows[0])return res.status(401).json({ok:false,error:"SESSION_EXPIRED"});
   const roleRows=await sql`SELECT role_code FROM public.core_user_roles WHERE user_id=${rows[0].id} ORDER BY role_code`;
-  const user={...rows[0],roles:[...new Set([rows[0].role,...roleRows.map(x=>x.role_code)].filter(Boolean))]};
+  const permissionRows=await sql`SELECT category,can_create,can_update FROM public.core_master_data_permissions WHERE user_id=${rows[0].id}`;
+  const masterDataPermissions=Object.fromEntries(permissionRows.map(row=>[row.category,{create:row.can_create===true,update:row.can_update===true}]));
+  const user={...rows[0],roles:[...new Set([rows[0].role,...roleRows.map(x=>x.role_code)].filter(Boolean))],master_data_permissions:masterDataPermissions};
   delete user.role_code;
   await sql`UPDATE public.user_sessions SET last_seen_at=NOW() WHERE token_hash=${hash}`;
   return res.status(200).json({ok:true,user});
