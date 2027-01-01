@@ -167,3 +167,18 @@ ALTER TABLE public.core_master_data_audit_events
 ALTER TABLE public.core_master_data_audit_events
   ADD CONSTRAINT core_master_data_audit_events_category_check
   CHECK (category IN ('equipment','products','batches','materials','packaging','other','sites'));
+
+
+-- Les rôles complémentaires sont visibles uniquement dans le périmètre entreprise.
+ALTER TABLE public.core_user_roles ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS core_user_roles_company_scope ON public.core_user_roles;
+CREATE POLICY core_user_roles_company_scope ON public.core_user_roles
+  FOR SELECT TO elogbook_app
+  USING (
+    public.app_is_admin()
+    OR EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.id=core_user_roles.user_id AND public.app_same_company(u.company_id)
+    )
+  );
+GRANT SELECT ON public.core_user_roles TO elogbook_app;
