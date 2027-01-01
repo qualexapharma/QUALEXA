@@ -736,8 +736,8 @@ function setupCoreAppSwitcher() {
  document.body.append(enterprisePanel);
  const enterpriseCategories={
   overview:{title:"Vue générale",description:"Un point de référence commun pour l’organisation, les ressources et les données industrielles de l’entreprise.",features:[["01","Entreprise & organisation"],["02","Référentiels industriels"],["03","Relations entre les données"],["04","Historique & gouvernance"]],note:"Le tableau de bord sera alimenté par les référentiels centraux une fois leurs services de données raccordés."},
-  sites:{title:"Sites & structures",description:"Organisez les établissements, les bâtiments, les zones et les structures de travail, avec un périmètre propre à chaque site.",features:[["S","Sites de production"],["B","Bâtiments & zones"],["L","Locaux"],["↔","Structures & services"]],note:"Le modèle actuel distingue déjà entreprises et structures. La gestion multi-sites dédiée sera ajoutée sans assimiler automatiquement une structure à un site."},
-  users:{title:"Utilisateurs & accès",description:"Consultez les collaborateurs rattachés à cette entreprise, leurs sites d’affectation, leurs applications autorisées et leurs rôles.",features:[["USR","Comptes de l’entreprise"],["SITE","Affectations par site"],["APP","Accès aux applications"],["AUD","Historique des habilitations"]],note:"Le référentiel d’identités historique existe déjà. Toutefois, le service d’administration actuellement raccordé est réservé à l’administrateur global et le handler CORE n’est pas encore monté dans le serveur applicatif. Aucun compte fictif n’est affiché : la liste réelle sera activée après mise en place d’un endpoint serveur à périmètre entreprise, avec contrôle des droits et audit."},
+  sites:{title:"Sites & structures",description:"Chaque site est rattaché à une seule entreprise. Les collaborateurs ne voient que les sites qui leur sont attribués ; les AQ peuvent recevoir plusieurs affectations.",features:[["S","Sites de l’entreprise"],["USR","Affectations utilisateurs"],["RLS","Isolation en base"],["↔","Structures rattachées"]],note:"Les sites sont enregistrés dans Neon avec une clé entreprise/site. Les accès multi-sites sont attribués explicitement par l’administration de l’entreprise."},
+  users:{title:"Utilisateurs & accès",description:"Consultez les collaborateurs de cette entreprise et attribuez à chacun ses sites autorisés ainsi que ses droits de création et de modification.",features:[["USR","Comptes de l’entreprise"],["SITE","Affectations par site"],["APP","Accès aux applications"],["AUD","Historique des habilitations"]],note:"Les affectations de sites sont stockées séparément des rôles. Un utilisateur AQ peut être autorisé sur plusieurs sites sans élargir l’accès des autres collaborateurs."},
   equipment:{title:"Équipements",description:"Référentiel des équipements de production, de laboratoire, de contrôle, de métrologie et des utilités.",features:[["EQ","Identification & caractéristiques"],["Q","Qualification & statut"],["M","Maintenance"],["↔","Lots, opérations & déviations"]],note:"Les registres historiques Q-LOGBOOK restent en place. Leur raccordement au référentiel CORE sera réalisé après vérification des données et des identifiants existants."},
   products:{title:"Produits",description:"Référentiel des produits finis, intermédiaires et autres produits, partagé entre les sites autorisés.",features:[["P","Identification produit"],["SITE","Sites autorisés"],["DOC","Spécifications & documents"],["↔","Lots & procédés"]],note:"La fiche produit centrale devra être distincte des paramètres propres à chaque site et des enregistrements de fabrication."},
   batches:{title:"Lots",description:"Traçabilité des lots de fabrication, de conditionnement et des lots associés aux matières premières.",features:[["LOT","Identité et statut"],["SITE","Entreprise & site"],["H","Historique de fabrication"],["↔","Consommations & événements qualité"]],note:"Un lot devra être lié à une entreprise et à son site de fabrication. Son identifiant technique sera distinct du numéro de lot affiché."},
@@ -775,6 +775,61 @@ function setupCoreAppSwitcher() {
    card.append(mark,caption);grid.append(card);
   });
   if(key==="users")renderCompanyUsers(grid);
+ };
+ const renderEnterpriseSites=async grid=>{
+  const api=window.QUALEXA_ENTERPRISE_DATA;
+  grid.replaceChildren();
+  const toolbar=document.createElement("div");toolbar.className="qx-enterprise-record-toolbar";
+  const count=document.createElement("span");count.className="qx-enterprise-record-count";count.textContent="Chargement des sites…";toolbar.append(count);
+  if(canManageEnterpriseUsers()){
+   const add=document.createElement("button");add.type="button";add.className="qx-enterprise-add-button";add.textContent="+ Ajouter un site";add.addEventListener("click",()=>openEnterpriseSiteDialog());toolbar.append(add);
+  }
+  grid.append(toolbar);
+  try{
+   const sites=await api.listSites();
+   count.textContent=sites.length+" site(s) dans votre périmètre";
+   if(!sites.length){
+    const empty=document.createElement("div");empty.className="qx-enterprise-record-empty";
+    empty.innerHTML='<span aria-hidden="true">⌖</span><strong>Aucun site disponible</strong><p>Un administrateur de l’entreprise peut créer un site et vous attribuer son accès.</p>';
+    grid.append(empty);return;
+   }
+   const wrap=document.createElement("div");wrap.className="qx-enterprise-record-table-wrap";
+   const table=document.createElement("table");table.className="qx-enterprise-record-table";
+   const head=document.createElement("thead"),headRow=document.createElement("tr");
+   ["Code","Site","Statut",""].forEach(label=>{const th=document.createElement("th");th.scope="col";th.textContent=label;headRow.append(th);});head.append(headRow);
+   const body=document.createElement("tbody");
+   sites.forEach(site=>{
+    const row=document.createElement("tr");
+    [site.code||"—",site.name||"—",site.active===false?"Inactif":"Actif"].forEach((value,index)=>{const cell=document.createElement("td");cell.textContent=String(value);cell.setAttribute("data-label",["Code","Site","Statut"][index]);row.append(cell);});
+    const actions=document.createElement("td");actions.setAttribute("data-label","Actions");
+    if(canManageEnterpriseUsers()){const edit=document.createElement("button");edit.type="button";edit.className="qx-enterprise-edit-button";edit.textContent="Modifier";edit.addEventListener("click",()=>openEnterpriseSiteDialog(site));actions.append(edit);}
+    else {const read=document.createElement("span");read.className="qx-enterprise-readonly-label";read.textContent="Consultation";actions.append(read);}
+    row.append(actions);body.append(row);
+   });
+   table.append(head,body);wrap.append(table);grid.append(wrap);
+  }catch(error){
+   count.textContent=error.message||"Lecture des sites impossible.";count.classList.add("is-error");
+  }
+ };
+ const openEnterpriseSiteDialog=(site=null)=>{
+  if(!canManageEnterpriseUsers()){window.alert("La gestion des sites est réservée à l’administration de l’entreprise.");return;}
+  const api=window.QUALEXA_ENTERPRISE_DATA;
+  let dialog=enterprisePanel.querySelector("#qxEnterpriseSiteDialog");if(dialog)dialog.remove();
+  dialog=document.createElement("dialog");dialog.id="qxEnterpriseSiteDialog";dialog.className="qx-enterprise-record-dialog";
+  const safe=value=>String(value??"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  dialog.innerHTML='<form method="dialog" class="qx-enterprise-record-form"><div class="qx-enterprise-record-form-head"><div><small>QUALEXA CORE / SITES</small><h3>'+(site?"Modifier le site":"Créer un site")+'</h3></div><button type="button" data-site-close aria-label="Fermer">×</button></div><div class="qx-enterprise-record-form-grid"><label class="qx-enterprise-form-field"><span>Code du site *</span><input name="code" required value="'+safe(site?.code)+'"></label><label class="qx-enterprise-form-field"><span>Nom du site *</span><input name="name" required value="'+safe(site?.name)+'"></label>'+(site?'<label class="qx-enterprise-form-field"><span>Statut</span><select name="active"><option value="true" '+(site.active!==false?"selected":"")+'>Actif</option><option value="false" '+(site.active===false?"selected":"")+'>Inactif</option></select></label>':"")+'</div><p class="qx-enterprise-form-hint">Le site sera créé dans l’entreprise affichée en haut de QUALEXA. Son identifiant d’entreprise ne pourra pas être modifié depuis cette fenêtre.</p><div class="qx-enterprise-record-form-actions"><button type="button" class="qx-enterprise-cancel-button" data-site-close>Annuler</button><button type="submit" class="qx-enterprise-save-button">Enregistrer</button></div></form>';
+  enterprisePanel.append(dialog);
+  dialog.querySelectorAll("[data-site-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
+  dialog.querySelector("form").addEventListener("submit",async event=>{
+   event.preventDefault();const form=new FormData(event.currentTarget);
+   const payload={code:String(form.get("code")||"").trim(),name:String(form.get("name")||"").trim()};
+   if(site)payload.active=form.get("active")==="true";
+   try{
+    if(site)await api.updateSite(site.id,payload);else await api.createSite(payload);
+    dialog.close();dialog.remove();renderEnterpriseCategory("sites");
+   }catch(error){window.alert(error.message||"Enregistrement du site impossible.");}
+  });
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
  };
  const renderCompanyUsers=async grid=>{
   grid.replaceChildren();
