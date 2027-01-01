@@ -107,6 +107,7 @@
         throw new Error("Cette référence existe déjà dans l'entreprise.");
       }
       const now = new Date().toISOString();
+      const snapshot = JSON.stringify(db);
       const record = {
         ...input, id: localId(), company_id: companyId, code, name,
         created_at: now, updated_at: now,
@@ -114,7 +115,7 @@
       };
       delete record.password; delete record.password_hash;
       db[collectionName].push(record);
-      if (!saveDB()) { db[collectionName].pop(); throw new Error("Enregistrement local impossible ; aucune modification conservée."); }
+      if (!saveDB()) { db = JSON.parse(snapshot); throw new Error("Enregistrement local impossible ; aucune modification conservée."); }
       audit("CREATE_MASTER_DATA", collectionName, record.id, "Création de la référence " + code + " – " + name + ".", null, record, "Création via Enterprise Hub");
       return JSON.parse(JSON.stringify(record));
     },
@@ -124,6 +125,7 @@
       const collectionName = ENTERPRISE_COLLECTIONS[category];
       const record = (db[collectionName] || []).find(item => item.id === id && !item.deleted && enterpriseRecordInScope(item));
       if (!record) throw Object.assign(new Error("Référence introuvable ou hors périmètre."), {code:"NOT_FOUND"});
+      const snapshot = JSON.stringify(db);
       const before = JSON.parse(JSON.stringify(record));
       const protectedKeys = new Set(["id", "company_id", "created_at", "created_by", "deleted", "deleted_at", "deleted_by"]);
       Object.entries(changes).forEach(([key, value]) => { if (!protectedKeys.has(key)) record[key] = value; });
@@ -135,7 +137,7 @@
       if ((db[collectionName] || []).some(item => item.id !== id && item.company_id === record.company_id && String(item.code || item.reference || item.lot_number || "").toLowerCase() === code.toLowerCase() && !item.deleted)) {
         Object.assign(record, before); throw new Error("Cette référence existe déjà dans l'entreprise.");
       }
-      if (!saveDB()) { Object.assign(record, before); throw new Error("Modification locale impossible ; les données précédentes sont conservées."); }
+      if (!saveDB()) { db = JSON.parse(snapshot); throw new Error("Modification locale impossible ; les données précédentes sont conservées."); }
       audit("UPDATE_MASTER_DATA", collectionName, record.id, "Modification de la référence " + code + " – " + name + ".", before, record, "Modification via Enterprise Hub");
       return JSON.parse(JSON.stringify(record));
     },
