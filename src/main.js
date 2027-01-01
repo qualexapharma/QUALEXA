@@ -632,8 +632,103 @@ function setupCoreAppSwitcher() {
  bar.className="qx-global-appbar";
  bar.id="qualexaGlobalAppbar";
  bar.setAttribute("aria-label","Navigation globale QUALEXA");
- bar.innerHTML='<div class="qx-global-apps" aria-label="Solutions qualité Q-APP autorisées"></div><div class="qx-global-consulting-wrap"><button type="button" class="qx-global-consulting" data-qualexa-consulting title="Découvrir les services de conseil QUALEXA"><span aria-hidden="true">✧</span><small>Qualexa Conseil</small></button></div><div class="qx-global-academy-wrap"><button type="button" class="qx-global-academy" data-qualexa-academy title="Accéder au service Formation Q-Académie"><span aria-hidden="true">✦</span><small>Q-Académie</small></button></div><div class="qx-global-core-wrap"><button type="button" class="qx-global-core" data-qualexa-core title="Administration des comptes et habilitations QUALEXA"><span aria-hidden="true">⚙</span><small>Q-CORE</small></button></div><div class="qx-global-actions"><button type="button" class="qx-global-action qx-global-home" data-qualexa-home title="Accueil QUALEXA" aria-label="Retour à l’accueil QUALEXA"><span aria-hidden="true">⌂</span><small>Accueil</small></button><button type="button" class="qx-global-action" data-open-core-account title="Mon compte" aria-label="Mon compte QUALEXA"><span aria-hidden="true">◉</span><small>Compte</small></button><button type="button" class="qx-global-action qx-global-logout" data-qualexa-logout title="Déconnexion" aria-label="Déconnexion"><span aria-hidden="true">↗</span><small>Quitter</small></button></div>';
+ bar.innerHTML='<div class="qx-global-apps" aria-label="Solutions qualité Q-APP autorisées"></div><div class="qx-global-enterprise-wrap"><button type="button" class="qx-global-enterprise" data-qualexa-enterprise aria-expanded="false" aria-controls="qualexaEnterprisePanel" title="Ouvrir le référentiel central de l’entreprise"><span class="qx-enterprise-symbol" aria-hidden="true">▦</span><span class="qx-enterprise-copy"><small>ENTREPRISE</small><strong data-enterprise-name>Mon entreprise</strong></span><span class="qx-enterprise-chevron" aria-hidden="true">⌄</span></button></div><div class="qx-global-consulting-wrap"><button type="button" class="qx-global-consulting" data-qualexa-consulting title="Découvrir les services de conseil QUALEXA"><span aria-hidden="true">✧</span><small>Qualexa Conseil</small></button></div><div class="qx-global-academy-wrap"><button type="button" class="qx-global-academy" data-qualexa-academy title="Accéder au service Formation Q-Académie"><span aria-hidden="true">✦</span><small>Q-Académie</small></button></div><div class="qx-global-core-wrap"><button type="button" class="qx-global-core" data-qualexa-core title="Administration des comptes et habilitations QUALEXA"><span aria-hidden="true">⚙</span><small>Q-CORE</small></button></div><div class="qx-global-actions"><button type="button" class="qx-global-action qx-global-home" data-qualexa-home title="Accueil QUALEXA" aria-label="Retour à l’accueil QUALEXA"><span aria-hidden="true">⌂</span><small>Accueil</small></button><button type="button" class="qx-global-action" data-open-core-account title="Mon compte" aria-label="Mon compte QUALEXA"><span aria-hidden="true">◉</span><small>Compte</small></button><button type="button" class="qx-global-action qx-global-logout" data-qualexa-logout title="Déconnexion" aria-label="Déconnexion"><span aria-hidden="true">↗</span><small>Quitter</small></button></div>';
  document.body.append(bar);
+
+ // QUALEXA CORE — Enterprise Hub partagé : affichage du contexte entreprise
+ // et navigation vers les futurs référentiels centraux, sans créer de données fictives.
+ const enterpriseButton=bar.querySelector("[data-qualexa-enterprise]");
+ const enterprisePanel=document.createElement("section");
+ enterprisePanel.id="qualexaEnterprisePanel";
+ enterprisePanel.className="qx-enterprise-panel";
+ enterprisePanel.hidden=true;
+ enterprisePanel.setAttribute("aria-label","Enterprise Hub QUALEXA CORE");
+ enterprisePanel.innerHTML=`
+  <div class="qx-enterprise-panel-head">
+   <div><span class="qx-enterprise-kicker">QUALEXA CORE / MASTER DATA</span><h2>Enterprise Hub</h2><p>Le point d’accès commun aux référentiels de votre entreprise.</p></div>
+   <button type="button" class="qx-enterprise-close" data-enterprise-close aria-label="Fermer le panneau">×</button>
+  </div>
+  <div class="qx-enterprise-context">
+   <span class="qx-enterprise-context-icon" aria-hidden="true">▦</span>
+   <div><small>ENTREPRISE ACTIVE</small><strong data-enterprise-panel-name>Mon entreprise</strong><span data-enterprise-panel-scope>Périmètre de travail selon vos habilitations</span></div>
+  </div>
+  <div class="qx-enterprise-layout">
+   <nav class="qx-enterprise-categories" aria-label="Référentiels de l’entreprise">
+    <span class="qx-enterprise-group-label">ORGANISATION</span>
+    <button type="button" class="qx-enterprise-category is-active" data-enterprise-category="overview"><span>⌂</span><span>Vue générale</span></button>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="sites"><span>⌖</span><span>Sites & structures</span><i>CORE</i></button>
+    <span class="qx-enterprise-group-label">RÉFÉRENTIELS INDUSTRIELS</span>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="equipment"><span>⚙</span><span>Équipements</span></button>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="products"><span>◇</span><span>Produits</span></button>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="batches"><span>▤</span><span>Lots</span></button>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="materials"><span>⚗</span><span>Matières premières</span></button>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="packaging"><span>▣</span><span>Articles de conditionnement</span></button>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="other"><span>＋</span><span>Autres articles</span></button>
+    <span class="qx-enterprise-group-label">EXTENSIBILITÉ</span>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="extensions"><span>✧</span><span>Autres référentiels</span><i>+</i></button>
+   </nav>
+   <div class="qx-enterprise-detail" aria-live="polite">
+    <span class="qx-enterprise-detail-tag">CENTRAL MASTER DATA</span>
+    <h3 data-enterprise-detail-title>Vue générale</h3>
+    <p data-enterprise-detail-description>Un référentiel unique pour fiabiliser les données utilisées par les applications QUALEXA.</p>
+    <div class="qx-enterprise-feature-grid" data-enterprise-feature-grid></div>
+    <div class="qx-enterprise-notice"><span aria-hidden="true">◇</span><p data-enterprise-detail-note>Les référentiels seront raccordés progressivement aux modules. Aucune donnée métier existante n’est déplacée ou remplacée à cette étape.</p></div>
+   </div>
+  </div>
+  <div class="qx-enterprise-panel-foot"><span><b>QUALEXA CORE</b> · Référentiel central évolutif</span><span>Accès soumis aux habilitations</span></div>`;
+ document.body.append(enterprisePanel);
+ const enterpriseCategories={
+  overview:{title:"Vue générale",description:"Un point de référence commun pour l’organisation, les ressources et les données industrielles de l’entreprise.",features:[["01","Entreprise & organisation"],["02","Référentiels industriels"],["03","Relations entre les données"],["04","Historique & gouvernance"]],note:"Le tableau de bord sera alimenté par les référentiels centraux une fois leurs services de données raccordés."},
+  sites:{title:"Sites & structures",description:"Organisez les établissements, les bâtiments, les zones et les structures de travail, avec un périmètre propre à chaque site.",features:[["S","Sites de production"],["B","Bâtiments & zones"],["L","Locaux"],["↔","Structures & services"]],note:"Le modèle actuel distingue déjà entreprises et structures. La gestion multi-sites dédiée sera ajoutée sans assimiler automatiquement une structure à un site."},
+  equipment:{title:"Équipements",description:"Référentiel des équipements de production, de laboratoire, de contrôle, de métrologie et des utilités.",features:[["EQ","Identification & caractéristiques"],["Q","Qualification & statut"],["M","Maintenance"],["↔","Lots, opérations & déviations"]],note:"Les registres historiques Q-LOGBOOK restent en place. Leur raccordement au référentiel CORE sera réalisé après vérification des données et des identifiants existants."},
+  products:{title:"Produits",description:"Référentiel des produits finis, intermédiaires et autres produits, partagé entre les sites autorisés.",features:[["P","Identification produit"],["SITE","Sites autorisés"],["DOC","Spécifications & documents"],["↔","Lots & procédés"]],note:"La fiche produit centrale devra être distincte des paramètres propres à chaque site et des enregistrements de fabrication."},
+  batches:{title:"Lots",description:"Traçabilité des lots de fabrication, de conditionnement et des lots associés aux matières premières.",features:[["LOT","Identité et statut"],["SITE","Entreprise & site"],["H","Historique de fabrication"],["↔","Consommations & événements qualité"]],note:"Un lot devra être lié à une entreprise et à son site de fabrication. Son identifiant technique sera distinct du numéro de lot affiché."},
+  materials:{title:"Matières premières",description:"Références des matières premières, avec une distinction entre la matière, le lot fournisseur, le lot interne reçu et sa consommation.",features:[["MP","Fiche matière"],["SUP","Fournisseurs"],["LOT","Lots réceptionnés"],["↔","Consommation par lot fabriqué"]],note:"Les mouvements et consommations seront conservés dans leurs processus métier ; CORE fournira les identifiants de référence."},
+  packaging:{title:"Articles de conditionnement",description:"Références des articles primaires, secondaires et tertiaires utilisés dans les opérations de conditionnement.",features:[["AC","Fiche article"],["SUP","Lots fournisseur"],["SPEC","Spécifications"],["↔","Lots conditionnés"]],note:"La traçabilité distinguera la référence article du lot fournisseur réellement utilisé."},
+  other:{title:"Autres articles",description:"Un espace extensible pour les consommables, pièces détachées et autres références utiles aux processus de l’entreprise.",features:[["C","Consommables"],["P","Pièces détachées"],["S","Fournitures"],["＋","Types complémentaires"]],note:"Les catégories personnalisées seront encadrées par des règles de champs, de validation et de permissions."},
+  extensions:{title:"Autres référentiels",description:"Ajoutez progressivement de nouvelles familles de données sans reconstruire l’architecture de la plateforme.",features:[["＋","Catégories personnalisées"],["Aa","Champs configurables"],["✓","Règles de validation"],["↔","Relations autorisées"]],note:"Les référentiels GMP fondamentaux conserveront des modèles métier contrôlés ; les extensions ne pourront pas contourner les règles de sécurité ou d’audit."}
+ };
+ const renderEnterpriseCategory=(key)=>{
+  const model=enterpriseCategories[key]||enterpriseCategories.overview;
+  enterprisePanel.querySelectorAll("[data-enterprise-category]").forEach(button=>button.classList.toggle("is-active",button.dataset.enterpriseCategory===key));
+  enterprisePanel.querySelector("[data-enterprise-detail-title]").textContent=model.title;
+  enterprisePanel.querySelector("[data-enterprise-detail-description]").textContent=model.description;
+  enterprisePanel.querySelector("[data-enterprise-detail-note]").textContent=model.note;
+  const grid=enterprisePanel.querySelector("[data-enterprise-feature-grid]");
+  grid.replaceChildren();
+  model.features.forEach(([code,label])=>{
+   const card=document.createElement("div");card.className="qx-enterprise-feature";
+   const mark=document.createElement("span");mark.textContent=code;
+   const caption=document.createElement("strong");caption.textContent=label;
+   card.append(mark,caption);grid.append(card);
+  });
+ };
+ const updateEnterpriseContext=()=>{
+  const current=window.QUALEXA_CORE_CONTEXT?.()||{};
+  const company=current.company;
+  const user=current.user||{};
+  const companyName=company?.name||user.company_name||"Entreprise non renseignée";
+  const structure=current.structure?.name||"Périmètre selon vos habilitations";
+  enterpriseButton.querySelector("[data-enterprise-name]").textContent=companyName;
+  enterprisePanel.querySelector("[data-enterprise-panel-name]").textContent=companyName;
+  enterprisePanel.querySelector("[data-enterprise-panel-scope]").textContent=structure;
+ };
+ const closeEnterprisePanel=()=>{
+  enterprisePanel.hidden=true;enterpriseButton.setAttribute("aria-expanded","false");
+  enterpriseButton.classList.remove("is-open");
+ };
+ const openEnterprisePanel=()=>{
+  updateEnterpriseContext();renderEnterpriseCategory("overview");
+  enterprisePanel.hidden=false;enterpriseButton.setAttribute("aria-expanded","true");
+  enterpriseButton.classList.add("is-open");
+ };
+ enterpriseButton.addEventListener("click",()=>enterprisePanel.hidden?openEnterprisePanel():closeEnterprisePanel());
+ enterprisePanel.querySelector("[data-enterprise-close]").addEventListener("click",closeEnterprisePanel);
+ enterprisePanel.querySelectorAll("[data-enterprise-category]").forEach(button=>button.addEventListener("click",()=>renderEnterpriseCategory(button.dataset.enterpriseCategory)));
+ document.addEventListener("click",event=>{
+  if(!enterprisePanel.hidden&&!enterprisePanel.contains(event.target)&&!enterpriseButton.contains(event.target))closeEnterprisePanel();
+ });
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!enterprisePanel.hidden){closeEnterprisePanel();enterpriseButton.focus();}});
  const apps=bar.querySelector(".qx-global-apps");
  const render=()=>{
   const allowed=items.filter(([id])=>canOpen(id));
@@ -645,6 +740,7 @@ function setupCoreAppSwitcher() {
    button.append(icon,text);apps.append(button);
   });
   bar.querySelector(".qx-global-core-wrap").hidden=!canManageCore();
+  updateEnterpriseContext();
   bar.style.setProperty("--qx-app-count",String(Math.max(1,allowed.length)));
   bar.classList.toggle("qx-global-appbar-empty",!allowed.length);
  };
