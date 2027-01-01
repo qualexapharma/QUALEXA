@@ -223,7 +223,7 @@ async function updateRecord(sql,user,scope,category,id,body) {
         AND (${scope.moderator} OR structure_id IS NULL OR structure_id=ANY(${scope.allowedStructureIds}::text[])) LIMIT 1`
     : await sql`SELECT * FROM public.core_master_data_records WHERE id=${id} AND company_id=${scope.companyId}
         AND category=${category} AND deleted_at IS NULL
-        AND (${scope.siteId||null}::text IS NULL OR site_id IS NULL OR site_id=${scope.siteId||null})
+        AND (${scope.global||scope.moderator} OR site_id IS NULL OR site_id=ANY(${scope.allowedSiteIds}::text[]))
         AND (${scope.moderator} OR structure_id IS NULL OR structure_id=ANY(${scope.allowedStructureIds}::text[])) LIMIT 1`;
   const before=rows[0];
   if(!before)throw new Error("MASTER_DATA_RECORD_NOT_FOUND");
