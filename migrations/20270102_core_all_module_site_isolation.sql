@@ -212,3 +212,45 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_control_actions TO elogbook_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_audit_events TO elogbook_app;
 GRANT SELECT,INSERT,UPDATE ON public.core_notifications TO elogbook_app;
 GRANT USAGE,SELECT ON SEQUENCE public.qri_audit_events_id_seq TO elogbook_app;
+
+
+ALTER TABLE public.core_notifications
+  ADD CONSTRAINT core_notifications_site_requires_company
+  CHECK (site_id IS NULL OR company_id IS NOT NULL);
+
+-- Pour les événements historiques futurs, le site est dérivé de l'opération
+-- ou de l'équipement lorsqu'il n'est pas fourni explicitement.
+CREATE OR REPLACE FUNCTION public.audit_events_resolve_site()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,pg_temp
+AS $$
+BEGIN
+  IF NEW.site_id IS NULL AND NEW.operation_id IS NOT NULL THEN
+    SELECT o.site_id INTO NEW.site_id
+    FROM public.operations o
+    WHERE o.company_id=NEW.company_id AND o.id=NEW.operation_id;
+  END IF;
+  IF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='equipment' THEN
+    SELECT e.site_id INTO NEW.site_id
+    FROM public.equipment e
+    WHERE e.company_id=NEW.company_id AND e.id=NEW.record_id;
+  END IF;
+  IF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='operations' THEN
+    SELECT o.site_id INTO NEW.site_id
+    FROM public.operations o
+    WHERE o.company_id=NEW.company_id AND o.id=NEW.record_id;
+  END IF;
+  IF NEW.site_id IS NULL AND lower(COALESCE(NEW.table_name,''))='register_definitions' THEN
+    SELECT r.site_id INTO NEW.site_id
+    FROM public.register_definitions r
+    WHERE r.company_id=NEW.company_id AND r.id=NEW.record_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_audit_events_resolve_site ON public.audit_events;
+CREATE TRIGGER trg_audit_events_resolve_site
+BEFORE INSERT ON public.audit_events
+FOR EACH ROW EXECUTE FUNCTION public.audit_events_resolve_site();
