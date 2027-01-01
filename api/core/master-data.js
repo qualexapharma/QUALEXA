@@ -156,7 +156,7 @@ async function listRecords(sql,category,scope) {
         clean_last_major_at,clean_valid_until,equipment_data,created_at,updated_at
       FROM public.equipment
       WHERE company_id=${scope.companyId}
-        AND (${scope.global||scope.moderator} OR site_id IS NULL OR site_id=ANY(${scope.allowedSiteIds}::text[]))
+        AND (${scope.global||scope.moderator} OR site_id=ANY(${scope.allowedSiteIds}::text[]))
         AND (${scope.moderator} OR structure_id IS NULL OR structure_id=ANY(${scope.allowedStructureIds}::text[]))
       ORDER BY name,code
     `;
@@ -165,7 +165,7 @@ async function listRecords(sql,category,scope) {
     SELECT id,company_id,category,structure_id,site_id,code,name,status,details,created_at,updated_at
     FROM public.core_master_data_records
     WHERE company_id=${scope.companyId} AND category=${category} AND deleted_at IS NULL
-      AND (${scope.global||scope.moderator} OR site_id IS NULL OR site_id=ANY(${scope.allowedSiteIds}::text[]))
+      AND (${scope.global||scope.moderator} OR site_id=ANY(${scope.allowedSiteIds}::text[]))
       AND (${scope.moderator} OR structure_id IS NULL OR structure_id=ANY(${scope.allowedStructureIds}::text[]))
     ORDER BY name,code
   `;
