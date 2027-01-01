@@ -1,0 +1,204 @@
+-- QUALEXA — appliquer le périmètre entreprise/site aux tables métier partagées.
+-- Les lignes historiques ne sont ni supprimées ni réattribuées automatiquement.
+-- Les lignes sans site restent des lignes d'entreprise ; les opérations et équipements
+-- doivent porter un site pour être visibles aux comptes non administrateurs.
+
+ALTER TABLE public.audit_events ADD COLUMN IF NOT EXISTS site_id TEXT NULL;
+ALTER TABLE public.core_master_data_audit_events ADD COLUMN IF NOT EXISTS site_id TEXT NULL;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='audit_events_company_site_fk') THEN
+    ALTER TABLE public.audit_events
+      ADD CONSTRAINT audit_events_company_site_fk
+      FOREIGN KEY(company_id,site_id) REFERENCES public.sites(company_id,id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='core_master_data_audit_company_site_fk') THEN
+    ALTER TABLE public.core_master_data_audit_events
+      ADD CONSTRAINT core_master_data_audit_company_site_fk
+      FOREIGN KEY(company_id,site_id) REFERENCES public.sites(company_id,id);
+  END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS idx_audit_events_company_site_time
+  ON public.audit_events(company_id,site_id,occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_core_master_data_audit_company_site_time
+  ON public.core_master_data_audit_events(company_id,site_id,created_at DESC);
+
+-- Paramètres et définitions de registres : les références de site ne sont
+-- accessibles qu'aux comptes autorisés sur ce site.
+DROP POLICY IF EXISTS settings_scope ON public.company_settings;
+CREATE POLICY settings_scope ON public.company_settings
+  FOR ALL TO elogbook_app
+  USING (
+    public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND (public.app_is_admin() OR public.app_is_qa() OR public.app_ctx('role')='structure_moderator' OR department=public.app_ctx('department'))
+  )
+  WITH CHECK (
+    public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND (public.app_is_admin() OR public.app_is_qa() OR public.app_ctx('role')='structure_moderator' OR department=public.app_ctx('department'))
+  );
+
+DROP POLICY IF EXISTS operations_scope ON public.operations;
+CREATE POLICY operations_scope ON public.operations
+  FOR ALL TO elogbook_app
+  USING (
+    public.app_same_company(company_id)
+    AND public.app_same_department(department)
+    AND public.app_can_access_site(company_id,site_id)
+  )
+  WITH CHECK (
+    public.app_same_company(company_id)
+    AND public.app_same_department(department)
+    AND public.app_can_access_site(company_id,site_id)
+  );
+
+DROP POLICY IF EXISTS register_definitions_scope ON public.register_definitions;
+CREATE POLICY register_definitions_scope ON public.register_definitions
+  FOR ALL TO elogbook_app
+  USING (
+    public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND (public.app_is_admin() OR public.app_ctx('role')='structure_moderator' OR public.app_can_access_structure(company_id,structure_id))
+  )
+  WITH CHECK (
+    public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND (public.app_is_admin() OR public.app_ctx('role')='structure_moderator' OR public.app_can_access_structure(company_id,structure_id))
+  );
+
+DROP POLICY IF EXISTS audit_scope ON public.audit_events;
+CREATE POLICY audit_scope ON public.audit_events
+  FOR ALL TO elogbook_app
+  USING (
+    company_id IS NOT NULL
+    AND public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND (public.app_is_qa() OR department IS NULL OR public.app_same_department(department))
+  )
+  WITH CHECK (
+    company_id IS NOT NULL
+    AND public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND (public.app_is_qa() OR department IS NULL OR public.app_same_department(department))
+  );
+
+DROP POLICY IF EXISTS core_master_data_audit_scope ON public.core_master_data_audit_events;
+CREATE POLICY core_master_data_audit_scope ON public.core_master_data_audit_events
+  FOR SELECT TO elogbook_app
+  USING (
+    public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+  );
+DROP POLICY IF EXISTS core_master_data_audit_insert ON public.core_master_data_audit_events;
+CREATE POLICY core_master_data_audit_insert ON public.core_master_data_audit_events
+  FOR INSERT TO elogbook_app
+  WITH CHECK (
+    public.app_same_company(company_id)
+    AND actor_id=public.app_ctx('user_id')
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+  );
+
+-- Q-RISKI : analyse, risques, actions et audit héritent du site de l'analyse.
+ALTER TABLE public.qri_analyses ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS qri_analyses_scope ON public.qri_analyses;
+CREATE POLICY qri_analyses_scope ON public.qri_analyses
+  FOR ALL TO elogbook_app
+  USING (
+    public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND (structure_id IS NULL OR public.app_is_admin() OR public.app_ctx('role')='structure_moderator' OR public.app_can_access_structure(company_id,structure_id))
+  )
+  WITH CHECK (
+    public.app_same_company(company_id)
+    AND (site_id IS NULL OR public.app_can_access_site(company_id,site_id))
+    AND (structure_id IS NULL OR public.app_is_admin() OR public.app_ctx('role')='structure_moderator' OR public.app_can_access_structure(company_id,structure_id))
+  );
+
+ALTER TABLE public.qri_analysis_counters ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS qri_analysis_counters_scope ON public.qri_analysis_counters;
+CREATE POLICY qri_analysis_counters_scope ON public.qri_analysis_counters
+  FOR ALL TO elogbook_app
+  USING (public.app_same_company(company_id))
+  WITH CHECK (public.app_same_company(company_id));
+
+ALTER TABLE public.qri_risk_items ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS qri_risk_items_scope ON public.qri_risk_items;
+CREATE POLICY qri_risk_items_scope ON public.qri_risk_items
+  FOR ALL TO elogbook_app
+  USING (EXISTS (
+    SELECT 1 FROM public.qri_analyses a
+    WHERE a.id=qri_risk_items.analysis_id
+      AND public.app_same_company(a.company_id)
+      AND (a.site_id IS NULL OR public.app_can_access_site(a.company_id,a.site_id))
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.qri_analyses a
+    WHERE a.id=qri_risk_items.analysis_id
+      AND public.app_same_company(a.company_id)
+      AND (a.site_id IS NULL OR public.app_can_access_site(a.company_id,a.site_id))
+  ));
+
+ALTER TABLE public.qri_control_actions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS qri_control_actions_scope ON public.qri_control_actions;
+CREATE POLICY qri_control_actions_scope ON public.qri_control_actions
+  FOR ALL TO elogbook_app
+  USING (EXISTS (
+    SELECT 1 FROM public.qri_risk_items ri
+    JOIN public.qri_analyses a ON a.id=ri.analysis_id
+    WHERE ri.id=qri_control_actions.risk_item_id
+      AND public.app_same_company(a.company_id)
+      AND (a.site_id IS NULL OR public.app_can_access_site(a.company_id,a.site_id))
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.qri_risk_items ri
+    JOIN public.qri_analyses a ON a.id=ri.analysis_id
+    WHERE ri.id=qri_control_actions.risk_item_id
+      AND public.app_same_company(a.company_id)
+      AND (a.site_id IS NULL OR public.app_can_access_site(a.company_id,a.site_id))
+  ));
+
+ALTER TABLE public.qri_audit_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS qri_audit_events_scope ON public.qri_audit_events;
+CREATE POLICY qri_audit_events_scope ON public.qri_audit_events
+  FOR ALL TO elogbook_app
+  USING (EXISTS (
+    SELECT 1 FROM public.qri_analyses a
+    WHERE a.id=qri_audit_events.analysis_id
+      AND public.app_same_company(a.company_id)
+      AND (a.site_id IS NULL OR public.app_can_access_site(a.company_id,a.site_id))
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.qri_analyses a
+    WHERE a.id=qri_audit_events.analysis_id
+      AND public.app_same_company(a.company_id)
+      AND (a.site_id IS NULL OR public.app_can_access_site(a.company_id,a.site_id))
+  ));
+
+-- Notifications strictement personnelles ; le company_id reste une deuxième barrière.
+ALTER TABLE public.core_notifications ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS core_notifications_user_scope ON public.core_notifications;
+CREATE POLICY core_notifications_user_scope ON public.core_notifications
+  FOR ALL TO elogbook_app
+  USING (
+    user_id=public.app_ctx('user_id')
+    AND (company_id IS NULL OR public.app_same_company(company_id))
+  )
+  WITH CHECK (
+    user_id=public.app_ctx('user_id')
+    AND (company_id IS NULL OR public.app_same_company(company_id))
+  );
+
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.company_settings TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.operations TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.register_definitions TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.audit_events TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_analyses TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_analysis_counters TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_risk_items TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_control_actions TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.qri_audit_events TO elogbook_app;
+GRANT SELECT,INSERT,UPDATE ON public.core_notifications TO elogbook_app;
+GRANT USAGE,SELECT ON SEQUENCE public.qri_audit_events_id_seq TO elogbook_app;
