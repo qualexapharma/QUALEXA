@@ -9,6 +9,7 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.2"
+    "@neondatabase/serverless": "^1.2.2",
+    "argon2": "^0.41.1"
   }
 }
