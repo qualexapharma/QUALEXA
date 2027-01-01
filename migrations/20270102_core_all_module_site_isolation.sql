@@ -214,9 +214,14 @@ GRANT SELECT,INSERT,UPDATE ON public.core_notifications TO elogbook_app;
 GRANT USAGE,SELECT ON SEQUENCE public.qri_audit_events_id_seq TO elogbook_app;
 
 
-ALTER TABLE public.core_notifications
-  ADD CONSTRAINT core_notifications_site_requires_company
-  CHECK (site_id IS NULL OR company_id IS NOT NULL);
+DO $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='core_notifications_site_requires_company') THEN
+    ALTER TABLE public.core_notifications
+      ADD CONSTRAINT core_notifications_site_requires_company
+      CHECK (site_id IS NULL OR company_id IS NOT NULL);
+  END IF;
+END $;
 
 -- Pour les événements historiques futurs, le site est dérivé de l'opération
 -- ou de l'équipement lorsqu'il n'est pas fourni explicitement.
