@@ -34,7 +34,7 @@ window.QUALEXA_CORE_ADMIN_API = (() => {
     if (body !== undefined) headers["content-type"] = "application/json";
     if (method !== "GET" && method !== "HEAD") {
       const csrf = window.QUALEXA_CSRF_TOKEN?.() || document.querySelector('meta[name="csrf-token"]')?.content;
-      if (csrf) headers["x-csrf-token"] = csrf;
+      if (csrf) headers["x-qualexa-csrf"] = csrf;
     }
     const response = await fetch(path, { method, headers, credentials: "same-origin", cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
     const payload = await response.json().catch(() => ({}));
@@ -65,6 +65,37 @@ window.QUALEXA_CORE_ADMIN_API = (() => {
     }),
     roles: Object.freeze({ list: () => request("/api/core/admin/roles") }),
     access: Object.freeze({ assignModules: (id, modules, reason) => request("/api/core/admin/accounts/" + encodeURIComponent(id) + "/modules", { method: "PUT", body: { modules, reason } }) })
+  });
+})();
+window.QUALEXA_ENTERPRISE_API = (() => {
+  const query = values => new URLSearchParams(Object.entries(values).filter(([,value])=>value!==undefined&&value!==null&&value!=="")).toString();
+  async function request(path,{method="GET",body}={}) {
+    const headers={accept:"application/json"};
+    if(body!==undefined)headers["content-type"]="application/json";
+    if(!["GET","HEAD"].includes(method)){
+      const csrf=window.QUALEXA_CSRF_TOKEN?.();
+      if(csrf)headers["x-qualexa-csrf"]=csrf;
+    }
+    const response=await fetch(path,{method,headers,credentials:"same-origin",cache:"no-store",body:body===undefined?undefined:JSON.stringify(body)});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw Object.assign(new Error(payload.error||"CORE_MASTER_DATA_HTTP_ERROR"),{status:response.status,code:payload.error});
+    return payload.data;
+  }
+  const scoped=(companyId)=>query({companyId});
+  return Object.freeze({
+    list:(category,companyId)=>request("/api/core/master-data/"+encodeURIComponent(category)+"?"+scoped(companyId)),
+    create:(category,input,companyId)=>request("/api/core/master-data/"+encodeURIComponent(category)+"?"+scoped(companyId),{method:"POST",body:input}),
+    update:(category,id,changes,companyId)=>request("/api/core/master-data/"+encodeURIComponent(category)+"/"+encodeURIComponent(id)+"?"+scoped(companyId),{method:"PUT",body:changes}),
+    listCompanyUsers:companyId=>request("/api/core/master-data/users?"+scoped(companyId)),
+    setUserPermissions:async(userId,permissions,companyId)=>{
+      const results=[];
+      for(const [category,rights] of Object.entries(permissions||{})){
+        results.push(await request("/api/core/master-data/users/"+encodeURIComponent(userId)+"/permissions?"+scoped(companyId),{
+          method:"PUT",body:{category,create:rights?.create===true,update:rights?.update===true}
+        }));
+      }
+      return results;
+    }
   });
 })();
 window.QUALEXA_CORE_PEOPLE_FACTORY = Object.freeze({ createCorePeopleServices });
@@ -1027,7 +1058,8 @@ export async function startQualexa() {
     renderModuleWorkspace();
     await loadLegacyRuntime();
     // Restaurer la session seulement après le chargement complet des helpers de permissions (09-users-permissions.js).
-    window.restoreQualexaLocalSession?.();
+    const serverAuthHandled = await window.restoreQualexaServerSession?.();
+    if (!serverAuthHandled) window.restoreQualexaLocalSession?.();
     // Les permissions sont désormais chargées : actualiser la liste des applications
     // autorisées dans la barre globale après le runtime historique.
     document.dispatchEvent(new Event("qualexa:module-navigation-request"));
