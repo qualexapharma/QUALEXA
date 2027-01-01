@@ -51,17 +51,21 @@ SET search_path=public,pg_temp
 AS $$
   SELECT COALESCE(
     public.app_is_admin()
+    OR (public.app_same_company(target_company) AND public.app_ctx('role')='structure_moderator')
     OR (
       public.app_same_company(target_company)
-      AND (
-        public.app_ctx('role')='structure_moderator'
-        OR public.app_ctx('site_id')=target_site
-        OR EXISTS (
-          SELECT 1 FROM public.core_user_site_access usa
-          WHERE usa.user_id=public.app_ctx('user_id')
-            AND usa.company_id=target_company
-            AND usa.site_id=target_site
-        )
+      AND EXISTS (
+        SELECT 1 FROM public.sites s
+        WHERE s.company_id=target_company AND s.id=target_site AND s.active=TRUE
+          AND (
+            public.app_ctx('site_id')=target_site
+            OR EXISTS (
+              SELECT 1 FROM public.core_user_site_access usa
+              WHERE usa.user_id=public.app_ctx('user_id')
+                AND usa.company_id=target_company
+                AND usa.site_id=target_site
+            )
+          )
       )
     ),
     FALSE
