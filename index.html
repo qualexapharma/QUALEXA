@@ -739,288 +739,200 @@
 
 
 <script>
-/* QUALEXA — pilotage du carrousel 3D des modules */
-(() => {
-  const root = document.querySelector('#landingView #solutions .product-grid');
-  if (!root) return;
-  const cards = [...root.querySelectorAll('.product-card')];
-  if (!cards.length) return;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const activate = card => {
-    cards.forEach(item => item.classList.toggle('qx-shelf-active', item === card));
-  };
-  if (reduced) { activate(cards[0]); return; }
-  const observer = new IntersectionObserver(entries => {
-    const visible = entries.filter(entry => entry.isIntersecting)
-      .sort((a,b) => b.intersectionRatio-a.intersectionRatio);
-    if (visible[0]) activate(visible[0].target);
-  }, {root,threshold:[.35,.5,.65,.8]});
-  cards.forEach((card,index) => {
-    card.dataset.shelfIndex = index;
-    observer.observe(card);
-    card.addEventListener('pointermove', event => {
-      if (event.pointerType === 'touch') return;
-      const rect = card.getBoundingClientRect();
-      const x = (event.clientX-rect.left)/rect.width-.5;
-      const y = (event.clientY-rect.top)/rect.height-.5;
-      if (card.classList.contains('qx-shelf-active')) {
-        card.style.setProperty('--qx-card-tilt-x',(-y*2.4)+'deg');
-        card.style.setProperty('--qx-card-tilt-y',(x*3.2)+'deg');
-        card.style.transform = 'translateZ(65px) rotateX(var(--qx-card-tilt-x)) rotateY(var(--qx-card-tilt-y)) scale(1.025)';
-      }
-    });
-    card.addEventListener('pointerleave', () => {
-      card.style.removeProperty('transform');
-      card.style.removeProperty('--qx-card-tilt-x');
-      card.style.removeProperty('--qx-card-tilt-y');
-    });
-  });
-  activate(cards[0]);
-})();
-</script>
-
-<script>
-/* Interaction livre : un clic sur la couverture ouvre la fiche détaillée existante.
-   Les boutons internes gardent leurs actions propres (connexion ou découverte). */
-(() => {
-  const shelf = document.querySelector('#landingView #solutions .product-grid');
-  if (!shelf) return;
-  shelf.querySelectorAll('.product-card').forEach(card => {
-    const detailButton = card.querySelector('[data-open-solution-overview]');
-    if (!detailButton) return;
-    card.tabIndex = 0;
-    card.setAttribute('role','group');
-    card.setAttribute('aria-label',(card.querySelector('h3')?.textContent || 'Module QUALEXA') + ' — cliquer pour afficher les détails');
-    card.addEventListener('click', event => {
-      if (event.target.closest('button,a,input,select,textarea')) return;
-      detailButton.click();
-    });
-    card.addEventListener('keydown', event => {
-      if (event.target !== card) return;
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        detailButton.click();
-      }
-    });
-  });
-})();
-</script>
-
-
-<script>
-/* QUALEXA — étagère 3D interactive des solutions.
-   Les cartes métier existantes restent la source des contenus et des actions. */
-(function initSolutionsShelf() {
+/* QUALEXA DIGITAL APP GALLERY — 7 applications.
+   Les 5 fiches métier existantes restent la source des contenus et des actions.
+   Q-CHECK et Q-ACADEMIE sont présentées sans inventer de lien d'accès. */
+(function initQualexaAppGallery() {
   const section = document.getElementById("solutions");
-  const grid = section && section.querySelector(".product-grid");
-  if (!grid || grid.dataset.qxsInitialized === "true") return;
+  const sourceGrid = section && section.querySelector(".product-grid");
+  if (!section || !sourceGrid || sourceGrid.dataset.qxGalleryInitialized === "true") return;
 
-  const cards = Array.from(grid.querySelectorAll(".product-card"));
-  if (!cards.length) return;
+  const sourceCards = Array.from(sourceGrid.querySelectorAll(".product-card"));
+  const extras = [
+    {
+      code: "CK", name: "Q-CHECK", title: "QUALEXA Q-CHECK",
+      description: "Structurez les inspections et les contrôles qualité à l'aide de check-lists claires, homogènes et traçables.",
+      features: ["Check-lists opérationnelles", "Contrôles et constats", "Suivi des réponses et validations"],
+      status: "ÉCOSYSTÈME QUALEXA"
+    },
+    {
+      code: "QA", name: "Q-ACADEMIE", title: "QUALEXA Q-ACADEMIE",
+      description: "Un espace de formation dédié aux pratiques qualité et aux exigences de l'industrie pharmaceutique.",
+      features: ["Modules et parcours de formation", "Procédures et leçons", "Apprentissage structuré"],
+      status: "PLATEFORME DE FORMATION"
+    }
+  ];
 
-  const colors = ["#123d58", "#174d55", "#244b68", "#28584f", "#334a70", "#235b63", "#40546a"];
+  const models = sourceCards.map((card, index) => {
+    const title = (card.querySelector("h3")?.textContent || "").trim();
+    const code = title.match(/Q-[A-Z]+/i)?.[0]?.replace("Q-", "") || "APP";
+    return {
+      name: title.replace(/^QUALEXA\s*/i, ""),
+      title,
+      code: (card.querySelector(".product-symbol")?.textContent || code.slice(0,2)).trim(),
+      description: (card.querySelector("p")?.textContent || "").trim(),
+      features: Array.from(card.querySelectorAll("li")).map(item => item.textContent.trim()),
+      status: (card.querySelector(".status-live, .status-soon")?.textContent || "SOLUTION QUALEXA").replace("●", "").trim(),
+      source: card,
+      color: ["#123b55","#14534f","#24496c","#315a58","#304c70"][index % 5]
+    };
+  });
+
+  extras.forEach((item, index) => models.push({
+    ...item, source: null, color: index ? "#245b68" : "#31536b"
+  }));
+
   const style = document.createElement("style");
   style.textContent = [
-    ".qxs{--h:min(420px,58vw);--d:calc(var(--h)*.66);--w:calc(var(--h)*.16);outline-offset:6px;color:var(--text,#eaf2f7);font-family:inherit;width:100%;max-width:1240px;margin:22px auto 0;padding:clamp(16px,2.4vw,30px);border:1px solid var(--border,rgba(130,160,180,.22));border-radius:22px;background:var(--surface,rgba(255,255,255,.045));box-shadow:0 22px 55px rgba(0,0,0,.12);box-sizing:border-box}",
-    ".qxs-stage{position:relative;height:calc(var(--h) + 70px);perspective:1800px;overflow:hidden;touch-action:pan-y;cursor:default;border-radius:16px;background:radial-gradient(ellipse at 50% 52%,rgba(53,190,178,.10),transparent 58%)}",
-    ".qxs-book{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1)}",
-    ".qxs-face{position:absolute;top:calc(var(--h)/-2);height:var(--h);backface-visibility:hidden;background:var(--c);color:#fff;border-radius:3px;box-shadow:inset 10px 0 18px -12px #000a}",
-    ".qxs-spine{width:var(--w);left:calc(var(--w)/-2);transform:translateZ(calc(var(--d)/2));display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-weight:700;letter-spacing:.06em;font-size:15px}",
-    ".qxs-cover{width:var(--d);left:calc(var(--d)/-2);transform:rotateY(90deg) translateZ(calc(var(--w)/2));padding:9% 10%;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 30px 50px -25px #0008,inset 14px 0 20px -16px #000b}",
-    ".qxs-cover b{font-size:calc(var(--h)*.2);line-height:1;font-weight:300}",
-    ".qxs-cover strong{font-size:calc(var(--h)*.07);line-height:1.1}",
-    ".qxs-cover small{font-size:13px;opacity:.85}",
-    ".qxs-info{text-align:center;max-width:760px;margin:0 auto;min-height:230px;padding:22px clamp(10px,2vw,24px) 8px;border-top:1px solid var(--border,rgba(130,160,180,.18))}",
-    ".qxs-info h3{font:750 clamp(22px,2.5vw,28px)/1.2 Manrope,sans-serif;margin:0 0 10px;letter-spacing:-.035em;color:var(--heading,#f4f8fb)}",
-    ".qxs-info p{max-width:680px;margin:0 auto 14px;color:var(--muted,#a9bdcc);font-size:14px;line-height:1.7}.qxs-info ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}",
-    ".qxs-info li{border:1px solid var(--border,rgba(130,160,180,.25));background:var(--chip,rgba(255,255,255,.045));color:var(--muted,#b7c7d2);padding:6px 11px;font-size:12px;border-radius:999px}",
-    ".qxs button{font:inherit;cursor:pointer}",
-    ".qxs-actions,.qxs-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}",".qxs-nav{margin:0 0 12px}.qxs-nav button{font-size:11px;font-weight:750;letter-spacing:.04em;border-radius:999px!important;padding:8px 13px!important;border-color:var(--border,rgba(130,160,180,.28))!important;color:var(--muted,#a9bdcc)!important;background:transparent!important;transition:all .22s ease}.qxs-nav button[aria-pressed=true]{background:rgba(53,190,178,.14)!important;border-color:rgba(53,190,178,.65)!important;color:var(--heading,#eaf8f6)!important}",
-    ".qxs-actions button{position:relative;overflow:hidden;border:1px solid var(--border,rgba(130,160,180,.35));background:var(--button-bg,rgba(255,255,255,.06));color:var(--heading,#edf6fa);padding:11px 18px;border-radius:10px;font-size:12px;font-weight:750;letter-spacing:.025em;transition:transform .2s ease,border-color .2s ease,background .2s ease}.qxs-actions button:hover{transform:translateY(-2px);border-color:#42c8b8}.qxs-actions button .qxs-hold-progress{position:absolute;inset:0 auto 0 0;width:0;background:rgba(56,196,181,.26);pointer-events:none}.qxs-actions button.is-holding .qxs-hold-progress{width:100%;transition:width .68s linear}.qxs-actions button.is-holding{border-color:#42c8b8}",
-    ".qxs-nav button[aria-pressed=true]{background:rgba(53,190,178,.14);border-color:#42bdae;color:inherit}",
-    ".qxs-nav button:focus-visible,.qxs-actions button:focus-visible{outline:3px solid #42c8b8;outline-offset:3px}",".qxs button{font-family:inherit}",".qxs-stage:focus-visible{outline:2px solid #42c8b8;outline-offset:5px}",".qxs-book{cursor:pointer}",".qxs-cover{border:1px solid rgba(255,255,255,.15)}",
-    "@media(max-width:600px){.qxs-info{padding:0 12px}.qxs-info h3{font-size:23px}.qxs-cover small{font-size:11px}.qxs-nav button{padding:8px 11px}}",
-    "@media(prefers-reduced-motion:reduce){.qxs-book{transition:none!important}}"
+    ".qx-gallery{--qx-ink:#eaf3f8;--qx-muted:#a9bdcc;position:relative;isolation:isolate;width:100%;max-width:1240px;margin:28px auto 0;padding:clamp(18px,2.8vw,34px);box-sizing:border-box;border:1px solid rgba(130,160,180,.22);border-radius:24px;background:linear-gradient(145deg,rgba(12,35,52,.96),rgba(8,25,39,.96));box-shadow:0 26px 70px rgba(3,16,27,.18);color:var(--qx-ink);overflow:hidden}",
+    ".qx-gallery:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(52,190,177,.13),transparent 55%),linear-gradient(120deg,rgba(255,255,255,.025),transparent 48%)}",
+    ".qx-gallery-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 20px}",
+    ".qx-gallery-kicker{font-size:10px;font-weight:850;letter-spacing:.17em;color:#61d1c4;text-transform:uppercase}",
+    ".qx-gallery-count{font-size:11px;color:#9eb4c3;letter-spacing:.08em}",
+    ".qx-gallery-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}",
+    ".qx-app-card{--app-color:#174b5c;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:158px;padding:16px 13px 14px;border:1px solid rgba(150,183,198,.19);border-radius:17px;background:linear-gradient(150deg,rgba(31,61,79,.88),rgba(14,38,54,.94));color:#edf6fa;text-align:left;cursor:pointer;overflow:hidden;transform:translateY(0) scale(1);transition:transform .34s cubic-bezier(.2,.75,.25,1),border-color .3s ease,box-shadow .3s ease,background .3s ease;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}",
+    ".qx-app-card:before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--app-color);opacity:.9}",
+    ".qx-app-card:after{content:'';position:absolute;width:110px;height:110px;right:-48px;top:-54px;border-radius:50%;background:var(--app-color);opacity:.15;filter:blur(20px);transition:opacity .3s ease,transform .3s ease}",
+    ".qx-app-card:hover,.qx-app-card.is-active{transform:translateY(-7px) scale(1.025);border-color:rgba(77,210,194,.65);background:linear-gradient(150deg,rgba(35,77,91,.98),rgba(14,43,58,.98));box-shadow:0 18px 36px rgba(0,0,0,.25),0 0 25px rgba(56,190,177,.09),inset 0 1px 0 rgba(255,255,255,.08)}",
+    ".qx-app-card:hover:after,.qx-app-card.is-active:after{opacity:.32;transform:scale(1.3)}",
+    ".qx-app-card:focus-visible{outline:3px solid #50d0c1;outline-offset:3px}",
+    ".qx-app-mark{position:relative;z-index:1;display:grid;place-items:center;width:42px;height:42px;margin-bottom:17px;border:1px solid rgba(255,255,255,.17);border-radius:13px;background:linear-gradient(145deg,var(--app-color),rgba(7,24,37,.9));box-shadow:0 7px 18px rgba(0,0,0,.18);font:850 12px Manrope,sans-serif;letter-spacing:.04em;color:#f5fbfd}",
+    ".qx-app-name{position:relative;z-index:1;font:800 12px/1.2 Manrope,sans-serif;letter-spacing:-.015em;white-space:normal;overflow-wrap:anywhere}",
+    ".qx-app-type{position:relative;z-index:1;margin-top:6px;color:#9db5c3;font-size:9px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase}",
+    ".qx-gallery-detail{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;margin-top:20px;padding:23px 24px;border:1px solid rgba(133,171,190,.18);border-radius:17px;background:linear-gradient(110deg,rgba(22,57,72,.72),rgba(14,39,55,.8))}",
+    ".qx-gallery-detail-main{min-width:0}.qx-gallery-detail-label{display:block;margin-bottom:8px;color:#60d0c2;font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}",
+    ".qx-gallery-detail h3{margin:0 0 8px;color:#f3f8fb;font:800 clamp(20px,2.3vw,27px)/1.2 Manrope,sans-serif;letter-spacing:-.035em}",
+    ".qx-gallery-detail p{max-width:760px;margin:0;color:#b5c8d3;font-size:13px;line-height:1.7}",
+    ".qx-gallery-features{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 0;padding:0;list-style:none}",
+    ".qx-gallery-features li{padding:6px 9px;border:1px solid rgba(148,185,199,.2);border-radius:999px;background:rgba(255,255,255,.035);color:#bfd0d9;font-size:10px;line-height:1.3}",
+    ".qx-gallery-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;min-width:170px}",
+    ".qx-gallery-actions button{position:relative;overflow:hidden;min-height:40px;padding:10px 14px;border:1px solid rgba(112,180,188,.38);border-radius:10px;background:rgba(44,117,121,.18);color:#e9f8f6;font:750 10px Manrope,sans-serif;letter-spacing:.025em;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}",
+    ".qx-gallery-actions button:hover{transform:translateY(-2px);border-color:#56d0c1;background:rgba(44,150,145,.26)}",
+    ".qx-gallery-actions button:focus-visible{outline:3px solid #50d0c1;outline-offset:3px}",
+    ".qx-gallery-actions .qx-hold-progress{position:absolute;inset:0 auto 0 0;width:0;background:rgba(71,211,194,.32);pointer-events:none}",
+    ".qx-gallery-actions button.is-holding .qx-hold-progress{width:100%;transition:width .68s linear}",
+    ".qx-gallery-actions button.is-holding{border-color:#58d4c4}",
+    "@media(max-width:1050px){.qx-gallery-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.qx-app-card{min-height:142px}}",
+    "@media(max-width:650px){.qx-gallery{padding:16px;border-radius:18px}.qx-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.qx-app-card{min-height:132px;padding:13px 12px}.qx-app-mark{width:38px;height:38px;margin-bottom:13px}.qx-gallery-detail{grid-template-columns:1fr;padding:18px;gap:16px}.qx-gallery-actions{justify-content:flex-start;min-width:0}}",
+    "@media(prefers-reduced-motion:reduce){.qx-app-card,.qx-gallery-actions button{transition:none!important}.qx-app-card:hover,.qx-app-card.is-active{transform:none}}"
   ].join("\n");
   document.head.appendChild(style);
 
-  const make = function(tag, cls, value) {
+  const el = (tag, className, value) => {
     const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (value !== undefined && value !== null) node.textContent = value;
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = value;
     return node;
   };
-  const getText = function(card, selector) {
-    const node = card.querySelector(selector);
-    return node ? node.textContent.trim() : "";
-  };
 
-  const root = make("div", "qxs");
-  const stage = make("div", "qxs-stage");
-  const nav = make("div", "qxs-nav");
-  const info = make("div", "qxs-info");
-  root.tabIndex = 0;
-  root.setAttribute("role", "region");
-  root.setAttribute("aria-label", "Étagère des solutions QUALEXA");
-  info.setAttribute("aria-live", "polite");
-  info.setAttribute("aria-atomic", "true");
+  const gallery = el("div", "qx-gallery");
+  gallery.setAttribute("role", "region");
+  gallery.setAttribute("aria-label", "Galerie des sept applications QUALEXA");
+  const head = el("div", "qx-gallery-head");
+  head.append(el("span", "qx-gallery-kicker", "QUALEXA DIGITAL APP GALLERY"), el("span", "qx-gallery-count", "07 APPLICATIONS"));
+  const appGrid = el("div", "qx-gallery-grid");
+  const detail = el("section", "qx-gallery-detail");
+  detail.setAttribute("aria-live", "polite");
+  detail.setAttribute("aria-atomic", "true");
+  gallery.append(head, appGrid, detail);
 
-  let active = 0;
-  let tilt = { x: 0, y: 0 };
-  let startX = null;
-  let dragged = false;
-  let dragChanged = false;
+  let activeIndex = 0;
+  const appButtons = [];
 
-  const books = cards.map(function(card, index) {
-    const name = getText(card, "h3").replace("QUALEXA ", "");
-    const book = make("div", "qxs-book");
-    book.style.setProperty("--c", colors[index % colors.length]);
-
-    const cover = make("div", "qxs-face qxs-cover");
-    cover.append(
-      make("b", "", getText(card, ".product-symbol")),
-      make("strong", "", name),
-      make("small", "", getText(card, ".status-live, .status-soon").replace("●", "").trim())
-    );
-    book.append(make("div", "qxs-face qxs-spine", name), cover);
-    book.setAttribute("aria-hidden", "true");
-    book.addEventListener("pointerenter", function(event) {
-      if (event.pointerType === "mouse" && !dragged) select(index);
-    });
-    book.addEventListener("click", function() {
-      if (!dragged) select(index);
-    });
-    stage.appendChild(book);
-
-    const tab = make("button", "", name);
-    tab.type = "button";
-    tab.setAttribute("aria-label", "Afficher " + name);
-    tab.addEventListener("click", function() { select(index); });
-    nav.appendChild(tab);
-    return book;
-  });
-
-  function layout() {
-    const rawHeight = getComputedStyle(root).getPropertyValue("--h");
-    const parsedHeight = parseFloat(rawHeight);
-    const h = Number.isFinite(parsedHeight) ? parsedHeight : Math.min(440, window.innerWidth * 0.62);
-    const probe = books[0].firstChild.offsetWidth || h * 0.16;
-
-    books.forEach(function(book, index) {
-      const relative = index - active;
-      const isActive = relative === 0;
-      const x = isActive ? 0 : Math.sign(relative) * (h * 0.42 + (Math.abs(relative) - 1) * (probe + 8));
-      book.style.zIndex = String(50 - Math.abs(relative));
-      book.style.transform = "translate3d(" + x + "px,0," + (isActive ? h * 0.18 : 0) + "px) rotateX(" +
-        (isActive ? tilt.x : 0) + "deg) rotateY(" + (isActive ? -82 + tilt.y : 0) + "deg)";
-    });
-  }
-
-  function select(index) {
-    active = (index + cards.length) % cards.length;
-    const card = cards[active];
-    const list = make("ul");
-    card.querySelectorAll("li").forEach(function(item) {
-      list.appendChild(make("li", "", item.textContent.trim()));
-    });
-
-    const actions = make("div", "qxs-actions");
-    card.querySelectorAll("button.product-link, a.product-link").forEach(function(source) {
-      const button = make("button", "", source.textContent.replace("↗", "").trim());
+  function renderActions(model) {
+    const actions = el("div", "qx-gallery-actions");
+    if (!model.source) return actions;
+    const sourceButtons = Array.from(model.source.querySelectorAll("button.product-link, a.product-link"));
+    sourceButtons.forEach(source => {
+      const button = el("button", "", source.textContent.replace("↗", "").trim());
       button.type = "button";
-      const progress = make("span", "qxs-hold-progress");
-      button.appendChild(progress);
-      let holdTimer = null;
-      let holdCompleted = false;
-      let lastPointerType = "mouse";
-      const cancelHold = function() {
-        if (holdTimer) window.clearTimeout(holdTimer);
-        holdTimer = null;
+      button.appendChild(el("span", "qx-hold-progress"));
+      let timer = null;
+      let pointerType = "mouse";
+      let completed = false;
+      const cancel = () => {
+        if (timer) window.clearTimeout(timer);
+        timer = null;
         button.classList.remove("is-holding");
       };
-      button.addEventListener("pointerdown", function(event) {
-        lastPointerType = event.pointerType || "mouse";
-        if (lastPointerType !== "mouse") return;
-        if (event.button !== 0) return;
-        event.preventDefault(); event.stopPropagation(); holdCompleted = false;
-        button.classList.add("is-holding");
-        holdTimer = window.setTimeout(function() { holdCompleted = true; cancelHold(); source.click(); }, 680);
-      });
-      ["pointerup","pointerleave","pointercancel","blur"].forEach(function(type) { button.addEventListener(type, cancelHold); });
-      button.addEventListener("click", function(event) {
+      button.addEventListener("pointerdown", event => {
+        pointerType = event.pointerType || "mouse";
+        if (pointerType !== "mouse" || event.button !== 0) return;
+        event.preventDefault();
         event.stopPropagation();
-        if (event.detail === 0 || lastPointerType !== "mouse") source.click();
-        else if (!holdCompleted) event.preventDefault();
-        holdCompleted = false;
+        completed = false;
+        button.classList.add("is-holding");
+        timer = window.setTimeout(() => {
+          completed = true;
+          cancel();
+          source.click();
+        }, 680);
+      });
+      ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(type => button.addEventListener(type, cancel));
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        if (event.detail === 0 || pointerType !== "mouse") source.click();
+        else if (!completed) event.preventDefault();
+        completed = false;
       });
       actions.appendChild(button);
     });
+    return actions;
+  }
 
-    info.replaceChildren(
-      make("h3", "", getText(card, "h3")),
-      make("p", "", getText(card, "p")),
-      list,
-      actions
-    );
-    Array.from(nav.children).forEach(function(tab, index) {
-      tab.setAttribute("aria-pressed", String(index === active));
+  function select(index) {
+    activeIndex = (index + models.length) % models.length;
+    const model = models[activeIndex];
+    appButtons.forEach((button, i) => {
+      const selected = i === activeIndex;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
     });
-    layout();
+    const main = el("div", "qx-gallery-detail-main");
+    main.append(
+      el("span", "qx-gallery-detail-label", model.status),
+      el("h3", "", model.title),
+      el("p", "", model.description)
+    );
+    const features = el("ul", "qx-gallery-features");
+    model.features.forEach(feature => features.appendChild(el("li", "", feature)));
+    main.appendChild(features);
+    detail.replaceChildren(main, renderActions(model));
   }
 
-  stage.addEventListener("pointerdown", function(event) {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    startX = event.clientX;
-    dragged = false;
-    dragChanged = false;
-  });
-  stage.addEventListener("pointermove", function(event) {
-    const box = stage.getBoundingClientRect();
-    if (event.pointerType === "mouse") {
-      tilt = {
-        x: -((event.clientY - box.top) / box.height - 0.5) * 10,
-        y: ((event.clientX - box.left) / box.width - 0.5) * 22
-      };
-    }
-    if (startX !== null && Math.abs(event.clientX - startX) > 60) {
-      dragged = true;
-      dragChanged = true;
-      select(active + (event.clientX < startX ? 1 : -1));
-      startX = event.clientX;
-    } else {
-      layout();
-    }
-  });
-  function endDrag() {
-    startX = null;
-    if (dragChanged) {
-      window.setTimeout(function() { dragged = false; dragChanged = false; }, 80);
-    } else {
-      dragged = false;
-    }
-  }
-  ["pointerup", "pointercancel"].forEach(function(type) {
-    window.addEventListener(type, endDrag);
-  });
-  stage.addEventListener("pointerleave", function() {
-    tilt = { x: 0, y: 0 };
-    layout();
+  models.forEach((model, index) => {
+    const button = el("button", "qx-app-card");
+    button.type = "button";
+    button.style.setProperty("--app-color", model.color || "#174b5c");
+    button.setAttribute("aria-pressed", "false");
+    button.append(
+      el("span", "qx-app-mark", model.code),
+      el("span", "qx-app-name", model.name),
+      el("span", "qx-app-type", model.status)
+    );
+    button.addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse") select(index);
+    });
+    button.addEventListener("focus", () => select(index));
+    button.addEventListener("click", () => select(index));
+    appGrid.appendChild(button);
+    appButtons.push(button);
   });
 
-  root.addEventListener("keydown", function(event) {
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+  gallery.addEventListener("keydown", event => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
       event.preventDefault();
-      select(active + (event.key === "ArrowRight" ? 1 : -1));
+      const next = (activeIndex + (event.key === "ArrowRight" ? 1 : -1) + models.length) % models.length;
+      select(next);
+      appButtons[next].focus();
     }
   });
-  window.addEventListener("resize", layout);
 
-  root.append(nav, stage, info);
-  grid.before(root);
-  grid.style.display = "none";
-  grid.dataset.qxsInitialized = "true";
-  const controls = section.querySelector(".qx-solutions-carousel-controls");
-  if (controls) controls.style.display = "none";
+  sourceGrid.before(gallery);
+  sourceGrid.style.display = "none";
+  sourceGrid.dataset.qxGalleryInitialized = "true";
+  const oldControls = section.querySelector(".qx-solutions-carousel-controls");
+  if (oldControls) oldControls.style.display = "none";
   select(0);
 })();
 </script>
