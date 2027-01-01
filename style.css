@@ -2931,3 +2931,61 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
   #coreAdminView .module-hub-main>[data-core-admin-section],
   #coreAdminView .core-local-admin-tabs button{animation:none!important;transition:none!important}
 }
+
+
+/* QUALEXA CORE — cockpit d'administration à navigation latérale */
+.core-admin-shell{max-width:1680px;padding:clamp(20px,2.8vw,40px)}
+.core-admin-heading{align-items:center;padding:0 0 22px;border-bottom:1px solid rgba(104,151,164,.2)}
+.core-admin-heading h1{color:var(--text,#18384f)}
+.core-admin-layout{display:grid;grid-template-columns:244px minmax(0,1fr);gap:24px;align-items:start}
+.core-admin-sidebar{position:sticky;top:96px;display:flex;flex-direction:column;min-height:calc(100vh - 145px);padding:14px 12px;border:1px solid rgba(95,151,164,.2);border-radius:18px;background:linear-gradient(160deg,#102e42,#0b2234);box-shadow:0 18px 45px rgba(9,34,49,.13)}
+.core-admin-sidebar-label{padding:11px 11px 8px;color:#79b9bd;font-size:9px;font-weight:850;letter-spacing:.16em}
+.core-admin-sidebar .core-admin-tabs{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:0;margin:0;border:0;overflow:visible}
+.core-admin-sidebar .core-admin-tabs button{display:flex;align-items:center;gap:11px;width:100%;min-height:43px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#c1d2da;text-align:left;font-size:11px;font-weight:750;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.core-admin-sidebar .core-admin-tabs button span{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border:1px solid rgba(147,192,197,.25);border-radius:7px;color:#8fd0c9;font-size:13px}
+.core-admin-sidebar .core-admin-tabs button:hover{transform:translateX(2px);background:rgba(77,181,169,.1);border-color:rgba(95,205,190,.18);color:#fff}
+.core-admin-sidebar .core-admin-tabs button.active{color:#fff;border-color:rgba(103,211,196,.27);background:linear-gradient(100deg,rgba(48,161,151,.28),rgba(34,105,133,.18));box-shadow:inset 3px 0 #65d3c5}
+.core-admin-sidebar .core-admin-tabs button.active span{background:rgba(88,203,190,.16);border-color:#62c9bc;color:#c7fff6}
+.core-admin-sidebar-foot{display:flex;align-items:center;gap:9px;margin:auto 8px 4px;padding:17px 4px 5px;border-top:1px solid rgba(159,196,203,.15);color:#92aeb9;font-size:9px;font-weight:700}
+.core-admin-sidebar-dot{width:7px;height:7px;border-radius:50%;background:#62c8b5;box-shadow:0 0 12px rgba(98,200,181,.65)}
+.core-admin-content{min-width:0}
+.core-admin-contextbar{display:flex;justify-content:space-between;gap:12px;margin:0 0 13px;padding:0 2px;color:#8097a4;font-size:9px;font-weight:800;letter-spacing:.12em}
+.core-admin-contextbar span+span{font-weight:600;letter-spacing:.02em}
+.core-admin-panels{min-width:0}
+.core-admin-panels .core-admin-panel{animation:qx-core-panel-in .2s ease both}
+.core-admin-panels .core-admin-panel.hidden{display:none}
+.core-admin-kpis article,.core-admin-card,.core-admin-access-grid article{border-color:rgba(112,157,170,.2);border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbfc);box-shadow:0 8px 28px rgba(23,56,76,.045)}
+.core-admin-kpis article{position:relative;overflow:hidden}
+.core-admin-kpis article::after{content:"";position:absolute;right:-20px;top:-28px;width:85px;height:85px;border:1px solid rgba(41,157,150,.13);border-radius:50%}
+.core-admin-overview-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:15px;margin-top:15px}
+.core-admin-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.core-admin-eyebrow{color:#268f89;font-size:8px;font-weight:900;letter-spacing:.15em}
+.core-admin-card-heading h2{margin:5px 0 0}
+.core-admin-live-indicator,.core-admin-security-badge{padding:6px 8px;border-radius:999px;background:#f2f5f7;color:#82939e;font-size:8px;font-weight:850;letter-spacing:.06em}
+.core-admin-security-badge{background:#fff6e5;color:#96702b}
+.core-admin-empty-state{display:flex;flex-direction:column;align-items:flex-start;padding:23px 8px 5px}
+.core-admin-empty-icon{display:grid;place-items:center;width:39px;height:39px;margin-bottom:12px;border:1px solid #dceae8;border-radius:12px;background:#f1f8f7;color:#288e87;font-size:19px}
+.core-admin-empty-state strong{color:#2a4a5d;font-size:12px}
+.core-admin-empty-state p,.core-admin-note{max-width:450px;color:#7b8e99;font-size:10px;line-height:1.7}
+.core-admin-empty-state button{margin-top:7px}
+.core-admin-security-list{display:grid;gap:0;margin:18px 0 12px;padding:0;list-style:none}
+.core-admin-security-list li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #edf1f3;font-size:10px}
+.core-admin-security-list li span{color:#718590}
+.core-admin-security-list li b{color:#425f70;text-align:right;font-size:9px}
+.core-admin-note{margin:12px 0 0}
+@keyframes qx-core-panel-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:1050px){.core-admin-layout{grid-template-columns:210px minmax(0,1fr);gap:16px}.core-admin-overview-grid{grid-template-columns:1fr}}
+@media(max-width:720px){
+ .core-admin-shell{padding:18px 13px}.core-admin-heading{align-items:flex-start;flex-direction:column}
+ .core-admin-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .core-admin-sidebar{position:sticky;top:0;z-index:35;min-height:0;padding:9px;border-radius:13px}
+ .core-admin-sidebar>.core-admin-sidebar-label:first-child{padding:5px 8px 7px}
+ .core-admin-sidebar .core-admin-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .core-admin-sidebar .core-admin-tabs .core-admin-sidebar-label{grid-column:1/-1;padding:8px 8px 3px}
+ .core-admin-sidebar .core-admin-tabs button{min-height:39px;padding:8px;font-size:10px}
+ .core-admin-sidebar-foot{display:none}.core-admin-contextbar span+span{display:none}
+ .core-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .core-admin-columns,.core-admin-access-grid{grid-template-columns:1fr}
+ .core-admin-section-head{align-items:flex-start;flex-direction:column}.core-admin-filters{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){.core-admin-panels .core-admin-panel{animation:none!important}.core-admin-sidebar .core-admin-tabs button{transition:none!important}}
