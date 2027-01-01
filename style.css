@@ -3057,3 +3057,67 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 .qx-enterprise-permission-row input{accent-color:#218f88}
 .qx-enterprise-record-form-head p{margin:5px 0 0;color:#7e929b;font-size:10px}
 @media(max-width:540px){.qx-enterprise-permission-row{grid-template-columns:1fr 1fr}.qx-enterprise-permission-row strong{grid-column:1/-1}}
+
+
+/* ==========================================================================
+   QUALEXA NEWSLETTER — bouton flottant et fenêtre d'inscription glassmorphism
+   ========================================================================== */
+.qx-newsletter-launcher{
+  position:fixed;right:clamp(16px,3vw,34px);bottom:clamp(16px,3vw,30px);z-index:1200;
+  display:inline-flex;align-items:center;gap:10px;padding:13px 19px;
+  border:1px solid rgba(106,218,204,.48);border-radius:999px;
+  color:#f4fffd;background:linear-gradient(135deg,rgba(9,39,55,.94),rgba(13,77,79,.92));
+  box-shadow:0 15px 42px rgba(5,28,43,.24),0 0 28px rgba(62,202,187,.12);
+  font:800 12px Manrope, sans-serif;letter-spacing:.04em;cursor:pointer;
+  backdrop-filter:blur(18px);transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;
+}
+.qx-newsletter-launcher:hover{transform:translateY(-4px);border-color:#70e2d4;box-shadow:0 20px 48px rgba(5,28,43,.3),0 0 34px rgba(62,202,187,.2)}
+.qx-newsletter-launcher:focus-visible,.qx-newsletter-close:focus-visible,.qx-newsletter-submit:focus-visible,.qx-newsletter-unsubscribe:focus-visible{outline:3px solid #64dacc;outline-offset:4px}
+.qx-newsletter-launcher[hidden]{display:none}
+.qx-newsletter-launcher-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:rgba(85,218,202,.15);color:#75e4d5;font-size:15px}
+.qx-newsletter-dialog{
+  width:min(490px,calc(100vw - 30px));max-width:none;max-height:min(760px,calc(100dvh - 30px));
+  padding:0;border:1px solid rgba(120,210,204,.32);border-radius:25px;overflow:auto;
+  color:#eaf5f7;background:rgba(7,25,39,.88);
+  box-shadow:0 35px 110px rgba(0,0,0,.45),0 0 60px rgba(48,180,169,.13);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+}
+.qx-newsletter-dialog::backdrop{background:rgba(4,14,25,.58);backdrop-filter:blur(7px)}
+.qx-newsletter-panel{position:relative;padding:clamp(25px,6vw,39px)}
+.qx-newsletter-close{
+  position:absolute;top:16px;right:17px;width:36px;height:36px;border:1px solid rgba(180,218,224,.2);
+  border-radius:50%;background:rgba(255,255,255,.06);color:#d8e8eb;font-size:24px;line-height:1;cursor:pointer
+}
+.qx-newsletter-eyebrow{display:flex;align-items:center;gap:9px;color:#70d7cb;font-size:9px;font-weight:850;letter-spacing:.18em}
+.qx-newsletter-eyebrow span{width:18px;height:2px;background:#55cdbf}
+.qx-newsletter-mark{display:grid;place-items:center;width:53px;height:53px;margin:26px 0 19px;border:1px solid rgba(99,218,204,.32);border-radius:16px;background:linear-gradient(145deg,rgba(76,195,182,.22),rgba(57,114,155,.12));color:#75e0d2;font:850 24px Manrope;box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.qx-newsletter-panel h2{max-width:390px;margin:0;color:#f3fbfc;font:800 clamp(24px,5vw,31px)/1.15 Manrope,sans-serif;letter-spacing:-.045em}
+.qx-newsletter-intro{margin:14px 0 25px;color:#b2c7d0;font-size:13px;line-height:1.75}
+.qx-newsletter-form{display:grid;gap:13px}
+.qx-newsletter-form>label:first-child{color:#c6dce1;font-size:10px;font-weight:800;letter-spacing:.06em}
+.qx-newsletter-form input[type=email]{
+  width:100%;min-height:49px;padding:0 15px;border:1px solid rgba(146,189,199,.28);border-radius:11px;
+  outline:none;color:#f3fbfc;background:rgba(255,255,255,.075);font:500 14px Manrope,sans-serif;
+  transition:border-color .2s ease,box-shadow .2s ease
+}
+.qx-newsletter-form input[type=email]::placeholder{color:#7996a3}
+.qx-newsletter-form input[type=email]:focus{border-color:#5bd0c2;box-shadow:0 0 0 3px rgba(76,199,185,.13)}
+.qx-newsletter-consent{display:flex;align-items:flex-start;gap:10px;color:#9fb6c0;font-size:10px;line-height:1.65}
+.qx-newsletter-consent input{flex:0 0 auto;margin:2px 0 0;accent-color:#35b6a9}
+.qx-newsletter-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.qx-newsletter-submit{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:49px;padding:0 16px;
+  border:1px solid rgba(104,224,209,.48);border-radius:11px;color:#062d35;
+  background:linear-gradient(110deg,#70dfd0,#4eb7c0);font:850 11px Manrope,sans-serif;cursor:pointer;
+  transition:transform .2s ease,filter .2s ease
+}
+.qx-newsletter-submit:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.qx-newsletter-submit:disabled{opacity:.65;cursor:wait;transform:none}
+.qx-newsletter-submit.is-loading span:first-child:after{content:" …"}
+.qx-newsletter-result{margin-top:17px;padding:13px 14px;border:1px solid rgba(108,206,194,.25);border-radius:10px;color:#c8e8e3;background:rgba(45,139,126,.13);font-size:12px;line-height:1.6}
+.qx-newsletter-result.is-error{border-color:rgba(240,150,133,.3);color:#ffd2c8;background:rgba(154,64,55,.14)}
+.qx-newsletter-unsubscribe{margin-top:12px;padding:7px 0;border:0;color:#91d8cf;background:transparent;font-size:10px;font-weight:750;text-decoration:underline;cursor:pointer}
+.qx-newsletter-unsubscribe[hidden],.qx-newsletter-result[hidden],.qx-newsletter-form[hidden]{display:none}
+.qx-newsletter-privacy{margin:19px 0 0;color:#78939f;font-size:9px;line-height:1.6}
+@media(max-width:520px){.qx-newsletter-launcher{right:14px;bottom:14px;padding:11px 14px}.qx-newsletter-panel{padding:27px 22px}.qx-newsletter-dialog{border-radius:19px}}
+@media(prefers-reduced-motion:reduce){.qx-newsletter-launcher,.qx-newsletter-submit{transition:none}.qx-newsletter-launcher:hover,.qx-newsletter-submit:hover{transform:none}}
