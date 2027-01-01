@@ -1,3 +1,49 @@
+/* Authentification serveur CORE sur les déploiements applicatifs ; GitHub Pages/local restent en mode démonstration. */
+function isQualexaLocalDemoHost(){
+ const host=String(window.location.hostname||"").toLowerCase();
+ return host==="localhost"||host==="127.0.0.1"||host==="::1"||host.endsWith(".github.io");
+}
+function readQualexaCsrfCookie(){
+ const prefix="__Host-qualexa_csrf=";
+ const part=String(document.cookie||"").split(";").map(value=>value.trim()).find(value=>value.startsWith(prefix));
+ return part?decodeURIComponent(part.slice(prefix.length)):"";
+}
+window.QUALEXA_CSRF_TOKEN=readQualexaCsrfCookie;
+function hydrateServerUser(user){
+ currentMode="server";
+ loadDB();
+ currentUser={...user,active:true,roles:Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean)};
+ if(currentUser.company_id){
+  const company=db.companies.find(item=>String(item.id)===String(currentUser.company_id));
+  if(company){if(currentUser.company_name)company.name=currentUser.company_name;}
+  else db.companies.push({id:currentUser.company_id,name:currentUser.company_name||"Entreprise"});
+ }
+ if(currentUser.structure_id&&!db.structures.some(item=>String(item.id)===String(currentUser.structure_id))){
+  db.structures.push({id:currentUser.structure_id,company_id:currentUser.company_id,name:currentUser.structure_name||currentUser.department||"Structure",active:true});
+ }
+ const existing=db.users.findIndex(item=>String(item.id)===String(currentUser.id));
+ if(existing>=0)db.users[existing]={...db.users[existing],...currentUser};
+ else db.users.push({...currentUser});
+}
+async function restoreQualexaServerSession(){
+ if(isQualexaLocalDemoHost())return false;
+ try{
+  const response=await fetch("/api/core/auth/session",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{accept:"application/json"}});
+  if(response.status===401){currentUser=null;clearLocalSession();return true;}
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok||!payload.user)throw new Error(payload.error||"CORE_AUTH_SESSION_UNAVAILABLE");
+  hydrateServerUser(payload.user);
+  showModuleHub();
+  return true;
+ }catch(error){
+  currentUser=null;clearLocalSession();
+  console.error("[QUALEXA AUTH] Restauration de session serveur impossible.",error);
+  showLogin("Le service d’authentification QUALEXA est momentanément indisponible.");
+  return true;
+ }
+}
+window.restoreQualexaServerSession=restoreQualexaServerSession;
+
 /* Authentification locale et accès au portail QUALEXA. */
 /* Session locale de développement : persiste lors d'un rafraîchissement du même onglet. */
 const QUALEXA_LOCAL_SESSION_KEY = "qualexa_local_auth_session_v1";
@@ -31,6 +77,18 @@ async function login(e){
  const username=$("loginEmail").value.trim().toLowerCase(),password=$("loginPassword").value,submit=$("loginForm").querySelector('[type="submit"]');
  if(submit)submit.disabled=true;
  try{
+  if(!isQualexaLocalDemoHost()){
+   const response=await fetch("/api/core/auth/login",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({username,password})});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok||!payload.user){
+    const messages={LOGIN_TEMPORARILY_LOCKED:"Compte temporairement bloqué après plusieurs échecs. Réessaie plus tard.",IDENTIFIANT_OU_MOT_DE_PASSE_INCORRECT:"Identifiant ou mot de passe incorrect.",CORE_AUTH_UNAVAILABLE:"Service d’authentification indisponible."};
+    throw Object.assign(new Error(messages[payload.error]||"Connexion QUALEXA impossible."),{status:response.status});
+   }
+   hydrateServerUser(payload.user);
+   $("loginPassword").value="";
+   showModuleHub();
+   return;
+  }
   currentMode="local";loadDB();
   const now=new Date();
   const authenticate=window.QUALEXA_AUTHENTICATION?.authenticateLocalUser;
@@ -76,8 +134,13 @@ async function login(e){
  finally{if(submit)submit.disabled=false;}
 }
 async function logout(){
-  const userAtLogout=currentUser;
-  // Fermer immédiatement la session, même si l’écriture de l’audit échoue.
+  const userAtLogout=currentUser,wasServerSession=currentMode==="server";
+  // Révoquer la session serveur sans retarder la fermeture de l'interface.
+  if(wasServerSession){
+   try{await fetch("/api/core/auth/logout",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"content-type":"application/json"}});}
+   catch(error){console.warn("[QUALEXA AUTH] Révocation serveur non confirmée.",error);}
+  }
+  // Fermer immédiatement la session locale ou serveur.
   clearLocalSession();
   currentUser=null;
   try {
