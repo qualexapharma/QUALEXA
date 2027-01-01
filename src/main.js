@@ -832,7 +832,7 @@ function setupCoreAppSwitcher() {
  const enterpriseRecordLabels={
   equipment:{title:"Équipements",prefix:"EQ",extra:[["equipment_type","Type d’équipement"],["department","Structure / service"],["location","Localisation"],["manufacturer","Fabricant"],["serial","N° de série"],["site_id","Identifiant du site"]]},
   products:{title:"Produits",prefix:"PRD",extra:[["product_type","Type de produit"],["dosage_form","Forme pharmaceutique"],["strength","Dosage / concentration"],["site_id","Site autorisé"]]},
-  batches:{title:"Lots",prefix:"LOT",extra:[["lot_number","N° de lot"],["batch_type","Type de lot"],["manufacture_date","Date de fabrication"],["expiry_date","Date de péremption"],["site_id","Site de fabrication"]]},
+  batches:{title:"Lots",prefix:"LOT",extra:[["batch_type","Type de lot"],["manufacture_date","Date de fabrication"],["expiry_date","Date de péremption"],["site_id","Site de fabrication"]]},
   materials:{title:"Matières premières",prefix:"MAT",extra:[["material_type","Type de matière"],["supplier","Fournisseur"],["grade","Qualité / grade"]]},
   packaging:{title:"Articles de conditionnement",prefix:"PAC",extra:[["packaging_type","Type d’article"],["supplier","Fournisseur"],["material","Matière"]]},
   other:{title:"Autres articles",prefix:"ART",extra:[["article_type","Famille d’article"],["supplier","Fournisseur"],["location","Emplacement"]]}
@@ -875,7 +875,7 @@ function setupCoreAppSwitcher() {
   let dialog=enterprisePanel.querySelector("#qxEnterpriseRecordDialog");
   if(dialog)dialog.remove();
   dialog=document.createElement("dialog");dialog.id="qxEnterpriseRecordDialog";dialog.className="qx-enterprise-record-dialog";
-  const fields=[["code","Référence",true],["name","Désignation",true],["description","Description",false],["status","Statut",false],...model.extra];
+  const fields=[["code",category==="batches"?"N° de lot":"Référence",true],["name","Désignation",true],["description","Description",false],["status","Statut",false],...model.extra];
   const fieldMarkup=fields.map(([name,label,required])=>{
    const value=record?.[name]??(name==="status"?"Actif":name==="department"?(window.QUALEXA_CORE_CONTEXT?.()?.user?.department||""):"");
    if(name==="status")return '<label class="qx-enterprise-form-field"><span>'+label+'</span><select name="status"><option '+(value==="Actif"?"selected":"")+'>Actif</option><option '+(value==="Disponible"?"selected":"")+'>Disponible</option><option '+(value==="En service"?"selected":"")+'>En service</option><option '+(value==="Hors service"?"selected":"")+'>Hors service</option><option '+(value==="Inactif"?"selected":"")+'>Inactif</option></select></label>';
