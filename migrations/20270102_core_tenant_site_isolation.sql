@@ -166,11 +166,14 @@ GRANT EXECUTE ON FUNCTION public.app_can_access_site(TEXT,TEXT) TO elogbook_app;
 
 -- Le journal CORE accepte désormais les événements de création, modification
 -- et attribution des accès aux sites.
-ALTER TABLE public.core_master_data_audit_events
-  DROP CONSTRAINT IF EXISTS core_master_data_audit_events_category_check;
-ALTER TABLE public.core_master_data_audit_events
-  ADD CONSTRAINT core_master_data_audit_events_category_check
-  CHECK (category IN ('equipment','products','batches','materials','packaging','other','sites'));
+DO $
+BEGIN
+  ALTER TABLE public.core_master_data_audit_events
+    DROP CONSTRAINT IF EXISTS core_master_data_audit_events_category_check;
+  ALTER TABLE public.core_master_data_audit_events
+    ADD CONSTRAINT core_master_data_audit_events_category_check
+    CHECK (category IN ('equipment','products','batches','materials','packaging','other','sites'));
+END $;
 
 
 -- Les rôles complémentaires sont visibles uniquement dans le périmètre entreprise.
