@@ -2765,3 +2765,169 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
   .qx-enterprise-users-table td { display: grid; grid-template-columns: 7.5rem minmax(0,1fr); gap: 10px; padding: 6px 0; border: 0; }
   .qx-enterprise-users-table td::before { content: attr(data-label); color: var(--qx-muted, inherit); font-size: .7rem; }
 }
+
+
+/* ==========================================================================
+   QUALEXA CORE — espace d'administration avec navigation latérale structurée
+   La navigation reste connectée aux boutons et sections CORE existants.
+   ========================================================================== */
+#coreAdminView{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(28,156,148,.12),transparent 38%),
+    var(--app-bg,#081b2a);
+}
+#coreAdminView .module-hub-header{
+  position:sticky;top:0;z-index:40;
+  min-height:76px;padding:12px clamp(18px,3vw,42px);
+  border-bottom:1px solid rgba(126,178,190,.16);
+  background:rgba(7,24,38,.92);
+  backdrop-filter:blur(18px);
+}
+#coreAdminView .module-hub-main{
+  display:grid;
+  grid-template-columns:250px minmax(0,1fr);
+  grid-template-rows:auto auto auto 1fr;
+  grid-template-areas:
+    "eyebrow eyebrow"
+    "title title"
+    "lead lead"
+    "sidebar content";
+  align-items:start;
+  gap:0 clamp(22px,3vw,42px);
+  width:min(1600px,100%);
+  max-width:none;
+  margin:0 auto;
+  padding:clamp(22px,3vw,42px);
+}
+#coreAdminView .module-hub-main>.section-tag{grid-area:eyebrow;margin:0 0 9px}
+#coreAdminView .module-hub-main>h1{grid-area:title;margin:0 0 7px;font-size:clamp(27px,3vw,38px);letter-spacing:-.045em}
+#coreAdminView .module-hub-main>.module-hub-lead{grid-area:lead;max-width:760px;margin:0 0 28px}
+#coreAdminView .core-local-admin-tabs{
+  grid-area:sidebar;
+  position:sticky;top:100px;
+  display:flex;flex-direction:column;align-items:stretch;gap:5px;
+  width:100%;max-height:calc(100vh - 124px);overflow:auto;
+  padding:12px;
+  border:1px solid rgba(125,174,188,.18);
+  border-radius:18px;
+  background:linear-gradient(160deg,rgba(16,43,61,.96),rgba(9,29,45,.96));
+  box-shadow:0 18px 48px rgba(0,0,0,.16);
+  scrollbar-width:thin;
+}
+#coreAdminView .core-local-admin-tabs::before{
+  content:"CENTRE DE CONTRÔLE";
+  padding:7px 10px 12px;
+  color:#70cfc4;font-size:9px;font-weight:850;letter-spacing:.16em;
+}
+#coreAdminView .core-local-admin-tabs button{
+  display:flex;align-items:center;gap:11px;
+  width:100%;min-height:43px;padding:10px 12px;
+  border:1px solid transparent;border-radius:11px;
+  background:transparent;color:#b7cbd4;
+  text-align:left;font-size:12px;font-weight:700;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+}
+#coreAdminView .core-local-admin-tabs button::before{
+  content:"";width:7px;height:7px;flex:0 0 7px;
+  border:1px solid #6f9aa6;border-radius:3px;
+  background:rgba(91,190,181,.12);
+}
+#coreAdminView .core-local-admin-tabs button:hover{
+  transform:translateX(2px);color:#f1fbfc;
+  background:rgba(69,171,163,.1);border-color:rgba(93,203,192,.17);
+}
+#coreAdminView .core-local-admin-tabs button.active{
+  color:#f4ffff;
+  background:linear-gradient(100deg,rgba(36,158,148,.25),rgba(38,105,137,.16));
+  border-color:rgba(87,206,194,.32);
+  box-shadow:inset 3px 0 #54c9bd;
+}
+#coreAdminView .core-local-admin-tabs button.active::before{
+  border-color:#8ce5db;background:#55c9bc;box-shadow:0 0 12px rgba(85,201,188,.5);
+}
+#coreAdminView .module-hub-main>[data-core-admin-section]{
+  grid-area:content;grid-column:2;min-width:0;width:100%;
+  animation:qx-core-page-in .22s ease both;
+}
+#coreAdminView .module-hub-main>[data-core-admin-section] .section-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:18px;
+  margin:0 0 20px;padding:0 0 18px;
+  border-bottom:1px solid rgba(126,178,190,.16);
+}
+#coreAdminView .module-hub-main>[data-core-admin-section] .section-head h2,
+#coreAdminView .module-hub-main>[data-core-admin-section] .section-head h3{
+  margin:0 0 7px;font-size:clamp(20px,2vw,27px);letter-spacing:-.035em;
+}
+#coreAdminView .module-hub-main>[data-core-admin-section] .section-head p{
+  max-width:720px;margin:0;color:var(--muted,#9eb5c1);font-size:12px;line-height:1.7;
+}
+#coreAdminView .module-hub-main>[data-core-admin-section] .panel{
+  margin:0 0 16px;padding:clamp(16px,2vw,23px);
+  border:1px solid rgba(126,178,190,.17);border-radius:15px;
+  background:linear-gradient(145deg,rgba(17,43,60,.72),rgba(10,29,44,.76));
+  box-shadow:0 12px 32px rgba(0,0,0,.1);
+}
+#coreAdminView .module-hub-main>[data-core-admin-section] .panel-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:16px;
+}
+#coreAdminView .module-hub-main>[data-core-admin-section] .panel-head h3{margin:0 0 5px}
+#coreAdminView .module-hub-main>[data-core-admin-section] .panel-head p{margin:0;color:var(--muted,#9eb5c1);font-size:11px;line-height:1.65}
+#coreAdminView .module-hub-main>[data-core-admin-section].hidden{display:none!important}
+#coreAdminView .module-hub-main>#usersPage{grid-area:content}
+#coreAdminView .module-hub-main>#settingsPage,
+#coreAdminView .module-hub-main>#deviSettingsPage,
+#coreAdminView .module-hub-main>#riskiSettingsPage,
+#coreAdminView .module-hub-main>#inspectSettingsPage,
+#coreAdminView .module-hub-main>#checkSettingsPage,
+#coreAdminView .module-hub-main>#cleanSettingsPage,
+#coreAdminView .module-hub-main>#networkSettingsPage,
+#coreAdminView .module-hub-main>#capaSettingsPage,
+#coreAdminView .module-hub-main>#dangerZonePage{grid-area:content}
+#coreAdminView .module-hub-main>.core-local-admin-tabs{grid-area:sidebar}
+@keyframes qx-core-page-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#coreAdminView .core-local-admin-tabs button:focus-visible{
+  outline:2px solid #69d7cb;outline-offset:2px;
+}
+#coreAdminView[data-theme="light"] .core-local-admin-tabs{
+  background:linear-gradient(160deg,#fff,#f2f8f7);
+  border-color:#d5e4e2;box-shadow:0 14px 35px rgba(26,70,73,.08);
+}
+#coreAdminView[data-theme="light"] .core-local-admin-tabs button{color:#45616a}
+#coreAdminView[data-theme="light"] .core-local-admin-tabs button.active{color:#164c50}
+#coreAdminView[data-theme="light"] .module-hub-header{background:rgba(255,255,255,.94);border-color:#dbe8e6}
+#coreAdminView[data-theme="light"] .module-hub-main>[data-core-admin-section] .panel{
+  background:linear-gradient(145deg,#fff,#f7fbfa);border-color:#dce9e7;
+}
+@media(max-width:900px){
+  #coreAdminView .module-hub-main{
+    grid-template-columns:205px minmax(0,1fr);
+    gap:0 18px;padding:22px 18px;
+  }
+  #coreAdminView .core-local-admin-tabs{top:88px;padding:9px}
+  #coreAdminView .core-local-admin-tabs button{font-size:11px;padding:9px;min-height:40px}
+}
+@media(max-width:680px){
+  #coreAdminView .module-hub-header{position:relative}
+  #coreAdminView .module-hub-main{
+    display:flex;flex-direction:column;gap:0;padding:20px 14px;
+  }
+  #coreAdminView .module-hub-main>.section-tag,
+  #coreAdminView .module-hub-main>h1,
+  #coreAdminView .module-hub-main>.module-hub-lead{width:100%}
+  #coreAdminView .core-local-admin-tabs{
+    position:sticky;top:0;z-index:30;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;max-height:36vh;overflow:auto;
+    margin:0 0 22px;padding:9px;
+    border-radius:14px;
+  }
+  #coreAdminView .core-local-admin-tabs::before{grid-column:1/-1}
+  #coreAdminView .core-local-admin-tabs button{min-width:0;font-size:10px;line-height:1.3}
+  #coreAdminView .module-hub-main>[data-core-admin-section]{width:100%}
+  #coreAdminView .module-hub-main>[data-core-admin-section] .section-head{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+  #coreAdminView .module-hub-main>[data-core-admin-section],
+  #coreAdminView .core-local-admin-tabs button{animation:none!important;transition:none!important}
+}
