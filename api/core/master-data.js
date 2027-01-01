@@ -59,7 +59,7 @@ async function resolveSession(sql,req) {
   const rows=await sql`
     SELECT u.id,u.username,u.full_name,u.role,u.company_id,u.structure_id,u.department,u.site_id,u.active
     FROM public.user_sessions us JOIN public.users u ON u.id=us.user_id
-    WHERE us.token_hash=${hash} AND us.revoked_at IS NULL AND us.expires_at>NOW() AND u.active=TRUE
+    WHERE us.token_hash=${hash} AND us.revoked_at IS NULL AND us.expires_at>NOW() 
     LIMIT 1
   `;
   if(!rows[0])return null;
@@ -131,7 +131,7 @@ async function listRecords(sql,category,scope) {
       ORDER BY name,code
     `;
   }
-  return sql`
+  const rows=await sql`
     SELECT id,company_id,category,structure_id,site_id,code,name,status,details,created_at,updated_at
     FROM public.core_master_data_records
     WHERE company_id=${scope.companyId} AND category=${category} AND deleted_at IS NULL
@@ -139,6 +139,7 @@ async function listRecords(sql,category,scope) {
       AND (${scope.moderator} OR structure_id IS NULL OR structure_id=ANY(${scope.allowedStructureIds}::text[]))
     ORDER BY name,code
   `;
+  return rows.map(row=>({...row,...objectOrEmpty(row.details)}));
 }
 
 async function createRecord(sql,user,scope,category,body) {
