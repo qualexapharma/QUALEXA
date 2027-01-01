@@ -193,8 +193,8 @@ async function createRecord(sql,user,scope,category,body) {
           ${body.location||null},${body.manufacturer||null},${body.serial||null},${String(body.status||"Disponible")},${JSON.stringify(details)}::jsonb)
         RETURNING *
       ), audited AS (
-        INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,after_data)
-        SELECT company_id,${user.id},'CREATE','equipment',id,'Création depuis Enterprise Hub',to_jsonb(created) FROM created
+        INSERT INTO public.core_master_data_audit_events(company_id,site_id,actor_id,action,category,record_id,reason,after_data)
+        SELECT company_id,site_id,${user.id},'CREATE','equipment',id,'Création depuis Enterprise Hub',to_jsonb(created) FROM created
         RETURNING id
       )
       SELECT created.* FROM created CROSS JOIN audited
@@ -207,8 +207,8 @@ async function createRecord(sql,user,scope,category,body) {
       VALUES (${randomUUID()},${scope.companyId},${category},${refs.siteId},${refs.structureId},${code},${name},${status},${JSON.stringify(details)}::jsonb,${user.id},${user.id})
       RETURNING *
     ), audited AS (
-      INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,after_data)
-      SELECT company_id,${user.id},'CREATE',${category},id,'Création depuis Enterprise Hub',to_jsonb(created) FROM created
+      INSERT INTO public.core_master_data_audit_events(company_id,site_id,actor_id,action,category,record_id,reason,after_data)
+      SELECT company_id,site_id,${user.id},'CREATE',${category},id,'Création depuis Enterprise Hub',to_jsonb(created) FROM created
       RETURNING id
     )
     SELECT created.* FROM created CROSS JOIN audited
@@ -248,8 +248,8 @@ async function updateRecord(sql,user,scope,category,id,body) {
           equipment_data=${JSON.stringify(details)}::jsonb,updated_at=NOW()
         WHERE id=${id} AND company_id=${scope.companyId} RETURNING *
       ), audited AS (
-        INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,before_data,after_data)
-        SELECT company_id,${user.id},'UPDATE','equipment',id,'Modification depuis Enterprise Hub',${JSON.stringify(before)}::jsonb,to_jsonb(changed) FROM changed
+        INSERT INTO public.core_master_data_audit_events(company_id,site_id,actor_id,action,category,record_id,reason,before_data,after_data)
+        SELECT company_id,site_id,${user.id},'UPDATE','equipment',id,'Modification depuis Enterprise Hub',${JSON.stringify(before)}::jsonb,to_jsonb(changed) FROM changed
         RETURNING id
       )
       SELECT changed.* FROM changed CROSS JOIN audited
@@ -263,8 +263,8 @@ async function updateRecord(sql,user,scope,category,id,body) {
         status=${status},details=${JSON.stringify(details)}::jsonb,updated_by=${user.id},updated_at=NOW()
       WHERE id=${id} AND company_id=${scope.companyId} AND category=${category} AND deleted_at IS NULL RETURNING *
     ), audited AS (
-      INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,before_data,after_data)
-      SELECT company_id,${user.id},'UPDATE',${category},id,'Modification depuis Enterprise Hub',${JSON.stringify(before)}::jsonb,to_jsonb(changed) FROM changed
+      INSERT INTO public.core_master_data_audit_events(company_id,site_id,actor_id,action,category,record_id,reason,before_data,after_data)
+      SELECT company_id,site_id,${user.id},'UPDATE',${category},id,'Modification depuis Enterprise Hub',${JSON.stringify(before)}::jsonb,to_jsonb(changed) FROM changed
       RETURNING id
     )
     SELECT changed.* FROM changed CROSS JOIN audited
