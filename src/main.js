@@ -87,6 +87,10 @@ window.QUALEXA_ENTERPRISE_API = (() => {
     create:(category,input,companyId)=>request("/api/core/master-data/"+encodeURIComponent(category)+"?"+scoped(companyId),{method:"POST",body:input}),
     update:(category,id,changes,companyId)=>request("/api/core/master-data/"+encodeURIComponent(category)+"/"+encodeURIComponent(id)+"?"+scoped(companyId),{method:"PUT",body:changes}),
     listCompanyUsers:companyId=>request("/api/core/master-data/users?"+scoped(companyId)),
+    listSites:companyId=>request("/api/core/master-data/sites?"+scoped(companyId)),
+    createSite:(input,companyId)=>request("/api/core/master-data/sites?"+scoped(companyId),{method:"POST",body:input}),
+    updateSite:(id,changes,companyId)=>request("/api/core/master-data/sites/"+encodeURIComponent(id)+"?"+scoped(companyId),{method:"PUT",body:changes}),
+    setUserSiteAccess:(userId,siteIds,companyId)=>request("/api/core/master-data/users/"+encodeURIComponent(userId)+"/sites?"+scoped(companyId),{method:"PUT",body:{site_ids:siteIds}}),
     setUserPermissions:async(userId,permissions,companyId)=>{
       const results=[];
       for(const [category,rights] of Object.entries(permissions||{})){
