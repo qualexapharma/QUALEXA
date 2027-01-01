@@ -34,7 +34,7 @@ window.QUALEXA_CORE_ADMIN_API = (() => {
     if (body !== undefined) headers["content-type"] = "application/json";
     if (method !== "GET" && method !== "HEAD") {
       const csrf = window.QUALEXA_CSRF_TOKEN?.() || document.querySelector('meta[name="csrf-token"]')?.content;
-      if (csrf) headers["x-qualexa-csrf"] = csrf;
+      if (csrf) headers["x-csrf-token"] = csrf;
     }
     const response = await fetch(path, { method, headers, credentials: "same-origin", cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
     const payload = await response.json().catch(() => ({}));
