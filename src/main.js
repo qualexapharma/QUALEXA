@@ -727,6 +727,10 @@ function setupCoreAppSwitcher() {
   enterprisePanel.querySelector("[data-enterprise-detail-note]").textContent=model.note;
   const grid=enterprisePanel.querySelector("[data-enterprise-feature-grid]");
   grid.replaceChildren();
+  if(["equipment","products","batches","materials","packaging","other"].includes(key)){
+   renderEnterpriseRecords(key,grid);
+   return;
+  }
   model.features.forEach(([code,label])=>{
    const card=document.createElement("div");card.className="qx-enterprise-feature";
    const mark=document.createElement("span");mark.textContent=code;
@@ -760,6 +764,76 @@ function setupCoreAppSwitcher() {
    state.textContent=error?.status===403?"Accès refusé : votre compte ne dispose pas des droits d’administration de cette entreprise.":"La liste des utilisateurs n’est pas disponible. Le service CORE doit être raccordé au serveur authentifié.";
    grid.append(state);
   }
+ };
+ // Affichage des données réelles du référentiel local, sans jeu de démonstration.
+ const enterpriseRecordLabels={
+  equipment:{title:"Équipements",prefix:"EQ",extra:[["equipment_type","Type d’équipement"],["department","Structure / service"],["location","Localisation"],["manufacturer","Fabricant"],["serial","N° de série"],["site_id","Identifiant du site"]]},
+  products:{title:"Produits",prefix:"PRD",extra:[["product_type","Type de produit"],["dosage_form","Forme pharmaceutique"],["strength","Dosage / concentration"],["site_id","Site autorisé"]]},
+  batches:{title:"Lots",prefix:"LOT",extra:[["lot_number","N° de lot"],["batch_type","Type de lot"],["manufacture_date","Date de fabrication"],["expiry_date","Date de péremption"],["site_id","Site de fabrication"]]},
+  materials:{title:"Matières premières",prefix:"MAT",extra:[["material_type","Type de matière"],["supplier","Fournisseur"],["grade","Qualité / grade"]]},
+  packaging:{title:"Articles de conditionnement",prefix:"PAC",extra:[["packaging_type","Type d’article"],["supplier","Fournisseur"],["material","Matière"]]},
+  other:{title:"Autres articles",prefix:"ART",extra:[["article_type","Famille d’article"],["supplier","Fournisseur"],["location","Emplacement"]]}
+ };
+ const renderEnterpriseRecords=async(category,host)=>{
+  const api=window.QUALEXA_ENTERPRISE_DATA;
+  if(!api){const state=document.createElement("p");state.className="qx-enterprise-users-state is-unavailable";state.textContent="Le service de référentiel n’est pas initialisé dans cet environnement.";host.append(state);return;}
+  const rights=api.capabilities(category);
+  if(!rights.read){const state=document.createElement("p");state.className="qx-enterprise-users-state is-unavailable";state.textContent="Aucun accès de lecture n’est attribué à ce référentiel.";host.append(state);return;}
+  const model=enterpriseRecordLabels[category];
+  const toolbar=document.createElement("div");toolbar.className="qx-enterprise-record-toolbar";
+  const count=document.createElement("span");count.className="qx-enterprise-record-count";count.textContent="Chargement des références…";toolbar.append(count);
+  if(rights.create){const add=document.createElement("button");add.type="button";add.className="qx-enterprise-add-button";add.textContent="+ Ajouter une référence";add.addEventListener("click",()=>openEnterpriseRecordDialog(category,null));toolbar.append(add);}
+  host.append(toolbar);
+  let records=[];
+  try{records=api.list(category);}catch(error){count.textContent=error.message||"Lecture impossible.";count.classList.add("is-error");return;}
+  count.textContent=records.length+" référence(s)";
+  if(!records.length){const empty=document.createElement("div");empty.className="qx-enterprise-record-empty";empty.innerHTML='<span aria-hidden="true">◇</span><strong>Aucune référence enregistrée</strong><p>Ce référentiel ne contient pas encore de donnée pour votre périmètre.</p>';host.append(empty);return;}
+  const wrap=document.createElement("div");wrap.className="qx-enterprise-record-table-wrap";
+  const table=document.createElement("table");table.className="qx-enterprise-record-table";
+  const head=document.createElement("thead"),headRow=document.createElement("tr");
+  ["Référence","Désignation","Structure / site","Statut",""].forEach(label=>{const th=document.createElement("th");th.scope="col";th.textContent=label;headRow.append(th);});head.append(headRow);
+  const body=document.createElement("tbody");
+  records.forEach(record=>{
+   const row=document.createElement("tr");
+   const values=[record.code||record.reference||record.lot_number||"—",record.name||record.label||"—",record.department||record.site_name||record.site_id||"—",record.status||"Actif"];
+   values.forEach((value,index)=>{const cell=document.createElement("td");cell.textContent=String(value);cell.setAttribute("data-label",["Référence","Désignation","Structure / site","Statut"][index]);row.append(cell);});
+   const actions=document.createElement("td");actions.setAttribute("data-label","Actions");
+   if(rights.update){const edit=document.createElement("button");edit.type="button";edit.className="qx-enterprise-edit-button";edit.textContent="Modifier";edit.addEventListener("click",()=>openEnterpriseRecordDialog(category,record));actions.append(edit);}
+   else {const read=document.createElement("span");read.className="qx-enterprise-readonly-label";read.textContent="Lecture seule";actions.append(read);}
+   row.append(actions);body.append(row);
+  });
+  table.append(head,body);wrap.append(table);host.append(wrap);
+  if(!rights.create&&!rights.update){const note=document.createElement("p");note.className="qx-enterprise-permission-note";note.textContent="Consultation uniquement : aucun droit de création ou de modification n’est attribué à votre compte pour cette catégorie.";host.append(note);}
+ };
+ const openEnterpriseRecordDialog=(category,record=null)=>{
+  const api=window.QUALEXA_ENTERPRISE_DATA,rights=api?.capabilities(category)||{};
+  if(record?!rights.update:!rights.create){window.alert("Cette action n’est pas autorisée par vos habilitations.");return;}
+  const model=enterpriseRecordLabels[category];if(!model)return;
+  let dialog=enterprisePanel.querySelector("#qxEnterpriseRecordDialog");
+  if(dialog)dialog.remove();
+  dialog=document.createElement("dialog");dialog.id="qxEnterpriseRecordDialog";dialog.className="qx-enterprise-record-dialog";
+  const fields=[["code","Référence",true],["name","Désignation",true],["description","Description",false],["status","Statut",false],...model.extra];
+  const fieldMarkup=fields.map(([name,label,required])=>{
+   const value=record?.[name]??(name==="status"?"Actif":name==="department"?(window.QUALEXA_CORE_CONTEXT?.()?.user?.department||""):"");
+   if(name==="status")return '<label class="qx-enterprise-form-field"><span>'+label+'</span><select name="status"><option '+(value==="Actif"?"selected":"")+'>Actif</option><option '+(value==="Disponible"?"selected":"")+'>Disponible</option><option '+(value==="En service"?"selected":"")+'>En service</option><option '+(value==="Hors service"?"selected":"")+'>Hors service</option><option '+(value==="Inactif"?"selected":"")+'>Inactif</option></select></label>';
+   return '<label class="qx-enterprise-form-field"><span>'+label+(required?" *":"")+'</span><input name="'+name+'" value="'+String(value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'" '+(required?"required":"")+'></label>';
+  }).join("");
+  dialog.innerHTML='<form method="dialog" class="qx-enterprise-record-form"><div class="qx-enterprise-record-form-head"><div><small>QUALEXA CORE / MASTER DATA</small><h3>'+(record?"Modifier la référence":"Nouvelle référence")+' · '+model.title+'</h3></div><button type="button" data-record-close aria-label="Fermer">×</button></div><div class="qx-enterprise-record-form-grid">'+fieldMarkup+'</div><p class="qx-enterprise-form-hint">Les droits sont vérifiés avant chaque enregistrement. La référence reste rattachée à votre entreprise.</p><div class="qx-enterprise-record-form-actions"><button type="button" class="qx-enterprise-cancel-button" data-record-close>Annuler</button><button type="submit" class="qx-enterprise-save-button">Enregistrer</button></div></form>';
+  enterprisePanel.append(dialog);
+  dialog.querySelectorAll("[data-record-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
+  dialog.querySelector("form").addEventListener("submit",event=>{
+   event.preventDefault();
+   const form=new FormData(event.currentTarget),payload=Object.fromEntries(form.entries());
+   try{
+    if(record)api.update(category,record.id,payload);
+    else api.create(category,payload);
+    dialog.close();dialog.remove();
+    const active=enterprisePanel.querySelector("[data-enterprise-category].is-active")?.dataset.enterpriseCategory||category;
+    renderEnterpriseCategory(active);
+   }catch(error){window.alert(error.message||"Enregistrement impossible.");}
+  });
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  dialog.showModal();
  };
  const updateEnterpriseContext=()=>{
   const current=window.QUALEXA_CORE_CONTEXT?.()||{};
