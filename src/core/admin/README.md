@@ -60,3 +60,14 @@ Fichiers ajoutés :
 6. Accorder les droits SQL minimaux au rôle technique runtime et configurer les sauvegardes, la rétention et la supervision.
 
 **Important :** la migration n'a pas été exécutée et aucun serveur PostgreSQL, IdP, dispatcher d'invitation ou routeur HTTP n'est connecté dans cette branche. Le repository est une implémentation serveur prête à intégrer, pas un backend actuellement opérationnel. Le tableau de bord reste en mode indisponible tant que ces dépendances ne sont pas injectées.
+
+
+## Annuaire des utilisateurs par entreprise — ajout du 1er janvier 2027
+- Le référentiel `users` reste la source d'identité canonique ; aucun compte parallèle n'est créé.
+- Le dépôt expose `listCompanyAccounts`, avec filtrage SQL obligatoire sur `users.company_id`.
+- L'endpoint prévu est `GET /api/core/company/users`. Le `companyId` est dérivé du contexte serveur ; aucun paramètre client ne peut choisir le tenant.
+- Le dépôt revérifie la session et le rôle `company_admin` ou `global_admin`. Un administrateur d'entreprise ne peut lire que son entreprise.
+- Le rôle `company_admin` est ajouté au catalogue avec `assignable=FALSE` : il doit être attribué par un processus de provisionnement contrôlé, pas depuis l'interface de gestion ordinaire.
+- La rubrique Enterprise Hub affiche les utilisateurs, leur structure, leurs rôles, leurs applications et leur statut ; les données sont insérées via `textContent` et la table est adaptée aux écrans mobiles.
+
+**Limite d'intégration :** le serveur HTTP actuellement présent (`server.js`) renvoie encore `503 CORE_API_NOT_CONFIGURED` pour les routes `/api/*`. Le handler CORE n'est pas monté et aucune session authentifiée n'est fournie à ce serveur. La migration du rôle n'est pas appliquée à Neon. L'annuaire est donc préparé côté code, mais il ne pourra afficher des comptes réels qu'après raccordement de la session serveur, du pool Neon et du handler HTTP.
