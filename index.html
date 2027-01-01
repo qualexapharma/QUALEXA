@@ -79,6 +79,122 @@
   .qx-ecosystem-note{grid-template-columns:1fr;gap:7px;padding:16px 18px}
 }
 </style>
+
+<style>
+/* ==========================================================================
+   QUALEXA MOTION LAYER — V1
+   Animations d'interface légères : ambiance, apparition au scroll et micro-
+   interactions. Aucun changement des contenus ou des fonctions métier.
+   ========================================================================== */
+#landingView { --qx-motion-ease:cubic-bezier(.2,.75,.25,1); }
+#landingView .landing-nav {
+  animation: qx-nav-enter .85s var(--qx-motion-ease) both;
+  backdrop-filter: blur(18px);
+}
+#landingView .hero-copy > * {
+  animation: qx-copy-enter .8s var(--qx-motion-ease) both;
+}
+#landingView .hero-copy > *:nth-child(1) { animation-delay:.08s; }
+#landingView .hero-copy > *:nth-child(2) { animation-delay:.16s; }
+#landingView .hero-copy > *:nth-child(3) { animation-delay:.25s; }
+#landingView .hero-copy > *:nth-child(4) { animation-delay:.34s; }
+#landingView .hero-copy > *:nth-child(5) { animation-delay:.43s; }
+
+#landingView .hero-art-showcase {
+  isolation:isolate;
+  overflow:hidden;
+  animation:qx-art-enter 1.05s .12s var(--qx-motion-ease) both;
+}
+#landingView .hero-art-showcase:before,
+#landingView .hero-art-showcase:after {
+  content:""; position:absolute; z-index:-1; pointer-events:none; border-radius:50%;
+}
+#landingView .hero-art-showcase:before {
+  width:290px;height:290px;left:50%;top:50%;
+  border:1px solid rgba(69,199,184,.22);
+  box-shadow:0 0 0 28px rgba(69,199,184,.035),0 0 0 58px rgba(69,199,184,.025);
+  transform:translate(-50%,-50%);
+  animation:qx-orbit 24s linear infinite;
+}
+#landingView .hero-art-showcase:after {
+  width:220px;height:220px;left:50%;top:50%;
+  background:radial-gradient(circle,rgba(51,198,181,.16),transparent 68%);
+  transform:translate(-50%,-50%);
+  animation:qx-breathe 5s ease-in-out infinite;
+}
+#landingView .qx-showcase-core {
+  animation:qx-core-float 6s ease-in-out infinite;
+  box-shadow:0 16px 45px rgba(0,0,0,.18),0 0 34px rgba(58,198,182,.13);
+}
+#landingView .qx-core-pulse { animation:qx-pulse 2.8s ease-out infinite; }
+#landingView .qx-app-tile {
+  transition:transform .35s var(--qx-motion-ease),border-color .35s ease,
+             box-shadow .35s ease,background .35s ease;
+  will-change:transform;
+}
+#landingView .qx-app-tile:hover {
+  transform:translateY(-7px) scale(1.025);
+  border-color:rgba(67,205,190,.62);
+  box-shadow:0 22px 48px rgba(0,0,0,.22),0 0 25px rgba(67,205,190,.12);
+}
+#landingView .qx-app-tile:nth-child(odd) { animation:qx-tile-float 6s ease-in-out infinite; }
+#landingView .qx-app-tile:nth-child(even) { animation:qx-tile-float 7s 1s ease-in-out infinite reverse; }
+
+#landingView .trust-strip { position:relative;overflow:hidden; }
+#landingView .trust-strip:after {
+  content:"";position:absolute;top:0;bottom:0;left:-35%;width:24%;
+  background:linear-gradient(90deg,transparent,rgba(85,211,197,.12),transparent);
+  transform:skewX(-18deg);animation:qx-shimmer 8s ease-in-out infinite;
+}
+#landingView .qx-ecosystem-pillars article,
+#landingView .product-card,
+#landingView .consulting-services > div,
+#landingView .qx-platform-card {
+  transition:transform .38s var(--qx-motion-ease),box-shadow .38s ease,
+             border-color .38s ease;
+}
+#landingView .product-card:hover,
+#landingView .qx-platform-card:hover,
+#landingView .consulting-services > div:hover {
+  transform:translateY(-7px);
+  box-shadow:0 24px 55px rgba(0,0,0,.16);
+}
+#landingView .qx-motion-reveal {
+  opacity:0;transform:translateY(26px);
+  transition:opacity .75s var(--qx-motion-ease),transform .75s var(--qx-motion-ease);
+}
+#landingView .qx-motion-reveal.qx-motion-visible { opacity:1;transform:translateY(0); }
+#landingView .qx-motion-reveal.qx-motion-delay-1 { transition-delay:.10s; }
+#landingView .qx-motion-reveal.qx-motion-delay-2 { transition-delay:.20s; }
+#landingView .qx-motion-reveal.qx-motion-delay-3 { transition-delay:.30s; }
+
+@keyframes qx-nav-enter { from{opacity:0;transform:translateY(-14px)} to{opacity:1;transform:translateY(0)} }
+@keyframes qx-copy-enter { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes qx-art-enter { from{opacity:0;transform:translateY(24px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes qx-orbit { to{transform:translate(-50%,-50%) rotate(360deg)} }
+@keyframes qx-breathe { 0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.88)} 50%{opacity:1;transform:translate(-50%,-50%) scale(1.12)} }
+@keyframes qx-core-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes qx-pulse { 0%{box-shadow:0 0 0 0 rgba(53,199,182,.48)} 75%,100%{box-shadow:0 0 0 13px rgba(53,199,182,0)} }
+@keyframes qx-tile-float { 0%,100%{translate:0 0} 50%{translate:0 -4px} }
+@keyframes qx-shimmer { 0%,25%{left:-35%} 65%,100%{left:125%} }
+
+@media(max-width:760px) {
+  #landingView .hero-art-showcase:before { width:210px;height:210px; }
+  #landingView .hero-art-showcase:after { width:160px;height:160px; }
+  #landingView .qx-app-tile:nth-child(n) { animation:none; }
+  #landingView .product-card:hover,
+  #landingView .qx-platform-card:hover,
+  #landingView .consulting-services > div:hover { transform:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #landingView *,#landingView *:before,#landingView *:after {
+    animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    scroll-behavior:auto !important;transition-duration:.01ms !important;
+  }
+  #landingView .qx-motion-reveal { opacity:1;transform:none; }
+}
+</style>
+
 </head>
 <body>
   <section id="landingView" class="landing">
@@ -449,4 +565,38 @@
   });
 })();
 </script>
+
+<script>
+/* QUALEXA MOTION LAYER — apparition progressive des sections au défilement. */
+(() => {
+  const root = document.getElementById('landingView');
+  if (!root || !('IntersectionObserver' in window)) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) return;
+
+  const revealSelectors = [
+    '.trust-strip', '.qx-ecosystem-intro', '.qx-ecosystem-pillars article',
+    '.qx-ecosystem-note', '.section-intro', '.qx-solutions-carousel-controls',
+    '.product-card', '.consulting-intro', '.consulting-services > div',
+    '.qx-expertise-heading', '.qx-expertise-domain', '.qx-diagnostic-card',
+    '.qx-platform-card', '.academy-band', '.landing-footer'
+  ];
+  const elements = root.querySelectorAll(revealSelectors.join(','));
+  elements.forEach((element, index) => {
+    element.classList.add('qx-motion-reveal');
+    if (index % 4) element.classList.add('qx-motion-delay-' + (index % 4));
+  });
+
+  const observer = new IntersectionObserver((entries, activeObserver) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('qx-motion-visible');
+      activeObserver.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+
+  elements.forEach(element => observer.observe(element));
+})();
+</script>
+
 </body></html>
