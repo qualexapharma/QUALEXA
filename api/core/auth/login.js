@@ -110,10 +110,12 @@ export default async function handler(req, res) {
   `;
   const assignedRoles = await sql`SELECT role_code FROM public.core_user_roles WHERE user_id=${account.id} ORDER BY role_code`;
   const roles = [...new Set([account.role, ...assignedRoles.map(row => row.role_code)].filter(Boolean))];
+  const permissionRows = await sql`SELECT category,can_create,can_update FROM public.core_master_data_permissions WHERE user_id=${account.id}`;
+  const masterDataPermissions = Object.fromEntries(permissionRows.map(row=>[row.category,{create:row.can_create===true,update:row.can_update===true}]));
   const user = {
     id: account.id, username: account.username, full_name: account.full_name,
     role: account.role, roles, company_id: account.company_id, structure_id: account.structure_id,
-    department: account.department, site_id: account.site_id
+    department: account.department, site_id: account.site_id, master_data_permissions: masterDataPermissions
   };
   return respond(res, 200, { ok: true, user }, {
     "set-cookie": [cookie(COOKIE, token, SESSION_SECONDS), csrfCookie(csrf, SESSION_SECONDS)]
