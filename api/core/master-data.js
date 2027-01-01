@@ -328,7 +328,8 @@ async function setUserSiteAccess(sql,user,scope,targetId,siteIds) {
   const normalized=[...new Set(siteIds.map(value=>String(value||"").trim()).filter(Boolean))];
   const targets=await sql`SELECT id,role FROM public.users WHERE id=${targetId} AND company_id=${scope.companyId} LIMIT 1`;
   if(!targets[0])throw new Error("MASTER_DATA_USER_NOT_FOUND");
-  if(!scope.global&&targets[0].role==="global_admin")throw new Error("MASTER_DATA_ADMIN_PERMISSION_PROTECTED");
+  const targetRoles=await sql`SELECT role_code FROM public.core_user_roles WHERE user_id=${targetId}`;
+  if(!scope.global&&[targets[0].role,...targetRoles.map(row=>row.role_code)].some(role=>["global_admin","structure_moderator"].includes(role)))throw new Error("MASTER_DATA_ADMIN_PERMISSION_PROTECTED");
   const valid=await sql`SELECT id FROM public.sites WHERE company_id=${scope.companyId} AND id=ANY(${normalized}::text[])`;
   if(valid.length!==normalized.length)throw new Error("MASTER_DATA_SITE_COMPANY_MISMATCH");
   const rows=await sql`
