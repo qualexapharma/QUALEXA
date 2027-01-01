@@ -274,6 +274,65 @@
   #landingView #solutions .product-card{transform:none!important;filter:none!important;opacity:1!important}
 }
 </style>
+
+<style>
+/* QUALEXA — présentation des modules sous forme de livres interactifs */
+#landingView #solutions .product-card{
+  border-radius:5px 15px 15px 5px;
+  border-left:7px solid rgba(48,178,166,.72);
+  background:
+    linear-gradient(90deg,rgba(3,15,24,.62) 0,rgba(3,15,24,.18) 12px,transparent 30px),
+    linear-gradient(145deg,#173b49 0%,#0c2532 72%,#091d29 100%);
+  box-shadow:inset 5px 0 9px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.12),0 18px 30px rgba(0,0,0,.18);
+  cursor:pointer;
+}
+#landingView #solutions .product-card:before{
+  inset:0 auto 0 0;width:7px;height:auto;border-radius:3px 0 0 3px;
+  background:linear-gradient(180deg,#73ded1,#238f8b 48%,#145d69);
+  opacity:1;
+}
+#landingView #solutions .product-card:after{
+  inset:7px 7px 7px auto;width:5px;z-index:0;
+  background:repeating-linear-gradient(180deg,rgba(239,246,239,.88) 0 1px,rgba(194,211,207,.7) 1px 2px);
+  transform:none;opacity:.48;border-radius:0 7px 7px 0;
+}
+#landingView #solutions .product-card.qx-shelf-active{
+  border-left-color:#65d8cc;
+  box-shadow:inset 5px 0 10px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.18),0 36px 75px rgba(0,0,0,.32),0 0 0 1px rgba(63,194,181,.18);
+}
+#landingView #solutions .product-card .product-top,
+#landingView #solutions .product-card .product-symbol,
+#landingView #solutions .product-card h3,
+#landingView #solutions .product-card p,
+#landingView #solutions .product-card ul,
+#landingView #solutions .product-card .card-foot,
+#landingView #solutions .product-card button{position:relative;z-index:1}
+#landingView #solutions .product-card .product-symbol{
+  width:94px;height:112px;margin:48px auto 30px;border-radius:3px 9px 9px 3px;
+  background:linear-gradient(135deg,rgba(63,197,184,.22),rgba(18,83,100,.6));
+  border:1px solid rgba(111,221,208,.42);
+  box-shadow:inset 5px 0 8px rgba(0,0,0,.2),5px 7px 0 rgba(0,0,0,.12),10px 12px 22px rgba(0,0,0,.2);
+  font-size:31px;letter-spacing:.08em;
+}
+#landingView #solutions .product-card h3{
+  padding-bottom:13px;border-bottom:1px solid rgba(154,207,207,.2);
+  letter-spacing:.035em;font-size:19px;
+}
+#landingView #solutions .product-card .product-link{cursor:pointer}
+#landingView #solutions .product-card:focus-visible{
+  outline:3px solid #65d8cc;outline-offset:6px;
+}
+#landingView[data-theme="light"] #solutions .product-card{
+  background:linear-gradient(90deg,rgba(24,63,70,.13),transparent 20px),linear-gradient(145deg,#fff,#e9f4f2);
+  box-shadow:inset 5px 0 9px rgba(16,55,62,.12),inset 0 1px #fff,0 18px 32px rgba(20,55,65,.12);
+}
+#landingView[data-theme="light"] #solutions .product-card:after{background:repeating-linear-gradient(180deg,#fff 0 1px,#cbdcda 1px 2px)}
+@media(max-width:760px){
+  #landingView #solutions .product-card{border-radius:5px 12px 12px 5px}
+  #landingView #solutions .product-card .product-symbol{margin-top:34px}
+}
+</style>
+
 </head>
 <body>
   <section id="landingView" class="landing">
@@ -719,4 +778,32 @@
   activate(cards[0]);
 })();
 </script>
+
+<script>
+/* Interaction livre : un clic sur la couverture ouvre la fiche détaillée existante.
+   Les boutons internes gardent leurs actions propres (connexion ou découverte). */
+(() => {
+  const shelf = document.querySelector('#landingView #solutions .product-grid');
+  if (!shelf) return;
+  shelf.querySelectorAll('.product-card').forEach(card => {
+    const detailButton = card.querySelector('[data-open-solution-overview]');
+    if (!detailButton) return;
+    card.tabIndex = 0;
+    card.setAttribute('role','group');
+    card.setAttribute('aria-label',(card.querySelector('h3')?.textContent || 'Module QUALEXA') + ' — cliquer pour afficher les détails');
+    card.addEventListener('click', event => {
+      if (event.target.closest('button,a,input,select,textarea')) return;
+      detailButton.click();
+    });
+    card.addEventListener('keydown', event => {
+      if (event.target !== card) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        detailButton.click();
+      }
+    });
+  });
+})();
+</script>
+
 </body></html>
