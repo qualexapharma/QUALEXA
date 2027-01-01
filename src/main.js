@@ -657,6 +657,7 @@ function setupCoreAppSwitcher() {
     <span class="qx-enterprise-group-label">ORGANISATION</span>
     <button type="button" class="qx-enterprise-category is-active" data-enterprise-category="overview"><span>⌂</span><span>Vue générale</span></button>
     <button type="button" class="qx-enterprise-category" data-enterprise-category="sites"><span>⌖</span><span>Sites & structures</span><i>CORE</i></button>
+    <button type="button" class="qx-enterprise-category" data-enterprise-category="users" data-enterprise-admin-only hidden><span>♙</span><span>Utilisateurs & accès</span><i>ADMIN</i></button>
     <span class="qx-enterprise-group-label">RÉFÉRENTIELS INDUSTRIELS</span>
     <button type="button" class="qx-enterprise-category" data-enterprise-category="equipment"><span>⚙</span><span>Équipements</span></button>
     <button type="button" class="qx-enterprise-category" data-enterprise-category="products"><span>◇</span><span>Produits</span></button>
@@ -680,6 +681,7 @@ function setupCoreAppSwitcher() {
  const enterpriseCategories={
   overview:{title:"Vue générale",description:"Un point de référence commun pour l’organisation, les ressources et les données industrielles de l’entreprise.",features:[["01","Entreprise & organisation"],["02","Référentiels industriels"],["03","Relations entre les données"],["04","Historique & gouvernance"]],note:"Le tableau de bord sera alimenté par les référentiels centraux une fois leurs services de données raccordés."},
   sites:{title:"Sites & structures",description:"Organisez les établissements, les bâtiments, les zones et les structures de travail, avec un périmètre propre à chaque site.",features:[["S","Sites de production"],["B","Bâtiments & zones"],["L","Locaux"],["↔","Structures & services"]],note:"Le modèle actuel distingue déjà entreprises et structures. La gestion multi-sites dédiée sera ajoutée sans assimiler automatiquement une structure à un site."},
+  users:{title:"Utilisateurs & accès",description:"Consultez les collaborateurs rattachés à cette entreprise, leurs sites d’affectation, leurs applications autorisées et leurs rôles.",features:[["USR","Comptes de l’entreprise"],["SITE","Affectations par site"],["APP","Accès aux applications"],["AUD","Historique des habilitations"]],note:"Le référentiel d’identités historique existe déjà. Toutefois, le service d’administration actuellement raccordé est réservé à l’administrateur global et le handler CORE n’est pas encore monté dans le serveur applicatif. Aucun compte fictif n’est affiché : la liste réelle sera activée après mise en place d’un endpoint serveur à périmètre entreprise, avec contrôle des droits et audit."},
   equipment:{title:"Équipements",description:"Référentiel des équipements de production, de laboratoire, de contrôle, de métrologie et des utilités.",features:[["EQ","Identification & caractéristiques"],["Q","Qualification & statut"],["M","Maintenance"],["↔","Lots, opérations & déviations"]],note:"Les registres historiques Q-LOGBOOK restent en place. Leur raccordement au référentiel CORE sera réalisé après vérification des données et des identifiants existants."},
   products:{title:"Produits",description:"Référentiel des produits finis, intermédiaires et autres produits, partagé entre les sites autorisés.",features:[["P","Identification produit"],["SITE","Sites autorisés"],["DOC","Spécifications & documents"],["↔","Lots & procédés"]],note:"La fiche produit centrale devra être distincte des paramètres propres à chaque site et des enregistrements de fabrication."},
   batches:{title:"Lots",description:"Traçabilité des lots de fabrication, de conditionnement et des lots associés aux matières premières.",features:[["LOT","Identité et statut"],["SITE","Entreprise & site"],["H","Historique de fabrication"],["↔","Consommations & événements qualité"]],note:"Un lot devra être lié à une entreprise et à son site de fabrication. Son identifiant technique sera distinct du numéro de lot affiché."},
@@ -688,7 +690,13 @@ function setupCoreAppSwitcher() {
   other:{title:"Autres articles",description:"Un espace extensible pour les consommables, pièces détachées et autres références utiles aux processus de l’entreprise.",features:[["C","Consommables"],["P","Pièces détachées"],["S","Fournitures"],["＋","Types complémentaires"]],note:"Les catégories personnalisées seront encadrées par des règles de champs, de validation et de permissions."},
   extensions:{title:"Autres référentiels",description:"Ajoutez progressivement de nouvelles familles de données sans reconstruire l’architecture de la plateforme.",features:[["＋","Catégories personnalisées"],["Aa","Champs configurables"],["✓","Règles de validation"],["↔","Relations autorisées"]],note:"Les référentiels GMP fondamentaux conserveront des modèles métier contrôlés ; les extensions ne pourront pas contourner les règles de sécurité ou d’audit."}
  };
+ const canManageEnterpriseUsers=()=>{
+  const user=window.QUALEXA_CORE_CONTEXT?.()?.user||{};
+  const roles=Array.isArray(user.roles)?user.roles:[user.role].filter(Boolean);
+  return roles.includes("global_admin")||roles.includes("company_admin");
+ };
  const renderEnterpriseCategory=(key)=>{
+  if(key==="users"&&!canManageEnterpriseUsers())key="overview";
   const model=enterpriseCategories[key]||enterpriseCategories.overview;
   enterprisePanel.querySelectorAll("[data-enterprise-category]").forEach(button=>button.classList.toggle("is-active",button.dataset.enterpriseCategory===key));
   enterprisePanel.querySelector("[data-enterprise-detail-title]").textContent=model.title;
@@ -709,6 +717,8 @@ function setupCoreAppSwitcher() {
   const user=current.user||{};
   const companyName=company?.name||user.company_name||"Entreprise non renseignée";
   const structure=current.structure?.name||"Périmètre selon vos habilitations";
+  const usersEntry=enterprisePanel.querySelector("[data-enterprise-admin-only]");
+  if(usersEntry)usersEntry.hidden=!canManageEnterpriseUsers();
   enterpriseButton.querySelector("[data-enterprise-name]").textContent=companyName;
   enterprisePanel.querySelector("[data-enterprise-panel-name]").textContent=companyName;
   enterprisePanel.querySelector("[data-enterprise-panel-scope]").textContent=structure;
