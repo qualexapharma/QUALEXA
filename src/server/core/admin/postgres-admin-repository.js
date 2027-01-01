@@ -107,6 +107,25 @@ export function createPostgresCoreAdminRepository({pool,getAuthenticatedActor}={
       const data=await pool.query(accountSelect(clause)+" ORDER BY u.created_at DESC LIMIT $"+(dataValues.length-1)+" OFFSET $"+dataValues.length,dataValues);
       return {items:data.rows.map(accountShape),total:count.rows[0].total,page:pagination.page,pageSize:pagination.pageSize};
     },
+    async listCompanyAccounts({actorId,companyId,filters={},pagination}) {
+      const actor=await getAuthenticatedActor({});
+      const roles=Array.isArray(actor?.roles)?actor.roles:[actor?.role].filter(Boolean);
+      if(String(actor?.userId||"")!==String(actorId)) throw new Error("CORE_SERVER_ACTOR_MISMATCH");
+      const isGlobal=roles.includes("global_admin"),isCompanyAdmin=roles.includes("company_admin");
+      if(!isGlobal&&!isCompanyAdmin) throw new Error("CORE_COMPANY_ADMIN_REQUIRED");
+      const sessionCompany=String(actor?.companyId||actor?.company_id||"");
+      const requestedCompany=String(companyId||"");
+      if(!requestedCompany||(!isGlobal&&sessionCompany!==requestedCompany)) throw new Error("CORE_COMPANY_SCOPE_FORBIDDEN");
+      const values=[requestedCompany],where=["u.company_id=$1"];
+      if(filters.query){values.push("%"+clean(filters.query).slice(0,120)+"%");const n=values.length;where.push("(u.full_name ILIKE $"+n+" OR u.username ILIKE $"+n+" OR COALESCE(u.email,'') ILIKE $"+n+")");}
+      if(filters.status==="active"||filters.status==="disabled"){values.push(filters.status==="active");where.push("u.active=$"+values.length);}
+      const clause=" WHERE "+where.join(" AND ");
+      const [count,data]=await Promise.all([
+        pool.query("SELECT COUNT(*)::int total FROM users u"+clause,values),
+        pool.query(accountSelect(clause)+" ORDER BY u.full_name ASC LIMIT $"+(values.length+1)+" OFFSET $"+(values.length+2),[...values,pagination.pageSize,PAGE(pagination)])
+      ]);
+      return {items:data.rows.map(accountShape),total:count.rows[0].total,page:pagination.page,pageSize:pagination.pageSize};
+    },
     async createAccount() {
       // users.password_hash est NOT NULL et aucun service d'identité/invitation vérifié
       // n'est actuellement raccordé. Ne jamais créer un compte fictif ou un hash factice.
