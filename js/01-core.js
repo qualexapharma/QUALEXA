@@ -138,6 +138,37 @@
       if (!saveDB()) { Object.assign(record, before); throw new Error("Modification locale impossible ; les données précédentes sont conservées."); }
       audit("UPDATE_MASTER_DATA", collectionName, record.id, "Modification de la référence " + code + " – " + name + ".", before, record, "Modification via Enterprise Hub");
       return JSON.parse(JSON.stringify(record));
+    },
+    listCompanyUsers() {
+      const manager = enterpriseIsGlobalAdmin() || (enterpriseRoles().includes("structure_moderator") && Boolean(currentUser?.company_id));
+      if (!manager) throw Object.assign(new Error("Gestion des utilisateurs non autorisée."), {code:"FORBIDDEN"});
+      return (db.users || []).filter(user => user.active !== false && user.id !== "local-admin" &&
+        (enterpriseIsGlobalAdmin() || user.company_id === currentUser.company_id) &&
+        !(Array.isArray(user.roles) ? user.roles : [user.role]).includes("global_admin"))
+        .map(user => { const copy = JSON.parse(JSON.stringify(user)); delete copy.password; delete copy.password_hash; return copy; });
+    },
+    setUserPermissions(userId, permissions = {}) {
+      const manager = enterpriseIsGlobalAdmin() || (enterpriseRoles().includes("structure_moderator") && Boolean(currentUser?.company_id));
+      if (!manager) throw Object.assign(new Error("Gestion des habilitations non autorisée."), {code:"FORBIDDEN"});
+      const target = (db.users || []).find(user => user.id === userId && user.id !== "local-admin" &&
+        (enterpriseIsGlobalAdmin() || user.company_id === currentUser.company_id));
+      if (!target) throw Object.assign(new Error("Compte introuvable ou hors périmètre."), {code:"NOT_FOUND"});
+      const targetRoles = Array.isArray(target.roles) ? target.roles : [target.role].filter(Boolean);
+      if (!enterpriseIsGlobalAdmin() && targetRoles.some(role => ["global_admin","structure_moderator"].includes(role))) {
+        throw Object.assign(new Error("Un modérateur ne peut pas modifier les habilitations d'un autre administrateur."), {code:"FORBIDDEN"});
+      }
+      const before = JSON.parse(JSON.stringify(target.master_data_permissions || {}));
+      const next = {};
+      Object.keys(ENTERPRISE_COLLECTIONS).forEach(category => {
+        const item = permissions[category] || {};
+        next[category] = {create:item.create === true, update:item.update === true};
+      });
+      target.master_data_permissions = next;
+      target.master_data_permissions_updated_at = new Date().toISOString();
+      target.master_data_permissions_updated_by = currentUser.id;
+      if (!saveDB()) { target.master_data_permissions = before; throw new Error("Enregistrement des habilitations impossible."); }
+      audit("UPDATE_MASTER_DATA_PERMISSIONS", "users", target.id, "Mise à jour des habilitations du référentiel entreprise pour " + (target.full_name || target.username) + ".", before, next, "Attribution par l'administration entreprise");
+      return JSON.parse(JSON.stringify(next));
     }
   });
   let dbWriteConflict=false,lastPersistedSnapshot=null,auditHashQueue=Promise.resolve();
