@@ -3048,3 +3048,12 @@ body:has(#appView[data-theme="light"]) #previousProductField textarea{
 .qx-enterprise-cancel-button{min-height:37px;padding:8px 14px;border:1px solid #d7e2e2;border-radius:9px;background:#fff;color:#617984;font-size:10px;font-weight:800;cursor:pointer}
 @media(max-width:620px){.qx-enterprise-record-form{padding:17px}.qx-enterprise-record-form-grid{grid-template-columns:1fr}.qx-enterprise-record-toolbar{align-items:flex-start}.qx-enterprise-add-button{width:100%}}
 @media(prefers-reduced-motion:reduce){.qx-enterprise-add-button,.qx-enterprise-save-button{transform:none;transition:none}}
+
+
+.qx-enterprise-permission-editor{display:grid;gap:8px;max-height:48vh;overflow:auto;padding:2px 3px}
+.qx-enterprise-permission-row{display:grid;grid-template-columns:minmax(150px,1fr) auto auto;align-items:center;gap:12px;padding:11px 12px;border:1px solid #e1ebea;border-radius:10px;background:#fff}
+.qx-enterprise-permission-row strong{color:#365565;font-size:10px}
+.qx-enterprise-permission-row label{display:flex;align-items:center;gap:6px;color:#6d828b;font-size:9px;font-weight:750;white-space:nowrap}
+.qx-enterprise-permission-row input{accent-color:#218f88}
+.qx-enterprise-record-form-head p{margin:5px 0 0;color:#7e929b;font-size:10px}
+@media(max-width:540px){.qx-enterprise-permission-row{grid-template-columns:1fr 1fr}.qx-enterprise-permission-row strong{grid-column:1/-1}}
