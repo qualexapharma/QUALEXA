@@ -142,7 +142,7 @@
     listCompanyUsers() {
       const manager = enterpriseIsGlobalAdmin() || (enterpriseRoles().includes("structure_moderator") && Boolean(currentUser?.company_id));
       if (!manager) throw Object.assign(new Error("Gestion des utilisateurs non autorisée."), {code:"FORBIDDEN"});
-      return (db.users || []).filter(user => user.active !== false && user.id !== "local-admin" &&
+      return (db.users || []).filter(user => user.deleted !== true && user.id !== "local-admin" &&
         (enterpriseIsGlobalAdmin() || user.company_id === currentUser.company_id) &&
         !(Array.isArray(user.roles) ? user.roles : [user.role]).includes("global_admin"))
         .map(user => { const copy = JSON.parse(JSON.stringify(user)); delete copy.password; delete copy.password_hash; return copy; });
@@ -368,8 +368,9 @@
     const entry=table==="entries"?db.entries.find(e=>e.id===id):null;
     const equipment=table==="equipment"?db.equipment.find(e=>e.id===id):null;
     const user=table==="users"?db.users.find(u=>u.id===id):null;
-    const companyId=entry?.company_id||equipment?.company_id||user?.company_id||(table==="settings"?String(id).split("::")[0]:null)||(table==="companies"?id:null)||(!isAdmin()?currentUser?.company_id:null);
-    const department=entry?.department||equipment?.department||user?.department||(table==="settings"?String(id).split("::")[1]||null:null)||(!isAdmin()?currentUser?.department:null);
+    const masterRecord=["products","batches","raw_materials","packaging_materials","other_articles"].includes(table)?(db[table]||[]).find(item=>item.id===id):null;
+    const companyId=entry?.company_id||equipment?.company_id||user?.company_id||masterRecord?.company_id||(table==="settings"?String(id).split("::")[0]:null)||(table==="companies"?id:null)||(!isAdmin()?currentUser?.company_id:null);
+    const department=entry?.department||equipment?.department||user?.department||masterRecord?.department||(table==="settings"?String(id).split("::")[1]||null:null)||(!isAdmin()?currentUser?.department:null);
     db.audit_events.unshift({id:localId(),audit_ref:nextReadableReference("AT"),occurred_at:new Date().toISOString(),timestamp:new Date().toISOString(),actor_id:(actor||currentUser)?.id||null,actor_name:(actor||currentUser)?.full_name||"Système",action,action_type:action,table_name:table,record_id:id,company_id:companyId,department,operation_id:entry?.operation_code||(table==="entries"?id:null),summary,old_value:snapshotForAudit(oldValue),new_value:snapshotForAudit(newValue),reason});const saved=saveDB();if(saved)queueAuditHashChain();return saved;
   }
   function auditHashPayload(event){const copy={...event};delete copy.hash;delete copy.previous_hash;return JSON.stringify(snapshotForAudit(copy));}
