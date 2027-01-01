@@ -23,8 +23,15 @@ export function createCoreAdminHttpHandler({repository,getContext,verifyCsrf}={}
    const context=await getContext();
    if(!context?.user?.id)return json({error:"AUTHENTICATION_REQUIRED"},401);
    const roles=Array.isArray(context.user.roles)?context.user.roles:[context.user.role].filter(Boolean);
-   if(!roles.includes("global_admin"))return json({error:"CORE_GLOBAL_ADMIN_REQUIRED"},403);
    const method=request.method.toUpperCase(),url=new URL(request.url),path=url.pathname.replace(/\/+$/,"");
+   if(path==="/api/core/company/users"&&method==="GET"){
+    if(!roles.includes("global_admin")&&!roles.includes("company_admin"))return json({error:"CORE_COMPANY_ADMIN_REQUIRED"},403);
+    const companyId=String(context.company?.id||context.user.companyId||context.user.company_id||"");
+    if(!companyId)return json({error:"CORE_COMPANY_CONTEXT_REQUIRED"},403);
+    if(typeof repository.listCompanyAccounts!=="function")return json({error:"CORE_COMPANY_USER_SERVICE_UNAVAILABLE"},503);
+    return json({data:await repository.listCompanyAccounts({actorId:String(context.user.id),companyId,filters:{query:url.searchParams.get("q")||"",status:url.searchParams.get("status")||"all"},pagination:page(url)})});
+   }
+   if(!roles.includes("global_admin"))return json({error:"CORE_GLOBAL_ADMIN_REQUIRED"},403);
    if(!["GET","HEAD","OPTIONS"].includes(method)&&!(await verifyCsrf(request,context)))return json({error:"CSRF_VALIDATION_FAILED"},403);
    const api=createCoreAdminServices({repository,getContext:()=>context});
    if(path==="/api/core/admin/accounts"&&method==="GET")return json({data:await api.accounts.list({query:url.searchParams.get("q")||"",companyId:url.searchParams.get("companyId")||"",status:url.searchParams.get("status")||"all"},page(url))});
