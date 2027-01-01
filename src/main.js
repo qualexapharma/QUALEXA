@@ -42,6 +42,9 @@ window.QUALEXA_CORE_ADMIN_API = (() => {
   }
   const query = values => new URLSearchParams(Object.entries(values).filter(([, value]) => value !== undefined && value !== null && value !== "")).toString();
   return Object.freeze({
+    companyUsers: Object.freeze({
+      list: (filters = {}, pagination = {}) => request("/api/core/company/users?" + query({ q: filters.query, status: filters.status, page: pagination.page || 1, pageSize: pagination.pageSize || 25 }))
+    }),
     accounts: Object.freeze({
       list: (filters = {}, pagination = {}) => request("/api/core/admin/accounts?" + query({ q: filters.query, companyId: filters.companyId, status: filters.status, page: pagination.page || 1, pageSize: pagination.pageSize || 25 })),
       create: account => request("/api/core/admin/accounts", { method: "POST", body: account }),
@@ -710,6 +713,33 @@ function setupCoreAppSwitcher() {
    const caption=document.createElement("strong");caption.textContent=label;
    card.append(mark,caption);grid.append(card);
   });
+  if(key==="users")renderCompanyUsers(grid);
+ };
+ const renderCompanyUsers=async grid=>{
+  grid.replaceChildren();
+  const loading=document.createElement("p");loading.className="qx-enterprise-users-state";loading.textContent="Chargement des collaborateurs…";grid.append(loading);
+  try{
+   const result=await window.QUALEXA_CORE_ADMIN_API.companyUsers.list({status:"all"},{page:1,pageSize:50});
+   const users=Array.isArray(result?.items)?result.items:[];
+   grid.replaceChildren();
+   const summary=document.createElement("p");summary.className="qx-enterprise-users-summary";summary.textContent=result.total+" utilisateur(s) dans le périmètre de l’entreprise";grid.append(summary);
+   if(!users.length){const empty=document.createElement("p");empty.className="qx-enterprise-users-state";empty.textContent="Aucun utilisateur trouvé pour cette entreprise.";grid.append(empty);return;}
+   const table=document.createElement("table");table.className="qx-enterprise-users-table";
+   const head=document.createElement("thead"),headRow=document.createElement("tr");
+   ["Collaborateur","Identifiant","Structure","Rôles","Applications","Statut"].forEach(label=>{const th=document.createElement("th");th.scope="col";th.textContent=label;headRow.append(th);});
+   head.append(headRow);const body=document.createElement("tbody");
+   users.forEach(user=>{
+    const row=document.createElement("tr");
+    const values=[user.fullName||[user.firstName,user.lastName].filter(Boolean).join(" ")||"—",user.email||user.username||"—",user.structureName||"—",(user.roles||[]).join(", ")||"—",(user.moduleAccess||[]).join(", ")||"—",user.status==="active"?"Actif":"Désactivé"];
+    values.forEach((value,index)=>{const cell=document.createElement("td");cell.textContent=String(value);if(index===0)cell.setAttribute("data-label","Collaborateur");row.append(cell);});
+    body.append(row);
+   });
+   table.append(head,body);grid.append(table);
+  }catch(error){
+   grid.replaceChildren();const state=document.createElement("p");state.className="qx-enterprise-users-state is-unavailable";
+   state.textContent=error?.status===403?"Accès refusé : votre compte ne dispose pas des droits d’administration de cette entreprise.":"La liste des utilisateurs n’est pas disponible. Le service CORE doit être raccordé au serveur authentifié.";
+   grid.append(state);
+  }
  };
  const updateEnterpriseContext=()=>{
   const current=window.QUALEXA_CORE_CONTEXT?.()||{};
