@@ -62,8 +62,12 @@ export default async function handler(req, res) {
   }
 
   const rows = await sql`
-    SELECT id, username, password_hash, full_name, role, company_id, structure_id, department, site_id, active
-    FROM public.users WHERE lower(username) = ${username} LIMIT 1
+    SELECT u.id,u.username,u.password_hash,u.full_name,u.role,u.company_id,u.structure_id,u.department,u.site_id,u.active,
+      c.name AS company_name,s.name AS structure_name
+    FROM public.users u
+    LEFT JOIN public.companies c ON c.id=u.company_id
+    LEFT JOIN public.structures s ON s.id=u.structure_id AND s.company_id=u.company_id
+    WHERE lower(u.username)=${username} LIMIT 1
   `;
   const account = rows[0];
   let valid = false;
@@ -115,7 +119,8 @@ export default async function handler(req, res) {
   const user = {
     id: account.id, username: account.username, full_name: account.full_name,
     role: account.role, roles, company_id: account.company_id, structure_id: account.structure_id,
-    department: account.department, site_id: account.site_id, master_data_permissions: masterDataPermissions
+    department: account.department, site_id: account.site_id, company_name: account.company_name,
+    structure_name: account.structure_name, master_data_permissions: masterDataPermissions
   };
   return respond(res, 200, { ok: true, user }, {
     "set-cookie": [cookie(COOKIE, token, SESSION_SECONDS), csrfCookie(csrf, SESSION_SECONDS)]
