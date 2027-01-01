@@ -881,7 +881,7 @@ function setupCoreAppSwitcher() {
   }).join("");
   const name=user.full_name||user.fullName||user.username||"Collaborateur";
   const currentSites=new Set([...(Array.isArray(user.site_ids)?user.site_ids:[]),user.site_id].filter(Boolean));
-  const siteRows=availableSites.length?availableSites.map(site=>'<label><input type="checkbox" name="site_access" value="'+String(site.id).replace(/"/g,"&quot;")+'" '+(currentSites.has(site.id)?"checked":"")+'> '+String(site.name||site.code||site.id).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</label>').join(""):'<p class="qx-enterprise-form-hint">Aucun site actif enregistré pour cette entreprise.</p>';
+  const siteRows=availableSites.length?availableSites.map(site=>'<label><input type="checkbox" name="site_access" value="'+String(site.id).replace(/"/g,"&quot;")+'" '+(currentSites.has(site.id)?"checked":"")+(String(user.site_id||"")===String(site.id)?" disabled":"")+' > '+String(site.name||site.code||site.id).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</label>').join(""):'<p class="qx-enterprise-form-hint">Aucun site actif enregistré pour cette entreprise.</p>';
   dialog.innerHTML='<form method="dialog" class="qx-enterprise-record-form"><div class="qx-enterprise-record-form-head"><div><small>QUALEXA CORE / HABILITATIONS</small><h3>Droits du collaborateur</h3><p>'+String(name).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</p></div><button type="button" data-permission-close aria-label="Fermer">×</button></div><h4>Sites autorisés</h4><div class="qx-enterprise-permission-editor qx-enterprise-site-access-editor">'+siteRows+'</div><h4>Actions par référentiel</h4><div class="qx-enterprise-permission-editor">'+rows+'</div><p class="qx-enterprise-form-hint">Un utilisateur sans site attribué ne voit aucun équipement ni lot propre à un site. Les produits et matières au niveau entreprise restent consultables selon ses droits.</p><div class="qx-enterprise-record-form-actions"><button type="button" class="qx-enterprise-cancel-button" data-permission-close>Annuler</button><button type="submit" class="qx-enterprise-save-button">Enregistrer les accès</button></div></form>';
   enterprisePanel.append(dialog);
   dialog.querySelectorAll("[data-permission-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
@@ -889,7 +889,7 @@ function setupCoreAppSwitcher() {
    event.preventDefault();const form=new FormData(event.currentTarget),permissions={};
    categories.forEach(([key])=>{permissions[key]={create:form.has(key+"_create"),update:form.has(key+"_update")};});
    try{
-    const siteIds=[...form.querySelectorAll('input[name="site_access"]:checked')].map(input=>input.value);
+    const siteIds=[...form.querySelectorAll('input[name="site_access"]:checked')].map(input=>input.value).filter(id=>String(id)!==String(user.site_id||""));
     await api.setUserSiteAccess(user.id,siteIds);
     await api.setUserPermissions(user.id,permissions);
     dialog.close();dialog.remove();renderEnterpriseCategory("users");
