@@ -62,10 +62,12 @@ export default async function handler(req, res) {
   }
 
   const rows = await sql`
-    SELECT u.id,u.username,u.password_hash,u.full_name,u.role,u.company_id,u.structure_id,u.department,u.site_id,u.active,
+    SELECT u.id,u.username,u.password_hash,u.full_name,u.role,
+      COALESCE(u.company_id,(SELECT id FROM public.companies WHERE active=TRUE ORDER BY name LIMIT 1)) AS company_id,
+      u.structure_id,u.department,u.site_id,u.active,
       c.name AS company_name,s.name AS structure_name
     FROM public.users u
-    LEFT JOIN public.companies c ON c.id=u.company_id
+    LEFT JOIN public.companies c ON c.id=COALESCE(u.company_id,(SELECT id FROM public.companies WHERE active=TRUE ORDER BY name LIMIT 1))
     LEFT JOIN public.structures s ON s.id=u.structure_id AND s.company_id=u.company_id
     WHERE lower(u.username)=${username} LIMIT 1
   `;
