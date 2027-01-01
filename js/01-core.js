@@ -60,25 +60,51 @@
     other: "other_articles"
   });
   const enterpriseRoles = () => Array.isArray(currentUser?.roles) ? currentUser.roles : [currentUser?.role].filter(Boolean);
-  const enterpriseIsGlobalAdmin = () => enterpriseRoles().includes("global_admin");
-  const enterprisePermission = category => currentUser?.master_data_permissions?.[category] || currentUser?.enterprise_permissions?.[category] || {};
+  const enterpriseHasRole = role => enterpriseRoles().includes(role);
+  const enterpriseIsGlobalAdmin = () => enterpriseHasRole("global_admin");
+  // Les habilitations récentes remplacent les anciennes uniquement pour les clés explicitement définies.
+  const enterprisePermission = category => ({
+    ...(currentUser?.enterprise_permissions?.[category] || {}),
+    ...(currentUser?.master_data_permissions?.[category] || {})
+  });
   const enterpriseRecordInScope = record => {
     if (enterpriseIsGlobalAdmin()) return true;
     if (!currentUser?.company_id || record?.company_id !== currentUser.company_id) return false;
+
+    // Le périmètre site est un verrou indépendant du périmètre structure.
     const assignedSite = String(currentUser.site_id || "").trim();
     const recordSites = Array.isArray(record?.site_ids) ? record.site_ids.map(String) : [];
     if (assignedSite && record?.site_id && String(record.site_id) !== assignedSite && !recordSites.includes(assignedSite)) return false;
     if (assignedSite && !record?.site_id && recordSites.length && !recordSites.includes(assignedSite)) return false;
+
+    // Les articles sans structure sont des références d'entreprise (ex. produits et matières premières).
+    // Les références rattachées à une structure restent limitées aux structures autorisées de l'utilisateur.
+    const recordStructure = String(record?.structure_id || "").trim();
+    if (!recordStructure || enterpriseHasRole("structure_moderator")) return true;
+
+    if (enterpriseHasRole("quality_assurance")) {
+      const authorized = Array.isArray(currentUser.authorized_structure_ids)
+        ? currentUser.authorized_structure_ids.map(String)
+        : [];
+      const allowed = authorized.length
+        ? authorized
+        : [String(currentUser.structure_id || "").trim()].filter(Boolean);
+      return allowed.includes(recordStructure);
+    }
+
     const assignedStructure = String(currentUser.structure_id || "").trim();
-    if (assignedStructure && record?.structure_id && String(record.structure_id) !== assignedStructure) return false;
-    return true;
+    if (enterpriseHasRole("structure_verifier") || enterpriseHasRole("collaborator")) {
+      return Boolean(assignedStructure && recordStructure === assignedStructure);
+    }
+    // Les rôles non identifiés ne reçoivent pas implicitement un accès aux références structurelles.
+    return false;
   };
   const enterpriseCapabilities = category => {
     const valid = Object.prototype.hasOwnProperty.call(ENTERPRISE_COLLECTIONS, category);
     const permission = enterprisePermission(category);
     const inCompany = enterpriseIsGlobalAdmin() || Boolean(currentUser?.company_id);
     return {
-      read: valid && inCompany,
+      read: valid && inCompany && permission.read !== false,
       create: valid && inCompany && (enterpriseIsGlobalAdmin() || permission.create === true),
       update: valid && inCompany && (enterpriseIsGlobalAdmin() || permission.update === true)
     };
