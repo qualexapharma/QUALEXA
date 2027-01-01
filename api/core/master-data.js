@@ -46,6 +46,11 @@ function normalizeStatus(value) {
 function objectOrEmpty(value) {
   return value&&typeof value==="object"&&!Array.isArray(value)?value:{};
 }
+function detailsOf(body,existing={}) {
+  const reserved=new Set(["id","company_id","category","site_id","site_ids","structure_id","code","reference","lot_number","name","label","status","details","created_at","updated_at","created_by","updated_by","deleted_at"]);
+  const extra=Object.fromEntries(Object.entries(body||{}).filter(([key])=>!reserved.has(key)));
+  return {...objectOrEmpty(existing),...extra,...objectOrEmpty(body?.details)};
+}
 
 async function resolveSession(sql,req) {
   const token=parseCookies(req.headers.cookie||"")[SESSION_COOKIE];
@@ -143,7 +148,7 @@ async function createRecord(sql,user,scope,category,body) {
   const refs=await assertReferenceScope(sql,scope,body);
   if(category==="batches"&&!refs.siteId)throw new Error("MASTER_DATA_BATCH_SITE_REQUIRED");
   const status=normalizeStatus(body.status);
-  const details=objectOrEmpty(body.details);
+  const details=detailsOf(body);
   if(category==="equipment"){
     const department=String(body.department||user.department||"").trim();
     if(!department)throw new Error("MASTER_DATA_EQUIPMENT_DEPARTMENT_REQUIRED");
@@ -197,7 +202,7 @@ async function updateRecord(sql,user,scope,category,id,body) {
   const refs=await assertReferenceScope(sql,scope,merged);
   if(category==="batches"&&!refs.siteId)throw new Error("MASTER_DATA_BATCH_SITE_REQUIRED");
   const status=normalizeStatus(body.status??before.status);
-  const details=objectOrEmpty(body.details??before.details??before.equipment_data);
+  const details=detailsOf(body,before.details??before.equipment_data);
   if(category==="equipment"){
     const department=String(body.department??before.department??"").trim();
     const equipmentType=String(body.equipment_type??before.equipment_type??"process");
@@ -294,13 +299,13 @@ export default async function handler(req,res) {
     }
 
     const category=resource;
-    if(!CATEGORIES.has(category)||parts.length!==4)return send(res,404,{ok:false,error:"MASTER_DATA_ROUTE_NOT_FOUND"});
-    if(method==="GET")return send(res,200,{data:await listRecords(sql,category,scope)});
-    if(method==="POST"){
+    if(!CATEGORIES.has(category))return send(res,404,{ok:false,error:"MASTER_DATA_ROUTE_NOT_FOUND"});
+    if(method==="GET"&&parts.length===4)return send(res,200,{data:await listRecords(sql,category,scope)});
+    if(method==="POST"&&parts.length===4){
       if(!await canWrite(sql,user,scope,category,"create"))return send(res,403,{ok:false,error:"MASTER_DATA_CREATE_FORBIDDEN"});
       return send(res,201,{data:await createRecord(sql,user,scope,category,bodyOf(req))});
     }
-    if(method==="PUT"){
+    if(method==="PUT"&&parts.length===5){
       const id=decodeURIComponent(parts[4]||"");
       if(!id)return send(res,400,{ok:false,error:"MASTER_DATA_RECORD_ID_REQUIRED"});
       if(!await canWrite(sql,user,scope,category,"update"))return send(res,403,{ok:false,error:"MASTER_DATA_UPDATE_FORBIDDEN"});
