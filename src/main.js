@@ -776,7 +776,7 @@ function setupCoreAppSwitcher() {
   const api=window.QUALEXA_ENTERPRISE_DATA;
   const loading=document.createElement("p");loading.className="qx-enterprise-users-state";loading.textContent="Chargement des collaborateurs…";grid.append(loading);
   try{
-   const users=api?.listCompanyUsers?.()||[];
+   const users=await (api?.listCompanyUsers?.()||[]);
    grid.replaceChildren();
    const summary=document.createElement("p");summary.className="qx-enterprise-users-summary";summary.textContent=users.length+" compte(s) dans le périmètre autorisé";grid.append(summary);
    if(!users.length){const empty=document.createElement("p");empty.className="qx-enterprise-users-state";empty.textContent="Aucun collaborateur trouvé dans votre périmètre.";grid.append(empty);return;}
@@ -820,10 +820,10 @@ function setupCoreAppSwitcher() {
   dialog.innerHTML='<form method="dialog" class="qx-enterprise-record-form"><div class="qx-enterprise-record-form-head"><div><small>QUALEXA CORE / HABILITATIONS</small><h3>Droits du collaborateur</h3><p>'+String(name).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</p></div><button type="button" data-permission-close aria-label="Fermer">×</button></div><div class="qx-enterprise-permission-editor">'+rows+'</div><p class="qx-enterprise-form-hint">La consultation des données de l’entreprise est accordée selon le périmètre du compte. Cochez uniquement les actions supplémentaires autorisées.</p><div class="qx-enterprise-record-form-actions"><button type="button" class="qx-enterprise-cancel-button" data-permission-close>Annuler</button><button type="submit" class="qx-enterprise-save-button">Enregistrer les habilitations</button></div></form>';
   enterprisePanel.append(dialog);
   dialog.querySelectorAll("[data-permission-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
-  dialog.querySelector("form").addEventListener("submit",event=>{
+  dialog.querySelector("form").addEventListener("submit",async event=>{
    event.preventDefault();const form=new FormData(event.currentTarget),permissions={};
    categories.forEach(([key])=>{permissions[key]={create:form.has(key+"_create"),update:form.has(key+"_update")};});
-   try{api.setUserPermissions(user.id,permissions);dialog.close();dialog.remove();renderEnterpriseCategory("users");}
+   try{await api.setUserPermissions(user.id,permissions);dialog.close();dialog.remove();renderEnterpriseCategory("users");}
    catch(error){window.alert(error.message||"Impossible d’enregistrer les habilitations.");}
   });
   dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
@@ -848,7 +848,7 @@ function setupCoreAppSwitcher() {
   if(rights.create){const add=document.createElement("button");add.type="button";add.className="qx-enterprise-add-button";add.textContent="+ Ajouter une référence";add.addEventListener("click",()=>openEnterpriseRecordDialog(category,null));toolbar.append(add);}
   host.append(toolbar);
   let records=[];
-  try{records=api.list(category);}catch(error){count.textContent=error.message||"Lecture impossible.";count.classList.add("is-error");return;}
+  try{records=await api.list(category);}catch(error){count.textContent=error.message||"Lecture impossible.";count.classList.add("is-error");return;}
   count.textContent=records.length+" référence(s)";
   if(!records.length){const empty=document.createElement("div");empty.className="qx-enterprise-record-empty";empty.innerHTML='<span aria-hidden="true">◇</span><strong>Aucune référence enregistrée</strong><p>Ce référentiel ne contient pas encore de donnée pour votre périmètre.</p>';host.append(empty);return;}
   const wrap=document.createElement("div");wrap.className="qx-enterprise-record-table-wrap";
@@ -884,12 +884,12 @@ function setupCoreAppSwitcher() {
   dialog.innerHTML='<form method="dialog" class="qx-enterprise-record-form"><div class="qx-enterprise-record-form-head"><div><small>QUALEXA CORE / MASTER DATA</small><h3>'+(record?"Modifier la référence":"Nouvelle référence")+' · '+model.title+'</h3></div><button type="button" data-record-close aria-label="Fermer">×</button></div><div class="qx-enterprise-record-form-grid">'+fieldMarkup+'</div><p class="qx-enterprise-form-hint">Les droits sont vérifiés avant chaque enregistrement. La référence reste rattachée à votre entreprise.</p><div class="qx-enterprise-record-form-actions"><button type="button" class="qx-enterprise-cancel-button" data-record-close>Annuler</button><button type="submit" class="qx-enterprise-save-button">Enregistrer</button></div></form>';
   enterprisePanel.append(dialog);
   dialog.querySelectorAll("[data-record-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
-  dialog.querySelector("form").addEventListener("submit",event=>{
+  dialog.querySelector("form").addEventListener("submit",async event=>{
    event.preventDefault();
    const form=new FormData(event.currentTarget),payload=Object.fromEntries(form.entries());
    try{
-    if(record)api.update(category,record.id,payload);
-    else api.create(category,payload);
+    if(record)await api.update(category,record.id,payload);
+    else await api.create(category,payload);
     dialog.close();dialog.remove();
     const active=enterprisePanel.querySelector("[data-enterprise-category].is-active")?.dataset.enterpriseCategory||category;
     renderEnterpriseCategory(active);
