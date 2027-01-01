@@ -1,4 +1,5 @@
 import { loadLegacyRuntime } from "./infrastructure/legacy/legacy-runtime.js";
+import { setupNewsletterSignup } from "./portal/newsletter.js";
 import { createNotificationService } from "./core/notifications/notification-service.js";
 import { authenticateLocalUser } from "./core/authentication/local-authentication.js";
 import { createPermissionService } from "./core/permissions/permission-service.js";
@@ -1014,6 +1015,7 @@ function setupCoreAccountDialog() {
 }
 
 export async function startQualexa() {
+  setupNewsletterSignup();
   setupSolutionOverviewModal();
   setupCoreAccountDialog();
   setupCoreAppSwitcher();
