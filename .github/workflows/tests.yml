@@ -2,7 +2,7 @@ name: QUALEXA automated tests
 
 on:
   push:
-    branches: [Local-dev]
+    branches: [Local-dev, test-motion]
   pull_request:
     branches: [Local-dev]
 
