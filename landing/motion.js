@@ -35,21 +35,78 @@ function initPointerParallax() {
 
 /** Anime chaque grande section une seule fois à son entrée dans la zone visible. */
 function initSectionReveals() {
-  const sections = document.querySelectorAll("#landingView main > section:not(.qx-motion-hero), #landingView .qx-ecosystem-section, #landingView .qx-platforms-section");
+  const root = document.querySelector("#landingView");
+  if (!root) return;
+  const sections = [...root.querySelectorAll("main > section, main > .trust-strip, .landing-footer")]
+    .filter(section => !section.closest(".qx-login-dialog,.qx-overview-modal,.consulting-modal"));
+  const childSelector = [
+    ".qx-ecosystem-pillars article", "#solutions .product-card",
+    ".consulting-services > div", ".qx-expertise-domain", ".qx-platform-card",
+    ".qx-academy-features > *", ".qx-diagnostic-card"
+  ].join(",");
   if (reducedMotion.matches || !("IntersectionObserver" in window)) {
     sections.forEach(section => section.classList.add("qx-motion-visible"));
+    root.querySelectorAll(childSelector).forEach(item => item.classList.add("qx-motion-visible"));
     return;
   }
-  const observer = new IntersectionObserver(entries => {
+  const childObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
       entry.target.classList.add("qx-motion-visible");
-      observer.unobserve(entry.target);
+      childObserver.unobserve(entry.target);
     });
-  }, { threshold: .12, rootMargin: "0px 0px -8% 0px" });
+  }, { threshold: .16, rootMargin: "0px 0px -5% 0px" });
+  const sectionObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const section = entry.target;
+      section.classList.add("qx-motion-visible");
+      sectionObserver.unobserve(section);
+      section.querySelectorAll(childSelector).forEach((item, index) => {
+        item.classList.add("qx-motion-child-reveal");
+        item.style.setProperty("--qx-child-delay", Math.min(index, 7) * 75 + "ms");
+        childObserver.observe(item);
+      });
+    });
+  }, { threshold: .1, rootMargin: "0px 0px -7% 0px" });
   sections.forEach(section => {
     section.classList.add("qx-motion-reveal");
-    observer.observe(section);
+    sectionObserver.observe(section);
+  });
+}
+
+/** Synchronise les liens de navigation avec la section visible sans modifier les destinations. */
+function initLandingNavigation() {
+  const root = document.querySelector("#landingView");
+  if (!root || !("IntersectionObserver" in window)) return;
+  const links = [...root.querySelectorAll('.landing-nav a[href^="#"]')];
+  const targets = links.map(link => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      links.forEach(link => link.classList.toggle("qx-nav-active", link.hash === "#" + entry.target.id));
+    });
+  }, { rootMargin: "-25% 0px -60% 0px", threshold: 0 });
+  targets.forEach(target => observer.observe(target));
+}
+
+/** Active des micro-interactions tactiles et clavier sur les cartes des sections publiques. */
+function initLandingCardInteractions() {
+  const root = document.querySelector("#landingView");
+  if (!root || reducedMotion.matches) return;
+  root.querySelectorAll("#solutions .product-card, .qx-ecosystem-pillars article, .consulting-services > div, .qx-platform-card").forEach(card => {
+    card.addEventListener("pointermove", event => {
+      if (event.pointerType !== "mouse" || window.matchMedia("(max-width:760px)").matches) return;
+      const box = card.getBoundingClientRect();
+      const px = (event.clientX - box.left) / box.width - .5;
+      const py = (event.clientY - box.top) / box.height - .5;
+      card.style.setProperty("--qx-card-rx", (-py * 3).toFixed(2) + "deg");
+      card.style.setProperty("--qx-card-ry", (px * 3).toFixed(2) + "deg");
+    }, { passive: true });
+    card.addEventListener("pointerleave", () => {
+      card.style.removeProperty("--qx-card-rx");
+      card.style.removeProperty("--qx-card-ry");
+    }, { passive: true });
   });
 }
 
@@ -79,10 +136,12 @@ function initPortalEntry() {
 function handleMotionPreference() {
   if (!reducedMotion.matches) return;
   hero?.classList.remove("qx-entering");
-  document.querySelectorAll(".qx-motion-reveal").forEach(section => section.classList.add("qx-motion-visible"));
+  document.querySelectorAll(".qx-motion-reveal,.qx-motion-child-reveal").forEach(section => section.classList.add("qx-motion-visible"));
 }
 
 initPointerParallax();
 initSectionReveals();
+initLandingNavigation();
+initLandingCardInteractions();
 initPortalEntry();
 reducedMotion.addEventListener?.("change", handleMotionPreference);
