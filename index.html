@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QUALEXA — Écosystème numérique pour la qualité pharmaceutique</title>
-  <link rel="icon" type="image/svg+xml" href="qualexa-favicon-white.svg"><link rel="stylesheet" href="style.css?v=20261230-public-display-light-fix-02">
+  <link rel="icon" type="image/svg+xml" href="qualexa-favicon-white.svg"><link rel="stylesheet" href="style.css?v=20261230-public-display-light-fix-02"><link rel="stylesheet" href="cookie-consent.css?v=20270102-cookie-consent-01">
 <style>.local-mode-banner{position:sticky;top:0;z-index:20;margin:0 -38px 14px;padding:9px 38px;background:#fff1d6;border-bottom:1px solid #e7c98e;color:#795313;font-size:11px;font-weight:800;text-align:center}@media(max-width:650px){.local-mode-banner{margin-left:-13px;margin-right:-13px;padding-left:13px;padding-right:13px}}</style>
 <style>
 /* QUALEXA 10.05 — Présentation publique des plateformes ACADEMIE et NETWORK */
@@ -1046,4 +1046,40 @@
   };
 })();
 </script>
+
+<!-- QUALEXA — panneau de consentement cookies -->
+<section id="qxCookieBanner" class="qx-cookie-banner" role="dialog" aria-modal="false" aria-labelledby="qxCookieTitle" aria-describedby="qxCookieDescription" hidden>
+  <h2 id="qxCookieTitle">Votre confidentialité compte</h2>
+  <p id="qxCookieDescription">QUALEXA utilise les cookies strictement nécessaires au fonctionnement et à la sécurité du site. Avec votre accord, nous pouvons aussi activer des cookies de préférences, de mesure d’audience et de marketing. Vous pouvez accepter, tout refuser ou personnaliser vos choix.</p>
+  <div class="qx-cookie-actions">
+    <button type="button" id="qxCookieRejectAll">Tout refuser</button>
+    <button type="button" id="qxCookieCustomize">Personnaliser</button>
+    <button type="button" id="qxCookieAcceptAll" class="qx-cookie-primary">Tout accepter</button>
+  </div>
+  <p class="qx-cookie-footnote">Les cookies nécessaires restent actifs. Votre choix peut être modifié à tout moment avec le bouton de gestion des cookies.</p>
+</section>
+<div id="qxCookiePanel" class="qx-cookie-panel" role="dialog" aria-modal="true" aria-labelledby="qxCookiePanelTitle" hidden>
+  <div class="qx-cookie-panel-card">
+    <div class="dialog-head">
+      <div><p class="eyebrow">PRÉFÉRENCES DE CONFIDENTIALITÉ</p><h2 id="qxCookiePanelTitle">Gérer les cookies</h2></div>
+      <button type="button" id="qxCookieClose" class="icon-btn" aria-label="Fermer les préférences">×</button>
+    </div>
+    <p>Choisissez les catégories que vous autorisez. Les cookies non essentiels sont désactivés tant que vous ne les avez pas acceptés.</p>
+    <div class="qx-cookie-option">
+      <div><strong>Cookies nécessaires</strong><small>Authentification, sécurité, maintien de session et mémorisation de votre choix de consentement.</small></div>
+      <span class="qx-cookie-required">Toujours actifs</span>
+    </div>
+    <label class="qx-cookie-option"><span><strong>Préférences</strong><small>Mémorisation de vos choix d’affichage et de personnalisation.</small></span><input id="qxCookiePreferences" type="checkbox"></label>
+    <label class="qx-cookie-option"><span><strong>Mesure d’audience</strong><small>Statistiques d’utilisation pour comprendre et améliorer les services QUALEXA.</small></span><input id="qxCookieAnalytics" type="checkbox"></label>
+    <label class="qx-cookie-option"><span><strong>Marketing</strong><small>Mesure des campagnes et contenus promotionnels, si ces outils sont activés.</small></span><input id="qxCookieMarketing" type="checkbox"></label>
+    <div class="qx-cookie-actions">
+      <button type="button" id="qxCookieSave" class="qx-cookie-primary">Enregistrer mes choix</button>
+      <button type="button" id="qxCookieCloseSecondary">Fermer sans enregistrer</button>
+    </div>
+    <p class="qx-cookie-footnote">Le choix est conservé pendant 6 mois. Les catégories facultatives ne déclenchent aucun outil à elles seules : les services concernés doivent être intégrés séparément et respecter ce consentement.</p>
+  </div>
+</div>
+<button type="button" id="qxCookieManage" class="qx-cookie-manage" aria-label="Gérer les cookies" title="Gérer les cookies">☷</button>
+<script src="js/09-cookie-consent.js?v=20270102-cookie-consent-01" defer></script>
+
 </body></html>
