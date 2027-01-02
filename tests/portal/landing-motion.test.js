@@ -64,3 +64,19 @@ test("cinematic story covers the complete public site with accessible chapter na
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /@media\(max-width:900px\)/);
 });
+
+
+/** Vérifie l'univers orbital, ses huit modules officiels et sa sélection accessible. */
+test("interactive quality universe exposes all eight real applications", async () => {
+  const html = await read("../../index.html");
+  const motion = await read("../../landing/motion.js");
+  const css = await read("../../landing/landing.css");
+  for (const id of ["elogbook", "devi", "capa", "riski", "clean", "inspect", "qa-academy", "network"]) {
+    assert.match(html, new RegExp('data-qx-app="' + id + '"'));
+  }
+  assert.match(html, /aria-live="polite"/);
+  assert.match(motion, /function initQualexaOrbit/);
+  assert.match(motion, /aria-pressed/);
+  assert.match(css, /\.qx-orbit-universe/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
