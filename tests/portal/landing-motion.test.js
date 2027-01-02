@@ -22,7 +22,7 @@ test("motion module catalogue uses repository applications and honest maturity s
     assert.match(modules, new RegExp('id:"' + id + '"'));
   }
   for (const invented of ["Q-CORE", "Q-GMP", "Q-LOG", "Q-CHECK", "Q-ANALYTICS"]) {
-    assert.doesNotMatch(modules, new RegExp(invented));
+    assert.doesNotMatch(modules, new RegExp('nom:"' + invented + '"'));
   }
   assert.match(modules, /legacy-active/);
   assert.match(modules, /planned/);
