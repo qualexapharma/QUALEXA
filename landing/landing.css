@@ -384,3 +384,108 @@
 #landingView .consulting-form-grid input:focus,#landingView .consulting-form-grid textarea:focus{border-color:#4bd1c6;box-shadow:0 0 0 3px rgba(75,209,198,.13)}
 #landingView .qx-motion-glow-line{background:linear-gradient(90deg,transparent,rgba(75,209,198,.5),transparent)}
 @media(prefers-reduced-motion:reduce){#landingView{scroll-behavior:auto}}
+
+
+/* QUALEXA MOTION — expérience complète, du portail d'entrée au contact.
+   Direction artistique officielle : turquoise profond, jamais de bleu électrique. */
+#landingView .qx-story-chapter{position:relative;isolation:isolate;scroll-margin-top:84px}
+#landingView .qx-story-chapter:not(.qx-motion-hero):after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:0;
+  opacity:0;background:radial-gradient(ellipse at 50% 45%,rgba(27,140,131,.13),transparent 62%);
+  transition:opacity 1s ease
+}
+#landingView .qx-story-chapter.qx-story-current:not(.qx-motion-hero):after{opacity:1}
+#landingView .qx-story-chapter[data-qx-chapter]:before{
+  content:attr(data-qx-chapter);position:absolute;z-index:0;top:clamp(20px,4vw,52px);right:clamp(20px,5vw,76px);
+  color:rgba(75,209,198,.16);font:800 clamp(36px,6vw,82px)/1 Manrope,sans-serif;
+  letter-spacing:-.07em;pointer-events:none;transition:color .7s ease,text-shadow .7s ease
+}
+#landingView .qx-story-chapter.qx-story-current[data-qx-chapter]:before{
+  color:rgba(75,209,198,.28);text-shadow:0 0 34px rgba(27,140,131,.2)
+}
+#landingView .qx-motion-hero{
+  min-height:min(900px,100svh);background:
+    radial-gradient(ellipse at 50% 58%,rgba(27,140,131,.2),transparent 42%),
+    radial-gradient(ellipse at 12% 12%,rgba(75,209,198,.08),transparent 35%),
+    linear-gradient(180deg,#06151d 0%,#0d2933 58%,#06151d 100%);
+}
+#landingView .qx-motion-hero .qx-motion-stage{perspective:1400px}
+#landingView .qx-motion-hero .qx-motion-portal-wrap{filter:drop-shadow(0 0 42px rgba(27,140,131,.22))}
+#landingView .qx-motion-hero .qx-motion-portal-layer{
+  border-color:rgba(75,209,198,.55);box-shadow:inset 0 0 38px rgba(27,140,131,.12),0 0 34px rgba(75,209,198,.12)
+}
+#landingView .qx-motion-hero .qx-motion-portal-core{
+  background:radial-gradient(circle,rgba(75,209,198,.28),rgba(27,140,131,.14) 42%,transparent 72%)
+}
+#landingView .qx-motion-hero .qx-motion-orbit{border-color:rgba(75,209,198,.52)}
+#landingView .qx-motion-hero .qx-motion-capsule{filter:drop-shadow(0 0 12px rgba(75,209,198,.42))}
+#landingView .qx-motion-hero .qx-motion-module{
+  border-color:rgba(75,209,198,.26);background:linear-gradient(145deg,rgba(19,65,66,.78),rgba(5,27,34,.84));
+  box-shadow:0 14px 40px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.07)
+}
+#landingView .qx-motion-hero .qx-motion-module:hover{border-color:#4bd1c6;box-shadow:0 18px 48px rgba(0,0,0,.3),0 0 24px rgba(75,209,198,.14)}
+#landingView .qx-motion-hero .qx-motion-module-icon{color:#65ded2}
+#landingView .qx-motion-enter{
+  border:1px solid rgba(75,209,198,.68);background:linear-gradient(110deg,#1b8c83,#4bd1c6);
+  color:#06232b;box-shadow:0 12px 38px rgba(27,140,131,.24),0 0 0 0 rgba(75,209,198,.18);
+  transition:transform .35s ease,box-shadow .35s ease,filter .35s ease
+}
+#landingView .qx-motion-enter:hover{transform:translateY(-3px);filter:brightness(1.06);box-shadow:0 18px 46px rgba(27,140,131,.32),0 0 0 7px rgba(75,209,198,.08)}
+#landingView .qx-motion-hero-footer{border-top-color:rgba(75,209,198,.18)}
+#landingView .qx-motion-hero-footer strong{color:#8fcfc7}
+#landingView .trust-strip{background:linear-gradient(90deg,#06151d,#0b252c,#06151d);border-color:rgba(75,209,198,.16)}
+#landingView .trust-strip b{color:#9adbd3}
+#landingView .qx-ecosystem-section,#landingView #solutions,#landingView #consulting,#landingView #academy{
+  background-color:#071b23
+}
+#landingView .qx-ecosystem-section{background-image:radial-gradient(ellipse at 15% 20%,rgba(27,140,131,.18),transparent 42%),linear-gradient(145deg,#081e27,#0d2933 58%,#061820)}
+#landingView #solutions{background-image:radial-gradient(ellipse at 82% 15%,rgba(27,140,131,.15),transparent 40%),linear-gradient(155deg,#071b23,#0b2730 58%,#061820)}
+#landingView #consulting{background-image:radial-gradient(ellipse at 10% 30%,rgba(27,140,131,.16),transparent 42%),linear-gradient(120deg,#0d2933,#071b23)}
+#landingView #academy{background-image:radial-gradient(ellipse at 72% 35%,rgba(75,209,198,.1),transparent 40%),linear-gradient(145deg,#071b23,#0d2933 58%,#061820)}
+#landingView .qx-ecosystem-pillars article,#landingView .qx-platform-card,
+#landingView .consulting-services>div,#landingView .qx-expertise-domain,
+#landingView .qx-diagnostic-card,#landingView .qx-ecosystem-note{
+  border-color:rgba(75,209,198,.24);
+  background:linear-gradient(145deg,rgba(19,65,66,.58),rgba(5,27,34,.84));
+  box-shadow:0 18px 48px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.055)
+}
+#landingView .qx-ecosystem-pillars article:after{background:linear-gradient(90deg,transparent,rgba(75,209,198,.7),transparent)}
+#landingView .qx-ecosystem-pillars article>span{border-color:rgba(75,209,198,.3);background:rgba(27,140,131,.18);color:#75ded3}
+#landingView .qx-ecosystem-note{border-left-color:#4bd1c6}
+#landingView #solutions .product-card{
+  background:linear-gradient(145deg,#173b49 0%,#0c2532 72%,#091d29 100%);
+  border-color:rgba(75,209,198,.26);box-shadow:0 22px 54px rgba(0,0,0,.22)
+}
+#landingView #solutions .product-card.qx-shelf-active{
+  border-color:rgba(75,209,198,.62);box-shadow:0 34px 85px rgba(0,0,0,.28),0 0 38px rgba(27,140,131,.18)
+}
+#landingView #solutions .product-card:before{background:linear-gradient(90deg,transparent,#4bd1c6,rgba(27,140,131,.8),transparent)}
+#landingView .section-tag,#landingView .hero-kicker{color:#65d9cf}
+#landingView .qx-ecosystem-intro h2 em,#landingView #solutions .section-intro h2 em,
+#landingView .consulting-band h2 em,#landingView .academy-band h2 em{color:#4bd1c6}
+#landingView .qx-academy-visual{border-color:rgba(75,209,198,.45)}
+#landingView .regulatory-note{border-left-color:#4bd1c6;background:linear-gradient(100deg,rgba(27,140,131,.15),rgba(8,30,39,.9))}
+#landingView .landing-footer{background:#041219;border-top:1px solid rgba(75,209,198,.2)}
+#landingView .landing-footer a:hover{color:#65ded2}
+#landingView .qx-story-progress{height:3px;background:rgba(75,209,198,.13)}
+#landingView .qx-story-progress-fill{background:linear-gradient(90deg,#1b8c83,#4bd1c6);box-shadow:0 0 15px rgba(75,209,198,.62)}
+#landingView .qx-story-rail{
+  right:clamp(10px,1.5vw,24px);gap:14px;padding:14px 11px;
+  border:1px solid rgba(75,209,198,.24);background:rgba(4,20,26,.86);
+  box-shadow:0 16px 44px rgba(0,0,0,.28),0 0 25px rgba(27,140,131,.08)
+}
+#landingView .qx-story-stop{color:#b4d1cd}
+#landingView .qx-story-stop i{border-color:rgba(75,209,198,.58);background:#0d2933}
+#landingView .qx-story-stop.is-active i{background:#4bd1c6;border-color:#4bd1c6;box-shadow:0 0 16px rgba(75,209,198,.72)}
+#landingView .qx-story-stop.is-active .qx-story-stop-label{color:#75ded3}
+#landingView .qx-story-stop:focus-visible{outline-color:#4bd1c6}
+@media(max-width:760px){
+  #landingView .qx-story-chapter[data-qx-chapter]:before{top:13px;right:18px;font-size:38px}
+  #landingView .qx-motion-hero{min-height:760px;min-height:100svh}
+  #landingView .qx-story-rail{bottom:max(12px,env(safe-area-inset-bottom));gap:17px;padding:11px 17px}
+  #landingView .qx-story-progress{height:2px}
+}
+@media(prefers-reduced-motion:reduce){
+  #landingView .qx-story-chapter:after{transition:none}
+  #landingView .qx-story-chapter[data-qx-chapter]:before{transition:none}
+}
