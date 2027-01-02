@@ -91,6 +91,10 @@ window.QUALEXA_ENTERPRISE_API = (() => {
     createSite:(input,companyId)=>request("/api/core/master-data/sites?"+scoped(companyId),{method:"POST",body:input}),
     updateSite:(id,changes,companyId)=>request("/api/core/master-data/sites/"+encodeURIComponent(id)+"?"+scoped(companyId),{method:"PUT",body:changes}),
     setUserSiteAccess:(userId,siteIds,companyId)=>request("/api/core/master-data/users/"+encodeURIComponent(userId)+"/sites?"+scoped(companyId),{method:"PUT",body:{site_ids:siteIds}}),
+    listRolePermissions:companyId=>request("/api/core/master-data/roles?"+scoped(companyId)),
+    setRolePermissions:(role,category,rights,companyId)=>request("/api/core/master-data/roles/"+encodeURIComponent(role)+"/permissions?"+scoped(companyId),{
+      method:"PUT",body:{category,create:rights?.create===true,update:rights?.update===true}
+    }),
     setUserPermissions:async(userId,permissions,companyId)=>{
       const results=[];
       for(const [category,rights] of Object.entries(permissions||{})){
@@ -839,6 +843,7 @@ function setupCoreAppSwitcher() {
    const [users,sites]=await Promise.all([api?.listCompanyUsers?.()||[],api?.listSites?.()||[]]);
    grid.replaceChildren();
    const summary=document.createElement("p");summary.className="qx-enterprise-users-summary";summary.textContent=users.length+" compte(s) dans le périmètre autorisé";grid.append(summary);
+   const matrixButton=document.createElement("button");matrixButton.type="button";matrixButton.className="qx-enterprise-add-button";matrixButton.textContent="Matrice des habilitations par rôle";matrixButton.addEventListener("click",()=>openEnterpriseRoleMatrixDialog());grid.append(matrixButton);
    if(!users.length){const empty=document.createElement("p");empty.className="qx-enterprise-users-state";empty.textContent="Aucun collaborateur trouvé dans votre périmètre.";grid.append(empty);return;}
    const table=document.createElement("table");table.className="qx-enterprise-users-table";
    const head=document.createElement("thead"),headRow=document.createElement("tr");
@@ -861,6 +866,47 @@ function setupCoreAppSwitcher() {
    state.textContent=error?.code==="FORBIDDEN"?"Accès refusé : votre compte ne dispose pas des droits de gestion de cette entreprise.":"La liste des utilisateurs n’est pas disponible dans cet environnement.";
    grid.append(state);
   }
+ };
+ const openEnterpriseRoleMatrixDialog=async()=>{
+  const api=window.QUALEXA_ENTERPRISE_DATA;
+  const roleLabels={
+   collaborator:"Collaborateur",
+   devi_investigator:"Investigateur déviation",
+   devi_lead_investigator:"Responsable investigation",
+   quality_assurance:"Assurance qualité (AQ)",
+   structure_moderator:"Modérateur de structure",
+   structure_verifier:"Vérificateur de structure"
+  };
+  const categories=Object.entries(enterpriseRecordLabels);
+  let current=[];
+  try{current=await api.listRolePermissions();}catch(error){window.alert(error.message||"Impossible de charger la matrice des rôles.");return;}
+  let dialog=enterprisePanel.querySelector("#qxEnterpriseRoleMatrixDialog");if(dialog)dialog.remove();
+  dialog=document.createElement("dialog");dialog.id="qxEnterpriseRoleMatrixDialog";dialog.className="qx-enterprise-record-dialog";
+  const roleOptions=Object.entries(roleLabels).map(([code,label])=>'<option value="'+code+'">'+label+'</option>').join("");
+  dialog.innerHTML='<form method="dialog" class="qx-enterprise-record-form"><div class="qx-enterprise-record-form-head"><div><small>QUALEXA CORE / MATRICE DES HABILITATIONS</small><h3>Autorisations par rôle</h3><p>Définir les droits de création et de modification des référentiels.</p></div><button type="button" data-role-matrix-close aria-label="Fermer">×</button></div><label class="qx-enterprise-form-field"><span>Rôle à configurer</span><select name="role">'+roleOptions+'</select></label><div class="qx-enterprise-permission-editor" data-role-matrix-rows></div><p class="qx-enterprise-form-hint">Les droits sont appliqués dans l’entreprise active. Une autorisation individuelle enregistrée sur un collaborateur remplace les droits de son rôle pour la catégorie concernée. Les droits non configurés restent refusés.</p><div class="qx-enterprise-record-form-actions"><button type="button" class="qx-enterprise-cancel-button" data-role-matrix-close>Fermer</button><button type="submit" class="qx-enterprise-save-button">Enregistrer la matrice</button></div></form>';
+  enterprisePanel.append(dialog);
+  const form=dialog.querySelector("form"),select=form.elements.role,host=dialog.querySelector("[data-role-matrix-rows]");
+  const renderRows=()=>{
+   const role=select.value;
+   host.innerHTML=categories.map(([key,model])=>{
+    const rights=current.find(item=>item.role_code===role&&item.category===key)||{};
+    return '<div class="qx-enterprise-permission-row"><strong>'+model.title+'</strong><label><input type="checkbox" name="'+key+'_create" '+(rights.can_create===true?"checked":"")+'> Création</label><label><input type="checkbox" name="'+key+'_update" '+(rights.can_update===true?"checked":"")+'> Modification</label></div>';
+   }).join("");
+  };
+  select.addEventListener("change",renderRows);renderRows();
+  dialog.querySelectorAll("[data-role-matrix-close]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();const role=select.value,data=new FormData(form);
+   const rights=categories.map(([key])=>({category:key,create:data.has(key+"_create"),update:data.has(key+"_update")}));
+   const submit=form.querySelector('[type="submit"]');submit.disabled=true;submit.textContent="Enregistrement…";
+   try{
+    for(const item of rights)await api.setRolePermissions(role,item.category,item);
+    current=current.filter(item=>item.role_code!==role).concat(rights.map(item=>({role_code:role,category:item.category,can_create:item.create,can_update:item.update})));
+    dialog.close();dialog.remove();
+    window.alert("Matrice enregistrée pour le rôle : "+roleLabels[role]+".");
+   }catch(error){window.alert(error.message||"Enregistrement de la matrice impossible.");submit.disabled=false;submit.textContent="Enregistrer la matrice";}
+  });
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
  };
  const openEnterprisePermissionsDialog=async user=>{
   const api=window.QUALEXA_ENTERPRISE_DATA;
