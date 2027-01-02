@@ -40,6 +40,44 @@
   const analytics = document.getElementById("qxCookieAnalytics");
   const marketing = document.getElementById("qxCookieMarketing");
   if (!banner || !panel) return;
+
+  /* Interface utilisable par les futurs outils QUALEXA.
+     Un script facultatif doit passer par loadScript() ou hasConsent()
+     avant toute initialisation : le simple affichage du bandeau ne suffit pas. */
+  const getConsent = () => readCookie();
+  const hasConsent = category => {
+    if (category === "necessary") return true;
+    const consent = getConsent();
+    return !!(consent && consent[category] === true);
+  };
+  window.QUALEXA = window.QUALEXA || {};
+  window.QUALEXA.cookies = Object.freeze({
+    getConsent,
+    hasConsent,
+    loadScript(url, category, options) {
+      if (!["preferences", "analytics", "marketing"].includes(category) || !hasConsent(category)) {
+        return Promise.resolve(false);
+      }
+      let parsed;
+      try { parsed = new URL(url, window.location.href); }
+      catch (_) { return Promise.reject(new Error("URL de script invalide.")); }
+      if (parsed.protocol !== "https:" && parsed.origin !== window.location.origin) {
+        return Promise.reject(new Error("Les scripts externes doivent utiliser HTTPS."));
+      }
+      if (document.querySelector('script[data-qx-consent-src="' + CSS.escape(parsed.href) + '"]')) {
+        return Promise.resolve(true);
+      }
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = parsed.href;
+        script.async = !(options && options.async === false);
+        script.dataset.qxConsentSrc = parsed.href;
+        script.onload = () => resolve(true);
+        script.onerror = () => reject(new Error("Impossible de charger le script autorisé."));
+        document.head.appendChild(script);
+      });
+    }
+  });
   if (existing) {
     window.QUALEXA_COOKIE_CONSENT = Object.freeze(existing);
     banner.hidden = true;
