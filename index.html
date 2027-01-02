@@ -333,12 +333,68 @@
 }
 </style>
 
+
+<style id="qx-hero-ecosystem-motion">
+/* Scope strict : seule l'illustration de l'écosystème dans le Hero est concernée. */
+#landingView .hero-art-showcase{position:relative;isolation:isolate;transform-style:preserve-3d}
+#landingView .hero-art-showcase:before{width:76%;height:76%;border-radius:28px;border:1px solid rgba(74,213,196,.16);box-shadow:0 0 0 1px rgba(74,213,196,.035),0 0 55px rgba(48,197,182,.1),inset 0 0 55px rgba(48,197,182,.045);animation:qx-hero-frame 8s ease-in-out infinite}
+#landingView .hero-art-showcase:after{width:58%;height:58%;border-radius:50%;background:radial-gradient(ellipse,rgba(47,202,185,.2),rgba(47,202,185,.045) 45%,transparent 72%);animation:qx-hero-core-glow 4.8s ease-in-out infinite}
+#landingView .qx-ecosystem-links{position:absolute;z-index:0;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#landingView .qx-link-path{fill:none;stroke:url(#qx-link-gradient);stroke-width:1.5;stroke-dasharray:5 9;opacity:.65;filter:url(#qx-link-glow);animation:qx-link-flow 12s linear infinite}
+#landingView .qx-link-particle{fill:#9effed;filter:drop-shadow(0 0 5px #45d9c6);opacity:.95}
+#landingView .qx-showcase-core{position:relative;z-index:2;min-width:142px;min-height:84px;border:1px solid rgba(105,238,218,.72);background:linear-gradient(145deg,rgba(30,105,103,.96),rgba(10,45,55,.98));box-shadow:0 0 0 5px rgba(57,206,190,.07),0 12px 42px rgba(0,0,0,.28),0 0 36px rgba(49,209,190,.28),inset 0 1px rgba(255,255,255,.2);animation:qx-core-hover 5.2s ease-in-out infinite;transition:transform .4s ease,box-shadow .4s ease}
+#landingView .qx-showcase-core:after{content:"";position:absolute;inset:-9px;border:1px solid rgba(82,229,211,.25);border-radius:inherit;animation:qx-core-ring 3.4s ease-out infinite;pointer-events:none}
+#landingView .qx-showcase-core b{letter-spacing:.12em;text-shadow:0 0 16px rgba(118,255,232,.45)}
+#landingView .qx-core-pulse{background:rgba(75,226,207,.2);box-shadow:0 0 35px 14px rgba(55,220,198,.2)}
+#landingView .qx-app-showcase{position:relative;z-index:2;gap:13px}
+#landingView .qx-app-tile{position:relative;overflow:hidden;transform:translateZ(0);border-color:rgba(103,171,174,.2);background:linear-gradient(120deg,rgba(9,29,40,.96),rgba(12,42,49,.92));box-shadow:0 10px 26px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.035);animation:qx-app-float 7s ease-in-out infinite}
+#landingView .qx-app-tile:nth-child(2){animation-delay:-1.4s}#landingView .qx-app-tile:nth-child(3){animation-delay:-2.8s}#landingView .qx-app-tile:nth-child(4){animation-delay:-4.2s}#landingView .qx-app-tile:nth-child(5){animation-delay:-5.6s}
+#landingView .qx-app-tile:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 20%,rgba(101,244,224,.13) 48%,transparent 72%);transform:translateX(-130%);animation:qx-app-sheen 8s ease-in-out infinite}
+#landingView .qx-app-tile:nth-child(2):before{animation-delay:-1.5s}#landingView .qx-app-tile:nth-child(3):before{animation-delay:-3s}#landingView .qx-app-tile:nth-child(4):before{animation-delay:-4.5s}
+#landingView .qx-app-tile:hover,#landingView .qx-app-tile.qx-app-active{z-index:4;transform:translateY(-6px) scale(1.035);border-color:rgba(92,235,215,.8);background:linear-gradient(120deg,rgba(13,53,59,.98),rgba(12,42,55,.98));box-shadow:0 15px 34px rgba(0,0,0,.25),0 0 0 1px rgba(79,220,203,.15),0 0 28px rgba(55,218,197,.2)}
+#landingView .qx-app-code{transition:transform .35s ease,box-shadow .35s ease}
+#landingView .qx-app-tile:hover .qx-app-code,#landingView .qx-app-tile.qx-app-active .qx-app-code{transform:scale(1.1) rotate(-5deg);box-shadow:0 0 18px rgba(58,221,201,.25)}
+#landingView .qx-showcase-caption{position:relative;z-index:2;letter-spacing:.16em}
+#landingView .hero-art-showcase.qx-showcase-ready .qx-showcase-core{animation:qx-core-hover 5.2s ease-in-out infinite, qx-core-arrive .9s cubic-bezier(.2,.8,.2,1) both}
+#landingView .hero-art-showcase.qx-showcase-ready .qx-app-tile{animation:qx-app-float 7s ease-in-out infinite,qx-app-arrive .75s cubic-bezier(.2,.8,.2,1) both}
+#landingView .hero-art-showcase.qx-showcase-ready .qx-app-tile:nth-child(2){animation-delay:-1.4s,.12s}
+#landingView .hero-art-showcase.qx-showcase-ready .qx-app-tile:nth-child(3){animation-delay:-2.8s,.22s}
+#landingView .hero-art-showcase.qx-showcase-ready .qx-app-tile:nth-child(4){animation-delay:-4.2s,.32s}
+#landingView .hero-art-showcase.qx-showcase-ready .qx-app-tile:nth-child(5){animation-delay:-5.6s,.42s}
+@keyframes qx-hero-frame{0%,100%{opacity:.48;transform:translate(-50%,-50%) scale(.97)}50%{opacity:.9;transform:translate(-50%,-50%) scale(1.015)}}
+@keyframes qx-hero-core-glow{0%,100%{opacity:.55;filter:blur(1px)}50%{opacity:1;filter:blur(8px)}}
+@keyframes qx-core-hover{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes qx-core-ring{0%{transform:scale(.92);opacity:.7}100%{transform:scale(1.2);opacity:0}}
+@keyframes qx-link-flow{to{stroke-dashoffset:-112}}
+@keyframes qx-app-float{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes qx-app-sheen{0%,28%{transform:translateX(-130%);opacity:0}42%{opacity:1}66%,100%{transform:translateX(130%);opacity:0}}
+@keyframes qx-app-arrive{from{opacity:0;translate:0 16px;filter:blur(4px)}to{opacity:1;translate:0 0;filter:blur(0)}}
+@keyframes qx-core-arrive{from{opacity:0;scale:.8;filter:blur(7px)}to{opacity:1;scale:1;filter:blur(0)}}
+@media(max-width:760px){#landingView .qx-ecosystem-links{opacity:.38}#landingView .qx-link-path{stroke-dasharray:3 12}#landingView .qx-app-tile{animation-duration:9s}}
+@media(prefers-reduced-motion:reduce){#landingView .hero-art-showcase:before,#landingView .hero-art-showcase:after,#landingView .qx-showcase-core,#landingView .qx-showcase-core:after,#landingView .qx-link-path,#landingView .qx-app-tile,#landingView .qx-app-tile:before{animation:none!important;translate:none!important;transition:none!important}}
+</style>
 </head>
 <body>
   <section id="landingView" class="landing">
 <header class="landing-nav"><a class="landing-brand" href="#"><img class="qx-logo q-mark" src="qualexa-logo-ruban-classique.png" alt="QUALEXA"><span><b>QUALEXA</b><small>QUALITY • DIGITAL • EXCELLENCE</small></span></a><nav><a href="#solutions" data-i18n="navSolutions">Solutions qualité</a><a href="#consulting" data-i18n="navConsulting">Conseil &amp; expertise qualité</a><a href="#academy" data-i18n="navAcademy">Formation</a></nav><div class="landing-tools"><div class="language-switch" aria-label="Language"><button type="button" data-language="fr" class="active">FR</button><button type="button" data-language="en">EN</button></div><button type="button" class="theme-toggle" id="landingThemeToggle" aria-label="Changer le thème">☼</button><button class="landing-login" data-open-login data-i18n="loginCta">Accéder à QUALEXA ↗</button></div></header>
 <main><section class="hero"><div class="hero-copy"><span class="hero-kicker">● THE DIGITAL QUALITY ECOSYSTEM</span><h1>La qualité pharmaceutique.<br><em>Connectée. Maîtrisée. Évolutive.</em></h1><p>QUALEXA réunit des applications spécialisées et interconnectées pour accompagner les entreprises pharmaceutiques dans la maîtrise de leurs processus, de leurs opérations et de leur système qualité.</p><div class="hero-actions"><a class="cta-primary" href="#solutions">Découvrir l’écosystème →</a><a class="cta-quiet" href="#ecosystem">Comprendre notre approche</a></div><div class="hero-proof"><span>APPLICATIONS INDÉPENDANTES</span><span>ÉCOSYSTÈME INTERCONNECTÉ</span><span>CONÇU POUR LA PHARMA</span></div></div><div class="hero-art hero-art-showcase" aria-label="Les applications de l’écosystème QUALEXA">
   <div class="qx-showcase-core"><span class="qx-core-pulse"></span><b>QUALEXA</b><small>QUALITY IN MOTION</small></div>
+  <svg class="qx-ecosystem-links" viewBox="0 0 600 500" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="qx-link-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#54d8c8" stop-opacity=".05"/><stop offset=".5" stop-color="#54d8c8" stop-opacity=".8"/><stop offset="1" stop-color="#54d8c8" stop-opacity=".08"/></linearGradient>
+      <filter id="qx-link-glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <path class="qx-link-path" d="M300 142 C300 185 145 165 145 242"/>
+    <path class="qx-link-path" d="M300 142 C300 185 455 165 455 242"/>
+    <path class="qx-link-path" d="M300 142 C300 225 145 255 145 340"/>
+    <path class="qx-link-path" d="M300 142 C300 225 455 255 455 340"/>
+    <path class="qx-link-path" d="M300 142 C300 270 145 345 145 438"/>
+    <circle class="qx-link-particle" r="4"><animateMotion dur="3.8s" repeatCount="indefinite" path="M300 142 C300 185 145 165 145 242"/></circle>
+    <circle class="qx-link-particle" r="4"><animateMotion dur="4.3s" begin="-1.4s" repeatCount="indefinite" path="M300 142 C300 185 455 165 455 242"/></circle>
+    <circle class="qx-link-particle" r="4"><animateMotion dur="4.8s" begin="-2.2s" repeatCount="indefinite" path="M300 142 C300 225 145 255 145 340"/></circle>
+    <circle class="qx-link-particle" r="4"><animateMotion dur="4.1s" begin="-1s" repeatCount="indefinite" path="M300 142 C300 225 455 255 455 340"/></circle>
+    <circle class="qx-link-particle" r="4"><animateMotion dur="5.2s" begin="-3s" repeatCount="indefinite" path="M300 142 C300 270 145 345 145 438"/></circle>
+  </svg>
   <div class="qx-app-showcase">
     <article class="qx-app-tile"><span class="qx-app-code">EL</span><span><b>Q-LOGBOOK</b><small>Registres & traçabilité</small></span></article>
     <article class="qx-app-tile"><span class="qx-app-code">DV</span><span><b>Q-DEVI</b><small>Déviations & CAPA</small></span></article>
@@ -1082,4 +1138,7 @@
 <button type="button" id="qxCookieManage" class="qx-cookie-manage" aria-label="Gérer les cookies" title="Gérer les cookies">☷</button>
 <script src="js/09-cookie-consent.js?v=20270102-cookie-consent-01" defer></script>
 
+<script id="qx-hero-ecosystem-interaction">
+(()=>{const init=()=>{const art=document.querySelector('#landingView .hero-art-showcase');if(!art||art.dataset.qxMotionInit)return;art.dataset.qxMotionInit='1';art.classList.add('qx-showcase-ready');const tiles=[...art.querySelectorAll('.qx-app-tile')];tiles.forEach(tile=>{tile.addEventListener('pointerenter',()=>{tiles.forEach(t=>t.classList.toggle('qx-app-active',t===tile))});tile.addEventListener('pointerleave',()=>tile.classList.remove('qx-app-active'));tile.addEventListener('focus',()=>tile.classList.add('qx-app-active'));tile.addEventListener('blur',()=>tile.classList.remove('qx-app-active'))});if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&matchMedia('(pointer:fine)').matches){art.addEventListener('pointermove',e=>{const r=art.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;art.style.setProperty('--qx-hero-x',(x*8).toFixed(2)+'px');art.style.setProperty('--qx-hero-y',(y*6).toFixed(2)+'px')},{passive:true});art.addEventListener('pointerleave',()=>{art.style.setProperty('--qx-hero-x','0px');art.style.setProperty('--qx-hero-y','0px')},{passive:true})}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>
 </body></html>
