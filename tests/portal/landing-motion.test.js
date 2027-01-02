@@ -80,3 +80,17 @@ test("interactive quality universe exposes all eight real applications", async (
   assert.match(css, /\.qx-orbit-universe/);
   assert.match(css, /prefers-reduced-motion:reduce/);
 });
+
+
+/** Vérifie que les connexions de l'univers orbital restent purement visuelles et pilotées par sélection. */
+test("orbital connections highlight the selected application without claiming live data", async () => {
+  const html = await read("../../index.html");
+  const css = await read("../../landing/landing.css");
+  assert.match(html, /class="qx-orbit-connections"/);
+  for (const id of ["elogbook", "devi", "capa", "riski", "clean", "inspect", "qa-academy", "network"]) {
+    assert.match(html, new RegExp('data-link="' + id + '"'));
+  }
+  assert.match(css, /data-active-app="elogbook"/);
+  assert.match(css, /qx-orbit-dataflow/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
