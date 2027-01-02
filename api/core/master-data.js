@@ -116,11 +116,25 @@ async function resolveScope(sql,user,requestedCompanyId) {
 
 async function canWrite(sql,user,scope,category,action) {
   if(scope.global)return true;
-  const rows=await sql`
+  // Une habilitation individuelle explicite prime sur les règles de rôle.
+  const personal=await sql`
     SELECT can_create,can_update FROM public.core_master_data_permissions
     WHERE user_id=${user.id} AND company_id=${scope.companyId} AND category=${category} LIMIT 1
   `;
-  return action==="create"?Boolean(rows[0]?.can_create):Boolean(rows[0]?.can_update);
+  const field=action==="create"?"can_create":"can_update";
+  if(personal[0])return Boolean(personal[0][field]);
+  const roleRows=await sql`
+    SELECT p.can_create,p.can_update
+    FROM public.core_user_roles ur
+    JOIN public.core_role_master_data_permissions p
+      ON p.role_code=ur.role_code AND p.company_id=${scope.companyId} AND p.category=${category}
+    WHERE ur.user_id=${user.id}
+    UNION ALL
+    SELECT p.can_create,p.can_update
+    FROM public.core_role_master_data_permissions p
+    WHERE p.company_id=${scope.companyId} AND p.category=${category} AND p.role_code=${user.role}
+  `;
+  return roleRows.some(row=>Boolean(row[field]));
 }
 
 async function assertReferenceScope(sql,scope,body) {
@@ -386,6 +400,32 @@ export default async function handler(req,res) {
     const db=createScopedSql(sql,user,scope);
     if(!["GET","HEAD","OPTIONS"].includes(method)&&!verifyCsrf(req,cookies))return send(res,403,{ok:false,error:"CSRF_VALIDATION_FAILED"});
 
+    if(resource==="roles"&&parts.length===4&&method==="GET"){
+      if(!scope.global&&!user.roles.includes("structure_moderator"))return send(res,403,{ok:false,error:"MASTER_DATA_ROLE_ADMIN_REQUIRED"});
+      const rows=await db`SELECT role_code,category,can_create,can_update,updated_at FROM public.core_role_master_data_permissions WHERE company_id=${scope.companyId} ORDER BY role_code,category`;
+      return send(res,200,{data:rows});
+    }
+    if(resource==="roles"&&parts.length===6&&parts[5]==="permissions"&&method==="PUT"){
+      if(!scope.global&&!user.roles.includes("structure_moderator"))return send(res,403,{ok:false,error:"MASTER_DATA_ROLE_ADMIN_REQUIRED"});
+      const roleCode=decodeURIComponent(parts[4]||""),body=bodyOf(req),category=String(body.category||"");
+      if(!roleCode||!CATEGORIES.has(category))return send(res,400,{ok:false,error:"MASTER_DATA_ROLE_OR_CATEGORY_INVALID"});
+      const role=await db`SELECT code FROM public.core_role_catalog WHERE code=${roleCode} AND assignable=TRUE LIMIT 1`;
+      if(!role[0])return send(res,404,{ok:false,error:"MASTER_DATA_ROLE_NOT_FOUND"});
+      const rows=await db`
+        WITH permission AS (
+          INSERT INTO public.core_role_master_data_permissions(company_id,role_code,category,can_create,can_update,updated_by,updated_at)
+          VALUES(${scope.companyId},${roleCode},${category},${body.create===true},${body.update===true},${user.id},NOW())
+          ON CONFLICT(company_id,role_code,category) DO UPDATE SET can_create=EXCLUDED.can_create,can_update=EXCLUDED.can_update,updated_by=EXCLUDED.updated_by,updated_at=NOW()
+          RETURNING *
+        ), audited AS (
+          INSERT INTO public.core_master_data_audit_events(company_id,actor_id,action,category,record_id,reason,after_data)
+          SELECT company_id,${user.id},'ROLE_PERMISSION_UPDATE',category,role_code,'Mise à jour des droits par rôle',to_jsonb(permission) FROM permission
+          RETURNING id
+        )
+        SELECT permission.* FROM permission CROSS JOIN audited
+      `;
+      return send(res,200,{data:rows[0]});
+    }
     if(resource==="users"&&parts.length===4&&method==="GET"){
       if(!scope.global&&!user.roles.includes("structure_moderator"))return send(res,403,{ok:false,error:"MASTER_DATA_USER_ADMIN_REQUIRED"});
       const users=await listCompanyUsers(db,scope);
