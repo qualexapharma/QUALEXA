@@ -23,7 +23,7 @@ function renderModuleCards() {
   if (!host) return;
   host.innerHTML = QUALEXA_MODULES.map(module => {
     const icon = ICONS[module.icone] || ICONS.network;
-    return `<article class="qx-motion-module" data-module-id="${module.id}" tabindex="0" aria-label="${module.nom} — ${module.description}">
+    return `<article class="qx-motion-module" data-module-id="${module.id}" aria-label="${module.nom} — ${module.description}">
       <span class="qx-motion-module-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${icon}</svg></span>
       <span><b>${module.nom}</b><small>${module.description}</small></span>
     </article>`;
