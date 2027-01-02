@@ -492,7 +492,7 @@
 
 
 /* CINEMATIC STORY LAYER — continuous motion across the complete public experience */
-#landingView{--qx-cine-teal:#1B8C83;--qx-cine-aqua:#4BD1C6;--qx-cine-deep:#06151D;overflow:clip}
+#landingView{--qx-cine-teal:#1B8C83;--qx-cine-aqua:#4BD1C6;--qx-cine-deep:#06151D;overflow:visible}
 #landingView .landing-nav{
   position:sticky;top:0;z-index:80;
   background:linear-gradient(180deg,rgba(4,18,24,.94),rgba(4,18,24,.78));
