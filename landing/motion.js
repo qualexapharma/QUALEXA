@@ -145,3 +145,46 @@ initLandingNavigation();
 initLandingCardInteractions();
 initPortalEntry();
 reducedMotion.addEventListener?.("change", handleMotionPreference);
+
+
+/** Ambiance de scène liée au scroll : mesure légère par frame, sans animation hors écran. */
+function initCinematicSceneTracking() {
+  const root = document.querySelector("#landingView");
+  if (!root) return;
+  const scenes = [...root.querySelectorAll(".qx-story-chapter")];
+  if (!scenes.length) return;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (reduced.matches) {
+    scenes.forEach(scene => scene.classList.add("qx-scene-in-view"));
+    return;
+  }
+  let scheduled = false;
+  let active = null;
+  function update() {
+    scheduled = false;
+    const focusLine = window.innerHeight * .52;
+    scenes.forEach(scene => {
+      const rect = scene.getBoundingClientRect();
+      const visible = rect.bottom > 0 && rect.top < window.innerHeight;
+      scene.classList.toggle("qx-scene-in-view", visible);
+      if (!visible) return;
+      const center = rect.top + rect.height * .5;
+      const offset = Math.max(-1, Math.min(1, (center - focusLine) / Math.max(1, window.innerHeight)));
+      scene.style.setProperty("--qx-scene-y", (45 + offset * 12).toFixed(1) + "%");
+      scene.style.setProperty("--qx-scene-x", (50 - offset * 8).toFixed(1) + "%");
+      if (!active || Math.abs(center - focusLine) < Math.abs(active.center - focusLine)) active = { scene, center };
+    });
+    active = null;
+  }
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(update);
+  }
+  window.addEventListener("scroll", schedule, { passive:true });
+  window.addEventListener("resize", schedule, { passive:true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(); });
+  schedule();
+}
+
+initCinematicSceneTracking();
