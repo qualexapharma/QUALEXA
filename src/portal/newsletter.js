@@ -110,9 +110,7 @@ export function setupNewsletterSignup() {
       renderStoredSubscription();
     } catch (error) {
       result.className = "qx-newsletter-result is-error";
-      result.textContent = error.message === "NEWSLETTER_SERVICE_UNAVAILABLE"
-        ? "Le service est momentanément indisponible. Réessayez dans quelques instants."
-        : "L’inscription n’a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.";
+      result.textContent = "L’inscription est temporairement indisponible. Veuillez réessayer dans quelques instants.";
     } finally {
       submit.disabled = false;
       submit.classList.remove("is-loading");
