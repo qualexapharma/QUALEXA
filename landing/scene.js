@@ -65,9 +65,9 @@ function initParticleField() {
       const alpha = .18 + p.z * .5;
       context.beginPath();
       context.arc(p.x * width, p.y * height, p.radius * p.z, 0, Math.PI * 2);
-      context.fillStyle = `rgba(111,220,255,${alpha})`;
+      context.fillStyle = `rgba(75,209,198,${alpha})`;
       context.shadowBlur = 8 * p.z;
-      context.shadowColor = "rgba(39,170,255,.65)";
+      context.shadowColor = "rgba(27,140,131,.72)";
       context.fill();
     });
     context.shadowBlur = 0;
