@@ -1,5 +1,5 @@
 /* QUALEXA Landing Motion — scène d’accueil intégrée au site public complet. */
-:root{--night:#04122f;--deep:#0a2a66;--blue:#1769ff;--glow:#35d0ff;--text:#f3f8ff;--glass:rgba(40,110,220,.18);--edge:rgba(120,200,255,.55)}
+:root{--night:#06151D;--deep:#0D2933;--blue:#1B8C83;--glow:#4BD1C6;--text:#F3F8F8;--glass:rgba(27,140,131,.18);--edge:rgba(75,209,198,.42)}
 #landingView{background:radial-gradient(ellipse at 50% 12%,#0c3472 0%,#061b43 38%,var(--night) 78%);color:var(--text)}
 #landingView .landing-nav{position:relative;z-index:20;border-bottom-color:rgba(120,200,255,.16)}
 #landingView .landing-nav nav a:hover{color:var(--glow)}
@@ -488,4 +488,109 @@
 @media(prefers-reduced-motion:reduce){
   #landingView .qx-story-chapter:after{transition:none}
   #landingView .qx-story-chapter[data-qx-chapter]:before{transition:none}
+}
+
+
+/* CINEMATIC STORY LAYER — continuous motion across the complete public experience */
+#landingView{--qx-cine-teal:#1B8C83;--qx-cine-aqua:#4BD1C6;--qx-cine-deep:#06151D;overflow:clip}
+#landingView .landing-nav{
+  position:sticky;top:0;z-index:80;
+  background:linear-gradient(180deg,rgba(4,18,24,.94),rgba(4,18,24,.78));
+  border-bottom:1px solid rgba(75,209,198,.18);
+  box-shadow:0 10px 35px rgba(0,0,0,.12);
+  transition:background .35s ease,box-shadow .35s ease,border-color .35s ease
+}
+#landingView .landing-nav.qx-nav-scrolled{background:rgba(4,18,24,.96);box-shadow:0 12px 40px rgba(0,0,0,.28);border-color:rgba(75,209,198,.32)}
+#landingView .landing-nav nav a{transition:color .25s ease,opacity .25s ease}
+#landingView .landing-nav nav a.qx-nav-active{color:#70ded3}
+#landingView .qx-story-chapter{overflow:hidden}
+#landingView .qx-story-chapter:not(.qx-motion-hero){background-attachment:scroll}
+#landingView .qx-story-chapter:not(.qx-motion-hero):after{
+  inset:-10% -5%;opacity:0;transform:scale(.96);
+  background:
+    radial-gradient(ellipse at var(--qx-scene-x,50%) var(--qx-scene-y,45%),rgba(75,209,198,.12),transparent 36%),
+    linear-gradient(125deg,transparent 20%,rgba(75,209,198,.025) 50%,transparent 80%);
+  transition:opacity .9s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)
+}
+#landingView .qx-story-chapter.qx-scene-in-view:not(.qx-motion-hero):after{opacity:1;transform:scale(1)}
+#landingView .qx-story-chapter[data-qx-chapter]:before{z-index:1;opacity:.8}
+#landingView .qx-story-chapter.qx-scene-in-view[data-qx-chapter]:before{animation:qx-chapter-number-in .9s cubic-bezier(.2,.7,.2,1) both}
+#landingView .qx-motion-hero{min-height:calc(100svh - 70px);min-height:max(760px,calc(100svh - 70px))}
+#landingView .qx-motion-hero:after{
+  content:"";position:absolute;z-index:0;pointer-events:none;inset:0;
+  background:linear-gradient(180deg,transparent 55%,rgba(6,21,29,.72) 100%);
+  opacity:.8
+}
+#landingView .qx-motion-stage,#landingView .qx-motion-masthead,#landingView .qx-motion-hero-footer{z-index:2}
+#landingView .qx-motion-stage{transform:perspective(1500px) rotateX(var(--qx-camera-x,0deg)) rotateY(var(--qx-camera-y,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+#landingView .qx-motion-module{
+  transform:translate3d(0,var(--qx-module-y,0),0) rotate(var(--qx-card-tilt,0deg));
+  transition:transform .5s cubic-bezier(.2,.7,.2,1),border-color .35s ease,box-shadow .35s ease,background .35s ease
+}
+#landingView .qx-motion-module:nth-child(odd){--qx-module-y:-5px}
+#landingView .qx-motion-module:nth-child(even){--qx-module-y:5px}
+#landingView .qx-motion-module:nth-child(1){animation:qx-module-drift 7s ease-in-out infinite}
+#landingView .qx-motion-module:nth-child(2){animation:qx-module-drift 8s 1s ease-in-out infinite reverse}
+#landingView .qx-motion-module:nth-child(3){animation:qx-module-drift 7.5s 1.6s ease-in-out infinite}
+#landingView .qx-motion-module:nth-child(4){animation:qx-module-drift 8.5s .5s ease-in-out infinite reverse}
+#landingView .qx-motion-module:nth-child(5){animation:qx-module-drift 7.8s 2s ease-in-out infinite}
+#landingView .qx-motion-module:nth-child(6){animation:qx-module-drift 8.2s 1.2s ease-in-out infinite reverse}
+#landingView .qx-motion-module:nth-child(7){animation:qx-module-drift 7.2s .8s ease-in-out infinite}
+#landingView .qx-motion-module:nth-child(8){animation:qx-module-drift 8.8s 1.8s ease-in-out infinite reverse}
+#landingView .qx-motion-portal-wrap{animation:qx-portal-hover 8s ease-in-out infinite}
+#landingView .qx-motion-portal-layer.l1{animation:qx-portal-breathe 7s ease-in-out infinite}
+#landingView .qx-motion-portal-layer.l2{animation:qx-portal-breathe 8s 1s ease-in-out infinite reverse}
+#landingView .qx-motion-portal-layer.l3{animation:qx-portal-breathe 9s 2s ease-in-out infinite}
+#landingView #ecosystem .qx-ecosystem-pillars article,
+#landingView #solutions .product-card,
+#landingView #consulting .consulting-services>div,
+#landingView .qx-platform-card{
+  transform:translate3d(0,var(--qx-card-lift,0px),0);
+  transition:transform .55s cubic-bezier(.2,.7,.2,1),box-shadow .45s ease,border-color .4s ease,filter .4s ease
+}
+#landingView #ecosystem .qx-ecosystem-pillars article:hover,
+#landingView #solutions .product-card:hover,
+#landingView #consulting .consulting-services>div:hover,
+#landingView .qx-platform-card:hover{--qx-card-lift:-8px;filter:brightness(1.06)}
+#landingView .qx-motion-child-reveal{opacity:0;transform:translateY(24px) scale(.985);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1);transition-delay:var(--qx-child-delay,0ms)}
+#landingView .qx-motion-child-reveal.qx-motion-visible{opacity:1;transform:translateY(0) scale(1)}
+#landingView .qx-story-progress{position:fixed;top:0;left:0;right:0;z-index:120;pointer-events:none}
+#landingView .qx-story-rail{position:fixed;z-index:90;top:50%;right:clamp(9px,1.5vw,22px);transform:translateY(-50%)}
+#landingView .qx-story-stop{min-height:22px}
+#landingView .qx-story-stop-label{transition:opacity .25s ease,transform .25s ease}
+#landingView .regulatory-note{position:relative;isolation:isolate;overflow:hidden}
+#landingView .regulatory-note:after{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.55;
+  background:linear-gradient(105deg,transparent 20%,rgba(75,209,198,.09) 50%,transparent 80%);
+  transform:translateX(-100%);animation:qx-regulatory-scan 12s ease-in-out infinite
+}
+#landingView .landing-footer{position:relative;overflow:hidden}
+#landingView .landing-footer:before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(75,209,198,.6),transparent)}
+#landingView .qx-motion-reveal{will-change:opacity,transform}
+@keyframes qx-module-drift{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@keyframes qx-portal-hover{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes qx-portal-breathe{0%,100%{opacity:.76;filter:brightness(.9)}50%{opacity:1;filter:brightness(1.18)}}
+@keyframes qx-chapter-number-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:.8;transform:translateY(0) scale(1)}}
+@keyframes qx-regulatory-scan{0%,30%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}
+@media(max-width:900px){
+  #landingView .landing-nav{position:sticky;top:0}
+  #landingView .qx-motion-stage{transform:none!important}
+  #landingView .qx-story-rail{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);display:flex;flex-direction:row;gap:12px;max-width:calc(100vw - 24px);overflow-x:auto}
+  #landingView .qx-story-stop-label{display:none}
+  #landingView .qx-story-stop-number{display:none}
+  #landingView .qx-story-stop i{width:8px;height:8px}
+  #landingView .qx-story-stop{padding:5px;min-width:18px}
+}
+@media(max-width:600px){
+  #landingView .qx-motion-hero{min-height:760px;min-height:100svh}
+  #landingView .qx-motion-portal-wrap{width:92vw;height:88vw;min-height:300px}
+  #landingView .qx-motion-stage{min-height:540px}
+  #landingView .qx-motion-module{animation:none!important}
+  #landingView .qx-motion-portal-wrap{animation:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #landingView .qx-motion-module,#landingView .qx-motion-portal-wrap,
+  #landingView .qx-motion-portal-layer,#landingView .regulatory-note:after{animation:none!important}
+  #landingView .qx-motion-stage{transform:none!important}
+  #landingView .qx-motion-reveal,#landingView .qx-motion-child-reveal{opacity:1!important;transform:none!important;transition:none!important}
 }
