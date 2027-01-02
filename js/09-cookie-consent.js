@@ -63,6 +63,10 @@
   });
   document.getElementById("qxCookieSave").addEventListener("click", () =>
     writeConsent({preferences:preferences.checked, analytics:analytics.checked, marketing:marketing.checked}));
+  document.getElementById("qxCookieCloseSecondary").addEventListener("click", () => {
+    panel.hidden = true;
+    if (!readCookie()) banner.hidden = false;
+  });
   document.getElementById("qxCookieClose").addEventListener("click", () => {
     panel.hidden = true;
     if (!readCookie()) banner.hidden = false;
