@@ -238,3 +238,61 @@
 @keyframes qxMotionDialogIn{from{opacity:0;transform:translateY(24px) scale(.975);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 #landingView .qx-overview-modal:not(.hidden) .qx-overview-dialog,
 #landingView .consulting-modal:not(.hidden) .consulting-dialog{animation:qxMotionDialogIn .42s var(--qx-motion-ease) both}
+
+
+/* QUALEXA STORY NAV — narration au scroll, palette officielle bleu profond / cyan.
+   Référence Deepfrost adaptée sans vidéo distante ni dépendance WebCodecs. */
+#landingView .qx-story-progress{
+  position:fixed;inset:0 0 auto;height:3px;z-index:80;pointer-events:none;
+  background:rgba(53,208,255,.12);
+}
+#landingView .qx-story-progress-fill{
+  display:block;width:var(--qx-story-progress,0%);height:100%;
+  background:linear-gradient(90deg,var(--blue,#1769ff),var(--glow,#35d0ff));
+  box-shadow:0 0 14px rgba(53,208,255,.62);
+  transition:width .12s linear;
+}
+#landingView .qx-story-rail{
+  position:fixed;z-index:35;right:clamp(12px,2vw,30px);top:50%;
+  display:grid;gap:13px;transform:translateY(-50%);
+  padding:13px 10px;border:1px solid rgba(120,200,255,.17);
+  border-radius:999px;background:rgba(4,18,47,.72);
+  box-shadow:0 12px 38px rgba(0,0,0,.2);backdrop-filter:blur(16px);
+}
+#landingView .qx-story-stop{
+  position:relative;display:grid;grid-template-columns:12px auto;align-items:center;
+  gap:10px;min-height:14px;color:#a9c8e9;text-decoration:none;
+  font:700 10px/1.2 Manrope,Arial,sans-serif;letter-spacing:.04em;
+}
+#landingView .qx-story-stop i{
+  grid-column:1;grid-row:1;width:8px;height:8px;border:1px solid rgba(120,200,255,.65);
+  border-radius:50%;background:#08265a;transition:transform .3s,background .3s,box-shadow .3s;
+}
+#landingView .qx-story-stop-number{grid-column:1;grid-row:1;z-index:1;text-align:center;font-size:7px;color:#dff8ff;opacity:0}
+#landingView .qx-story-stop-label{grid-column:2;grid-row:1;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .3s,opacity .3s}
+#landingView .qx-story-stop:hover .qx-story-stop-label,
+#landingView .qx-story-stop:focus-visible .qx-story-stop-label,
+#landingView .qx-story-stop.is-active .qx-story-stop-label{max-width:140px;opacity:1}
+#landingView .qx-story-stop.is-active i{
+  transform:scale(1.45);background:var(--glow,#35d0ff);
+  border-color:var(--glow,#35d0ff);box-shadow:0 0 13px rgba(53,208,255,.72);
+}
+#landingView .qx-story-stop.is-active .qx-story-stop-number{opacity:1}
+#landingView .qx-story-stop:focus-visible{outline:2px solid var(--glow,#35d0ff);outline-offset:5px;border-radius:5px}
+#landingView #ecosystem,#landingView #solutions,#landingView #consulting,#landingView #academy{scroll-margin-top:88px}
+@media(max-width:760px){
+  #landingView .qx-story-rail{
+    top:auto;right:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(50%);
+    display:flex;gap:15px;padding:10px 15px;
+  }
+  #landingView .qx-story-stop{grid-template-columns:12px;gap:0}
+  #landingView .qx-story-stop-label{display:none}
+  #landingView .qx-story-stop:hover .qx-story-stop-label,
+  #landingView .qx-story-stop:focus-visible .qx-story-stop-label,
+  #landingView .qx-story-stop.is-active .qx-story-stop-label{display:none}
+  #landingView .qx-story-progress{height:2px}
+}
+@media(prefers-reduced-motion:reduce){
+  #landingView .qx-story-progress-fill,#landingView .qx-story-stop i,
+  #landingView .qx-story-stop-label{transition:none}
+}
