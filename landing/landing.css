@@ -296,3 +296,91 @@
   #landingView .qx-story-progress-fill,#landingView .qx-story-stop i,
   #landingView .qx-story-stop-label{transition:none}
 }
+
+
+/* QUALEXA OFFICIAL PALETTE — restauration turquoise profond.
+   Deepfrost apporte le rythme narratif, jamais une nouvelle identité de marque. */
+#landingView{
+  --night:#06151d;--deep:#0d2933;--blue:#1b8c83;--glow:#4bd1c6;
+  --text:#f3f8f8;--glass:rgba(27,140,131,.18);--edge:rgba(75,209,198,.42);
+  --qx-motion-line:rgba(75,209,198,.2);
+  background:radial-gradient(ellipse at 50% 12%,#123d48 0%,#0b2630 42%,#06151d 82%);
+  color:var(--text);
+}
+#landingView .qx-motion-hero{
+  background:
+    radial-gradient(ellipse at 50% 67%,rgba(27,140,131,.28),transparent 42%),
+    linear-gradient(180deg,#06151d 0%,#0d2933 65%,#061b24 100%);
+}
+#landingView .qx-motion-hero:before{
+  background-image:linear-gradient(rgba(75,209,198,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(75,209,198,.075) 1px,transparent 1px);
+}
+#landingView .qx-motion-brand-mark{color:#4bd1c6;text-shadow:0 0 25px rgba(27,140,131,.55)}
+#landingView .qx-motion-values{color:#c4e6e1}
+#landingView .landing-nav{background:rgba(6,21,29,.88);border-bottom-color:rgba(75,209,198,.2)}
+#landingView .landing-nav nav a:after{background:#4bd1c6;box-shadow:0 0 12px rgba(75,209,198,.6)}
+#landingView .landing-nav nav a:hover,#landingView .landing-nav nav a.qx-nav-active{color:#65ded2}
+#landingView .landing-login{
+  border-color:rgba(75,209,198,.62);
+  background:linear-gradient(110deg,rgba(27,140,131,.38),rgba(75,209,198,.13));
+  box-shadow:0 0 20px rgba(27,140,131,.16)
+}
+#landingView .landing-login:hover{box-shadow:0 0 28px rgba(75,209,198,.28)}
+#landingView .trust-strip{background:#081e27;border-color:rgba(75,209,198,.18);color:#a9c5c4}
+#landingView .trust-strip span{color:#4bd1c6}
+#landingView .qx-ecosystem-section,#landingView #solutions,#landingView #consulting,
+#landingView #academy,#landingView .regulatory-note{
+  background:radial-gradient(ellipse at 82% 12%,rgba(27,140,131,.18),transparent 40%),
+    linear-gradient(145deg,#081e27 0%,#0d2933 55%,#061820 100%);
+  border-top-color:rgba(75,209,198,.16)
+}
+#landingView .qx-ecosystem-section:before,#landingView #solutions:before,
+#landingView #consulting:before,#landingView #academy:before,#landingView .regulatory-note:before{
+  background-image:linear-gradient(rgba(75,209,198,.065) 1px,transparent 1px),linear-gradient(90deg,rgba(75,209,198,.065) 1px,transparent 1px)
+}
+#landingView .qx-ecosystem-intro h2 em,#landingView #solutions .section-intro h2 em,
+#landingView .consulting-intro h2 em,#landingView .qx-academy-copy h2 em{color:#4bd1c6;text-shadow:0 0 28px rgba(75,209,198,.2)}
+#landingView .qx-ecosystem-pillars article,#landingView .qx-ecosystem-note,
+#landingView .qx-platform-card,#landingView .consulting-services>div,
+#landingView .qx-expertise-domain,#landingView .qx-diagnostic-card{
+  border-color:rgba(75,209,198,.24);
+  background:linear-gradient(145deg,rgba(24,76,78,.38),rgba(7,35,43,.78));
+}
+#landingView #solutions .product-card{
+  background:linear-gradient(145deg,#173b49 0%,#0c2532 72%,#091d29 100%);
+  border-color:rgba(75,209,198,.3);border-left-color:#42c8bc;
+}
+#landingView #solutions .product-card:before{background:linear-gradient(180deg,#73ded1,#238f8b 48%,#145d69)}
+#landingView #solutions .product-code{color:#75ded3}
+#landingView #solutions .product-symbol{
+  color:#65e1d6;border-color:rgba(111,221,208,.42);
+  background:linear-gradient(135deg,rgba(63,197,184,.22),rgba(18,83,100,.6))
+}
+#landingView .qx-solutions-carousel-controls button{
+  color:#e9f7f5;background:rgba(12,53,59,.8);border-color:rgba(75,209,198,.38)
+}
+#landingView .qx-academy-visual{
+  border-color:rgba(75,209,198,.42);
+  background:radial-gradient(circle at 50% 40%,rgba(27,140,131,.32),transparent 48%),linear-gradient(145deg,rgba(12,65,68,.78),rgba(4,27,32,.96));
+  box-shadow:0 24px 70px rgba(0,0,0,.28),0 0 45px rgba(75,209,198,.12)
+}
+#landingView .landing-footer{background:#041219;border-top-color:rgba(75,209,198,.2);color:#91aaa9}
+#landingView .consulting-cta,#landingView .qx-diagnostic-cta{
+  border-color:rgba(75,209,198,.68);background:linear-gradient(110deg,#1b8c83,#31b6aa);
+  color:#06232b;box-shadow:0 12px 32px rgba(27,140,131,.22)
+}
+#landingView :focus-visible{outline-color:#65ded2}
+#landingView .qx-story-progress{background:rgba(75,209,198,.13)}
+#landingView .qx-story-progress-fill{background:linear-gradient(90deg,#1b8c83,#4bd1c6);box-shadow:0 0 14px rgba(75,209,198,.55)}
+#landingView .qx-story-rail{border-color:rgba(75,209,198,.2);background:rgba(6,21,29,.82)}
+#landingView .qx-story-stop{color:#b4d1cd}
+#landingView .qx-story-stop i{border-color:rgba(75,209,198,.65);background:#0d2933}
+#landingView .qx-story-stop.is-active i{background:#4bd1c6;border-color:#4bd1c6;box-shadow:0 0 13px rgba(75,209,198,.65)}
+#landingView .qx-overview-dialog,#landingView .consulting-dialog{
+  background:radial-gradient(ellipse at 90% 0%,rgba(27,140,131,.22),transparent 45%),linear-gradient(145deg,#0d2933,#061b24);
+  border-color:rgba(75,209,198,.34);box-shadow:0 35px 100px rgba(0,0,0,.48),0 0 42px rgba(75,209,198,.1)
+}
+#landingView .qx-feature-grid>*,#landingView .qx-overview-visual{border-color:rgba(75,209,198,.24);background:rgba(22,91,83,.24)}
+#landingView .consulting-form-grid input:focus,#landingView .consulting-form-grid textarea:focus{border-color:#4bd1c6;box-shadow:0 0 0 3px rgba(75,209,198,.13)}
+#landingView .qx-motion-glow-line{background:linear-gradient(90deg,transparent,rgba(75,209,198,.5),transparent)}
+@media(prefers-reduced-motion:reduce){#landingView{scroll-behavior:auto}}
