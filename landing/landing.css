@@ -667,3 +667,19 @@
  #landingView .qx-orbit-rings,#landingView .qx-orbit-rings circle:first-of-type,#landingView .qx-orbit-core>i{animation:none!important}
  #landingView .qx-orbit-node,#landingView .qx-orbit-detail>a{transition:none!important}
 }
+
+
+/* Connexions lumineuses entre le noyau et les applications — visualisation conceptuelle, non flux de données live. */
+#landingView .qx-orbit-connections{opacity:.62;pointer-events:none}
+#landingView .qx-orbit-link{stroke-dasharray:5 11;stroke-dashoffset:0;opacity:.48;transition:opacity .35s,stroke-width .35s,filter .35s;animation:qx-orbit-dataflow 9s linear infinite}
+#landingView .qx-orbit-link:nth-child(even){animation-duration:12s;animation-direction:reverse}
+#landingView .qx-orbit-stage[data-active-app="elogbook"] .qx-orbit-link[data-link="elogbook"],
+#landingView .qx-orbit-stage[data-active-app="devi"] .qx-orbit-link[data-link="devi"],
+#landingView .qx-orbit-stage[data-active-app="capa"] .qx-orbit-link[data-link="capa"],
+#landingView .qx-orbit-stage[data-active-app="riski"] .qx-orbit-link[data-link="riski"],
+#landingView .qx-orbit-stage[data-active-app="clean"] .qx-orbit-link[data-link="clean"],
+#landingView .qx-orbit-stage[data-active-app="inspect"] .qx-orbit-link[data-link="inspect"],
+#landingView .qx-orbit-stage[data-active-app="qa-academy"] .qx-orbit-link[data-link="qa-academy"],
+#landingView .qx-orbit-stage[data-active-app="network"] .qx-orbit-link[data-link="network"]{opacity:1;stroke-width:3;filter:drop-shadow(0 0 5px rgba(75,209,198,.9));stroke-dasharray:2 7}
+@keyframes qx-orbit-dataflow{to{stroke-dashoffset:-128}}
+@media(prefers-reduced-motion:reduce){#landingView .qx-orbit-link{animation:none!important;stroke-dasharray:2 7;transition:none!important}}
