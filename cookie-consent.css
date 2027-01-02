@@ -1,10 +1,10 @@
 /* QUALEXA — gestion du consentement cookies */
 .qx-cookie-banner[hidden],.qx-cookie-panel[hidden]{display:none!important}
-.qx-cookie-banner{position:fixed;z-index:10000;left:20px;bottom:20px;width:min(470px,calc(100vw - 40px));padding:22px;border:1px solid rgba(120,145,170,.28);border-radius:18px;background:rgba(255,255,255,.97);color:#17263d;box-shadow:0 22px 70px rgba(7,26,41,.24);backdrop-filter:blur(18px);font:14px/1.55 inherit}
+.qx-cookie-banner{position:fixed;z-index:10000;left:20px;bottom:20px;width:min(470px,calc(100vw - 40px));padding:22px;border:1px solid rgba(120,145,170,.28);border-radius:18px;background:rgba(255,255,255,.97);color:#17263d;box-shadow:0 22px 70px rgba(7,26,41,.24);backdrop-filter:blur(18px);font-family:inherit;font-size:14px;line-height:1.55}
 .qx-cookie-banner h2,.qx-cookie-panel h2{margin:0 0 8px;font-size:19px;color:#132b42}
 .qx-cookie-banner p,.qx-cookie-panel p{margin:0 0 14px;color:#526276}
 .qx-cookie-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
-.qx-cookie-actions button,.qx-cookie-manage{min-height:40px;padding:9px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17324b;font:700 12px inherit;cursor:pointer}
+.qx-cookie-actions button,.qx-cookie-manage{min-height:40px;padding:9px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17324b;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .qx-cookie-actions .qx-cookie-primary{border-color:#147d79;background:#147d79;color:#fff}
 .qx-cookie-actions button:focus-visible,.qx-cookie-manage:focus-visible,.qx-cookie-panel input:focus-visible{outline:3px solid #68b8e5;outline-offset:3px}
 .qx-cookie-manage{position:fixed;z-index:9998;right:16px;bottom:16px;width:44px;height:44px;padding:0;border-radius:50%;background:#0b2638;color:#fff;border-color:rgba(255,255,255,.25);box-shadow:0 8px 26px rgba(0,0,0,.2);font-size:19px}
