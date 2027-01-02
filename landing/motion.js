@@ -139,6 +139,51 @@ function handleMotionPreference() {
   document.querySelectorAll(".qx-motion-reveal,.qx-motion-child-reveal").forEach(section => section.classList.add("qx-motion-visible"));
 }
 
+/** Univers orbital interactif : sélection clavier/souris des huit applications sans dépendance WebGL. */
+function initQualexaOrbit() {
+  const root = document.querySelector("[data-qx-orbit]");
+  if (!root) return;
+  const apps = {
+    elogbook: { name:"Q-LOGBOOK", status:"BÊTA DISPONIBLE", description:"Registres électroniques, traçabilité des équipements et suivi des opérations." },
+    devi: { name:"Q-DEVI", status:"PROTOTYPE ACCESSIBLE", description:"Déviations, investigations, analyse des causes et suivi des actions." },
+    capa: { name:"Q-CAPA", status:"STRUCTURE PRÉPARÉE", description:"Actions correctives et préventives, échéances et vérification d’efficacité." },
+    riski: { name:"Q-RISKI", status:"EN DÉVELOPPEMENT", description:"Évaluation des risques qualité, AMDEC et suivi des mesures de maîtrise." },
+    clean: { name:"Q-CLEAN", status:"ROADMAP", description:"Préparation et pilotage des activités de validation du nettoyage." },
+    inspect: { name:"Q-INSPECT", status:"PROTOTYPE INTÉGRÉ", description:"Check-lists, audits, inspections et suivi des constats." },
+    "qa-academy": { name:"Q-ACADEMIE", status:"SERVICE ACTIF", description:"Parcours pédagogiques, leçons, quiz et développement des compétences." },
+    network: { name:"Q-NETWORK", status:"EN DÉVELOPPEMENT", description:"Réseau professionnel, profils et collaboration dans l’industrie pharmaceutique." }
+  };
+  const nodes = [...root.querySelectorAll("[data-qx-app]")];
+  const status = document.getElementById("qxOrbitStatus");
+  const name = document.getElementById("qxOrbitName");
+  const description = document.getElementById("qxOrbitDescription");
+  function select(node) {
+    const app = apps[node.dataset.qxApp];
+    if (!app) return;
+    nodes.forEach(item => {
+      const active = item === node;
+      item.classList.toggle("is-active", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    status.textContent = app.status;
+    name.textContent = app.name;
+    description.textContent = app.description;
+    root.dataset.activeApp = node.dataset.qxApp;
+  }
+  nodes.forEach((node, index) => {
+    node.addEventListener("click", () => select(node));
+    node.addEventListener("keydown", event => {
+      if (!["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"].includes(event.key)) return;
+      event.preventDefault();
+      const direction = ["ArrowRight","ArrowDown"].includes(event.key) ? 1 : -1;
+      nodes[(index + direction + nodes.length) % nodes.length].focus();
+    });
+  });
+  const initial = nodes.find(node => node.classList.contains("is-active")) || nodes[0];
+  if (initial) select(initial);
+}
+
+initQualexaOrbit();
 initPointerParallax();
 initSectionReveals();
 initLandingNavigation();
