@@ -1,0 +1,19 @@
+/* QUALEXA — gestion du consentement cookies */
+.qx-cookie-banner[hidden],.qx-cookie-panel[hidden]{display:none!important}
+.qx-cookie-banner{position:fixed;z-index:10000;left:20px;bottom:20px;width:min(470px,calc(100vw - 40px));padding:22px;border:1px solid rgba(120,145,170,.28);border-radius:18px;background:rgba(255,255,255,.97);color:#17263d;box-shadow:0 22px 70px rgba(7,26,41,.24);backdrop-filter:blur(18px);font:14px/1.55 inherit}
+.qx-cookie-banner h2,.qx-cookie-panel h2{margin:0 0 8px;font-size:19px;color:#132b42}
+.qx-cookie-banner p,.qx-cookie-panel p{margin:0 0 14px;color:#526276}
+.qx-cookie-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+.qx-cookie-actions button,.qx-cookie-manage{min-height:40px;padding:9px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17324b;font:700 12px inherit;cursor:pointer}
+.qx-cookie-actions .qx-cookie-primary{border-color:#147d79;background:#147d79;color:#fff}
+.qx-cookie-actions button:focus-visible,.qx-cookie-manage:focus-visible,.qx-cookie-panel input:focus-visible{outline:3px solid #68b8e5;outline-offset:3px}
+.qx-cookie-manage{position:fixed;z-index:9998;right:16px;bottom:16px;width:44px;height:44px;padding:0;border-radius:50%;background:#0b2638;color:#fff;border-color:rgba(255,255,255,.25);box-shadow:0 8px 26px rgba(0,0,0,.2);font-size:19px}
+.qx-cookie-panel{position:fixed;z-index:10001;inset:0;display:grid;place-items:center;padding:18px;background:rgba(5,19,31,.58)}
+.qx-cookie-panel-card{width:min(540px,100%);max-height:min(86vh,720px);overflow:auto;padding:24px;border:1px solid rgba(120,145,170,.28);border-radius:20px;background:#fff;box-shadow:0 28px 90px rgba(0,0,0,.3)}
+.qx-cookie-option{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:13px 0;border-top:1px solid #e6ebf0}
+.qx-cookie-option strong{display:block;color:#17324b}
+.qx-cookie-option small{display:block;margin-top:3px;color:#65748a;line-height:1.45}
+.qx-cookie-option input{width:19px;height:19px;accent-color:#147d79}
+.qx-cookie-required{font-size:11px;font-weight:800;color:#147d79;white-space:nowrap}
+.qx-cookie-footnote{font-size:11px!important;color:#718096!important;margin-top:12px!important}
+@media(max-width:560px){.qx-cookie-banner{left:10px;bottom:10px;width:calc(100vw - 20px);padding:18px}.qx-cookie-manage{right:12px;bottom:12px}.qx-cookie-actions button{flex:1}.qx-cookie-panel-card{padding:19px}}
