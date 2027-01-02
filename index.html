@@ -1141,4 +1141,127 @@
 <script id="qx-hero-ecosystem-interaction">
 (()=>{const init=()=>{const art=document.querySelector('#landingView .hero-art-showcase');if(!art||art.dataset.qxMotionInit)return;art.dataset.qxMotionInit='1';art.classList.add('qx-showcase-ready');const tiles=[...art.querySelectorAll('.qx-app-tile')];tiles.forEach(tile=>{tile.addEventListener('pointerenter',()=>{tiles.forEach(t=>t.classList.toggle('qx-app-active',t===tile))});tile.addEventListener('pointerleave',()=>tile.classList.remove('qx-app-active'));tile.addEventListener('focus',()=>tile.classList.add('qx-app-active'));tile.addEventListener('blur',()=>tile.classList.remove('qx-app-active'))});if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&matchMedia('(pointer:fine)').matches){art.addEventListener('pointermove',e=>{const r=art.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;art.style.setProperty('--qx-hero-x',(x*8).toFixed(2)+'px');art.style.setProperty('--qx-hero-y',(y*6).toFixed(2)+'px')},{passive:true});art.addEventListener('pointerleave',()=>{art.style.setProperty('--qx-hero-x','0px');art.style.setProperty('--qx-hero-y','0px')},{passive:true})}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
 </script>
+
+<style id="qx-sitewide-motion-v2">
+/* QUALEXA — motion system V2 : site public + espace applicatif.
+   Animations décoratives uniquement ; aucune logique métier n'est modifiée. */
+:root{--qx-motion:cubic-bezier(.2,.75,.25,1);--qx-teal:#39bcae}
+html{scroll-behavior:smooth}
+#qxScrollProgress{position:fixed;inset:0 auto auto 0;width:0;height:3px;z-index:9999;
+  background:linear-gradient(90deg,#35b9ad,#6fe0d2,#6da9ec);box-shadow:0 0 14px rgba(57,188,174,.48);
+  transform-origin:left;pointer-events:none}
+#landingView .landing-nav{transition:background .35s ease,box-shadow .35s ease,border-color .35s ease}
+#landingView .landing-nav.qx-nav-scrolled{background:rgba(7,25,39,.88);box-shadow:0 12px 38px rgba(0,0,0,.16);border-color:rgba(111,207,199,.2)}
+#landingView .section-intro h2,#landingView .qx-expertise-heading h2{text-wrap:balance}
+#landingView .landing-footer a,#landingView .landing-nav a,#landingView .landing-nav button{
+  transition:color .25s ease,transform .25s var(--qx-motion),background .25s ease}
+#landingView .landing-nav a:hover{transform:translateY(-2px)}
+#appView .sidebar{transition:width .35s var(--qx-motion),box-shadow .35s ease}
+#appView .nav-btn{position:relative;overflow:hidden;transition:background .25s ease,color .25s ease,transform .25s var(--qx-motion)}
+#appView .nav-btn:before{content:"";position:absolute;inset:8px auto 8px 0;width:3px;border-radius:0 4px 4px 0;background:#42c7b8;transform:scaleY(0);transition:transform .25s var(--qx-motion)}
+#appView .nav-btn.active:before{transform:scaleY(1)}
+#appView .nav-btn:hover{transform:translateX(3px)}
+#appView .nav-icon{transition:transform .3s var(--qx-motion),color .25s ease}
+#appView .nav-btn:hover .nav-icon{transform:scale(1.13)}
+#appView .topbar{transition:box-shadow .3s ease,background .3s ease}
+#appView .page.qx-page-enter{animation:qx-page-enter .48s var(--qx-motion) both}
+#appView .page.qx-page-enter .section-head,
+#appView .page.qx-page-enter .welcome{animation:qx-content-enter .55s .04s var(--qx-motion) both}
+#appView .qx-panel-enter{animation:qx-panel-enter .52s var(--qx-motion) both}
+#appView .qx-stagger-enter{animation:qx-content-enter .48s var(--qx-motion) both;animation-delay:var(--qx-delay,0ms)}
+#appView .stat-card,#appView .panel,#appView .welcome,#appView .section-head,#appView .filters{
+  transition:transform .28s var(--qx-motion),box-shadow .28s ease,border-color .28s ease}
+#appView .stat-card:hover{transform:translateY(-4px);box-shadow:0 16px 35px rgba(17,42,67,.1)}
+#appView .panel{transform-origin:50% 15%}
+#appView dialog[open]{animation:qx-dialog-enter .32s var(--qx-motion) both}
+#appView dialog[open]::backdrop{animation:qx-backdrop-in .25s ease both}
+#appView button:not(:disabled){transition:transform .2s var(--qx-motion),box-shadow .2s ease,filter .2s ease}
+#appView button:not(:disabled):active{transform:scale(.975)}
+#appView input:focus-visible,#appView select:focus-visible,#appView textarea:focus-visible{
+  outline:2px solid rgba(57,188,174,.72);outline-offset:2px;transition:outline-offset .18s ease}
+@keyframes qx-page-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes qx-content-enter{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+@keyframes qx-panel-enter{from{opacity:0;transform:translateY(13px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes qx-dialog-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes qx-backdrop-in{from{background:rgba(3,14,25,0)}to{background:rgba(3,14,25,.58)}}
+@media(max-width:760px){
+  #appView .nav-btn:hover{transform:none}
+  #appView .stat-card:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  #qxScrollProgress{display:none}
+  #appView *,#appView *:before,#appView *:after,
+  #landingView *,#landingView *:before,#landingView *:after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+<script id="qx-sitewide-motion-v2-script">
+(()=> {
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const progress=document.createElement('div');
+  progress.id='qxScrollProgress';
+  progress.setAttribute('aria-hidden','true');
+  document.body.appendChild(progress);
+
+  let ticking=false;
+  const updateScroll=()=>{
+    const max=document.documentElement.scrollHeight-window.innerHeight;
+    const ratio=max>0?window.scrollY/max:0;
+    progress.style.width=(ratio*100)+'%';
+    const nav=document.querySelector('#landingView .landing-nav');
+    if(nav)nav.classList.toggle('qx-nav-scrolled',window.scrollY>24);
+    ticking=false;
+  };
+  window.addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);ticking=true}},{passive:true});
+  window.addEventListener('resize',updateScroll,{passive:true});
+  updateScroll();
+
+  if(reduce)return;
+  const app=document.getElementById('appView');
+  if(!app)return;
+  const animatePage=(page)=>{
+    if(!page||page.classList.contains('hidden'))return;
+    page.classList.remove('qx-page-enter');
+    void page.offsetWidth;
+    page.classList.add('qx-page-enter');
+    const items=page.querySelectorAll('.stat-card,.panel,.filters,.table-wrap,.welcome');
+    items.forEach((item,index)=>{
+      item.classList.remove('qx-panel-enter');
+      item.style.setProperty('--qx-delay',Math.min(index,7)*55+'ms');
+      void item.offsetWidth;
+      item.classList.add('qx-panel-enter');
+    });
+  };
+  const pageObserver=new MutationObserver(records=>{
+    for(const record of records){
+      if(record.type==='attributes'&&record.attributeName==='class'){
+        const page=record.target;
+        if(page.classList.contains('page')&&!page.classList.contains('hidden'))animatePage(page);
+      }
+    }
+  });
+  app.querySelectorAll('.page').forEach(page=>pageObserver.observe(page,{attributes:true,attributeFilter:['class']}));
+  const initiallyVisible=app.querySelector('.page:not(.hidden)');
+  if(initiallyVisible)animatePage(initiallyVisible);
+
+  /* Les nouveaux panneaux ajoutés dynamiquement reçoivent une entrée douce. */
+  const contentObserver=new MutationObserver(records=>{
+    records.forEach(record=>record.addedNodes.forEach(node=>{
+      if(!(node instanceof HTMLElement))return;
+      const candidates=[];
+      if(node.matches('.panel,.stat-card,.welcome,.section-head'))candidates.push(node);
+      candidates.push(...node.querySelectorAll?.('.panel,.stat-card,.welcome,.section-head')||[]);
+      candidates.forEach((item,index)=>{
+        if(item.closest('.hidden,[hidden]'))return;
+        item.classList.add('qx-panel-enter');
+        item.style.setProperty('--qx-delay',Math.min(index,5)*45+'ms');
+      });
+    }));
+  });
+  contentObserver.observe(app,{childList:true,subtree:true});
+})();
+</script>
+
 </body></html>
