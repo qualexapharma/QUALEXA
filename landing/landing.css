@@ -1,0 +1,80 @@
+/* QUALEXA Landing Motion — scène d’accueil intégrée au site public complet. */
+:root{--night:#04122f;--deep:#0a2a66;--blue:#1769ff;--glow:#35d0ff;--text:#f3f8ff;--glass:rgba(40,110,220,.18);--edge:rgba(120,200,255,.55)}
+#landingView{background:radial-gradient(ellipse at 50% 12%,#0c3472 0%,#061b43 38%,var(--night) 78%);color:var(--text)}
+#landingView .landing-nav{position:relative;z-index:20;border-bottom-color:rgba(120,200,255,.16)}
+#landingView .landing-nav nav a:hover{color:var(--glow)}
+#landingView .hero.qx-motion-hero{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;isolation:isolate;overflow:hidden;max-width:none;width:100%;min-height:min(850px,calc(100svh - 86px));margin:0;padding:clamp(24px,3vw,42px) clamp(18px,5vw,76px) 24px;background:radial-gradient(ellipse at 50% 67%,rgba(13,114,255,.26),transparent 40%),linear-gradient(180deg,#04122f 0%,#06265a 65%,#041632 100%)}
+.qx-motion-hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(104,183,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(104,183,255,.08) 1px,transparent 1px);background-size:52px 52px;mask-image:linear-gradient(transparent,#000 24%,#000 80%,transparent)}
+.qx-motion-masthead{position:relative;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:22px;max-width:1440px;width:100%;margin:0 auto}
+.qx-motion-values{font-size:clamp(8px,.72vw,11px);font-weight:850;letter-spacing:.22em;color:#d3e9ff;white-space:nowrap}
+.qx-motion-brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
+.qx-motion-brand-mark{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;font-size:54px;line-height:1;font-weight:900;color:#19caff;text-shadow:0 0 25px #009fff;filter:drop-shadow(0 0 12px rgba(0,173,255,.5))}
+.qx-motion-brand b{display:block;font-size:clamp(25px,3vw,42px);font-weight:900;letter-spacing:.035em}
+.qx-motion-brand small{display:block;margin-top:4px;font-size:9px;letter-spacing:.27em;color:#b5d9f5}
+.qx-motion-slogan{text-align:right;font:italic clamp(16px,1.8vw,25px)/1.35 Georgia,serif;color:#f2f8ff}
+.qx-motion-slogan em{display:block;color:#2bd7ff;font:italic 750 clamp(17px,1.9vw,27px)/1.25 Manrope,sans-serif;text-shadow:0 0 20px rgba(0,157,255,.7)}
+.qx-motion-stage{position:relative;flex:1;min-height:560px;max-width:1440px;width:100%;margin:0 auto;perspective:1500px;transform-style:preserve-3d}
+.qx-motion-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.78}
+.qx-motion-portal-wrap{position:absolute;z-index:1;left:50%;top:48%;width:min(48vw,660px);height:min(47vw,590px);min-height:430px;transform:translate(-50%,-50%);transform-style:preserve-3d;pointer-events:none}
+.qx-motion-portal{position:absolute;inset:3% 9% 0;transform:rotateX(2deg) translateZ(0);transform-style:preserve-3d;filter:drop-shadow(0 0 24px rgba(0,147,255,.45))}
+.qx-motion-portal-layer{position:absolute;inset:0;border:3px solid rgba(52,198,255,.8);clip-path:polygon(24% 0,76% 0,100% 25%,100% 76%,76% 100%,24% 100%,0 76%,0 25%);box-shadow:inset 0 0 35px rgba(0,144,255,.22),0 0 25px rgba(0,162,255,.5);background:linear-gradient(145deg,rgba(20,123,255,.09),rgba(4,22,62,.06))}
+.qx-motion-portal-layer:before{content:"";position:absolute;inset:12px;border:2px solid rgba(72,221,255,.78);clip-path:inherit;box-shadow:inset 0 0 28px rgba(0,176,255,.3),0 0 18px rgba(0,189,255,.5)}
+.qx-motion-portal-layer.l2{inset:7% 7% 7%;transform:translateZ(28px);border-color:rgba(34,147,255,.85);opacity:.8}
+.qx-motion-portal-layer.l3{inset:15% 15% 14%;transform:translateZ(56px);border-color:#55eaff;box-shadow:0 0 34px rgba(28,202,255,.65),inset 0 0 30px rgba(0,174,255,.25)}
+.qx-motion-portal-core{position:absolute;left:50%;top:48%;width:48%;height:57%;transform:translate(-50%,-50%) translateZ(90px);border-radius:48% 48% 8% 8%;background:radial-gradient(ellipse at 50% 38%,rgba(31,180,255,.3),rgba(5,35,91,.28) 52%,rgba(0,10,35,.55));box-shadow:inset 0 0 48px rgba(29,183,255,.25),0 0 65px rgba(0,140,255,.26)}
+.qx-motion-floor{position:absolute;left:50%;bottom:0;width:130%;height:25%;transform:translateX(-50%) rotateX(68deg) translateZ(20px);transform-origin:center bottom;background:repeating-linear-gradient(90deg,transparent 0 7%,rgba(44,181,255,.3) 7.1%,transparent 7.4% 14%),repeating-linear-gradient(0deg,rgba(65,178,255,.14) 0 1px,transparent 1px 34px),linear-gradient(0deg,rgba(0,147,255,.28),transparent 85%);border-top:1px solid rgba(87,218,255,.55);filter:drop-shadow(0 -8px 25px rgba(0,152,255,.28));mask-image:linear-gradient(0deg,#000,transparent)}
+.qx-motion-orbit{position:absolute;left:50%;top:48%;width:clamp(170px,22vw,300px);aspect-ratio:1;border:1px solid rgba(53,208,255,.7);border-radius:50%;transform:translate(-50%,-50%) rotateX(68deg) translateZ(110px);box-shadow:0 0 24px rgba(0,172,255,.4);animation:qxMotionOrbit 13s linear infinite}
+.qx-motion-orbit:before,.qx-motion-orbit:after{content:"";position:absolute;inset:18%;border:1px solid rgba(53,208,255,.45);border-radius:50%}
+.qx-motion-orbit:after{inset:36%;border-color:rgba(125,242,255,.85)}
+.qx-motion-capsule{position:absolute;left:50%;top:42%;width:clamp(38px,4.8vw,62px);height:clamp(88px,10vw,126px);border:2px solid rgba(190,250,255,.95);border-radius:50%;transform:translate(-50%,-50%) rotate(34deg) translateZ(150px);background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(73,211,255,.54) 45%,rgba(0,75,183,.55));box-shadow:inset -8px -5px 15px rgba(0,61,158,.4),0 0 24px #17caff,0 0 70px rgba(0,153,255,.75);animation:qxMotionCapsule 5s ease-in-out infinite}
+.qx-motion-capsule:after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#eaffff;box-shadow:0 0 10px #fff}
+.qx-motion-dna{position:absolute;left:50%;top:46%;width:70px;height:220px;transform:translate(-50%,-50%) translateZ(75px);opacity:.42;filter:drop-shadow(0 0 7px #36cfff)}
+.qx-motion-dna i{position:absolute;left:0;top:0;width:100%;height:100%;border-left:2px solid #3adfff;border-radius:50%;transform:rotateY(45deg)}
+.qx-motion-dna i:nth-child(2){transform:rotateY(-45deg)}
+.qx-motion-dna b{position:absolute;left:15%;right:15%;height:1px;background:#8ef4ff;box-shadow:0 0 7px #36cfff;transform-origin:center}
+.qx-motion-module-list{position:absolute;z-index:4;inset:0;pointer-events:none}
+.qx-motion-module{position:absolute;display:flex;align-items:center;gap:12px;width:clamp(190px,19vw,265px);min-height:74px;padding:13px 15px;border:1px solid var(--edge);border-radius:14px;background:var(--glass);backdrop-filter:blur(14px);box-shadow:0 0 30px rgba(53,208,255,.18),inset 0 1px 0 #ffffff30;transform-style:preserve-3d;pointer-events:auto;transition:border-color .35s,box-shadow .35s,background .35s;opacity:0;animation:qxMotionCardIn .8s cubic-bezier(.2,.8,.2,1) forwards}
+.qx-motion-module:hover{border-color:#75edff;background:rgba(34,128,230,.28);box-shadow:0 0 35px rgba(53,208,255,.32),inset 0 1px 0 #ffffff50}
+.qx-motion-module:nth-child(1){left:4%;top:16%;animation-delay:.3s}.qx-motion-module:nth-child(2){left:0;top:43%;animation-delay:.42s}.qx-motion-module:nth-child(3){left:4%;top:70%;animation-delay:.54s}.qx-motion-module:nth-child(4){left:24%;top:84%;animation-delay:.66s}
+.qx-motion-module:nth-child(5){right:4%;top:16%;animation-delay:.3s}.qx-motion-module:nth-child(6){right:0;top:43%;animation-delay:.42s}.qx-motion-module:nth-child(7){right:4%;top:70%;animation-delay:.54s}.qx-motion-module:nth-child(8){right:24%;top:84%;animation-delay:.66s}
+.qx-motion-module-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:rgba(37,184,255,.14);color:#63e7ff}
+.qx-motion-module-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.qx-motion-module b{display:block;color:#fff;font-size:12px;font-weight:850;letter-spacing:.035em}
+.qx-motion-module small{display:block;margin-top:4px;color:#c7e5ff;font-size:9px;line-height:1.35}
+.qx-motion-enter{position:absolute;z-index:8;left:50%;bottom:3%;display:inline-flex;align-items:center;gap:18px;min-height:52px;padding:9px 12px 9px 24px;border:2px solid var(--glow);border-radius:999px;background:rgba(2,24,63,.92);color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;box-shadow:0 0 20px rgba(0,185,255,.52),inset 0 0 16px rgba(0,184,255,.15);cursor:pointer;transform:translateX(-50%);transition:box-shadow .25s,background .25s}
+.qx-motion-enter:hover{background:rgba(6,57,112,.95);box-shadow:0 0 30px rgba(0,205,255,.8),0 0 70px rgba(0,151,255,.28)}
+.qx-motion-enter span{display:grid;place-items:center;width:30px;height:30px;border:1px solid #3edfff;border-radius:50%;font-size:19px}
+.qx-motion-enter:focus-visible{outline:3px solid #fff;outline-offset:5px}
+.qx-motion-hero-footer{position:relative;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:15px;max-width:1440px;width:100%;margin:0 auto;padding:16px 0 0;border-top:1px solid rgba(125,196,255,.4);color:#c7e5ff;font-size:9px;letter-spacing:.08em}
+.qx-motion-footer-items{display:flex;flex-wrap:wrap;gap:clamp(12px,2.6vw,38px)}
+.qx-motion-footer-items span{display:flex;align-items:center;gap:8px}
+.qx-motion-hero.qx-entering .qx-motion-portal-wrap{animation:qxMotionTravel 1.2s cubic-bezier(.65,0,.8,.2) forwards}
+.qx-motion-hero.qx-entering .qx-motion-module-list,.qx-motion-hero.qx-entering .qx-motion-masthead,.qx-motion-hero.qx-entering .qx-motion-hero-footer{opacity:0;transition:opacity .45s}
+@keyframes qxMotionOrbit{to{transform:translate(-50%,-50%) rotateX(68deg) rotate(360deg) translateZ(110px)}}
+@keyframes qxMotionCapsule{0%,100%{margin-top:0;rotate:0deg}50%{margin-top:-16px;rotate:8deg}}
+@keyframes qxMotionCardIn{from{opacity:0;translate:0 35px;scale:.88}to{opacity:1;translate:0 0;scale:1}}
+@keyframes qxMotionTravel{to{transform:translate(-50%,-50%) scale(5) translateZ(650px);opacity:0}}
+#landingView .qx-motion-reveal{opacity:0;transform:translateY(32px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+#landingView .qx-motion-reveal.qx-motion-visible{opacity:1;transform:translateY(0)}
+#landingView #solutions .product-card{transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s,border-color .45s}
+#landingView #solutions .product-card:hover{transform:translateY(-8px) rotateX(2deg) rotateY(-2deg);box-shadow:0 30px 70px rgba(0,0,0,.28)}
+#landingView #ecosystem .qx-ecosystem-pillars article{transform:translateZ(0);transition:transform .6s,box-shadow .6s}
+#landingView #ecosystem .qx-ecosystem-pillars article.qx-motion-visible{transform:translateY(0) rotateX(0)}
+#landingView .qx-motion-hero.qx-entering{overflow:hidden}
+@media(max-width:900px){
+ #landingView .hero.qx-motion-hero{min-height:unset;padding:22px 16px 18px}
+ .qx-motion-masthead{grid-template-columns:1fr auto;gap:10px}.qx-motion-values{grid-column:1/-1;font-size:8px}.qx-motion-brand{grid-column:1;grid-row:2}.qx-motion-brand-mark{width:44px;height:44px;font-size:40px}.qx-motion-brand b{font-size:25px}.qx-motion-brand small{font-size:7px}.qx-motion-slogan{grid-column:2;grid-row:2;font-size:13px}.qx-motion-slogan em{font-size:14px}
+ .qx-motion-stage{display:flex;flex-direction:column;align-items:center;min-height:0;padding:0 0 76px}
+ .qx-motion-portal-wrap{position:relative;left:auto;top:auto;width:min(90vw,560px);height:clamp(340px,78vw,470px);min-height:0;transform:none;margin:12px auto -12px}
+ .qx-motion-module-list{position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;margin-top:-5px}
+ .qx-motion-module{position:relative;inset:auto!important;width:auto;min-height:65px;padding:9px;gap:8px}
+ .qx-motion-module b{font-size:10px}.qx-motion-module small{font-size:8px}.qx-motion-module-icon{flex-basis:30px;width:30px;height:30px}
+ .qx-motion-enter{bottom:4px}.qx-motion-floor{height:18%}
+ .qx-motion-hero-footer{align-items:flex-start;flex-direction:column}.qx-motion-footer-items{gap:10px 18px}
+}
+@media(max-width:480px){.qx-motion-slogan{display:none}.qx-motion-portal-wrap{width:100%;height:330px}.qx-motion-module-list{grid-template-columns:1fr 1fr}.qx-motion-module{min-height:62px}.qx-motion-module small{font-size:7px}.qx-motion-module-icon{display:none}.qx-motion-hero-footer>strong{font-size:8px}}
+@media(prefers-reduced-motion:reduce){
+ #landingView .qx-motion-hero *,#landingView .qx-motion-hero *:before,#landingView .qx-motion-hero *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ #landingView .qx-motion-module{opacity:1;translate:none;scale:1}
+ #landingView .qx-motion-reveal{opacity:1;transform:none}
+}
