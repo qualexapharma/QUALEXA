@@ -1238,11 +1238,12 @@ html{scroll-behavior:smooth}
     for(const record of records){
       if(record.type==='attributes'&&record.attributeName==='class'){
         const page=record.target;
-        if(page.classList.contains('page')&&!page.classList.contains('hidden'))animatePage(page);
+        const wasHidden=(record.oldValue||'').split(/\\s+/).includes('hidden');
+        if(wasHidden&&page.classList.contains('page')&&!page.classList.contains('hidden'))animatePage(page);
       }
     }
   });
-  app.querySelectorAll('.page').forEach(page=>pageObserver.observe(page,{attributes:true,attributeFilter:['class']}));
+  app.querySelectorAll('.page').forEach(page=>pageObserver.observe(page,{attributes:true,attributeOldValue:true,attributeFilter:['class']}));
   const initiallyVisible=app.querySelector('.page:not(.hidden)');
   if(initiallyVisible)animatePage(initiallyVisible);
 
