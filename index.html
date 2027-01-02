@@ -1265,4 +1265,81 @@ html{scroll-behavior:smooth}
 })();
 </script>
 
+
+<!-- QUALEXA CINEMATIC GATEWAY — expérience d'entrée inspirée du visuel fourni -->
+<style id="qx-cinematic-gateway-styles">
+#qx-cinematic-gateway{--cyan:#26d9ff;--ice:#8beeff;position:fixed;inset:0;z-index:100000;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;min-height:100svh;padding:clamp(18px,3.8vw,58px) clamp(18px,5vw,76px) 24px;color:#effaff;background:radial-gradient(ellipse at 50% 62%,rgba(0,142,255,.34),transparent 37%),radial-gradient(ellipse at 50% 100%,rgba(0,220,255,.22),transparent 42%),linear-gradient(135deg,#020d25 0%,#031b43 48%,#020b22 100%);font-family:Manrope,Inter,system-ui,sans-serif;isolation:isolate;transition:opacity .9s ease,visibility .9s ease}
+#qx-cinematic-gateway:before{content:"";position:absolute;inset:0;z-index:-2;opacity:.2;background-image:linear-gradient(rgba(89,190,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(89,190,255,.14) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(transparent,#000 35%,#000 75%,transparent)}
+#qx-cinematic-gateway:after{content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg at 50% 54%,transparent 0 70%,rgba(37,201,255,.12) 76%,transparent 82%);animation:qx-gateway-sweep 24s linear infinite}
+#qx-cinematic-gateway.qx-gateway-exit{opacity:0;visibility:hidden;pointer-events:none}
+.qx-gateway-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;position:relative;z-index:4}
+.qx-gateway-values{font-size:10px;font-weight:800;letter-spacing:.2em;color:#c3e4ff;white-space:nowrap}
+.qx-gateway-brand{display:flex;align-items:center;gap:13px;text-decoration:none;color:#fff}
+.qx-gateway-brand-mark{font-size:64px;line-height:.8;font-weight:800;letter-spacing:-.12em;color:#19caff;text-shadow:0 0 25px #009fff}
+.qx-gateway-brand-name{font-size:clamp(24px,3vw,42px);font-weight:850;letter-spacing:.035em}
+.qx-gateway-brand-sub{display:block;margin-top:5px;font-size:9px;letter-spacing:.28em;color:#b5d9f5}
+.qx-gateway-slogan{text-align:right;font:italic clamp(17px,2vw,27px)/1.35 Georgia,serif;color:#f2f8ff}
+.qx-gateway-slogan em{display:block;font:italic 700 clamp(18px,2vw,28px)/1.25 Manrope,sans-serif;color:#28d7ff;text-shadow:0 0 20px #008dff}
+.qx-gateway-stage{position:relative;display:grid;place-items:center;min-height:0;perspective:1200px}
+.qx-gateway-architecture{position:absolute;inset:2% 0 0;pointer-events:none;opacity:.9}
+.qx-gateway-arch{position:absolute;left:50%;top:10%;width:min(48vw,700px);height:85%;transform:translateX(-50%);border:2px solid rgba(67,189,255,.52);border-bottom:0;border-radius:46% 46% 0 0/23% 23% 0 0;box-shadow:0 0 18px rgba(0,160,255,.55),inset 0 0 35px rgba(0,132,255,.13),0 0 0 12px rgba(32,139,255,.08),0 0 0 28px rgba(32,139,255,.045);animation:qx-arch-glow 4s ease-in-out infinite alternate}
+.qx-gateway-arch:before,.qx-gateway-arch:after{content:"";position:absolute;inset:7% 7% 0;border:2px solid rgba(20,190,255,.62);border-bottom:0;border-radius:46% 46% 0 0/23% 23% 0 0;box-shadow:0 0 22px rgba(0,178,255,.55)}
+.qx-gateway-arch:after{inset:15% 15% 0;border-color:rgba(66,221,255,.8);box-shadow:0 0 28px rgba(0,193,255,.7),inset 0 0 25px rgba(0,193,255,.15)}
+.qx-gateway-floor{position:absolute;left:50%;bottom:0;width:min(90vw,1200px);height:23%;transform:translateX(-50%);background:repeating-linear-gradient(90deg,transparent 0 8%,rgba(40,177,255,.18) 8.1%,transparent 8.3% 16%),linear-gradient(0deg,rgba(0,175,255,.22),transparent 80%);border-top:1px solid rgba(78,199,255,.45);filter:drop-shadow(0 -10px 28px rgba(0,147,255,.3));mask-image:linear-gradient(0deg,#000,transparent)}
+.qx-gateway-orbit{position:absolute;left:50%;top:52%;width:clamp(190px,24vw,330px);aspect-ratio:1;border:1px solid rgba(44,217,255,.55);border-radius:50%;transform:translate(-50%,-50%) rotateX(68deg);box-shadow:0 0 32px rgba(0,178,255,.2);animation:qx-orbit-spin 12s linear infinite}
+.qx-gateway-orbit:before,.qx-gateway-orbit:after{content:"";position:absolute;inset:17%;border:1px solid rgba(40,199,255,.42);border-radius:50%}
+.qx-gateway-orbit:after{inset:34%;border-color:rgba(87,237,255,.7)}
+.qx-gateway-capsule{position:absolute;left:50%;top:45%;width:clamp(36px,5vw,66px);height:clamp(86px,10vw,130px);border:2px solid #a9f8ff;border-radius:50%;transform:translate(-50%,-50%) rotate(34deg);background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(33,207,255,.48) 48%,rgba(0,95,210,.6));box-shadow:0 0 24px #16bfff,0 0 75px rgba(0,171,255,.8);animation:qx-capsule-float 4s ease-in-out infinite}
+.qx-gateway-capsule:after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#eaffff;box-shadow:0 0 8px #fff}
+.qx-gateway-module{position:absolute;z-index:3;display:flex;align-items:center;gap:13px;width:clamp(190px,19vw,270px);padding:15px 17px;border:1px solid rgba(104,203,255,.58);border-radius:12px;background:linear-gradient(130deg,rgba(12,66,125,.74),rgba(5,28,75,.64));box-shadow:inset 0 1px rgba(255,255,255,.14),0 12px 35px rgba(0,0,0,.28),0 0 24px rgba(0,157,255,.16);backdrop-filter:blur(14px);transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s;animation:qx-module-drift 7s ease-in-out infinite}
+.qx-gateway-module:hover{transform:translateY(-8px) scale(1.045);border-color:#65edff;box-shadow:0 18px 48px rgba(0,0,0,.32),0 0 32px rgba(0,202,255,.32)}
+.qx-gateway-module:nth-of-type(2n){animation-delay:-2.5s}
+.qx-gateway-module b{display:block;font-size:14px;letter-spacing:.025em;color:#fff}
+.qx-gateway-module small{display:block;margin-top:4px;font-size:10px;line-height:1.4;color:#c6e7ff}
+.qx-gateway-module-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:10px;color:#46e5ff;background:rgba(31,194,255,.14);font-size:23px;text-shadow:0 0 14px currentColor}
+.qx-gateway-module.m1{left:8%;top:20%}.qx-gateway-module.m2{left:3%;top:47%}.qx-gateway-module.m3{left:8%;top:73%}
+.qx-gateway-module.m4{right:8%;top:22%}.qx-gateway-module.m5{right:3%;top:48%}.qx-gateway-module.m6{right:8%;top:74%}
+.qx-gateway-module.m7{left:50%;top:4%;transform:translateX(-50%)}
+.qx-gateway-module.m7:hover{transform:translateX(-50%) translateY(-8px) scale(1.045)}
+.qx-gateway-enter{position:absolute;z-index:5;left:50%;bottom:2%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:17px;padding:13px 25px;border:2px solid #29d8ff;border-radius:999px;background:rgba(2,24,63,.88);color:white;font-size:14px;font-weight:850;letter-spacing:.06em;box-shadow:0 0 18px rgba(0,185,255,.52),inset 0 0 16px rgba(0,184,255,.13);cursor:pointer;transition:transform .25s,box-shadow .25s}
+.qx-gateway-enter:hover{transform:translateX(-50%) translateY(-4px);box-shadow:0 0 28px rgba(0,205,255,.8),0 0 70px rgba(0,151,255,.28)}
+.qx-gateway-enter span{display:grid;place-items:center;width:29px;height:29px;border:1px solid #3edfff;border-radius:50%;font-size:19px}
+.qx-gateway-footer{display:flex;justify-content:space-between;align-items:center;gap:18px;border-top:1px solid rgba(125,196,255,.4);padding-top:14px;color:#c7e5ff;font-size:10px;letter-spacing:.12em}
+.qx-gateway-footer strong{color:#f3fbff}
+.qx-gateway-footer-items{display:flex;gap:clamp(12px,3vw,42px);flex-wrap:wrap}
+.qx-gateway-footer-items span{display:flex;align-items:center;gap:8px}
+@keyframes qx-gateway-sweep{to{transform:rotate(360deg)}}
+@keyframes qx-arch-glow{from{filter:brightness(.8)}to{filter:brightness(1.35)}}
+@keyframes qx-orbit-spin{to{transform:translate(-50%,-50%) rotateX(68deg) rotate(360deg)}}
+@keyframes qx-capsule-float{0%,100%{margin-top:0}50%{margin-top:-13px}}
+@keyframes qx-module-drift{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@media(max-width:800px){#qx-cinematic-gateway{padding:16px 15px 18px}.qx-gateway-top{grid-template-columns:1fr auto;gap:8px}.qx-gateway-values{grid-column:1/-1;font-size:8px}.qx-gateway-brand{grid-column:1;grid-row:2}.qx-gateway-brand-mark{font-size:46px}.qx-gateway-brand-name{font-size:25px}.qx-gateway-slogan{grid-column:2;grid-row:2;font-size:14px}.qx-gateway-slogan em{font-size:15px}.qx-gateway-module{width:clamp(140px,42vw,205px);padding:10px;gap:8px}.qx-gateway-module-icon{flex-basis:30px;height:30px;font-size:18px}.qx-gateway-module b{font-size:11px}.qx-gateway-module small{font-size:8px}.qx-gateway-module.m1{left:1%;top:20%}.qx-gateway-module.m2{left:1%;top:43%}.qx-gateway-module.m3{left:1%;top:66%}.qx-gateway-module.m4{right:1%;top:20%}.qx-gateway-module.m5{right:1%;top:43%}.qx-gateway-module.m6{right:1%;top:66%}.qx-gateway-module.m7{top:5%}.qx-gateway-arch{width:75vw;top:18%;height:75%}.qx-gateway-enter{bottom:0;padding:11px 17px;font-size:12px}.qx-gateway-footer{font-size:8px;letter-spacing:.04em}.qx-gateway-footer-items{gap:8px}.qx-gateway-footer-items span:nth-child(n+3){display:none}}
+@media(max-width:430px){.qx-gateway-slogan{display:none}.qx-gateway-module{width:43vw;padding:8px 7px}.qx-gateway-module small{font-size:7px}.qx-gateway-module-icon{display:none}.qx-gateway-module.m1,.qx-gateway-module.m4{top:23%}.qx-gateway-module.m2,.qx-gateway-module.m5{top:43%}.qx-gateway-module.m3,.qx-gateway-module.m6{top:63%}.qx-gateway-module.m7{top:5%;width:52vw;justify-content:center}.qx-gateway-footer-items span:nth-child(2){display:none}}
+@media(prefers-reduced-motion:reduce){#qx-cinematic-gateway *,#qx-cinematic-gateway:before,#qx-cinematic-gateway:after{animation:none!important;transition:none!important}.qx-gateway-module{translate:none!important}}
+</style>
+<section id="qx-cinematic-gateway" aria-label="Bienvenue dans l'écosystème QUALEXA">
+  <header class="qx-gateway-top">
+    <div class="qx-gateway-values">INNOVATION&nbsp; · &nbsp;COMPLIANCE&nbsp; · &nbsp;EXCELLENCE</div>
+    <a class="qx-gateway-brand" href="#" aria-label="QUALEXA Pharmaceutical Industry">
+      <span class="qx-gateway-brand-mark">Q</span><span><span class="qx-gateway-brand-name">QUALEXA</span><span class="qx-gateway-brand-sub">PHARMACEUTICAL INDUSTRY</span></span>
+    </a>
+    <div class="qx-gateway-slogan">One Ecosystem.<em>Infinite Possibilities.</em></div>
+  </header>
+  <main class="qx-gateway-stage">
+    <div class="qx-gateway-architecture" aria-hidden="true"><div class="qx-gateway-arch"></div><div class="qx-gateway-floor"></div><div class="qx-gateway-orbit"></div><div class="qx-gateway-capsule"></div></div>
+    <article class="qx-gateway-module m1"><span class="qx-gateway-module-icon">▰</span><span><b>Q-CORE</b><small>Central Management Platform</small></span></article>
+    <article class="qx-gateway-module m2"><span class="qx-gateway-module-icon">▤</span><span><b>Q-GMP</b><small>Document &amp; Compliance Management</small></span></article>
+    <article class="qx-gateway-module m3"><span class="qx-gateway-module-icon">▣</span><span><b>Q-LOG</b><small>Traceability &amp; Records Management</small></span></article>
+    <article class="qx-gateway-module m4"><span class="qx-gateway-module-icon">◇</span><span><b>Q-CHECK</b><small>Quality Control &amp; Verification</small></span></article>
+    <article class="qx-gateway-module m5"><span class="qx-gateway-module-icon">◆</span><span><b>Q-ACADEMIE</b><small>Training &amp; Qualification</small></span></article>
+    <article class="qx-gateway-module m6"><span class="qx-gateway-module-icon">⌕</span><span><b>Q-AUDIT</b><small>Audits &amp; Inspections</small></span></article>
+    <article class="qx-gateway-module m7"><span class="qx-gateway-module-icon">▥</span><span><b>Q-ANALYTICS</b><small>Data Analysis &amp; Performance Insights</small></span></article>
+    <button type="button" class="qx-gateway-enter" id="qxGatewayEnter">ENTER QUALEXA <span>→</span></button>
+  </main>
+  <footer class="qx-gateway-footer"><div class="qx-gateway-footer-items"><span>♧ &nbsp; Regulatory Compliance</span><span>⌁ &nbsp; Pharmaceutical Excellence</span><span>⌘ &nbsp; Smart Collaboration</span><span>▥ &nbsp; Data-Driven Decisions</span></div><strong>QUALEXA&nbsp; · &nbsp;PHARMACEUTICAL INDUSTRY</strong></footer>
+</section>
+<script id="qx-cinematic-gateway-script">
+(()=>{const gate=document.getElementById('qx-cinematic-gateway');if(!gate)return;const enter=()=>{gate.classList.add('qx-gateway-exit');try{sessionStorage.setItem('qxGatewaySeen','1')}catch(e){}window.setTimeout(()=>gate.remove(),950)};document.getElementById('qxGatewayEnter')?.addEventListener('click',enter);gate.querySelector('.qx-gateway-brand')?.addEventListener('click',e=>e.preventDefault());if(location.hash&&location.hash!=='#top')enter();})();
+</script>
+
 </body></html>
