@@ -21,5 +21,16 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: npm run check:syntax
+      - name: Start server smoke test
+        run: |
+          npm start > /tmp/qualexa-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID' EXIT
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/healthz >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/healthz | grep -q '"status":"ok"'
+          curl -fsSI http://127.0.0.1:3000/ | grep -q '200 OK'
       - name: Run automated tests
         run: npm test
