@@ -48,3 +48,19 @@ test("motion interactions remain accessible and preserve the login flow", async 
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /@media\(max-width:900px\)/);
 });
+
+
+/** Vérifie que le récit cinématique traverse toutes les sections publiques, jusqu'au contact. */
+test("cinematic story covers the complete public site with accessible chapter navigation", async () => {
+  const story = await read("../../landing/story.js");
+  const motion = await read("../../landing/motion.js");
+  const css = await read("../../landing/landing.css");
+  for (const chapter of ['.qx-motion-hero', '#ecosystem', '#solutions', '#consulting', '#academy', '.regulatory-note', '.landing-footer']) {
+    assert.ok(story.includes('selector:"' + chapter + '"'), "missing cinematic chapter " + chapter);
+  }
+  assert.match(story, /aria-label="Navigation dans les scènes QUALEXA"/);
+  assert.match(motion, /initCinematicSceneTracking/);
+  assert.match(css, /--night:#06151D/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /@media\(max-width:900px\)/);
+});
